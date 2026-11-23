@@ -1,0 +1,121 @@
+import type {
+  SDKCompactBoundaryMessage,
+  SDKTaskNotificationMessage,
+  SDKTaskProgressMessage,
+  SDKTaskStartedMessage
+} from "@anthropic-ai/claude-agent-sdk";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
+import { TaskRegistry } from "./task-registry";
+import { toOfficeEvents } from "./to-office-events";
+import type { MappingContext } from "./types/mapping-context";
+
+const envelope = { uuid: "00000000-0000-0000-0000-000000000000", session_id: "session-1" } as const;
+
+const taskStarted = (subagentType: string | undefined) =>
+  ({
+    ...envelope,
+    type: "system",
+    subtype: "task_started",
+    task_id: "task-1",
+    tool_use_id: "toolu-agent-1",
+    description: "Review the schema",
+    subagent_type: subagentType,
+    prompt: "Review apps/server/db.dbml against the migrations"
+  }) satisfies SDKTaskStartedMessage;
+
+const taskProgress = {
+  ...envelope,
+  type: "system",
+  subtype: "task_progress",
+  task_id: "task-1",
+  description: "Review the schema",
+  usage: { total_tokens: 1200, tool_uses: 3, duration_ms: 4000 },
+  last_tool_name: "Read",
+  summary: "Reading migration 0001"
+} satisfies SDKTaskProgressMessage;
+
+const taskNotification = {
+  ...envelope,
+  type: "system",
+  subtype: "task_notification",
+  task_id: "task-1",
+  status: "completed",
+  output_file: "task-1.output",
+  summary: "Approved",
+  usage: { total_tokens: 5000, tool_uses: 9, duration_ms: 30000 }
+} satisfies SDKTaskNotificationMessage;
+
+const compactBoundary = {
+  ...envelope,
+  type: "system",
+  subtype: "compact_boundary",
+  compact_metadata: { trigger: "auto", pre_tokens: 180000 }
+} satisfies SDKCompactBoundaryMessage;
+
+describe("toOfficeEvents", () => {
+  let context: MappingContext;
+
+  beforeEach(() => {
+    const floorPlan = new FloorPlanService();
+    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }]));
+    context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
+  });
+
+  it("starts work at the desk of the agent PM started", () => {
+    expect(toOfficeEvents(taskStarted("architect-reviewer"), context)).toEqual([
+      {
+        type: "work.started",
+        actorId: "architect-reviewer",
+        taskId: "task-1",
+        assignment: "Review apps/server/db.dbml against the migrations"
+      }
+    ]);
+  });
+
+  it("seats an agent the roster did not list in the lobby before it starts", () => {
+    expect(toOfficeEvents(taskStarted("Explore"), context)).toEqual([
+      { type: "occupant.arrived", occupant: { id: "Explore", kind: "agent", roomId: "lobby" } },
+      expect.objectContaining({ type: "work.started", actorId: "Explore" })
+    ]);
+  });
+
+  it("ignores a task that is no agent, such as a background shell", () => {
+    expect(toOfficeEvents(taskStarted(undefined), context)).toEqual([]);
+  });
+
+  it("reports progress and the finish for the agent that runs the task", () => {
+    toOfficeEvents(taskStarted("architect-reviewer"), context);
+
+    expect(toOfficeEvents(taskProgress, context)).toEqual([
+      {
+        type: "work.progressed",
+        actorId: "architect-reviewer",
+        taskId: "task-1",
+        summary: "Reading migration 0001",
+        tool: "Read",
+        usage: { totalTokens: 1200, toolUses: 3, durationMs: 4000 }
+      }
+    ]);
+    expect(toOfficeEvents(taskNotification, context)).toEqual([
+      {
+        type: "work.finished",
+        actorId: "architect-reviewer",
+        taskId: "task-1",
+        status: "completed",
+        summary: "Approved",
+        usage: { totalTokens: 5000, toolUses: 9, durationMs: 30000 }
+      }
+    ]);
+  });
+
+  it("drops progress for a task it never saw start", () => {
+    expect(toOfficeEvents(taskProgress, context)).toEqual([]);
+  });
+
+  it("draws nothing for a message the office does not use", () => {
+    expect(toOfficeEvents(compactBoundary, context)).toEqual([]);
+  });
+});

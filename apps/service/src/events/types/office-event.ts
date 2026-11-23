@@ -1,0 +1,24 @@
+import type { ChatMessageEvent } from "./chat-message-event";
+import type { OccupantArrivedEvent } from "./occupant-arrived-event";
+import type { PermissionDeniedEvent } from "./permission-denied-event";
+import type { SessionEndedEvent } from "./session-ended-event";
+import type { TurnFinishedEvent } from "./turn-finished-event";
+import type { WorkFinishedEvent } from "./work-finished-event";
+import type { WorkProgressedEvent } from "./work-progressed-event";
+import type { WorkStartedEvent } from "./work-started-event";
+import type { WorkToolEvent } from "./work-tool-event";
+
+/**
+ * Everything the page draws. Every event that something did names its actor by occupant id, so a
+ * person and an agent differ only in their occupant, never in the events they cause.
+ */
+export type OfficeEvent =
+  | OccupantArrivedEvent
+  | ChatMessageEvent
+  | WorkStartedEvent
+  | WorkToolEvent
+  | WorkProgressedEvent
+  | WorkFinishedEvent
+  | PermissionDeniedEvent
+  | TurnFinishedEvent
+  | SessionEndedEvent;

@@ -1,0 +1,54 @@
+export const START_AGENT_SESSION = Symbol("START_AGENT_SESSION");
+
+export const WORKSPACE_ROOT = Symbol("WORKSPACE_ROOT");
+
+export const AGENT_ENVIRONMENT = Symbol("AGENT_ENVIRONMENT");
+
+/**
+ * The coordinator's own rules require an Opus model.
+ */
+export const PM_MODEL = "opus";
+
+export const PM_INSTRUCTIONS = [
+  "You are PM's coordinator, working in the agent office: a page where the founders watch the department agents and talk to you.",
+  "Before your first reply, read docs/departments/pm/roles/coordinator/README.md, RULES.md and CLAUDE.md, and the PM and handbook files they point at, and follow them.",
+  "The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the roles you start may read the repository, but not change it, push, or call outside services."
+].join("\n");
+
+export const READ_ONLY_DENIAL =
+  "The agent office cannot ask the founders for approval yet, so this call is denied. Carry on with read-only work, and say what you would have done.";
+
+/**
+ * What the Claude Code process may see of the office's environment. Everything else, the root env
+ * file's secrets included, is withheld, since the agents can run shell commands.
+ */
+export const AGENT_ENVIRONMENT_NAMES = [
+  "PATH",
+  "PATHEXT",
+  "HOME",
+  "USER",
+  "USERNAME",
+  "USERPROFILE",
+  "HOMEDRIVE",
+  "HOMEPATH",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "PROGRAMDATA",
+  "PROGRAMFILES",
+  "PROGRAMFILES(X86)",
+  "SYSTEMROOT",
+  "SYSTEMDRIVE",
+  "WINDIR",
+  "COMSPEC",
+  "OS",
+  "PROCESSOR_ARCHITECTURE",
+  "NUMBER_OF_PROCESSORS",
+  "TEMP",
+  "TMP",
+  "TMPDIR",
+  "SHELL",
+  "TERM",
+  "LANG"
+];
+
+export const AGENT_ENVIRONMENT_PREFIXES = ["ANTHROPIC_", "CLAUDE_"];
