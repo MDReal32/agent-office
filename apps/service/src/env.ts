@@ -8,7 +8,7 @@ export const env = createEnv({
     OFFICE_API_URL: z.url().refine(url => isLoopbackHostname(new URL(url).hostname), {
       message: "the office runs agents on this machine, so it may only listen on a loopback address"
     }),
-    OFFICE_API_TOKEN: z.string().min(32),
+    ADMIN_API_URL: z.url(),
     CLAUDE_CODE_OAUTH_TOKEN: z.string().min(1, {
       message: "PM's session signs in with a founder's Claude subscription: run `claude setup-token` and set its token"
     })

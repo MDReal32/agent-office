@@ -14,7 +14,7 @@ export const FOUNDERS_ROOM: Room = { id: "founders", kind: "founders" };
 export const PM_OCCUPANT: Occupant = { id: "pm-coordinator", kind: "agent", roomId: "pm" };
 
 /**
- * Whoever holds the office token. It becomes each signed-in founder once the office signs people in
- * through the identity service.
+ * Every admin signed in to the office shares this one desk. It becomes a desk per signed-in admin
+ * once the office tells its visitors apart.
  */
 export const FOUNDER_OCCUPANT: Occupant = { id: "founder", kind: "person", roomId: FOUNDERS_ROOM.id };

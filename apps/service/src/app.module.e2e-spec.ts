@@ -1,19 +1,23 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ADMIN_OFFICE_ACCESS_PATH } from "./access/const";
 import { AppModule } from "./app.module";
-import { env } from "./env";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
+import { answerAsAdminPanel } from "./testing/answer-as-admin-panel";
 
 describe("the office service", () => {
   let app: NestExpressApplication;
   let fake: FakeAgentSession;
-  const authorization = `Bearer ${env.OFFICE_API_TOKEN}`;
+  const authorization = "Bearer founder-token";
+  const adminPanel = vi.fn(answerAsAdminPanel);
 
   beforeEach(async () => {
+    adminPanel.mockClear();
+    vi.stubGlobal("fetch", adminPanel);
     fake = new FakeAgentSession();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(START_AGENT_SESSION)
@@ -26,17 +30,35 @@ describe("the office service", () => {
 
   afterEach(async () => {
     await app.close();
+    vi.unstubAllGlobals();
   });
 
-  it("refuses a request without the office token", async () => {
+  it("refuses a request without an admin sign-in, without asking the admin panel", async () => {
     await request(app.getHttpServer()).get("/floor-plan").expect(401);
+    expect(adminPanel).not.toHaveBeenCalled();
   });
 
-  it("refuses a request with the wrong token", async () => {
-    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer wrong-token").expect(401);
+  it("asks the admin panel about the admin's own access token", async () => {
+    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", authorization).expect(200);
+
+    const [url, init] = adminPanel.mock.calls[0] ?? [];
+    expect(String(url)).toBe(`http://localhost:3502${ADMIN_OFFICE_ACCESS_PATH}`);
+    expect(new Headers(init?.headers).get("authorization")).toBe(authorization);
   });
 
-  it("refuses a request for a host that is not loopback, even with the token", async () => {
+  it("refuses an access token the admin panel does not accept", async () => {
+    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer expired-token").expect(401);
+  });
+
+  it("refuses an admin whose roles do not include office.use", async () => {
+    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer support-token").expect(403);
+  });
+
+  it("answers 503, not a sign-out, when the admin panel cannot be reached", async () => {
+    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer unreachable-token").expect(503);
+  });
+
+  it("refuses a request for a host that is not loopback, even with a sign-in", async () => {
     await request(app.getHttpServer())
       .get("/floor-plan")
       .set("Host", "attacker.example:3506")
