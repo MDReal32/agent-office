@@ -1,0 +1,79 @@
+import { OFFICE_EVENT } from "@example-org/office-api";
+import { describe, expect, it } from "vitest";
+
+import { CAPTURED_FLOOR_PLAN } from "../testing/captured-floor-plan";
+import { CAPTURED_OFFICE_EVENTS } from "../testing/captured-office-events";
+import { createOfficeState } from "./create-office-state";
+import { reduceOfficeEvent } from "./reduce-office-event";
+
+const replay = (count: number) =>
+  CAPTURED_OFFICE_EVENTS.slice(0, count).reduce(reduceOfficeEvent, createOfficeState(CAPTURED_FLOOR_PLAN));
+
+const indexAfter = (type: string) => CAPTURED_OFFICE_EVENTS.findIndex(event => event.type === type) + 1;
+
+describe("reduceOfficeEvent", () => {
+  it("gives every occupant of the floor plan an idle desk", () => {
+    const office = createOfficeState(CAPTURED_FLOOR_PLAN);
+
+    expect(Object.keys(office.desks)).toHaveLength(CAPTURED_FLOOR_PLAN.occupants.length);
+    expect(Object.values(office.desks).every(desk => desk.status === "idle")).toBe(true);
+  });
+
+  it("marks a turn in progress once the founder writes", () => {
+    const office = replay(1);
+
+    expect(office.chat).toEqual([{ id: 0, actorId: "founder", text: expect.any(String) }]);
+    expect(office.turnInProgress).toBe(true);
+  });
+
+  it("shows the agent PM started at work, with its assignment and tool", () => {
+    const office = replay(indexAfter(OFFICE_EVENT.workStarted) + 1);
+    const desk = office.desks["general-purpose"];
+
+    expect(desk?.status).toBe("working");
+    expect(desk?.assignment).toContain("smoke test");
+    expect(desk?.tool).toBe("Glob");
+    expect(desk?.usage?.toolUses).toBe(1);
+  });
+
+  it("keeps the refused tool at the desk of the agent that asked", () => {
+    const office = replay(indexAfter(OFFICE_EVENT.permissionDenied));
+
+    expect(office.desks["general-purpose"]?.refusedTool).toBe("Write");
+  });
+
+  it("ends the run with the agent's report, PM idle and the session's cost", () => {
+    const office = replay(CAPTURED_OFFICE_EVENTS.length);
+    const agent = office.desks["general-purpose"];
+
+    expect(agent?.status).toBe("done");
+    expect(agent?.tool).toBeNull();
+    expect(agent?.summary).toContain("write: refused");
+    expect(office.desks["pm-coordinator"]?.status).toBe("idle");
+    expect(office.chat.map(entry => entry.actorId)).toEqual(["founder", "pm-coordinator", "pm-coordinator"]);
+    expect(office.turnInProgress).toBe(false);
+    expect(office.costUsd).toBeCloseTo(0.65, 2);
+  });
+
+  it("seats an agent that arrives while the office runs", () => {
+    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.occupantArrived,
+      occupant: { id: "plugin-helper", kind: "agent", roomId: "lobby" }
+    });
+
+    expect(office.desks["plugin-helper"]?.status).toBe("idle");
+  });
+
+  it("ignores events about someone the floor plan never seated", () => {
+    const office = createOfficeState(CAPTURED_FLOOR_PLAN);
+
+    expect(reduceOfficeEvent(office, { type: OFFICE_EVENT.workTool, actorId: "stranger", tool: "Read" })).toBe(office);
+  });
+
+  it("closes the chat when the session ends", () => {
+    const office = reduceOfficeEvent(replay(1), { type: OFFICE_EVENT.sessionEnded, reason: "failed" });
+
+    expect(office.sessionEnded).toBe("failed");
+    expect(office.turnInProgress).toBe(false);
+  });
+});
