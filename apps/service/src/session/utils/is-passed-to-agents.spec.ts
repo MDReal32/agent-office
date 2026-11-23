@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isPassedToAgents } from "./is-passed-to-agents";
 
 describe("isPassedToAgents", () => {
-  it.each(["PATH", "Path", "USERPROFILE", "SystemRoot", "ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR"])(
+  it.each(["PATH", "Path", "USERPROFILE", "SystemRoot", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR"])(
     "passes %s",
     name => {
       expect(isPassedToAgents(name)).toBe(true);
