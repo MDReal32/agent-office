@@ -1,5 +1,4 @@
-import type { Occupant } from "./types/occupant";
-import type { Room } from "./types/room";
+import type { Occupant, Room } from "@example-org/office-api";
 
 export const DEPARTMENTS_DIRECTORY = "docs/departments";
 

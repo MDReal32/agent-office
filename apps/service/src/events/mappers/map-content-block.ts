@@ -1,6 +1,7 @@
-import { OFFICE_EVENT } from "../const";
+import type { OfficeEvent } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@example-org/office-api";
+
 import type { AssistantReply } from "../types/assistant-reply";
-import type { OfficeEvent } from "../types/office-event";
 
 type ContentBlock = AssistantReply["message"]["content"][number];
 

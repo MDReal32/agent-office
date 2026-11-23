@@ -1,0 +1,22 @@
+{
+  "name": "@example-org/office-api",
+  "version": "0.0.0-dev.0",
+  "private": true,
+  "type": "module",
+  "main": "./build/example-org.office-api.js",
+  "module": "./build/example-org.office-api.js",
+  "types": "./build/example-org.office-api.d.ts",
+  "files": [
+    "build"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "^7.59.3",
+    "@types/node": "^24.13.3",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.5",
+    "vite-plugin-dts": "^5.1.1"
+  }
+}

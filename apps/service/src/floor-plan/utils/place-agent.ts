@@ -1,6 +1,7 @@
+import type { Occupant } from "@example-org/office-api";
+
 import { LOBBY_ROOM } from "../const";
 import type { DepartmentRole } from "../types/department-role";
-import type { Occupant } from "../types/occupant";
 import { agentNameOf } from "./agent-name-of";
 
 export const placeAgent = (agentName: string, departmentRoles: DepartmentRole[]) => {

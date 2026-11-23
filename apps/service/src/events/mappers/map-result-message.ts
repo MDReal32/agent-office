@@ -1,6 +1,7 @@
+import type { TurnFinishedEvent } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@example-org/office-api";
+
 import { PM_OCCUPANT } from "../../floor-plan/const";
-import { OFFICE_EVENT } from "../const";
-import type { TurnFinishedEvent } from "../types/turn-finished-event";
 import type { TurnResult } from "../types/turn-result";
 
 export const mapResultMessage = (message: TurnResult) => [

@@ -1,7 +1,8 @@
+import type { OfficeEvent } from "@example-org/office-api";
+
 import { PM_OCCUPANT } from "../../floor-plan/const";
 import type { AssistantReply } from "../types/assistant-reply";
 import type { MappingContext } from "../types/mapping-context";
-import type { OfficeEvent } from "../types/office-event";
 import { mapContentBlock } from "./map-content-block";
 
 /**

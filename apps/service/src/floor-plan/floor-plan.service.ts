@@ -1,9 +1,8 @@
+import type { FloorPlan, Occupant } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
 import { LOBBY_ROOM } from "./const";
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
-import type { FloorPlan } from "./types/floor-plan";
-import type { Occupant } from "./types/occupant";
 import type { Seating } from "./types/seating";
 
 @Injectable()

@@ -1,8 +1,8 @@
 import type { SDKTaskNotificationMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { WorkFinishedEvent } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@example-org/office-api";
 
-import { OFFICE_EVENT } from "../const";
 import type { MappingContext } from "../types/mapping-context";
-import type { WorkFinishedEvent } from "../types/work-finished-event";
 import { toWorkUsage } from "./to-work-usage";
 
 export const mapTaskNotification = (message: SDKTaskNotificationMessage, context: MappingContext) => {

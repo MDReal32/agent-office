@@ -1,7 +1,7 @@
+import type { FloorPlan, Room } from "@example-org/office-api";
+
 import { FOUNDER_OCCUPANT, FOUNDERS_ROOM, LOBBY_ROOM, PM_OCCUPANT } from "../const";
 import type { DepartmentRole } from "../types/department-role";
-import type { FloorPlan } from "../types/floor-plan";
-import type { Room } from "../types/room";
 import { placeAgent } from "./place-agent";
 
 export const buildFloorPlan = (agentNames: string[], departmentRoles: DepartmentRole[]) => {

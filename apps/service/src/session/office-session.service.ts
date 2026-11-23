@@ -1,7 +1,7 @@
 import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
+import { OFFICE_EVENT } from "@example-org/office-api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
-import { OFFICE_EVENT } from "../events/const";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { TaskRegistry } from "../events/task-registry";
 import { toOfficeEvents } from "../events/to-office-events";
