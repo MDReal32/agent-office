@@ -15,14 +15,17 @@ const deskOf = (id: string) => {
 
 describe("deskLabelLines", () => {
   it("shows a resting person's caption and name", () => {
-    expect(deskLabelLines(deskOf("programming-backend")).map(({ text }) => text)).toEqual(["backend", "Orkhan"]);
+    expect(deskLabelLines(deskOf("programming-backend")).map(({ text }) => text)).toEqual([
+      "Programming backend",
+      "Orkhan"
+    ]);
   });
 
   it("adds the tool a working agent uses, or that it is thinking", () => {
     const desk = { ...deskOf("po-proxy"), status: "working" as const };
 
-    expect(deskLabelLines({ ...desk, tool: "Read" }).map(({ text }) => text)).toEqual(["PO", "Rashad", "Read"]);
-    expect(deskLabelLines(desk).map(({ text }) => text)).toEqual(["PO", "Rashad", "thinking"]);
+    expect(deskLabelLines({ ...desk, tool: "Read" }).map(({ text }) => text)).toEqual(["PO proxy", "Rashad", "Read"]);
+    expect(deskLabelLines(desk).map(({ text }) => text)).toEqual(["PO proxy", "Rashad", "thinking"]);
   });
 
   it("adds the last refused tool, and shows anyone without a person by their name alone", () => {

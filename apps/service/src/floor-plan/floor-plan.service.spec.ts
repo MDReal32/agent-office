@@ -19,7 +19,7 @@ describe("FloorPlanService", () => {
 
   it("finds an agent already on the plan", () => {
     expect(furnishedService().seat("qa-e2e")).toEqual({
-      occupant: { id: "qa-e2e", kind: "agent", roomId: "qa", department: "qa", person: null },
+      occupant: { id: "qa-e2e", kind: "agent", roomId: "engineering", department: "qa", person: null },
       arrived: false
     });
   });

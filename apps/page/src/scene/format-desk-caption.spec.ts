@@ -13,12 +13,14 @@ const occupantOf = (id: string) => {
 };
 
 describe("formatDeskCaption", () => {
-  it("puts the department above a person in a shared room", () => {
-    expect(formatDeskCaption(occupantOf("po-proxy"))).toBe("PO");
+  it("puts the department and the role above a person in a shared room", () => {
+    expect(formatDeskCaption(occupantOf("po-proxy"))).toBe("PO proxy");
+    expect(formatDeskCaption(occupantOf("programming-backend"))).toBe("Programming backend");
+    expect(formatDeskCaption(occupantOf("qa-e2e"))).toBe("QA e2e");
   });
 
   it("puts only the role above a person in their department's own room", () => {
-    expect(formatDeskCaption(occupantOf("programming-backend"))).toBe("backend");
+    expect(formatDeskCaption(occupantOf("devops-engineer"))).toBe("engineer");
   });
 
   it("puts nothing above anyone without a person outside a shared room", () => {

@@ -29,10 +29,10 @@ const RASHAD: Person = {
 const AYSEL: Person = { ...RASHAD, name: "Aysel", gender: "female" };
 
 describe("buildFloorPlan", () => {
-  it("gives each department a room, PM, PO and BA one between them, then the founders' room and the lobby", () => {
-    const { rooms } = buildFloorPlan([], departmentRoles, {});
+  it("gives each department a room, sharing ones for management and engineering, then the founders' room and the lobby", () => {
+    const { rooms } = buildFloorPlan([], [...departmentRoles, { department: "devops", role: "engineer" }], {});
 
-    expect(rooms.map(({ id }) => id)).toEqual(["management", "programming", "cyber-security", "founders", "lobby"]);
+    expect(rooms.map(({ id }) => id)).toEqual(["management", "engineering", "devops", "founders", "lobby"]);
   });
 
   it("seats PO and BA in management beside PM, keeping their departments", () => {
@@ -55,20 +55,20 @@ describe("buildFloorPlan", () => {
     expect(PM_OCCUPANT.roomId).toBe("management");
   });
 
-  it("seats each department agent in its department, a hyphenated department included", () => {
+  it("seats programming and cyber security in engineering, keeping their departments", () => {
     const { occupants } = buildFloorPlan(["programming-backend", "cyber-security-reviewer"], departmentRoles, {});
 
     expect(occupants).toContainEqual({
       id: "programming-backend",
       kind: "agent",
-      roomId: "programming",
+      roomId: "engineering",
       department: "programming",
       person: null
     });
     expect(occupants).toContainEqual({
       id: "cyber-security-reviewer",
       kind: "agent",
-      roomId: "cyber-security",
+      roomId: "engineering",
       department: "cyber-security",
       person: null
     });
@@ -94,5 +94,26 @@ describe("buildFloorPlan", () => {
     expect(occupants.find(({ id }) => id === "po-proxy")?.person).toEqual(RASHAD);
     expect(occupants.find(({ id }) => id === PM_OCCUPANT.id)?.person).toEqual(AYSEL);
     expect(occupants.find(({ id }) => id === "Explore")?.person).toBeNull();
+  });
+
+  it("seats each department in engineering together, the programmers first", () => {
+    const roles = [
+      { department: "docs", role: "writer" },
+      { department: "programming", role: "backend" },
+      { department: "qa", role: "e2e" },
+      { department: "programming", role: "frontend" }
+    ];
+    const { occupants } = buildFloorPlan(
+      ["docs-writer", "programming-backend", "qa-e2e", "programming-frontend"],
+      roles,
+      {}
+    );
+
+    expect(occupants.filter(({ roomId }) => roomId === "engineering").map(({ id }) => id)).toEqual([
+      "programming-backend",
+      "programming-frontend",
+      "qa-e2e",
+      "docs-writer"
+    ]);
   });
 });

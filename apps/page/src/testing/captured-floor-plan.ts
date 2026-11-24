@@ -11,23 +11,11 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
       kind: "department"
     },
     {
-      id: "cyber-security",
+      id: "engineering",
       kind: "department"
     },
     {
       id: "devops",
-      kind: "department"
-    },
-    {
-      id: "docs",
-      kind: "department"
-    },
-    {
-      id: "programming",
-      kind: "department"
-    },
-    {
-      id: "qa",
       kind: "department"
     },
     {
@@ -133,7 +121,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "cyber-security-reviewer",
       kind: "agent",
-      roomId: "cyber-security",
+      roomId: "engineering",
       department: "cyber-security",
       person: {
         name: "Tural",
@@ -171,7 +159,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "docs-writer",
       kind: "agent",
-      roomId: "docs",
+      roomId: "engineering",
       department: "docs",
       person: {
         name: "Sevda",
@@ -230,7 +218,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "programming-backend",
       kind: "agent",
-      roomId: "programming",
+      roomId: "engineering",
       department: "programming",
       person: {
         name: "Orkhan",
@@ -249,7 +237,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "programming-database",
       kind: "agent",
-      roomId: "programming",
+      roomId: "engineering",
       department: "programming",
       person: {
         name: "Gunel",
@@ -268,7 +256,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "programming-frontend",
       kind: "agent",
-      roomId: "programming",
+      roomId: "engineering",
       department: "programming",
       person: {
         name: "Ulviyya",
@@ -287,7 +275,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "programming-infra",
       kind: "agent",
-      roomId: "programming",
+      roomId: "engineering",
       department: "programming",
       person: {
         name: "Farid",
@@ -306,7 +294,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "qa-browser",
       kind: "agent",
-      roomId: "qa",
+      roomId: "engineering",
       department: "qa",
       person: {
         name: "Narmin",
@@ -325,7 +313,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "qa-e2e",
       kind: "agent",
-      roomId: "qa",
+      roomId: "engineering",
       department: "qa",
       person: {
         name: "Murad",

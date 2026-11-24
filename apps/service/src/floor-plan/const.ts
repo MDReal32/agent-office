@@ -24,14 +24,28 @@ export const FOUNDERS_ROOM: Room = { id: "founders", kind: "founders" };
 
 export const MANAGEMENT_ROOM: Room = { id: "management", kind: "department" };
 
+export const ENGINEERING_ROOM: Room = { id: "engineering", kind: "department" };
+
 /**
- * Departments that share a room instead of having one each: PM, PO and BA sit together in management.
+ * Departments that share a room instead of having one each: PM, PO and BA, who shape the work, sit
+ * together in management, and programming, QA, cyber security and docs, who build and check it, in
+ * engineering.
  */
 export const SHARED_ROOM_OF_DEPARTMENT: Partial<Record<string, string>> = {
   ba: MANAGEMENT_ROOM.id,
   pm: MANAGEMENT_ROOM.id,
-  po: MANAGEMENT_ROOM.id
+  po: MANAGEMENT_ROOM.id,
+  "cyber-security": ENGINEERING_ROOM.id,
+  docs: ENGINEERING_ROOM.id,
+  programming: ENGINEERING_ROOM.id,
+  qa: ENGINEERING_ROOM.id
 };
+
+/**
+ * The order departments take their desks in a shared room, so each sits together: the four
+ * programmers fill one pod in engineering, and QA, cyber security and docs the next.
+ */
+export const SEATING_ORDER_OF_DEPARTMENT = ["pm", "po", "ba", "programming", "qa", "cyber-security", "docs"];
 
 /**
  * PM's coordinator has no agent file: it is the office's own session, so it is seated by hand.

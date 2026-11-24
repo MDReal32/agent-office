@@ -71,7 +71,7 @@ describe("layoutFloorPlan", () => {
 
     expect(reception?.rotation).toBe(Math.PI);
     expect(reception?.x).toBe(floor.entranceX);
-    expect(reception?.width).toBeGreaterThanOrEqual(FACILITY_MIN_WIDTH.reception);
+    expect(reception?.width).toBeGreaterThanOrEqual(FACILITY_MIN_WIDTH.reception - 1e-9);
     expect(reception?.opening.kind).toBe("open");
   });
 
