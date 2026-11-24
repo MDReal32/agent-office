@@ -1,4 +1,5 @@
 import type { DeskState } from "../office-state/types/desk-state";
+import { formatOccupantName } from "../scene/format-occupant-name";
 import { formatRoomName } from "../scene/format-room-name";
 import { STATUS_LABEL } from "./const";
 import { DetailRow } from "./DetailRow";
@@ -13,7 +14,7 @@ export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
   <section className="flex max-h-[45%] flex-col gap-3 overflow-y-auto border-b border-slate-800 p-4">
     <div className="flex items-start justify-between gap-2">
       <div>
-        <h2 className="font-semibold">{desk.occupant.id}</h2>
+        <h2 className="font-semibold">{formatOccupantName(desk.occupant)}</h2>
         <p className="text-xs text-slate-400">
           {formatRoomName(desk.occupant.roomId)}, {desk.occupant.kind}, {STATUS_LABEL[desk.status]}
         </p>

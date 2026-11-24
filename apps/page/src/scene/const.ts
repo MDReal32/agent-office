@@ -2,6 +2,17 @@ import type { Room } from "@example-org/office-api";
 
 import type { DeskStatus } from "../office-state/types/desk-status";
 
+/**
+ * Room ids whose name is not the id with its first letter capitalized.
+ */
+export const ROOM_NAME: Partial<Record<string, string>> = {
+  ba: "BA",
+  devops: "DevOps",
+  pm: "PM",
+  po: "PO",
+  qa: "QA"
+};
+
 export const DESKS_PER_ROW = 3;
 
 export const DESK_CELL_WIDTH = 3;

@@ -1,7 +1,9 @@
 import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
 
+import { appendChatEntry } from "./append-chat-entry";
 import { FINISHED_DESK_STATUS } from "./const";
 import { createDeskState } from "./create-desk-state";
+import { stripRoleSignature } from "./strip-role-signature";
 import type { OfficeState } from "./types/office-state";
 import { updateDesk } from "./update-desk";
 
@@ -10,9 +12,9 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
     case OFFICE_EVENT.occupantArrived:
       return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
     case OFFICE_EVENT.chatMessage: {
-      const chat = [...state.chat, { id: state.chat.length, actorId: event.actorId, text: event.text }];
       const isPerson = state.desks[event.actorId]?.occupant.kind === "person";
-      return { ...state, chat, turnInProgress: state.turnInProgress || isPerson };
+      const withMessage = appendChatEntry(state, event.actorId, event.text);
+      return { ...withMessage, turnInProgress: state.turnInProgress || isPerson };
     }
     case OFFICE_EVENT.workStarted:
       return updateDesk(state, event.actorId, {
@@ -32,13 +34,20 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
         tool: event.tool ?? state.desks[event.actorId]?.tool ?? null,
         usage: event.usage
       });
-    case OFFICE_EVENT.workFinished:
-      return updateDesk(state, event.actorId, {
+    case OFFICE_EVENT.workFinished: {
+      const summary = stripRoleSignature(event.summary);
+      const finished = updateDesk(state, event.actorId, {
         status: FINISHED_DESK_STATUS[event.status],
         tool: null,
-        summary: event.summary,
+        summary,
         usage: event.usage ?? state.desks[event.actorId]?.usage ?? null
       });
+      if (!state.desks[event.actorId] || !summary.trim()) {
+        return finished;
+      }
+
+      return appendChatEntry(finished, event.actorId, summary);
+    }
     case OFFICE_EVENT.permissionDenied:
       return event.actorId === null ? state : updateDesk(state, event.actorId, { refusedTool: event.tool });
     case OFFICE_EVENT.turnFinished: {

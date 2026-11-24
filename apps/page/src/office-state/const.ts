@@ -7,3 +7,9 @@ export const FINISHED_DESK_STATUS: Record<WorkFinishedEvent["status"], DeskStatu
   failed: "failed",
   stopped: "failed"
 };
+
+/**
+ * The opening every department agent puts on its messages, such as `🤖 PM coordinator:`, with the line
+ * break that may follow it.
+ */
+export const ROLE_SIGNATURE = /^\s*🤖[^:\n]*:[ \t]*\n?/u;

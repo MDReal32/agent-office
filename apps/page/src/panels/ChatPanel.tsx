@@ -55,11 +55,7 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
         {messageCount === 0 && <p className="text-sm text-slate-400">Write to PM to start the day.</p>}
         <ul className="flex flex-col gap-3">
           {office.chat.map(entry => (
-            <ChatBubble
-              key={entry.id}
-              entry={entry}
-              fromPerson={office.desks[entry.actorId]?.occupant.kind === "person"}
-            />
+            <ChatBubble key={entry.id} entry={entry} author={office.desks[entry.actorId]?.occupant} />
           ))}
         </ul>
         {office.turnInProgress && <p className="mt-3 text-xs text-amber-300">PM is working…</p>}

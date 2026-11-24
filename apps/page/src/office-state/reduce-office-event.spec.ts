@@ -50,9 +50,43 @@ describe("reduceOfficeEvent", () => {
     expect(agent?.tool).toBeNull();
     expect(agent?.summary).toContain("write: refused");
     expect(office.desks["pm-coordinator"]?.status).toBe("idle");
-    expect(office.chat.map(entry => entry.actorId)).toEqual(["founder", "pm-coordinator", "pm-coordinator"]);
+    expect(office.chat.map(entry => entry.actorId)).toEqual([
+      "founder",
+      "pm-coordinator",
+      "general-purpose",
+      "pm-coordinator"
+    ]);
     expect(office.turnInProgress).toBe(false);
     expect(office.costUsd).toBeCloseTo(0.65, 2);
+  });
+
+  it("posts an agent's report to the chat under its own name", () => {
+    const office = replay(indexAfter(OFFICE_EVENT.workFinished));
+
+    expect(office.chat.at(-1)).toEqual({
+      id: 2,
+      actorId: "general-purpose",
+      text: expect.stringContaining("write: refused")
+    });
+  });
+
+  it("drops the role an agent opens its message with, since the chat names the author", () => {
+    const office = replay(CAPTURED_OFFICE_EVENTS.length);
+
+    expect(office.chat.at(-1)?.text).toMatch(/^The agent found nine folders/);
+  });
+
+  it("keeps a finished report out of the chat when it is empty", () => {
+    const started = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.workFinished,
+      actorId: "general-purpose",
+      taskId: "task",
+      status: "stopped",
+      summary: "  ",
+      usage: null
+    });
+
+    expect(started.chat).toEqual([]);
   });
 
   it("seats an agent that arrives while the office runs", () => {
