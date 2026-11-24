@@ -48,7 +48,8 @@ describe("OfficeSessionService", () => {
       id: "Explore",
       kind: "agent",
       roomId: "lobby",
-      department: null
+      department: null,
+      person: null
     });
   });
 

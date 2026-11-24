@@ -92,7 +92,7 @@ describe("reduceOfficeEvent", () => {
   it("seats an agent that arrives while the office runs", () => {
     const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
       type: OFFICE_EVENT.occupantArrived,
-      occupant: { id: "plugin-helper", kind: "agent", roomId: "lobby", department: null }
+      occupant: { id: "plugin-helper", kind: "agent", roomId: "lobby", department: null, person: null }
     });
 
     expect(office.desks["plugin-helper"]?.status).toBe("idle");

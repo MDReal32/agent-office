@@ -10,6 +10,7 @@ import { FOUNDER_OCCUPANT, PM_OCCUPANT } from "../floor-plan/const";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { readDepartmentRoles } from "../floor-plan/utils/read-department-roles";
+import { readPeople } from "../floor-plan/utils/read-people";
 import { AGENT_ENVIRONMENT, READ_ONLY_DENIAL, START_AGENT_SESSION, WORKSPACE_ROOT } from "./const";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentSession } from "./types/agent-session";
@@ -42,7 +43,9 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
 
     const agents = await session.supportedAgents();
     const agentNames = agents.map(({ name }) => name);
-    this.floorPlan.furnish(buildFloorPlan(agentNames, readDepartmentRoles(this.workspaceRoot)));
+    this.floorPlan.furnish(
+      buildFloorPlan(agentNames, readDepartmentRoles(this.workspaceRoot), readPeople(this.workspaceRoot, agentNames))
+    );
   }
 
   onApplicationShutdown() {

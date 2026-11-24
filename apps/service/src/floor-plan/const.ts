@@ -4,6 +4,15 @@ export const DEPARTMENTS_DIRECTORY = "docs/departments";
 
 export const ROLES_DIRECTORY = "roles";
 
+export const AGENTS_DIRECTORY = ".claude/agents";
+
+/**
+ * PM's coordinator has no agent file, so the person it is played as sits in its role's README.
+ */
+export const PM_PERSON_FILE = "docs/departments/pm/roles/coordinator/README.md";
+
+export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
 export const LOBBY_ROOM: Room = { id: "lobby", kind: "lobby" };
 
 export const FOUNDERS_ROOM: Room = { id: "founders", kind: "founders" };
@@ -26,7 +35,8 @@ export const PM_OCCUPANT: Occupant = {
   id: "pm-coordinator",
   kind: "agent",
   roomId: MANAGEMENT_ROOM.id,
-  department: "pm"
+  department: "pm",
+  person: null
 };
 
 /**
@@ -37,5 +47,6 @@ export const FOUNDER_OCCUPANT: Occupant = {
   id: "founder",
   kind: "person",
   roomId: FOUNDERS_ROOM.id,
-  department: null
+  department: null,
+  person: null
 };

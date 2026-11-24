@@ -21,7 +21,7 @@ describe("mapAssistantMessage", () => {
 
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
-    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }]));
+    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
     context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 

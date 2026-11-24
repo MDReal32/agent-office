@@ -2,7 +2,8 @@ import type { ThreeEvent } from "@react-three/fiber";
 import type { RefObject } from "react";
 
 import type { DeskState } from "../office-state/types/desk-state";
-import { AvatarFigure } from "./AvatarFigure";
+import { AvatarFigure } from "./avatar/AvatarFigure";
+import { lookOfOccupant } from "./avatar/look-of-occupant";
 import { DeskLabel } from "./DeskLabel";
 import { deskColor } from "./desk-color";
 import { OfficeChair } from "./furniture/OfficeChair";
@@ -49,7 +50,11 @@ export const DeskStation = ({ layout, desk, selected, onSelect, labelLayer }: De
       </group>
       <group position={[0, 0.04, 0.55]}>
         <OfficeChair />
-        <AvatarFigure color={color} working={working} />
+        <AvatarFigure
+          look={lookOfOccupant(desk.occupant, color)}
+          gender={desk.occupant.person?.gender ?? null}
+          working={working}
+        />
       </group>
       <DeskLabel desk={desk} selected={selected} labelLayer={labelLayer} />
     </group>

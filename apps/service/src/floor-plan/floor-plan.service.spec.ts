@@ -6,7 +6,7 @@ import { buildFloorPlan } from "./utils/build-floor-plan";
 
 const furnishedService = () => {
   const service = new FloorPlanService();
-  service.furnish(buildFloorPlan(["qa-e2e"], [{ department: "qa", role: "e2e" }]));
+  service.furnish(buildFloorPlan(["qa-e2e"], [{ department: "qa", role: "e2e" }], {}));
 
   return service;
 };
@@ -18,7 +18,7 @@ describe("FloorPlanService", () => {
 
   it("finds an agent already on the plan", () => {
     expect(furnishedService().seat("qa-e2e")).toEqual({
-      occupant: { id: "qa-e2e", kind: "agent", roomId: "qa", department: "qa" },
+      occupant: { id: "qa-e2e", kind: "agent", roomId: "qa", department: "qa", person: null },
       arrived: false
     });
   });
@@ -27,7 +27,7 @@ describe("FloorPlanService", () => {
     const service = furnishedService();
 
     expect(service.seat("some-plugin-agent")).toEqual({
-      occupant: { id: "some-plugin-agent", kind: "agent", roomId: "lobby", department: null },
+      occupant: { id: "some-plugin-agent", kind: "agent", roomId: "lobby", department: null, person: null },
       arrived: true
     });
     expect(service.seat("some-plugin-agent").arrived).toBe(false);

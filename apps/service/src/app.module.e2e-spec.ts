@@ -78,9 +78,16 @@ describe("the office service", () => {
       id: "ba-assistant",
       kind: "agent",
       roomId: "management",
-      department: "ba"
+      department: "ba",
+      person: expect.objectContaining({ name: "Nigar", gender: "female" })
     });
-    expect(response.body.occupants).toContainEqual({ id: "Explore", kind: "agent", roomId: "lobby", department: null });
+    expect(response.body.occupants).toContainEqual({
+      id: "Explore",
+      kind: "agent",
+      roomId: "lobby",
+      department: null,
+      person: null
+    });
   });
 
   it("hands a message to PM", async () => {

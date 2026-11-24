@@ -60,7 +60,7 @@ describe("toOfficeEvents", () => {
 
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
-    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }]));
+    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
     context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 
@@ -77,7 +77,10 @@ describe("toOfficeEvents", () => {
 
   it("seats an agent the roster did not list in the lobby before it starts", () => {
     expect(toOfficeEvents(taskStarted("Explore"), context)).toEqual([
-      { type: "occupant.arrived", occupant: { id: "Explore", kind: "agent", roomId: "lobby", department: null } },
+      {
+        type: "occupant.arrived",
+        occupant: { id: "Explore", kind: "agent", roomId: "lobby", department: null, person: null }
+      },
       expect.objectContaining({ type: "work.started", actorId: "Explore" })
     ]);
   });
