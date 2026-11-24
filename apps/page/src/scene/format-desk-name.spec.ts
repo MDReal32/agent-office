@@ -3,14 +3,11 @@ import { describe, expect, it } from "vitest";
 import { formatDeskName } from "./format-desk-name";
 
 describe("formatDeskName", () => {
-  it("shows only the role for an agent in its own department's room", () => {
+  it("shows only the role for a department agent", () => {
     expect(
       formatDeskName({ id: "programming-backend", kind: "agent", roomId: "programming", department: "programming" })
     ).toBe("backend");
-  });
-
-  it("shows the whole name for an agent in a room departments share", () => {
-    expect(formatDeskName({ id: "po-proxy", kind: "agent", roomId: "management", department: "po" })).toBe("PO proxy");
+    expect(formatDeskName({ id: "po-proxy", kind: "agent", roomId: "management", department: "po" })).toBe("proxy");
   });
 
   it("shows the whole id for anyone else", () => {
