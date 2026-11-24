@@ -1,8 +1,11 @@
 import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
 
+import { appendChatDraft } from "./append-chat-draft";
 import { appendChatEntry } from "./append-chat-entry";
 import { FINISHED_DESK_STATUS } from "./const";
 import { createDeskState } from "./create-desk-state";
+import { dropChatDrafts } from "./drop-chat-drafts";
+import { setPlan } from "./set-plan";
 import { stripRoleSignature } from "./strip-role-signature";
 import type { OfficeState } from "./types/office-state";
 import { updateDesk } from "./update-desk";
@@ -13,9 +16,13 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
     case OFFICE_EVENT.chatMessage: {
       const startsPmTurn = event.conversationId === null && state.desks[event.actorId]?.occupant.kind === "person";
-      const withMessage = appendChatEntry(state, event);
+      const withMessage = appendChatEntry(dropChatDrafts(state, event.actorId, event.conversationId), event);
       return { ...withMessage, turnInProgress: state.turnInProgress || startsPmTurn };
     }
+    case OFFICE_EVENT.planUpdated:
+      return setPlan(state, event);
+    case OFFICE_EVENT.chatDelta:
+      return appendChatDraft(state, event);
     case OFFICE_EVENT.chatRestored:
       return event.messages.reduce(appendChatEntry, state);
     case OFFICE_EVENT.workStarted:
@@ -53,10 +60,13 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
     case OFFICE_EVENT.permissionDenied:
       return event.actorId === null ? state : updateDesk(state, event.actorId, { refusedTool: event.tool });
     case OFFICE_EVENT.turnFinished: {
-      const finished = updateDesk(state, event.actorId, { status: event.isError ? "failed" : "idle", tool: null });
+      const finished = updateDesk(dropChatDrafts(state, event.actorId), event.actorId, {
+        status: event.isError ? "failed" : "idle",
+        tool: null
+      });
       return { ...finished, costUsd: event.costUsd, turnInProgress: false, lastTurnFailed: event.isError };
     }
     case OFFICE_EVENT.sessionEnded:
-      return { ...state, turnInProgress: false, sessionEnded: event.reason };
+      return { ...state, drafts: [], turnInProgress: false, sessionEnded: event.reason };
   }
 };

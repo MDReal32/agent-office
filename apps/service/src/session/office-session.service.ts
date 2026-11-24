@@ -4,6 +4,7 @@ import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
 import { OFFICE_EVENT } from "@example-org/office-api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
+import { LIVE_ONLY_EVENTS } from "../events/const";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { TaskRegistry } from "../events/task-registry";
 import { toOfficeEvents } from "../events/to-office-events";
@@ -126,7 +127,11 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
       for await (const message of session) {
         this.rememberSession(message.session_id);
         for (const event of toOfficeEvents(message, context)) {
-          this.events.publish(event);
+          if (LIVE_ONLY_EVENTS.has(event.type)) {
+            this.events.publishLive(event);
+          } else {
+            this.events.publish(event);
+          }
         }
       }
 

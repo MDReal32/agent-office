@@ -29,6 +29,21 @@ export const HANDBACK_TOOL = "SubagentHandback";
  */
 export const DEFAULT_SUBAGENT = "general-purpose";
 
+/**
+ * The desktop app's task list tool, its wrap-up tool, which checks the list off, and Claude Code's own
+ * todo tool.
+ */
+export const PLAN_TOOL = {
+  plan: "mcp__ccd_turn__update_plan",
+  wrapUp: "mcp__ccd_turn__wrap_up",
+  todos: "TodoWrite"
+} as const;
+
+/**
+ * The most steps a task list may have.
+ */
+export const MAX_PLAN_ITEMS = 50;
+
 export const SESSION_DESK_ID_LENGTH = 8;
 
 export const MAX_ACTIVITY_TEXT_LENGTH = 20_000;
@@ -46,5 +61,6 @@ export const INJECTED_PROMPT_PATTERN = /^\s*(?:<[a-z][\w-]*[\s>]|Another Claude 
  */
 export const KEPT_ACTIVITY_EVENTS = new Set<OfficeEvent["type"]>([
   OFFICE_EVENT.occupantArrived,
-  OFFICE_EVENT.chatMessage
+  OFFICE_EVENT.chatMessage,
+  OFFICE_EVENT.planUpdated
 ]);

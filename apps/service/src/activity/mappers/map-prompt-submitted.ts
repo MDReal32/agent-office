@@ -1,4 +1,4 @@
-import type { ChatMessageEvent, WorkStartedEvent } from "@example-org/office-api";
+import type { ChatMessageEvent, PlanUpdatedEvent, WorkStartedEvent } from "@example-org/office-api";
 import { OFFICE_EVENT } from "@example-org/office-api";
 
 import { FOUNDER_OCCUPANT } from "../../floor-plan/const";
@@ -11,8 +11,9 @@ import { withArrival } from "./with-arrival";
 type PromptSubmitted = Extract<Activity, { hook_event_name: typeof ACTIVITY_EVENT.promptSubmitted }>;
 
 /**
- * The founder's prompt sets the session to work and is said in the session's own conversation. A
- * prompt Claude Code put in by itself, such as a subagent's report, is neither, so it shows nothing.
+ * The founder's prompt sets the session to work, is said in the session's own conversation, and
+ * clears the last prompt's task list. A prompt Claude Code put in by itself, such as a subagent's
+ * report, is none of these, so it shows nothing.
  */
 export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityContext) => {
   if (INJECTED_PROMPT_PATTERN.test(activity.prompt)) {
@@ -20,6 +21,8 @@ export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityC
   }
 
   const seating = seatActor(activity, context);
+  context.said.delete(activity.session_id);
+  const hadPlan = context.plans.delete(activity.session_id);
 
   return withArrival(seating, [
     {
@@ -33,6 +36,9 @@ export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityC
       actorId: seating.occupant.id,
       taskId: activity.prompt_id ?? activity.session_id,
       assignment: activity.prompt
-    } satisfies WorkStartedEvent
+    } satisfies WorkStartedEvent,
+    ...(hadPlan
+      ? [{ type: OFFICE_EVENT.planUpdated, actorId: seating.occupant.id, items: [] } satisfies PlanUpdatedEvent]
+      : [])
   ]);
 };

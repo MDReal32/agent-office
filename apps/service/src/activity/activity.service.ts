@@ -23,7 +23,9 @@ export class ActivityService {
     this.context = {
       seatAgent: agentName => floorPlan.seat(agentName),
       seatSession: deskId => floorPlan.seatSession(deskId),
-      handbacks: new Map()
+      handbacks: new Map(),
+      said: new Map(),
+      plans: new Map()
     };
   }
 

@@ -17,6 +17,8 @@ const createContext = (seatedIds: string[]) => {
   };
   const context: ActivityContext = {
     handbacks: new Map(),
+    said: new Map(),
+    plans: new Map(),
     seatAgent: seatIn("lobby"),
     seatSession: seatIn("management")
   };
@@ -185,5 +187,87 @@ describe("toActivityEvents", () => {
     expect(toActivityEvents({ hook_event_name: "StopFailure", session_id: SESSION_ID }, context)).toEqual([
       expect.objectContaining({ type: "work.finished", status: "failed", summary: "" })
     ]);
+  });
+
+  it("says what the session wrote between its tool calls in its conversation once, and not again when the turn ends", () => {
+    const context = createContext(["session-464ad7ab"]);
+    const toolUsed = (toolUseId: string) =>
+      toActivityEvents(
+        {
+          hook_event_name: "PreToolUse",
+          session_id: SESSION_ID,
+          tool_name: "Bash",
+          tool_use_id: toolUseId,
+          assistant_message_id: "msg_1",
+          assistant_text: "Checks pass. Restarting the service."
+        },
+        context
+      );
+
+    expect(toolUsed("toolu_1")).toEqual([
+      {
+        type: "chat.message",
+        actorId: "session-464ad7ab",
+        text: "Checks pass. Restarting the service.",
+        conversationId: "session-464ad7ab"
+      },
+      { type: "work.tool", actorId: "session-464ad7ab", tool: "Bash" }
+    ]);
+    expect(toolUsed("toolu_2")).toEqual([{ type: "work.tool", actorId: "session-464ad7ab", tool: "Bash" }]);
+    expect(
+      toActivityEvents(
+        {
+          hook_event_name: "Stop",
+          session_id: SESSION_ID,
+          last_assistant_message: "Checks pass. Restarting the service."
+        },
+        context
+      ).map(({ type }) => type)
+    ).toEqual(["work.finished"]);
+  });
+
+  it("shows the session's task list as its plan tools change it, checks it off on wrap-up and clears it on the next prompt", () => {
+    const context = createContext(["session-464ad7ab"]);
+    const planTool = (toolName: string, toolInput: object = {}) =>
+      toActivityEvents(
+        {
+          hook_event_name: "PreToolUse",
+          session_id: SESSION_ID,
+          tool_name: toolName,
+          tool_use_id: `toolu_${toolName}`,
+          tool_input: toolInput
+        },
+        context
+      ).filter(({ type }) => type === "plan.updated");
+
+    expect(
+      planTool("mcp__ccd_turn__update_plan", {
+        items: [
+          { content: "Build it", status: "in_progress" },
+          { content: "Check it", status: "pending" }
+        ]
+      })
+    ).toEqual([
+      {
+        type: "plan.updated",
+        actorId: "session-464ad7ab",
+        items: [
+          { content: "Build it", status: "in_progress" },
+          { content: "Check it", status: "pending" }
+        ]
+      }
+    ]);
+    expect(planTool("mcp__ccd_turn__update_plan", { advance: true })[0]).toMatchObject({
+      items: [{ status: "completed" }, { status: "in_progress" }]
+    });
+    expect(planTool("mcp__ccd_turn__wrap_up")[0]).toMatchObject({
+      items: [{ status: "completed" }, { status: "completed" }]
+    });
+    expect(planTool("Bash")).toEqual([]);
+    expect(
+      toActivityEvents({ hook_event_name: "UserPromptSubmit", session_id: SESSION_ID, prompt: "Next" }, context).filter(
+        ({ type }) => type === "plan.updated"
+      )
+    ).toEqual([{ type: "plan.updated", actorId: "session-464ad7ab", items: [] }]);
   });
 });

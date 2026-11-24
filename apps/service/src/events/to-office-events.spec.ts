@@ -1,5 +1,6 @@
 import type {
   SDKCompactBoundaryMessage,
+  SDKPartialAssistantMessage,
   SDKTaskNotificationMessage,
   SDKTaskProgressMessage,
   SDKTaskStartedMessage
@@ -121,5 +122,28 @@ describe("toOfficeEvents", () => {
 
   it("draws nothing for a message the office does not use", () => {
     expect(toOfficeEvents(compactBoundary, context)).toEqual([]);
+  });
+
+  it("streams PM's reply as it is written, and nothing of thinking or a subagent's stream", () => {
+    const streamed = (parentToolUseId: string | null, event: SDKPartialAssistantMessage["event"]) =>
+      ({
+        ...envelope,
+        type: "stream_event",
+        parent_tool_use_id: parentToolUseId,
+        event
+      }) satisfies SDKPartialAssistantMessage;
+    const delta = (parentToolUseId: string | null, text: string) =>
+      streamed(parentToolUseId, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } });
+    const thinking = streamed(null, {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "thinking_delta", thinking: "hmm", estimated_tokens: 1 }
+    });
+
+    expect(toOfficeEvents(delta(null, "Morn"), context)).toEqual([
+      { type: "chat.delta", actorId: "pm-coordinator", text: "Morn", conversationId: null }
+    ]);
+    expect(toOfficeEvents(thinking, context)).toEqual([]);
+    expect(toOfficeEvents(delta("toolu_1", "notes"), context)).toEqual([]);
   });
 });

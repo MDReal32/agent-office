@@ -8,6 +8,8 @@ export const createOfficeState = (floorPlan: FloorPlan): OfficeState => ({
   assistant: floorPlan.assistant,
   desks: Object.fromEntries(floorPlan.occupants.map(occupant => [occupant.id, createDeskState(occupant)])),
   chat: [],
+  drafts: [],
+  plans: {},
   costUsd: null,
   turnInProgress: false,
   lastTurnFailed: false,

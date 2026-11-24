@@ -1,9 +1,13 @@
-export { OFFICE_EVENT } from "./events/const";
+export { OFFICE_EVENT, PLAN_ITEM_STATUS } from "./events/const";
+export type { ChatDeltaEvent } from "./events/types/chat-delta-event";
 export type { ChatMessageEvent } from "./events/types/chat-message-event";
 export type { ChatRestoredEvent } from "./events/types/chat-restored-event";
 export type { OccupantArrivedEvent } from "./events/types/occupant-arrived-event";
 export type { OfficeEvent } from "./events/types/office-event";
 export type { PermissionDeniedEvent } from "./events/types/permission-denied-event";
+export type { PlanItem } from "./events/types/plan-item";
+export type { PlanItemStatus } from "./events/types/plan-item-status";
+export type { PlanUpdatedEvent } from "./events/types/plan-updated-event";
 export type { SessionEndedEvent } from "./events/types/session-ended-event";
 export type { TurnFinishedEvent } from "./events/types/turn-finished-event";
 export type { WorkFinishedEvent } from "./events/types/work-finished-event";

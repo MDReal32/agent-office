@@ -1,7 +1,9 @@
+import type { ChatDeltaEvent } from "./chat-delta-event";
 import type { ChatMessageEvent } from "./chat-message-event";
 import type { ChatRestoredEvent } from "./chat-restored-event";
 import type { OccupantArrivedEvent } from "./occupant-arrived-event";
 import type { PermissionDeniedEvent } from "./permission-denied-event";
+import type { PlanUpdatedEvent } from "./plan-updated-event";
 import type { SessionEndedEvent } from "./session-ended-event";
 import type { TurnFinishedEvent } from "./turn-finished-event";
 import type { WorkFinishedEvent } from "./work-finished-event";
@@ -17,10 +19,12 @@ export type OfficeEvent =
   | OccupantArrivedEvent
   | ChatMessageEvent
   | ChatRestoredEvent
+  | ChatDeltaEvent
   | WorkStartedEvent
   | WorkToolEvent
   | WorkProgressedEvent
   | WorkFinishedEvent
   | PermissionDeniedEvent
   | TurnFinishedEvent
-  | SessionEndedEvent;
+  | SessionEndedEvent
+  | PlanUpdatedEvent;

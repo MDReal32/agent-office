@@ -127,6 +127,39 @@ describe("reduceOfficeEvent", () => {
     expect(office.turnInProgress).toBe(false);
   });
 
+  it("builds PM's reply from its streamed pieces until the whole message takes their place", () => {
+    const streamed = [
+      { type: OFFICE_EVENT.chatDelta, actorId: "pm-coordinator", text: "Morn", conversationId: null },
+      { type: OFFICE_EVENT.chatDelta, actorId: "pm-coordinator", text: "ing.", conversationId: null }
+    ] as const;
+    const drafting = streamed.reduce(reduceOfficeEvent, createOfficeState(CAPTURED_FLOOR_PLAN));
+
+    expect(drafting.drafts).toEqual([{ actorId: "pm-coordinator", text: "Morning.", conversationId: null }]);
+
+    const sent = reduceOfficeEvent(drafting, {
+      type: OFFICE_EVENT.chatMessage,
+      actorId: "pm-coordinator",
+      text: "Morning.",
+      conversationId: null
+    });
+    expect(sent.drafts).toEqual([]);
+    expect(sent.chat.at(-1)?.text).toBe("Morning.");
+  });
+
+  it("shows someone's task list as it stands, and drops it when it is emptied", () => {
+    const items = [{ content: "Build it", status: "in_progress" as const }];
+    const planned = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.planUpdated,
+      actorId: "session-464ad7ab",
+      items
+    });
+
+    expect(planned.plans).toEqual({ "session-464ad7ab": items });
+    expect(
+      reduceOfficeEvent(planned, { type: OFFICE_EVENT.planUpdated, actorId: "session-464ad7ab", items: [] }).plans
+    ).toEqual({});
+  });
+
   it("keeps a finished report out of the chat when it is empty", () => {
     const started = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
       type: OFFICE_EVENT.workFinished,

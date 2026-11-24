@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import { MAX_TEXT_LENGTH } from "./const.mjs";
 import { isOfficeUnreachable } from "./is-office-unreachable.mjs";
 import { pickActivity } from "./pick-activity.mjs";
+import { pickSaidText } from "./pick-said-text.mjs";
 
 const COMMON = {
   session_id: "464ad7ab-6e26-41d1-9db0-4e95d76d6a2e",
@@ -63,6 +67,31 @@ describe("pickActivity", () => {
     );
   });
 
+  it("keeps a plan tool's steps, and never the same fields of another tool", () => {
+    const items = [{ content: "Stream PM's replies", status: "in_progress", session: "x" }];
+
+    assert.deepEqual(
+      pickActivity({
+        ...COMMON,
+        hook_event_name: "PreToolUse",
+        tool_name: "mcp__ccd_turn__update_plan",
+        tool_use_id: "toolu_4",
+        tool_input: { items, scope: "continuation" }
+      }).tool_input,
+      { items }
+    );
+    assert.equal(
+      pickActivity({
+        ...COMMON,
+        hook_event_name: "PreToolUse",
+        tool_name: "mcp__some__tool",
+        tool_use_id: "toolu_5",
+        tool_input: { items: ["private"] }
+      }).tool_input,
+      undefined
+    );
+  });
+
   it("cuts a long closing text to what the office accepts", () => {
     const activity = pickActivity({
       ...COMMON,
@@ -82,5 +111,54 @@ describe("isOfficeUnreachable", () => {
     assert.equal(isOfficeUnreachable(new DOMException("timed out", "TimeoutError")), true);
     assert.equal(isOfficeUnreachable(new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } })), false);
     assert.equal(isOfficeUnreachable(new SyntaxError("Unexpected token")), false);
+  });
+});
+
+const writeTranscript = entries => {
+  const path = join(mkdtempSync(join(tmpdir(), "office-hook-")), "transcript.jsonl");
+  writeFileSync(path, `${entries.map(entry => JSON.stringify(entry)).join("\n")}\n`);
+
+  return path;
+};
+
+const prompt = text => ({ type: "user", message: { role: "user", content: text } });
+const said = (id, content) => ({ type: "assistant", message: { id, role: "assistant", content } });
+const toolResult = { type: "user", message: { role: "user", content: [{ type: "tool_result", content: "ok" }] } };
+
+describe("pickSaidText", () => {
+  it("finds what the session last said in this turn, past its tool calls, with its message id", () => {
+    const transcript_path = writeTranscript([
+      prompt("Fix the labels"),
+      said("msg_1", [{ type: "text", text: "Looking at the labels." }]),
+      said("msg_1", [{ type: "tool_use", name: "Read" }]),
+      toolResult,
+      said("msg_2", [{ type: "thinking", thinking: "..." }]),
+      said("msg_2", [{ type: "text", text: "Found it." }]),
+      said("msg_2", [{ type: "text", text: "Fixing now." }]),
+      said("msg_2", [{ type: "tool_use", name: "Edit" }]),
+      toolResult,
+      said("msg_3", [{ type: "tool_use", name: "Bash" }]),
+      { ...said("msg_4", [{ type: "text", text: "A subagent's note" }]), isSidechain: true }
+    ]);
+
+    assert.deepEqual(pickSaidText({ ...COMMON, hook_event_name: "PreToolUse", transcript_path }), {
+      assistant_message_id: "msg_2",
+      assistant_text: "Found it.\n\nFixing now."
+    });
+  });
+
+  it("finds nothing said since the founder's prompt, nor for a subagent or another event", () => {
+    const transcript_path = writeTranscript([
+      said("msg_1", [{ type: "text", text: "Last turn's reply" }]),
+      prompt("Next task"),
+      said("msg_2", [{ type: "tool_use", name: "Read" }])
+    ]);
+
+    assert.deepEqual(pickSaidText({ ...COMMON, hook_event_name: "PreToolUse", transcript_path }), {});
+    assert.deepEqual(
+      pickSaidText({ ...COMMON, hook_event_name: "PreToolUse", agent_id: "agent-1", transcript_path }),
+      {}
+    );
+    assert.deepEqual(pickSaidText({ ...COMMON, hook_event_name: "Stop", transcript_path }), {});
   });
 });

@@ -1,3 +1,5 @@
+import type { PlanItemStatus } from "@example-org/office-api";
+
 import type { ConnectionPhase } from "../connection/types/connection-phase";
 import type { DeskStatus } from "../office-state/types/desk-status";
 
@@ -29,6 +31,24 @@ export const CHAT_COMPACT_CLASS = "min-h-0 max-h-[60vh] max-w-xl";
 
 export const CHAT_FULLSCREEN_CLASS =
   "relative z-20 min-h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]";
+
+/**
+ * How close to its end the conversation must be scrolled to keep following new text; scrolled up
+ * further, the founder is reading back and it stays put.
+ */
+export const STICK_TO_END_PX = 48;
+
+export const PLAN_STEP_TEXT_CLASS: Record<PlanItemStatus, string> = {
+  in_progress: "text-neutral-100",
+  pending: "text-neutral-500",
+  completed: "text-neutral-400"
+};
+
+export const PLAN_STEP_STATUS_LABEL: Record<PlanItemStatus, string> = {
+  in_progress: "(in progress)",
+  pending: "(to do)",
+  completed: "(done)"
+};
 
 export const STATUS_LABEL: Record<DeskStatus, string> = {
   idle: "Idle",

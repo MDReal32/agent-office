@@ -1,8 +1,11 @@
+import { PLAN_ITEM_STATUS } from "@example-org/office-api";
 import { z } from "zod";
 
-import { ACTIVITY_EVENT, MAX_ACTIVITY_TEXT_LENGTH } from "../const";
+import { ACTIVITY_EVENT, MAX_ACTIVITY_TEXT_LENGTH, MAX_PLAN_ITEMS } from "../const";
 
 const text = z.string().max(MAX_ACTIVITY_TEXT_LENGTH);
+
+const planSteps = z.array(z.object({ content: text, status: z.enum(PLAN_ITEM_STATUS) })).max(MAX_PLAN_ITEMS);
 
 const activityBase = z.object({
   session_id: z.string().min(1),
@@ -24,12 +27,19 @@ export const activitySchema = z.discriminatedUnion("hook_event_name", [
     hook_event_name: z.literal(ACTIVITY_EVENT.toolUsed),
     tool_name: z.string().min(1),
     tool_use_id: z.string().min(1),
+    assistant_message_id: z.string().min(1).optional(),
+    assistant_text: text.optional(),
     tool_input: z
       .object({
         prompt: text.optional(),
         description: text.optional(),
         subagent_type: z.string().optional(),
-        message: text.optional()
+        message: text.optional(),
+        items: planSteps.optional(),
+        advance: z.boolean().optional(),
+        done: z.array(z.number().int().positive()).optional(),
+        start: z.number().int().positive().optional(),
+        todos: planSteps.optional()
       })
       .optional()
   }),

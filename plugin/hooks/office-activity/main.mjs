@@ -1,6 +1,7 @@
 import { ACTIVITY_PATH, DEFAULT_OFFICE_API_URL, OFFICE_SESSION_MARKER, POST_TIMEOUT_MS } from "./const.mjs";
 import { isOfficeUnreachable } from "./is-office-unreachable.mjs";
 import { pickActivity } from "./pick-activity.mjs";
+import { pickSaidText } from "./pick-said-text.mjs";
 
 if (!process.env[OFFICE_SESSION_MARKER]) {
   const chunks = [];
@@ -8,7 +9,8 @@ if (!process.env[OFFICE_SESSION_MARKER]) {
     chunks.push(chunk);
   }
 
-  const activity = pickActivity(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+  const hookInput = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const activity = { ...pickActivity(hookInput), ...pickSaidText(hookInput) };
   const url = new URL(ACTIVITY_PATH, process.env.OFFICE_API_URL ?? DEFAULT_OFFICE_API_URL);
 
   try {

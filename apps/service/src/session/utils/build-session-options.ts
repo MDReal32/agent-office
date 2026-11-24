@@ -22,6 +22,7 @@ export const buildSessionOptions = (
     permissionMode: "default",
     canUseTool,
     agentProgressSummaries: true,
+    includePartialMessages: true,
     systemPrompt: { type: "preset", preset: "claude_code", append: PM_INSTRUCTIONS },
     resume: resume ?? undefined
   }) satisfies Options;
