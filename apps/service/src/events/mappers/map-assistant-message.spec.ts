@@ -29,7 +29,7 @@ describe("mapAssistantMessage", () => {
     const message = reply(null, [textBlock("Starting the architect."), toolUseBlock("toolu-agent-1", "Agent")]);
 
     expect(mapAssistantMessage(message, context)).toEqual([
-      { type: "chat.message", actorId: "pm-coordinator", text: "Starting the architect." },
+      { type: "chat.message", actorId: "pm-coordinator", text: "Starting the architect.", conversationId: null },
       { type: "work.tool", actorId: "pm-coordinator", tool: "Agent" }
     ]);
   });

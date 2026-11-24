@@ -1,5 +1,5 @@
 import type { ChatMessageEvent } from "@example-org/office-api";
 
-export interface ChatEntry extends Pick<ChatMessageEvent, "actorId" | "text"> {
+export interface ChatEntry extends Pick<ChatMessageEvent, "actorId" | "text" | "conversationId"> {
   id: number;
 }

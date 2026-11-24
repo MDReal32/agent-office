@@ -1,27 +1,28 @@
 import type { OfficeState } from "../office-state/types/office-state";
+import { WorkingNote } from "./WorkingNote";
 
 interface ChatStatusProps {
   office: OfficeState;
+  conversationId: string | null;
 }
 
-export const ChatStatus = ({ office }: ChatStatusProps) => {
+/**
+ * What the conversation's other side is doing now: PM working or its session ended, or a Claude Code
+ * session at work.
+ */
+export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
+  if (conversationId !== null) {
+    return office.desks[conversationId]?.status === "working" ? <WorkingNote>Claude is working…</WorkingNote> : null;
+  }
+
   if (office.sessionEnded !== null) {
     return (
-      <p className="text-red-400">
+      <p className="text-xs text-red-400">
         PM's session has {office.sessionEnded === "failed" ? "failed" : "closed"}. Restart the office service to talk to
         PM again.
       </p>
     );
   }
 
-  if (office.turnInProgress) {
-    return (
-      <p className="flex items-center gap-2 text-neutral-300">
-        <span className="size-1.5 animate-pulse rounded-full bg-(--accent)" />
-        PM is working…
-      </p>
-    );
-  }
-
-  return <p className="text-neutral-500">Enter sends, Shift+Enter adds a line.</p>;
+  return office.turnInProgress ? <WorkingNote>PM is working…</WorkingNote> : null;
 };

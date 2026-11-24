@@ -60,10 +60,27 @@ describe("OfficeSessionService", () => {
     service.send("Check the brief for LMG-1");
 
     expect(await published).toEqual([
-      { type: "chat.message", actorId: "founder", text: "Check the brief for LMG-1" },
+      { type: "chat.message", actorId: "founder", text: "Check the brief for LMG-1", conversationId: null },
       expect.objectContaining({ type: "work.started", actorId: "ba-assistant", taskId: "task-1" })
     ]);
     expect(fake.prompts.map(({ message }) => message.content)).toEqual(["Check the brief for LMG-1"]);
+  });
+
+  it("asks PM to start an agent the founder addresses with @, and shows the message as written", async () => {
+    const { fake, events, service } = await startService();
+    const published = firstValueFrom(events.stream());
+
+    service.send("@Explore where are the desks seated?");
+
+    expect(await published).toEqual({
+      type: "chat.message",
+      actorId: "founder",
+      text: "@Explore where are the desks seated?",
+      conversationId: null
+    });
+    await vi.waitFor(() => expect(fake.prompts).toHaveLength(1));
+    expect(fake.prompts[0]?.message.content).toContain("Start the Explore agent");
+    expect(fake.prompts[0]?.message.content).toMatch(/@Explore where are the desks seated\?$/);
   });
 
   it("denies a tool call that needs approval and shows who asked", async () => {

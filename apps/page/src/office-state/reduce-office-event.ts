@@ -12,9 +12,9 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
     case OFFICE_EVENT.occupantArrived:
       return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
     case OFFICE_EVENT.chatMessage: {
-      const isPerson = state.desks[event.actorId]?.occupant.kind === "person";
-      const withMessage = appendChatEntry(state, event.actorId, event.text);
-      return { ...withMessage, turnInProgress: state.turnInProgress || isPerson };
+      const startsPmTurn = event.conversationId === null && state.desks[event.actorId]?.occupant.kind === "person";
+      const withMessage = appendChatEntry(state, event);
+      return { ...withMessage, turnInProgress: state.turnInProgress || startsPmTurn };
     }
     case OFFICE_EVENT.workStarted:
       return updateDesk(state, event.actorId, {
@@ -46,7 +46,7 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
         return finished;
       }
 
-      return appendChatEntry(finished, event.actorId, summary);
+      return appendChatEntry(finished, { actorId: event.actorId, text: summary, conversationId: null });
     }
     case OFFICE_EVENT.permissionDenied:
       return event.actorId === null ? state : updateDesk(state, event.actorId, { refusedTool: event.tool });

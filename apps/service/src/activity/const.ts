@@ -1,3 +1,5 @@
+import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+
 /**
  * The hook in `.claude/hooks/office-activity` posts every session's activity here.
  */
@@ -27,11 +29,22 @@ export const HANDBACK_TOOL = "SubagentHandback";
  */
 export const DEFAULT_SUBAGENT = "general-purpose";
 
-/**
- * A session outside the office sits at a lobby desk named after the start of its id.
- */
-export const SESSION_DESK_PREFIX = "session-";
-
 export const SESSION_DESK_ID_LENGTH = 8;
 
 export const MAX_ACTIVITY_TEXT_LENGTH = 20_000;
+
+/**
+ * What Claude Code puts into a session as a prompt without anyone writing it: a subagent's or another
+ * session's message, and a tagged notice such as `<task-notification>`. These are neither the
+ * founder's words nor the session's assignment.
+ */
+export const INJECTED_PROMPT_PATTERN = /^\s*(?:<[a-z][\w-]*[\s>]|Another Claude session sent a message:)/;
+
+/**
+ * The activity a page that connects later still needs: who sits where, and what was said in each
+ * session. A tool call or a finished turn only matters while it happens.
+ */
+export const KEPT_ACTIVITY_EVENTS = new Set<OfficeEvent["type"]>([
+  OFFICE_EVENT.occupantArrived,
+  OFFICE_EVENT.chatMessage
+]);

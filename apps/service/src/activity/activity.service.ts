@@ -1,16 +1,16 @@
-import { OFFICE_EVENT } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { KEPT_ACTIVITY_EVENTS } from "./const";
 import { toActivityEvents } from "./to-activity-events";
 import type { Activity } from "./types/activity";
 import type { ActivityContext } from "./types/activity-context";
 
 /**
  * Shows the work of every Claude Code session in the workspace, not only the office's own: what the
- * hooks report is drawn at the same desks. Arrivals are kept for pages that connect later, like the
- * floor plan they change; the rest is sent live only.
+ * hooks report is drawn at the same desks. Arrivals and the sessions' conversations are kept for
+ * pages that connect later; the rest is sent live only.
  */
 @Injectable()
 export class ActivityService {
@@ -25,7 +25,7 @@ export class ActivityService {
 
   record(activity: Activity) {
     for (const event of toActivityEvents(activity, this.context)) {
-      if (event.type === OFFICE_EVENT.occupantArrived) {
+      if (KEPT_ACTIVITY_EVENTS.has(event.type)) {
         this.events.publish(event);
       } else {
         this.events.publishLive(event);

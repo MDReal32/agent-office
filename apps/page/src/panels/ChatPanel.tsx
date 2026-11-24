@@ -1,38 +1,78 @@
-import { useState } from "react";
+import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 
+import { latestConversationId } from "../office-state/latest-conversation-id";
+import { listConversations } from "../office-state/list-conversations";
 import type { OfficeState } from "../office-state/types/office-state";
 import { ChatComposer } from "./ChatComposer";
+import { ChatHeader } from "./ChatHeader";
 import { ChatHistory } from "./ChatHistory";
-import { ChatStatus } from "./ChatStatus";
 import { FLOATING_CARD_CLASS } from "./const";
+import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
   office: OfficeState;
   onSend: (text: string) => Promise<void>;
 }
 
+/**
+ * The chat with PM and the Claude Code sessions: only its field until it is clicked, then the
+ * conversation above it, which a click elsewhere or Escape closes again, or full screen. The field
+ * always writes to PM, since a session outside the office is written to in Claude Code; the picker
+ * only chooses which conversation to read, and sending turns it back to PM's.
+ */
 export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
-  const [historyOpen, setHistoryOpen] = useState(true);
-  const messageCount = office.chat.length;
-  const closed = office.sessionEnded !== null;
-  const showHistory = historyOpen && messageCount > 0;
+  const panel = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [pickedConversation, setPickedConversation] = useState<string | null | undefined>(undefined);
+  const conversationId = pickedConversation === undefined ? latestConversationId(office.chat) : pickedConversation;
+  const occupants = Object.values(office.desks).map(({ occupant }) => occupant);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setFullscreen(false);
+  }, []);
+  useOutsidePointerDown(panel, open && !fullscreen, close);
+
+  const sendToPm = async (text: string) => {
+    await onSend(text);
+    setPickedConversation(null);
+  };
+
+  const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      close();
+    }
+  };
 
   return (
-    <section className={`${FLOATING_CARD_CLASS} flex max-h-[40vh] w-full max-w-xl flex-col overflow-hidden`}>
-      {showHistory && <ChatHistory office={office} />}
-      <ChatComposer closed={closed} onSend={onSend} />
-      <footer className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-2 text-xs">
-        <ChatStatus office={office} />
-        {messageCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setHistoryOpen(open => !open)}
-            className="shrink-0 rounded-lg border border-white/15 px-2.5 py-1 text-neutral-300 hover:bg-white/5 hover:text-neutral-100"
-          >
-            {historyOpen ? "Hide messages" : `Show messages (${messageCount})`}
-          </button>
-        )}
-      </footer>
+    <section
+      ref={panel}
+      aria-label="Chat"
+      onKeyDown={closeOnEscape}
+      className={`${FLOATING_CARD_CLASS} flex w-full flex-col overflow-hidden ${fullscreen ? "fixed inset-4 z-20 w-auto" : "max-h-[60vh] max-w-xl"}`}
+    >
+      {open && (
+        <>
+          <ChatHeader
+            conversations={listConversations(office.chat)}
+            conversationId={conversationId}
+            fullscreen={fullscreen}
+            onPick={setPickedConversation}
+            onToggleFullscreen={() => setFullscreen(value => !value)}
+            onClose={close}
+          />
+          <ChatHistory office={office} conversationId={conversationId} />
+        </>
+      )}
+      <div className={open ? "border-t border-white/10" : ""}>
+        <ChatComposer
+          occupants={occupants}
+          closed={office.sessionEnded !== null}
+          onSend={sendToPm}
+          onFocus={() => setOpen(true)}
+        />
+      </div>
     </section>
   );
 };

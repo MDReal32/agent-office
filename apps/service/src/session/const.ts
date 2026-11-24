@@ -59,3 +59,16 @@ export const AGENT_ENVIRONMENT_NAMES = [
 ];
 
 export const AGENT_ENVIRONMENT_PREFIXES = ["ANTHROPIC_", "CLAUDE_"];
+
+/**
+ * A word in a founder's message that starts with `@`, at the start of the message or after a space,
+ * holding the characters an agent's id may: letters, digits, `_`, `-`, `.` and the `:` of a plugin's
+ * agent, such as `@superpowers:code-reviewer`.
+ */
+export const MENTION_PATTERN = /(?:^|\s)@([\w.:-]+)/g;
+
+/**
+ * A full stop or colon that ends the sentence after a mention, as in `ask @Plan.`, is not part of the
+ * agent's id.
+ */
+export const MENTION_TRAILING_PUNCTUATION = /[.:]+$/;

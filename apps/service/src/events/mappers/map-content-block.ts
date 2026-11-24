@@ -15,7 +15,9 @@ export const mapContentBlock = (block: ContentBlock, actorId: string, isPm: bool
   }
 
   if (block.type === "text" && isPm) {
-    return [{ type: OFFICE_EVENT.chatMessage, actorId, text: block.text }] satisfies OfficeEvent[];
+    return [
+      { type: OFFICE_EVENT.chatMessage, actorId, text: block.text, conversationId: null }
+    ] satisfies OfficeEvent[];
   }
 
   return [];

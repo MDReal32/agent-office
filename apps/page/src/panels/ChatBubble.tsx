@@ -1,8 +1,7 @@
 import type { Occupant } from "@example-org/office-api";
 
 import type { ChatEntry } from "../office-state/types/chat-entry";
-import { formatOccupantName } from "../scene/format-occupant-name";
-import { formatPersonName } from "../scene/format-person-name";
+import { formatChatAuthor } from "./format-chat-author";
 import { formatInitials } from "./format-initials";
 
 interface ChatBubbleProps {
@@ -11,8 +10,7 @@ interface ChatBubbleProps {
 }
 
 export const ChatBubble = ({ entry, author }: ChatBubbleProps) => {
-  const name = author ? formatPersonName(author) : entry.actorId;
-  const role = author?.person ? formatOccupantName(author) : null;
+  const { name, role } = formatChatAuthor(entry.actorId, author);
   const fromPerson = author?.kind === "person";
 
   return (

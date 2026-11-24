@@ -16,6 +16,9 @@ import { PromptQueue } from "./prompt-queue";
 import type { AgentSession } from "./types/agent-session";
 import type { StartAgentSession } from "./types/start-agent-session";
 import { buildSessionOptions } from "./utils/build-session-options";
+import { findMentionedAgent } from "./utils/find-mentioned-agent";
+import { mentionableAgentIds } from "./utils/mentionable-agent-ids";
+import { toPmPrompt } from "./utils/to-pm-prompt";
 import { toUserMessage } from "./utils/to-user-message";
 
 @Injectable()
@@ -54,8 +57,9 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
   }
 
   send(text: string) {
-    this.events.publish({ type: OFFICE_EVENT.chatMessage, actorId: FOUNDER_OCCUPANT.id, text });
-    this.prompts.push(toUserMessage(text));
+    const mentionedAgent = findMentionedAgent(text, mentionableAgentIds(this.floorPlan.current()));
+    this.events.publish({ type: OFFICE_EVENT.chatMessage, actorId: FOUNDER_OCCUPANT.id, text, conversationId: null });
+    this.prompts.push(toUserMessage(toPmPrompt(text, mentionedAgent)));
   }
 
   // TODO: ask the founders through the page instead of denying, once the office has its approvals panel.

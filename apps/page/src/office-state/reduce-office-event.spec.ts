@@ -22,7 +22,7 @@ describe("reduceOfficeEvent", () => {
   it("marks a turn in progress once the founder writes", () => {
     const office = replay(1);
 
-    expect(office.chat).toEqual([{ id: 0, actorId: "founder", text: expect.any(String) }]);
+    expect(office.chat).toEqual([{ id: 0, actorId: "founder", text: expect.any(String), conversationId: null }]);
     expect(office.turnInProgress).toBe(true);
   });
 
@@ -66,7 +66,8 @@ describe("reduceOfficeEvent", () => {
     expect(office.chat.at(-1)).toEqual({
       id: 2,
       actorId: "general-purpose",
-      text: expect.stringContaining("write: refused")
+      text: expect.stringContaining("write: refused"),
+      conversationId: null
     });
   });
 
@@ -89,6 +90,20 @@ describe("reduceOfficeEvent", () => {
 
     expect(office.chat).toEqual([]);
     expect(office.desks.Explore?.summary).toBe("Found the floor plan service");
+  });
+
+  it("keeps a session's conversation apart from PM's, without starting PM's turn", () => {
+    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.chatMessage,
+      actorId: "founder",
+      text: "Fix the labels",
+      conversationId: "session-464ad7ab"
+    });
+
+    expect(office.chat).toEqual([
+      { id: 0, actorId: "founder", text: "Fix the labels", conversationId: "session-464ad7ab" }
+    ]);
+    expect(office.turnInProgress).toBe(false);
   });
 
   it("keeps a finished report out of the chat when it is empty", () => {

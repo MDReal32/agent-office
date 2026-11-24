@@ -31,8 +31,23 @@ describe("toActivityEvents", () => {
 
     expect(events).toEqual([
       { type: "occupant.arrived", occupant: expect.objectContaining({ id: "session-464ad7ab", roomId: "lobby" }) },
+      { type: "chat.message", actorId: "founder", text: "Fix the labels", conversationId: "session-464ad7ab" },
       { type: "work.started", actorId: "session-464ad7ab", taskId: "prompt-1", assignment: "Fix the labels" }
     ]);
+  });
+
+  it("ignores a prompt Claude Code put into the session by itself, such as a subagent's report", () => {
+    const context = createContext(["session-464ad7ab"]);
+    const injected = [
+      'Another Claude session sent a message:\n<agent-message from="agent-1">Report</agent-message>',
+      "<task-notification>\n<task-id>agent-1</task-id>\n</task-notification>"
+    ];
+
+    for (const prompt of injected) {
+      expect(
+        toActivityEvents({ hook_event_name: "UserPromptSubmit", session_id: SESSION_ID, prompt }, context)
+      ).toEqual([]);
+    }
   });
 
   it("shows a tool at the session's desk, or at the desk of the subagent that used it", () => {
@@ -140,7 +155,7 @@ describe("toActivityEvents", () => {
     ).toEqual([]);
   });
 
-  it("ends a session's turn at its desk with its closing text, or failed when the API stopped it", () => {
+  it("ends a session's turn at its desk and in its conversation with its closing text, or failed when the API stopped it", () => {
     const context = createContext(["session-464ad7ab"]);
 
     expect(
@@ -149,6 +164,12 @@ describe("toActivityEvents", () => {
         context
       )
     ).toEqual([
+      {
+        type: "chat.message",
+        actorId: "session-464ad7ab",
+        text: "Labels fit now.",
+        conversationId: "session-464ad7ab"
+      },
       {
         type: "work.finished",
         actorId: "session-464ad7ab",

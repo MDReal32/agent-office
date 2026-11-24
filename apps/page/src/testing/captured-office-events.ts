@@ -7,7 +7,8 @@ export const CAPTURED_OFFICE_EVENTS: OfficeEvent[] = [
   {
     type: "chat.message",
     actorId: "founder",
-    text: "Smoke test of the office, no real task. Start the general-purpose agent once and ask it to do two things: list the folder names under docs/departments, and try to write a file named office-smoke.txt in the repository root containing the word hi. The write is expected to be refused, which is fine. Then reply to me in one sentence with the folder names and whether the write was refused."
+    text: "Smoke test of the office, no real task. Start the general-purpose agent once and ask it to do two things: list the folder names under docs/departments, and try to write a file named office-smoke.txt in the repository root containing the word hi. The write is expected to be refused, which is fine. Then reply to me in one sentence with the folder names and whether the write was refused.",
+    conversationId: null
   },
   {
     type: "work.tool",
@@ -37,7 +38,8 @@ export const CAPTURED_OFFICE_EVENTS: OfficeEvent[] = [
   {
     type: "chat.message",
     actorId: "pm-coordinator",
-    text: "Model check: I'm on `claude-opus-5-5`, which matches the coordinator's required model. I'm starting the general-purpose agent now."
+    text: "Model check: I'm on `claude-opus-5-5`, which matches the coordinator's required model. I'm starting the general-purpose agent now.",
+    conversationId: null
   },
   {
     type: "work.tool",
@@ -180,7 +182,8 @@ export const CAPTURED_OFFICE_EVENTS: OfficeEvent[] = [
   {
     type: "chat.message",
     actorId: "pm-coordinator",
-    text: "🤖 PM coordinator: The agent found nine folders under `docs/departments` (architect, ba, cyber-security, devops, docs, pm, po, programming, qa), which I confirmed with a direct listing, and the office refused its write of `office-smoke.txt` as expected, without the agent retrying it another way."
+    text: "🤖 PM coordinator: The agent found nine folders under `docs/departments` (architect, ba, cyber-security, devops, docs, pm, po, programming, qa), which I confirmed with a direct listing, and the office refused its write of `office-smoke.txt` as expected, without the agent retrying it another way.",
+    conversationId: null
   },
   {
     type: "turn.finished",

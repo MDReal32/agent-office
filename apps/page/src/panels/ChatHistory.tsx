@@ -2,28 +2,39 @@ import { useEffect, useRef } from "react";
 
 import type { OfficeState } from "../office-state/types/office-state";
 import { ChatBubble } from "./ChatBubble";
+import { ChatStatus } from "./ChatStatus";
 
 interface ChatHistoryProps {
   office: OfficeState;
+  conversationId: string | null;
 }
 
-export const ChatHistory = ({ office }: ChatHistoryProps) => {
+export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
   const end = useRef<HTMLDivElement>(null);
-  const messageCount = office.chat.length;
+  const entries = office.chat.filter(entry => entry.conversationId === conversationId);
+  const lastId = entries.at(-1)?.id;
 
   useEffect(() => {
-    if (messageCount > 0) {
+    if (lastId !== undefined) {
       end.current?.scrollIntoView({ block: "end" });
     }
-  }, [messageCount]);
+  }, [lastId]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto border-b border-white/10 px-4 py-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3">
+      {entries.length === 0 && (
+        <p className="text-sm text-neutral-500">
+          {conversationId === null
+            ? "Write to PM to start the day, or type @ to ask an agent directly."
+            : "Nothing said in this session yet."}
+        </p>
+      )}
       <ul className="flex flex-col gap-3">
-        {office.chat.map(entry => (
+        {entries.map(entry => (
           <ChatBubble key={entry.id} entry={entry} author={office.desks[entry.actorId]?.occupant} />
         ))}
       </ul>
+      <ChatStatus office={office} conversationId={conversationId} />
       <div ref={end} />
     </div>
   );

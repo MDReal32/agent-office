@@ -1,4 +1,4 @@
-import type { WorkFinishedEvent } from "@example-org/office-api";
+import type { ChatMessageEvent, OfficeEvent, WorkFinishedEvent } from "@example-org/office-api";
 import { OFFICE_EVENT } from "@example-org/office-api";
 
 import { ACTIVITY_EVENT } from "../const";
@@ -13,22 +13,33 @@ type TurnEnded = Extract<
 >;
 
 /**
- * A session's turn ends at its own desk, with its closing text as the report, or failed when the API
- * stopped it.
+ * A session's turn ends at its own desk, with its closing text as the report and as its reply in the
+ * session's conversation, or failed when the API stopped it.
  */
 export const mapTurnEnded = (activity: TurnEnded, context: ActivityContext) => {
   const seating = context.seatAgent(actorOf(activity));
-  const stopped = activity.hook_event_name === ACTIVITY_EVENT.turnStopped;
+  const reply =
+    activity.hook_event_name === ACTIVITY_EVENT.turnStopped ? (activity.last_assistant_message ?? "") : null;
+  const events: OfficeEvent[] = [];
 
-  return withArrival(seating, [
-    {
-      type: OFFICE_EVENT.workFinished,
+  if (reply?.trim()) {
+    events.push({
+      type: OFFICE_EVENT.chatMessage,
       actorId: seating.occupant.id,
-      taskId: activity.session_id,
-      status: stopped ? "completed" : "failed",
-      summary: stopped ? (activity.last_assistant_message ?? "") : "",
-      usage: null,
-      sessionId: activity.session_id
-    } satisfies WorkFinishedEvent
-  ]);
+      text: reply,
+      conversationId: seating.occupant.id
+    } satisfies ChatMessageEvent);
+  }
+
+  events.push({
+    type: OFFICE_EVENT.workFinished,
+    actorId: seating.occupant.id,
+    taskId: activity.session_id,
+    status: reply === null ? "failed" : "completed",
+    summary: reply ?? "",
+    usage: null,
+    sessionId: activity.session_id
+  } satisfies WorkFinishedEvent);
+
+  return withArrival(seating, events);
 };
