@@ -5,9 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_OFFICE_ACCESS_PATH } from "./access/const";
 import { AppModule } from "./app.module";
+import { configureOfficeApp } from "./configure-office-app";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
 import { answerAsAdminPanel } from "./testing/answer-as-admin-panel";
+
+const API = "/api/office/v1";
 
 describe("the office service", () => {
   let app: NestExpressApplication;
@@ -25,6 +28,7 @@ describe("the office service", () => {
       .compile();
 
     app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureOfficeApp(app);
     await app.init();
   });
 
@@ -34,12 +38,12 @@ describe("the office service", () => {
   });
 
   it("refuses a request without an admin sign-in, without asking the admin panel", async () => {
-    await request(app.getHttpServer()).get("/floor-plan").expect(401);
+    await request(app.getHttpServer()).get(`${API}/floor-plan`).expect(401);
     expect(adminPanel).not.toHaveBeenCalled();
   });
 
   it("asks the admin panel about the admin's own access token", async () => {
-    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", authorization).expect(200);
+    await request(app.getHttpServer()).get(`${API}/floor-plan`).set("Authorization", authorization).expect(200);
 
     const [url, init] = adminPanel.mock.calls[0] ?? [];
     expect(String(url)).toBe(`http://localhost:3502${ADMIN_OFFICE_ACCESS_PATH}`);
@@ -47,20 +51,29 @@ describe("the office service", () => {
   });
 
   it("refuses an access token the admin panel does not accept", async () => {
-    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer expired-token").expect(401);
+    await request(app.getHttpServer())
+      .get(`${API}/floor-plan`)
+      .set("Authorization", "Bearer expired-token")
+      .expect(401);
   });
 
   it("refuses an admin whose roles do not include office.use", async () => {
-    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer support-token").expect(403);
+    await request(app.getHttpServer())
+      .get(`${API}/floor-plan`)
+      .set("Authorization", "Bearer support-token")
+      .expect(403);
   });
 
   it("answers 503, not a sign-out, when the admin panel cannot be reached", async () => {
-    await request(app.getHttpServer()).get("/floor-plan").set("Authorization", "Bearer unreachable-token").expect(503);
+    await request(app.getHttpServer())
+      .get(`${API}/floor-plan`)
+      .set("Authorization", "Bearer unreachable-token")
+      .expect(503);
   });
 
   it("refuses a request for a host that is not loopback, even with a sign-in", async () => {
     await request(app.getHttpServer())
-      .get("/floor-plan")
+      .get(`${API}/floor-plan`)
       .set("Host", "attacker.example:3506")
       .set("Authorization", authorization)
       .expect(403);
@@ -68,7 +81,7 @@ describe("the office service", () => {
 
   it("returns the floor plan built from the session's agents", async () => {
     const response = await request(app.getHttpServer())
-      .get("/floor-plan")
+      .get(`${API}/floor-plan`)
       .set("Authorization", authorization)
       .expect(200);
 
@@ -92,7 +105,7 @@ describe("the office service", () => {
 
   it("hands a message to PM", async () => {
     await request(app.getHttpServer())
-      .post("/messages")
+      .post(`${API}/messages`)
       .set("Authorization", authorization)
       .send({ text: "Hello PM" })
       .expect(202);
@@ -102,9 +115,77 @@ describe("the office service", () => {
 
   it("rejects an empty message", async () => {
     await request(app.getHttpServer())
-      .post("/messages")
+      .post(`${API}/messages`)
       .set("Authorization", authorization)
       .send({ text: "   " })
       .expect(400);
+  });
+
+  describe("activity from Claude Code's hooks", () => {
+    const sessionId = "464ad7ab-6e26-41d1-9db0-4e95d76d6a2e";
+    const occupantIds = async () => {
+      const response = await request(app.getHttpServer())
+        .get(`${API}/floor-plan`)
+        .set("Authorization", authorization)
+        .expect(200);
+
+      return response.body.occupants.map(({ id }: { id: string }) => id);
+    };
+
+    it("takes a hook's report without an admin sign-in and seats the session and its subagent", async () => {
+      await request(app.getHttpServer())
+        .post(`${API}/activity`)
+        .send({ hook_event_name: "UserPromptSubmit", session_id: sessionId, prompt: "Look around" })
+        .expect(202);
+      await request(app.getHttpServer())
+        .post(`${API}/activity`)
+        .send({
+          hook_event_name: "PreToolUse",
+          session_id: sessionId,
+          tool_name: "Agent",
+          tool_use_id: "toolu_1",
+          tool_input: { subagent_type: "superpowers:code-reviewer", prompt: "Review the diff" }
+        })
+        .expect(202);
+
+      expect(adminPanel).not.toHaveBeenCalled();
+      expect(await occupantIds()).toEqual(expect.arrayContaining(["session-464ad7ab", "superpowers:code-reviewer"]));
+    });
+
+    it("refuses a report a web page sends, with an Origin", async () => {
+      await request(app.getHttpServer())
+        .post(`${API}/activity`)
+        .set("Origin", "https://attacker.example")
+        .send({ hook_event_name: "Stop", session_id: sessionId })
+        .expect(403);
+    });
+
+    it("refuses a report that is not JSON, as a cross-site form would send", async () => {
+      await request(app.getHttpServer())
+        .post(`${API}/activity`)
+        .set("Content-Type", "text/plain")
+        .send(JSON.stringify({ hook_event_name: "Stop", session_id: sessionId }))
+        .expect(415);
+    });
+
+    it("refuses a report for a host that is not loopback", async () => {
+      await request(app.getHttpServer())
+        .post(`${API}/activity`)
+        .set("Host", "attacker.example:3506")
+        .send({ hook_event_name: "Stop", session_id: sessionId })
+        .expect(403);
+    });
+
+    it("rejects a report the office cannot read", async () => {
+      await request(app.getHttpServer())
+        .post(`${API}/activity`)
+        .send({ hook_event_name: "PreToolUse", session_id: sessionId })
+        .expect(400);
+    });
+
+    it("still asks for a sign-in on every other route", async () => {
+      await request(app.getHttpServer()).post(`${API}/messages`).send({ text: "Hello PM" }).expect(401);
+      await request(app.getHttpServer()).get(`${API}/activity`).expect(401);
+    });
   });
 });

@@ -169,7 +169,8 @@ export const CAPTURED_OFFICE_EVENTS: OfficeEvent[] = [
       totalTokens: 43995,
       toolUses: 6,
       durationMs: 14272
-    }
+    },
+    sessionId: null
   },
   {
     type: "work.tool",

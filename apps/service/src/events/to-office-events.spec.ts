@@ -109,7 +109,8 @@ describe("toOfficeEvents", () => {
         taskId: "task-1",
         status: "completed",
         summary: "Approved",
-        usage: { totalTokens: 5000, toolUses: 9, durationMs: 30000 }
+        usage: { totalTokens: 5000, toolUses: 9, durationMs: 30000 },
+        sessionId: null
       }
     ]);
   });

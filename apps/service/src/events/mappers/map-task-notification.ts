@@ -18,7 +18,8 @@ export const mapTaskNotification = (message: SDKTaskNotificationMessage, context
       taskId: message.task_id,
       status: message.status,
       summary: message.summary,
-      usage: message.usage ? toWorkUsage(message.usage) : null
+      usage: message.usage ? toWorkUsage(message.usage) : null,
+      sessionId: null
     } satisfies WorkFinishedEvent
   ];
 };

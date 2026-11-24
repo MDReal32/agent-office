@@ -42,7 +42,7 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
         summary,
         usage: event.usage ?? state.desks[event.actorId]?.usage ?? null
       });
-      if (!state.desks[event.actorId] || !summary.trim()) {
+      if (!state.desks[event.actorId] || !summary.trim() || event.sessionId !== null) {
         return finished;
       }
 

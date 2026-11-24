@@ -76,6 +76,21 @@ describe("reduceOfficeEvent", () => {
     expect(office.chat.at(-1)?.text).toMatch(/^The agent found nine folders/);
   });
 
+  it("keeps a report from a session outside the office out of the chat, but shows it at the desk", () => {
+    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.workFinished,
+      actorId: "Explore",
+      taskId: "agent-1",
+      status: "completed",
+      summary: "Found the floor plan service",
+      usage: null,
+      sessionId: "464ad7ab-6e26-41d1-9db0-4e95d76d6a2e"
+    });
+
+    expect(office.chat).toEqual([]);
+    expect(office.desks.Explore?.summary).toBe("Found the floor plan service");
+  });
+
   it("keeps a finished report out of the chat when it is empty", () => {
     const started = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
       type: OFFICE_EVENT.workFinished,
@@ -83,7 +98,8 @@ describe("reduceOfficeEvent", () => {
       taskId: "task",
       status: "stopped",
       summary: "  ",
-      usage: null
+      usage: null,
+      sessionId: null
     });
 
     expect(started.chat).toEqual([]);

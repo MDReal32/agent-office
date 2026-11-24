@@ -1,0 +1,26 @@
+import { ACTIVITY_PATH, DEFAULT_OFFICE_API_URL, OFFICE_SESSION_MARKER, POST_TIMEOUT_MS } from "./const.mjs";
+import { isOfficeUnreachable } from "./is-office-unreachable.mjs";
+import { pickActivity } from "./pick-activity.mjs";
+
+if (!process.env[OFFICE_SESSION_MARKER]) {
+  const chunks = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk);
+  }
+
+  const activity = pickActivity(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+  const url = new URL(ACTIVITY_PATH, process.env.OFFICE_API_URL ?? DEFAULT_OFFICE_API_URL);
+
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(activity),
+      signal: AbortSignal.timeout(POST_TIMEOUT_MS)
+    });
+  } catch (error) {
+    if (!isOfficeUnreachable(error)) {
+      throw error;
+    }
+  }
+}

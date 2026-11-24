@@ -16,6 +16,12 @@ export const PM_INSTRUCTIONS = [
   "The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the roles you start may read the repository, but not change it, push, or call outside services."
 ].join("\n");
 
+/**
+ * Marks the office's own Claude Code process, so the project's office-activity hook skips it: the
+ * office sees that session through the Agent SDK and would otherwise draw its work twice.
+ */
+export const OFFICE_SESSION_MARKER = { EXAMPLE_OFFICE_SESSION: "1" };
+
 export const READ_ONLY_DENIAL =
   "The agent office cannot ask the founders for approval yet, so this call is denied. Carry on with read-only work, and say what you would have done.";
 
