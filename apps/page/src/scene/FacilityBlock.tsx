@@ -4,7 +4,7 @@ import { SpaceShell } from "./building/SpaceShell";
 import { FACILITY_FLOOR_COLOR, FACILITY_NAME } from "./const";
 import { KitchenCorner } from "./furniture/KitchenCorner";
 import { MeetingTable } from "./furniture/MeetingTable";
-import { ReceptionDesk } from "./furniture/ReceptionDesk";
+import { ReceptionArea } from "./furniture/reception/ReceptionArea";
 import { RestroomStalls } from "./furniture/RestroomStalls";
 import { SpaceSign } from "./SpaceSign";
 import type { FacilityLayout } from "./types/facility-layout";
@@ -24,7 +24,7 @@ export const FacilityBlock = ({ layout, labelLayer }: FacilityBlockProps) => {
   if (kind === "reception") {
     return (
       <SpaceShell footprint={layout} floorColor={FACILITY_FLOOR_COLOR.reception} walled={false} frosted={false}>
-        <ReceptionDesk width={width} depth={depth} />
+        <ReceptionArea width={width} depth={depth} />
       </SpaceShell>
     );
   }
