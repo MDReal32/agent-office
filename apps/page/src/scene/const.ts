@@ -1,6 +1,7 @@
 import type { Room } from "@example-org/office-api";
 
 import type { DeskStatus } from "../office-state/types/desk-status";
+import type { FacilityKind } from "./types/facility-kind";
 
 /**
  * Room ids whose name is not the id with its first letter capitalized.
@@ -36,11 +37,6 @@ export const POD_ROW_OFFSET = 0.8;
 export const ROOM_PADDING = 0.8;
 
 /**
- * The gap between two neighbouring rooms in a row.
- */
-export const ROOM_GAP = 0.6;
-
-/**
  * The hall that runs through the middle of the floor, with rooms on both sides opening onto it.
  */
 export const HALL_WIDTH = 4.4;
@@ -52,9 +48,14 @@ export const WALL_THICKNESS = 0.12;
 export const DOOR_WIDTH = 1.6;
 
 /**
- * How far the building's outer walls stand from the outermost rooms, which leaves a hallway all round.
+ * How far a door stands from the corner of its wall nearest the entrance.
  */
-export const BUILDING_MARGIN = 1.6;
+export const DOOR_CORNER_INSET = 0.5;
+
+/**
+ * How far the building's outer walls stand from the rooms, which run right up to them.
+ */
+export const BUILDING_MARGIN = 0.1;
 
 export const EXTERIOR_WALL_HEIGHT = 2.6;
 
@@ -66,9 +67,26 @@ export const FRONT_WALL_HEIGHT = 0.6;
 export const ENTRANCE_WIDTH = 4;
 
 /**
- * The gap left in the front row of rooms, so the entrance opens straight into the hall.
+ * The narrowest each shared space may be. Every space in a row widens by the same amount to fill it,
+ * so both rows reach the outer walls. The reception, which the entrance opens into, is at least as
+ * wide as the entrance with a little floor either side.
  */
-export const ENTRANCE_GAP = ENTRANCE_WIDTH + 1.2;
+export const FACILITY_MIN_WIDTH: Record<FacilityKind, number> = {
+  meeting: 6.2,
+  kitchen: 6.2,
+  restrooms: 4.2,
+  reception: ENTRANCE_WIDTH + 2
+};
+
+/**
+ * The shared spaces left without a wall on the hall side.
+ */
+export const OPEN_FACILITIES: ReadonlySet<FacilityKind> = new Set(["kitchen", "reception"]);
+
+/**
+ * How wide one restroom stall is; a wider restroom holds more of them.
+ */
+export const STALL_WIDTH = 1.4;
 
 export const WINDOW_WIDTH = 2.2;
 
@@ -91,6 +109,22 @@ export const STATUS_COLOR: Record<DeskStatus, string> = {
 };
 
 export const PERSON_COLOR = "#38bdf8";
+
+export const FACILITY_FLOOR_COLOR: Record<FacilityKind, string> = {
+  meeting: "#9aa7b8",
+  kitchen: "#d9cfc1",
+  restrooms: "#dfe6ea",
+  reception: "#e7e2d8"
+};
+
+/**
+ * The sign by each shared space's door. The reception has no sign: the entrance names it.
+ */
+export const FACILITY_NAME: Record<Exclude<FacilityKind, "reception">, string> = {
+  meeting: "Meeting room",
+  kitchen: "Kitchen",
+  restrooms: "Restrooms"
+};
 
 export const ROOM_FLOOR_COLOR: Record<Room["kind"], string> = {
   department: "#8fa3bf",
@@ -117,7 +151,10 @@ export const PALETTE = {
   trunk: "#6b4a2f",
   sofa: "#5b6b8c",
   counter: "#e7e5e4",
-  rug: "#c2410c"
+  rug: "#c2410c",
+  screen: "#1e293b",
+  fridge: "#e4e4e7",
+  tile: "#f8fafc"
 } as const;
 
 /**

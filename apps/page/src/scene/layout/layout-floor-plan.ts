@@ -1,35 +1,58 @@
 import type { Occupant, Room } from "@example-org/office-api";
 
-import { ENTRANCE_GAP, HALL_WIDTH } from "../const";
+import { HALL_WIDTH } from "../const";
+import type { FloorLayout } from "../types/floor-layout";
 import type { PlannedRoom } from "../types/planned-room";
-import { measureRow } from "./measure-row";
+import { facilitySlot } from "./facility-slot";
+import { fillRow } from "./fill-row";
+import { measureFloorWidth } from "./measure-floor-width";
 import { measureRowDepth } from "./measure-row-depth";
 import { placeRow } from "./place-row";
 import { planRoom } from "./plan-room";
+import { roomSlot } from "./room-slot";
 import { splitRows } from "./split-rows";
 
 /**
- * Lays the floor out as two rows of rooms on either side of a hall through the middle, every door
- * opening onto it. The back row is centred; the front row leaves a gap in the middle so the entrance
- * opens straight into the hall. The floor is centred on the origin front to back, the rooms come back
- * in the floor plan's order, and an occupant whose room the plan does not list gets no desk.
+ * Lays the floor out the way an office floor is built: a hall through the middle, and on both sides
+ * rooms that share their walls and run from the hall to the outer walls. The back row ends with the
+ * meeting room. The front row runs from the kitchen to the restrooms, with the reception among its
+ * rooms and the entrance opening into the middle of it. Rooms differ in size with the people in them,
+ * and both rows widen to the wider one, so nothing is left over at the outer walls.
+ *
+ * The floor is centred on the origin, the rooms come back in the floor plan's order, and an occupant
+ * whose room the plan does not list gets no desk.
  */
 export const layoutFloorPlan = (rooms: Room[], occupants: Occupant[]) => {
   const planned = rooms.map(room => {
     const occupantIds = occupants.filter(({ roomId }) => roomId === room.id).map(({ id }) => id);
     return { room, plan: planRoom(room, occupantIds.length), occupantIds } satisfies PlannedRoom;
   });
-  const { back, front } = splitRows(planned);
-  const backDepth = measureRowDepth(back);
-  const hallBack = -(backDepth + HALL_WIDTH + measureRowDepth(front)) / 2 + backDepth;
-  const hallFront = hallBack + HALL_WIDTH;
-  const frontLeft = front.slice(0, Math.ceil(front.length / 2));
-  const frontRight = front.slice(frontLeft.length);
-  const placed = [
-    ...placeRow(back, -measureRow(back) / 2, hallBack, "back"),
-    ...placeRow(frontLeft, -ENTRANCE_GAP / 2 - measureRow(frontLeft), hallFront, "front"),
-    ...placeRow(frontRight, ENTRANCE_GAP / 2, hallFront, "front")
+  const rows = splitRows(planned);
+  const width = measureFloorWidth(rows);
+  const backDepth = measureRowDepth(rows.back);
+  const frontDepth = measureRowDepth([...rows.frontLeft, ...rows.frontRight]);
+  const depth = backDepth + HALL_WIDTH + frontDepth;
+  const hallBack = -depth / 2 + backDepth;
+  const backSlots = [...rows.back.map(roomSlot), facilitySlot("meeting")];
+  const frontSlots = [
+    facilitySlot("kitchen"),
+    ...rows.frontLeft.map(roomSlot),
+    facilitySlot("reception"),
+    ...rows.frontRight.map(roomSlot),
+    facilitySlot("restrooms")
   ];
+  const placedRows = [
+    placeRow(fillRow(backSlots, width), -width / 2, hallBack, backDepth, 0),
+    placeRow(fillRow(frontSlots, width), -width / 2, hallBack + HALL_WIDTH, frontDepth, Math.PI)
+  ];
+  const placedRooms = placedRows.flatMap(row => row.rooms);
+  const facilities = placedRows.flatMap(row => row.facilities);
 
-  return rooms.flatMap(room => placed.filter(layout => layout.room === room));
+  return {
+    rooms: rooms.flatMap(room => placedRooms.filter(layout => layout.room === room)),
+    facilities,
+    width,
+    depth,
+    entranceX: facilities.find(({ kind }) => kind === "reception")?.x ?? 0
+  } satisfies FloorLayout;
 };

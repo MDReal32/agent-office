@@ -8,8 +8,8 @@ import { Surroundings } from "./building/Surroundings";
 import { CameraFit } from "./CameraFit";
 import { BUILDING_MARGIN, PALETTE } from "./const";
 import { DeskStation } from "./DeskStation";
+import { FacilityBlock } from "./FacilityBlock";
 import { layoutFloorPlan } from "./layout/layout-floor-plan";
-import { measureOffice } from "./layout/measure-office";
 import { RoomBlock } from "./RoomBlock";
 
 interface OfficeCanvasProps {
@@ -31,10 +31,9 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
   const [labelElement, setLabelElement] = useState<HTMLDivElement | null>(null);
   const labelLayer = useMemo(() => (labelElement ? { current: labelElement } : null), [labelElement]);
   const occupants = useMemo(() => Object.values(office.desks).map(({ occupant }) => occupant), [office.desks]);
-  const layouts = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
-  const { width, depth } = useMemo(() => measureOffice(layouts), [layouts]);
-  const buildingWidth = width + 2 * BUILDING_MARGIN;
-  const buildingDepth = depth + 2 * BUILDING_MARGIN;
+  const floor = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
+  const buildingWidth = floor.width + 2 * BUILDING_MARGIN;
+  const buildingDepth = floor.depth + 2 * BUILDING_MARGIN;
   const shadowReach = Math.max(buildingWidth, buildingDepth);
 
   return (
@@ -58,12 +57,15 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
             shadow-camera-bottom={-shadowReach}
             shadow-camera-far={shadowReach * 4}
           />
-          <Surroundings width={buildingWidth} depth={buildingDepth} />
-          <OfficeBuilding width={buildingWidth} depth={buildingDepth} />
-          {layouts.map(layout => (
+          <Surroundings width={buildingWidth} depth={buildingDepth} entranceX={floor.entranceX} />
+          <OfficeBuilding width={buildingWidth} depth={buildingDepth} entranceX={floor.entranceX} />
+          {floor.rooms.map(layout => (
             <RoomBlock key={layout.room.id} layout={layout} labelLayer={labelLayer} />
           ))}
-          {layouts.flatMap(({ desks }) =>
+          {floor.facilities.map(layout => (
+            <FacilityBlock key={layout.kind} layout={layout} labelLayer={labelLayer} />
+          ))}
+          {floor.rooms.flatMap(({ desks }) =>
             desks.flatMap(deskLayout => {
               const desk = office.desks[deskLayout.occupantId];
               return desk
