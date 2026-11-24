@@ -1,6 +1,7 @@
 export const OFFICE_EVENT = {
   occupantArrived: "occupant.arrived",
   chatMessage: "chat.message",
+  chatRestored: "chat.restored",
   workStarted: "work.started",
   workTool: "work.tool",
   workProgressed: "work.progressed",

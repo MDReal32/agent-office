@@ -50,7 +50,7 @@ describe("FloorPlanService", () => {
       }
     };
     const service = new FloorPlanService();
-    service.furnish(buildFloorPlan([], [], {}), assistant);
+    service.furnish(buildFloorPlan([], [], {}, assistant));
 
     expect(service.seatSession("session-464ad7ab")).toEqual({
       occupant: { id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: assistant },

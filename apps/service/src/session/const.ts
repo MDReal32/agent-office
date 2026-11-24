@@ -4,6 +4,8 @@ export const WORKSPACE_ROOT = Symbol("WORKSPACE_ROOT");
 
 export const AGENT_ENVIRONMENT = Symbol("AGENT_ENVIRONMENT");
 
+export const AGENT_SESSION_EXISTS = Symbol("AGENT_SESSION_EXISTS");
+
 /**
  * The coordinator's own rules require an Opus model.
  */

@@ -1,3 +1,7 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -6,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_OFFICE_ACCESS_PATH } from "./access/const";
 import { AppModule } from "./app.module";
 import { configureOfficeApp } from "./configure-office-app";
+import { OFFICE_HISTORY_DIRECTORY } from "./history/const";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
 import { answerAsAdminPanel } from "./testing/answer-as-admin-panel";
@@ -25,6 +30,8 @@ describe("the office service", () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(START_AGENT_SESSION)
       .useValue(fake.start)
+      .overrideProvider(OFFICE_HISTORY_DIRECTORY)
+      .useValue(mkdtempSync(join(tmpdir(), "office-history-")))
       .compile();
 
     app = moduleRef.createNestApplication<NestExpressApplication>();

@@ -1,4 +1,4 @@
-import type { FloorPlan, Occupant, Person } from "@example-org/office-api";
+import type { FloorPlan, Occupant } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
 import { LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";
@@ -8,14 +8,9 @@ import type { Seating } from "./types/seating";
 @Injectable()
 export class FloorPlanService {
   private plan: FloorPlan | null = null;
-  private assistant: Person | null = null;
 
-  /**
-   * `assistant` is the person every Claude Code session outside the office is drawn as.
-   */
-  furnish(plan: FloorPlan, assistant: Person | null = null) {
+  furnish(plan: FloorPlan) {
     this.plan = plan;
-    this.assistant = assistant;
   }
 
   current() {
@@ -55,7 +50,7 @@ export class FloorPlanService {
       kind: "agent",
       roomId: MANAGEMENT_ROOM.id,
       department: null,
-      person: this.assistant
+      person: this.current().assistant
     });
   }
 

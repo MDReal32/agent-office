@@ -1,12 +1,11 @@
-import type { Occupant } from "@example-org/office-api";
-
 import type { ChatEntry } from "../office-state/types/chat-entry";
+import type { NamedOccupant } from "../scene/types/named-occupant";
 import { formatChatAuthor } from "./format-chat-author";
 import { formatInitials } from "./format-initials";
 
 interface ChatBubbleProps {
   entry: ChatEntry;
-  author: Occupant | undefined;
+  author: NamedOccupant | undefined;
 }
 
 export const ChatBubble = ({ entry, author }: ChatBubbleProps) => {

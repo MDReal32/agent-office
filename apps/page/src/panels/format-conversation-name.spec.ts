@@ -1,6 +1,9 @@
 import type { Occupant } from "@example-org/office-api";
 import { describe, expect, it } from "vitest";
 
+import { createOfficeState } from "../office-state/create-office-state";
+import { CAPTURED_FLOOR_PLAN } from "../testing/captured-floor-plan";
+import { findChatAuthor } from "./find-chat-author";
 import { formatChatAuthor } from "./format-chat-author";
 import { formatConversationName } from "./format-conversation-name";
 
@@ -37,5 +40,19 @@ describe("formatConversationName", () => {
 describe("formatChatAuthor", () => {
   it("signs a session's replies with the assistant's name and role", () => {
     expect(formatChatAuthor("session-464ad7ab", assistantDesk)).toEqual({ name: "Nurlan", role: "Assistant" });
+  });
+});
+
+describe("findChatAuthor", () => {
+  it("names a session with no desk, such as one from before a restart, after the assistant", () => {
+    const office = { ...createOfficeState(CAPTURED_FLOOR_PLAN), assistant: assistantDesk.person };
+    const author = findChatAuthor(office, "session-0f3e9a12");
+
+    expect(author && formatChatAuthor("session-0f3e9a12", author)).toEqual({ name: "Nurlan", role: "Assistant" });
+    expect(formatConversationName("session-0f3e9a12", author)).toBe("Nurlan · 0f3e9a12");
+  });
+
+  it("finds nobody for an actor that is neither at a desk nor a session", () => {
+    expect(findChatAuthor(createOfficeState(CAPTURED_FLOOR_PLAN), "gone-agent")).toBeUndefined();
   });
 });

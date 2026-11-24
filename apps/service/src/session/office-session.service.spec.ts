@@ -1,9 +1,14 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import type { CanUseTool, SDKMessage, SDKTaskStartedMessage } from "@anthropic-ai/claude-agent-sdk";
 import { firstValueFrom, take, toArray } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { OfficeHistoryService } from "../history/office-history.service";
 import { OfficeSessionService } from "./office-session.service";
 import { FakeAgentSession } from "./testing/fake-agent-session";
 
@@ -18,14 +23,31 @@ const taskStarted = {
   prompt: "Check the brief"
 } satisfies SDKTaskStartedMessage;
 
-const startService = async (replies: SDKMessage[] = []) => {
+interface StartOptions {
+  savedSessionId?: string;
+  savedSessionExists?: boolean;
+}
+
+const startService = async (replies: SDKMessage[] = [], options: StartOptions = {}) => {
   const fake = new FakeAgentSession(replies);
   const floorPlan = new FloorPlanService();
   const events = new OfficeEventBus();
-  const service = new OfficeSessionService(fake.start, "/workspace", { PATH: "/bin" }, floorPlan, events);
+  const history = new OfficeHistoryService(mkdtempSync(join(tmpdir(), "office-history-")));
+  if (options.savedSessionId) {
+    history.writePmSessionId(options.savedSessionId);
+  }
+  const service = new OfficeSessionService(
+    fake.start,
+    "/workspace",
+    { PATH: "/bin" },
+    floorPlan,
+    events,
+    history,
+    async () => options.savedSessionExists ?? false
+  );
   await service.onApplicationBootstrap();
 
-  return { fake, floorPlan, events, service };
+  return { fake, floorPlan, events, service, history };
 };
 
 describe("OfficeSessionService", () => {
@@ -113,5 +135,25 @@ describe("OfficeSessionService", () => {
 
     service.onApplicationShutdown();
     await vi.waitFor(() => expect(ended).toHaveBeenCalledWith({ type: "session.ended", reason: "closed" }));
+  });
+
+  it("starts a new PM session when none was saved, and saves the one Claude Code starts", async () => {
+    const { fake, history, service } = await startService([taskStarted]);
+    service.send("Morning");
+
+    expect(fake.options?.resume).toBeUndefined();
+    await vi.waitFor(() => expect(history.readPmSessionId()).toBe("session-1"));
+  });
+
+  it("resumes PM's saved session, so PM keeps the conversation across a restart", async () => {
+    const { fake } = await startService([], { savedSessionId: "pm-before", savedSessionExists: true });
+
+    expect(fake.options?.resume).toBe("pm-before");
+  });
+
+  it("starts a new PM session when Claude Code no longer has the saved one", async () => {
+    const { fake } = await startService([], { savedSessionId: "pm-gone", savedSessionExists: false });
+
+    expect(fake.options?.resume).toBeUndefined();
   });
 });

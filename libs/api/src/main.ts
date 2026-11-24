@@ -1,5 +1,6 @@
 export { OFFICE_EVENT } from "./events/const";
 export type { ChatMessageEvent } from "./events/types/chat-message-event";
+export type { ChatRestoredEvent } from "./events/types/chat-restored-event";
 export type { OccupantArrivedEvent } from "./events/types/occupant-arrived-event";
 export type { OfficeEvent } from "./events/types/office-event";
 export type { PermissionDeniedEvent } from "./events/types/permission-denied-event";

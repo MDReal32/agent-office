@@ -106,6 +106,27 @@ describe("reduceOfficeEvent", () => {
     expect(office.turnInProgress).toBe(false);
   });
 
+  it("brings back the chat from before a restart without starting PM's turn", () => {
+    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.chatRestored,
+      messages: [
+        { type: OFFICE_EVENT.chatMessage, actorId: "founder", text: "Morning", conversationId: null },
+        {
+          type: OFFICE_EVENT.chatMessage,
+          actorId: "session-464ad7ab",
+          text: "Done.",
+          conversationId: "session-464ad7ab"
+        }
+      ]
+    });
+
+    expect(office.chat.map(({ actorId, conversationId }) => [actorId, conversationId])).toEqual([
+      ["founder", null],
+      ["session-464ad7ab", "session-464ad7ab"]
+    ]);
+    expect(office.turnInProgress).toBe(false);
+  });
+
   it("keeps a finished report out of the chat when it is empty", () => {
     const started = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
       type: OFFICE_EVENT.workFinished,

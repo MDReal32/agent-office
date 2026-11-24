@@ -14,9 +14,17 @@ import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { readDepartmentRoles } from "../floor-plan/utils/read-department-roles";
 import { readPeople } from "../floor-plan/utils/read-people";
 import { readPerson } from "../floor-plan/utils/read-person";
-import { AGENT_ENVIRONMENT, READ_ONLY_DENIAL, START_AGENT_SESSION, WORKSPACE_ROOT } from "./const";
+import { OfficeHistoryService } from "../history/office-history.service";
+import {
+  AGENT_ENVIRONMENT,
+  AGENT_SESSION_EXISTS,
+  READ_ONLY_DENIAL,
+  START_AGENT_SESSION,
+  WORKSPACE_ROOT
+} from "./const";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentSession } from "./types/agent-session";
+import type { AgentSessionExists } from "./types/agent-session-exists";
 import type { StartAgentSession } from "./types/start-agent-session";
 import { buildSessionOptions } from "./utils/build-session-options";
 import { findMentionedAgent } from "./utils/find-mentioned-agent";
@@ -30,19 +38,23 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
   private readonly prompts = new PromptQueue();
   private readonly tasks = new TaskRegistry();
   private session: AgentSession | null = null;
+  private pmSessionId: string | null = null;
 
   constructor(
     @Inject(START_AGENT_SESSION) private readonly startAgentSession: StartAgentSession,
     @Inject(WORKSPACE_ROOT) private readonly workspaceRoot: string,
     @Inject(AGENT_ENVIRONMENT) private readonly agentEnvironment: Record<string, string | undefined>,
     private readonly floorPlan: FloorPlanService,
-    private readonly events: OfficeEventBus
+    private readonly events: OfficeEventBus,
+    private readonly history: OfficeHistoryService,
+    @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists
   ) {}
 
   async onApplicationBootstrap() {
+    this.pmSessionId = await this.findResumableSession();
     const session = this.startAgentSession({
       prompt: this.prompts,
-      options: buildSessionOptions(this.workspaceRoot, this.agentEnvironment, this.denyToolUse)
+      options: buildSessionOptions(this.workspaceRoot, this.agentEnvironment, this.denyToolUse, this.pmSessionId)
     });
     this.session = session;
     void this.relay(session);
@@ -50,8 +62,12 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     const agents = await session.supportedAgents();
     const agentNames = agents.map(({ name }) => name);
     this.floorPlan.furnish(
-      buildFloorPlan(agentNames, readDepartmentRoles(this.workspaceRoot), readPeople(this.workspaceRoot, agentNames)),
-      readPerson(join(this.workspaceRoot, ASSISTANT_PERSON_FILE))
+      buildFloorPlan(
+        agentNames,
+        readDepartmentRoles(this.workspaceRoot),
+        readPeople(this.workspaceRoot, agentNames),
+        readPerson(join(this.workspaceRoot, ASSISTANT_PERSON_FILE))
+      )
     );
   }
 
@@ -74,6 +90,32 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     return { behavior: "deny", message: READ_ONLY_DENIAL };
   };
 
+  /**
+   * PM's session from before the last restart, so PM keeps the conversation, unless Claude Code no
+   * longer has it.
+   */
+  private async findResumableSession() {
+    const sessionId = this.history.readPmSessionId();
+    if (sessionId === null) {
+      return null;
+    }
+    if (await this.agentSessionExists(sessionId, this.workspaceRoot)) {
+      return sessionId;
+    }
+
+    this.logger.warn({ message: "PM's last session is gone, so PM starts a new one", sessionId });
+    return null;
+  }
+
+  private rememberSession(sessionId: string | undefined) {
+    if (sessionId === undefined || sessionId === this.pmSessionId) {
+      return;
+    }
+
+    this.pmSessionId = sessionId;
+    this.history.writePmSessionId(sessionId);
+  }
+
   private async relay(session: AgentSession) {
     const context: MappingContext = {
       tasks: this.tasks,
@@ -82,6 +124,7 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
 
     try {
       for await (const message of session) {
+        this.rememberSession(message.session_id);
         for (const event of toOfficeEvents(message, context)) {
           this.events.publish(event);
         }

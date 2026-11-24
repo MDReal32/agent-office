@@ -1,4 +1,5 @@
 import type { ChatMessageEvent } from "./chat-message-event";
+import type { ChatRestoredEvent } from "./chat-restored-event";
 import type { OccupantArrivedEvent } from "./occupant-arrived-event";
 import type { PermissionDeniedEvent } from "./permission-denied-event";
 import type { SessionEndedEvent } from "./session-ended-event";
@@ -15,6 +16,7 @@ import type { WorkToolEvent } from "./work-tool-event";
 export type OfficeEvent =
   | OccupantArrivedEvent
   | ChatMessageEvent
+  | ChatRestoredEvent
   | WorkStartedEvent
   | WorkToolEvent
   | WorkProgressedEvent

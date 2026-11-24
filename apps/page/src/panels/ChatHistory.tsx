@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import type { OfficeState } from "../office-state/types/office-state";
 import { ChatBubble } from "./ChatBubble";
 import { ChatStatus } from "./ChatStatus";
+import { findChatAuthor } from "./find-chat-author";
 
 interface ChatHistoryProps {
   office: OfficeState;
@@ -31,7 +32,7 @@ export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
       )}
       <ul className="flex flex-col gap-3">
         {entries.map(entry => (
-          <ChatBubble key={entry.id} entry={entry} author={office.desks[entry.actorId]?.occupant} />
+          <ChatBubble key={entry.id} entry={entry} author={findChatAuthor(office, entry.actorId)} />
         ))}
       </ul>
       <ChatStatus office={office} conversationId={conversationId} />

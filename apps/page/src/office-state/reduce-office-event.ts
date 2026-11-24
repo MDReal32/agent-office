@@ -16,6 +16,8 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       const withMessage = appendChatEntry(state, event);
       return { ...withMessage, turnInProgress: state.turnInProgress || startsPmTurn };
     }
+    case OFFICE_EVENT.chatRestored:
+      return event.messages.reduce(appendChatEntry, state);
     case OFFICE_EVENT.workStarted:
       return updateDesk(state, event.actorId, {
         status: "working",
