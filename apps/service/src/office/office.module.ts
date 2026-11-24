@@ -7,6 +7,7 @@ import { ActivityController } from "../activity/activity.controller";
 import { ActivityService } from "../activity/activity.service";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { ChatRecorderService } from "../history/chat-recorder.service";
 import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
@@ -30,6 +31,7 @@ import { OfficeController } from "./office.controller";
       useFactory: (workspaceRoot: string) => join(workspaceRoot, HISTORY_DIRECTORY)
     },
     OfficeHistoryService,
+    ChatImageStoreService,
     ChatRecorderService,
     FloorPlanService,
     OfficeEventBus,

@@ -2,6 +2,7 @@ import type { ChatEntry } from "../office-state/types/chat-entry";
 import type { NamedOccupant } from "../scene/types/named-occupant";
 import { formatChatAuthor } from "./format-chat-author";
 import { formatInitials } from "./format-initials";
+import { ChatImages } from "./images/ChatImages";
 
 interface ChatBubbleProps {
   entry: ChatEntry;
@@ -26,17 +27,20 @@ export const ChatBubble = ({ entry, author, streaming = false }: ChatBubbleProps
           {name}
           {role && <span className="font-normal text-neutral-500"> · {role}</span>}
         </span>
-        <p
-          className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm text-neutral-100 ${fromPerson ? "bg-neutral-700" : "bg-white/5"}`}
-        >
-          {entry.text}
-          {streaming && (
-            <span
-              aria-hidden="true"
-              className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-(--accent)"
-            />
-          )}
-        </p>
+        {entry.imageIds && <ChatImages imageIds={entry.imageIds} />}
+        {(entry.text || streaming) && (
+          <p
+            className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm text-neutral-100 ${fromPerson ? "bg-neutral-700" : "bg-white/5"}`}
+          >
+            {entry.text}
+            {streaming && (
+              <span
+                aria-hidden="true"
+                className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-(--accent)"
+              />
+            )}
+          </p>
+        )}
       </div>
     </li>
   );

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
-import { OFFICE_EVENT } from "@example-org/office-api";
+import { type MessageImage, OFFICE_EVENT } from "@example-org/office-api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
 import { LIVE_ONLY_EVENTS } from "../events/const";
@@ -15,6 +15,7 @@ import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { readDepartmentRoles } from "../floor-plan/utils/read-department-roles";
 import { readPeople } from "../floor-plan/utils/read-people";
 import { readPerson } from "../floor-plan/utils/read-person";
+import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
 import {
   AGENT_ENVIRONMENT,
@@ -48,7 +49,8 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     private readonly floorPlan: FloorPlanService,
     private readonly events: OfficeEventBus,
     private readonly history: OfficeHistoryService,
-    @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists
+    @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
+    private readonly images: ChatImageStoreService
   ) {}
 
   async onApplicationBootstrap() {
@@ -77,10 +79,17 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     this.session?.close();
   }
 
-  send(text: string) {
+  send(text: string, images: MessageImage[] = []) {
     const mentionedAgent = findMentionedAgent(text, mentionableAgentIds(this.floorPlan.current()));
-    this.events.publish({ type: OFFICE_EVENT.chatMessage, actorId: FOUNDER_OCCUPANT.id, text, conversationId: null });
-    this.prompts.push(toUserMessage(toPmPrompt(text, mentionedAgent)));
+    const imageIds = images.map(image => this.images.save(image));
+    this.events.publish({
+      type: OFFICE_EVENT.chatMessage,
+      actorId: FOUNDER_OCCUPANT.id,
+      text,
+      conversationId: null,
+      ...(imageIds.length > 0 ? { imageIds } : {})
+    });
+    this.prompts.push(toUserMessage(toPmPrompt(text, mentionedAgent), images));
   }
 
   // TODO: ask the founders through the page instead of denying, once the office has its approvals panel.

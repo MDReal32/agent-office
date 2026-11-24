@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -118,6 +119,35 @@ describe("the office service", () => {
       .expect(202);
 
     await expect.poll(() => fake.prompts.map(({ message }) => message.content)).toEqual(["Hello PM"]);
+  });
+
+  it("takes an image too large for the default body limit, and serves it back by its hash", async () => {
+    const bytes = Buffer.alloc(300_000, 7);
+    const imageId = `${createHash("sha256").update(bytes).digest("hex")}.png`;
+
+    await request(app.getHttpServer())
+      .post(`${API}/messages`)
+      .set("Authorization", authorization)
+      .send({ text: "", images: [{ mediaType: "image/png", data: bytes.toString("base64") }] })
+      .expect(202);
+    const image = await request(app.getHttpServer())
+      .get(`${API}/images/${imageId}`)
+      .set("Authorization", authorization)
+      .expect(200);
+
+    expect(image.headers["content-type"]).toBe("image/png");
+    expect(Buffer.compare(image.body, bytes)).toBe(0);
+  });
+
+  it("refuses an image id that is not a hash, and answers 404 for one it does not have", async () => {
+    await request(app.getHttpServer())
+      .get(`${API}/images/..%2Fchat.jsonl`)
+      .set("Authorization", authorization)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get(`${API}/images/${"0".repeat(64)}.png`)
+      .set("Authorization", authorization)
+      .expect(404);
   });
 
   it("rejects an empty message", async () => {

@@ -1,7 +1,19 @@
-import type { Occupant } from "@example-org/office-api";
-import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { CHAT_IMAGE_MEDIA_TYPE, MAX_MESSAGE_IMAGES, type MessageImage, type Occupant } from "@example-org/office-api";
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react";
 
 import { describeError } from "../connection/describe-error";
+import { ImageIcon } from "./ImageIcon";
+import { AttachedImages } from "./images/AttachedImages";
+import { readMessageImage } from "./images/read-message-image";
+import type { AttachedImage } from "./images/types/attached-image";
 import { MentionMenu } from "./MentionMenu";
 import { findActiveMention } from "./mention/find-active-mention";
 import { insertMention } from "./mention/insert-mention";
@@ -11,13 +23,15 @@ import { SendIcon } from "./SendIcon";
 interface ChatComposerProps {
   occupants: Occupant[];
   closed: boolean;
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, images: MessageImage[]) => Promise<void>;
   onFocus: () => void;
 }
 
 export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
+  const [attached, setAttached] = useState<AttachedImage[]>([]);
   const [caret, setCaret] = useState(0);
   const [pendingCaret, setPendingCaret] = useState<number | null>(null);
   const [highlighted, setHighlighted] = useState(0);
@@ -51,18 +65,81 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
     setPendingCaret(next.caret);
   };
 
+  const attach = async (files: File[]) => {
+    const images = files.filter(({ type }) => type.startsWith("image/"));
+    if (images.length === 0) {
+      return;
+    }
+    if (attached.length + images.length > MAX_MESSAGE_IMAGES) {
+      setError(`A message can carry up to ${MAX_MESSAGE_IMAGES} images.`);
+      return;
+    }
+
+    setError(null);
+    try {
+      const read = await Promise.all(
+        images.map(async file => ({
+          key: crypto.randomUUID(),
+          previewUrl: URL.createObjectURL(file),
+          image: await readMessageImage(file)
+        }))
+      );
+      setAttached(current => [...current, ...read]);
+    } catch (failure) {
+      setError(describeError(failure));
+    }
+  };
+
+  const detach = (key: string) => {
+    setAttached(current =>
+      current.filter(image => {
+        if (image.key === key) {
+          URL.revokeObjectURL(image.previewUrl);
+        }
+        return image.key !== key;
+      })
+    );
+  };
+
+  const pasteImages = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = [...event.clipboardData.files];
+    if (files.some(({ type }) => type.startsWith("image/"))) {
+      event.preventDefault();
+      void attach(files);
+    }
+  };
+
+  const allowDrop = (event: DragEvent<HTMLFormElement>) => {
+    if (event.dataTransfer.types.includes("Files")) {
+      event.preventDefault();
+    }
+  };
+
+  const dropImages = (event: DragEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onFocus();
+    void attach([...event.dataTransfer.files]);
+  };
+
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || sending || closed) {
+    if ((!text && attached.length === 0) || sending || closed) {
       return;
     }
 
     setSending(true);
     setError(null);
     try {
-      await onSend(text);
+      await onSend(
+        text,
+        attached.map(({ image }) => image)
+      );
       edit("", 0);
+      for (const { previewUrl } of attached) {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setAttached([]);
     } catch (failure) {
       setError(describeError(failure));
     } finally {
@@ -105,15 +182,37 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
   };
 
   return (
-    <form onSubmit={send} className="flex flex-col">
+    <form onSubmit={send} onDragOver={allowDrop} onDrop={dropImages} className="flex flex-col">
       {candidates.length > 0 && <MentionMenu candidates={candidates} highlighted={highlighted} onPick={pick} />}
-      <div className="flex items-end gap-3 px-4 py-3">
+      {attached.length > 0 && <AttachedImages images={attached} onRemove={detach} />}
+      <div className="flex items-end gap-2 px-4 py-3">
+        <input
+          ref={picker}
+          type="file"
+          accept={CHAT_IMAGE_MEDIA_TYPE.join(",")}
+          multiple
+          hidden
+          onChange={event => {
+            void attach([...(event.target.files ?? [])]);
+            event.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          aria-label="Attach images"
+          disabled={closed || attached.length >= MAX_MESSAGE_IMAGES}
+          onClick={() => picker.current?.click()}
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-white/5 hover:text-neutral-200 disabled:text-neutral-600 disabled:hover:bg-transparent"
+        >
+          <ImageIcon />
+        </button>
         <textarea
           ref={field}
           value={draft}
           onChange={event => edit(event.target.value, event.target.selectionStart)}
           onSelect={event => setCaret(event.currentTarget.selectionStart)}
           onKeyDown={handleKey}
+          onPaste={pasteImages}
           onFocus={onFocus}
           onClick={onFocus}
           rows={1}
@@ -124,7 +223,7 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
         <button
           type="submit"
           aria-label={sending ? "Sending" : "Send"}
-          disabled={closed || sending || !draft.trim()}
+          disabled={closed || sending || (!draft.trim() && attached.length === 0)}
           className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--accent) text-white transition-colors hover:bg-(--accent-strong) disabled:bg-neutral-700 disabled:text-neutral-400"
         >
           <SendIcon />

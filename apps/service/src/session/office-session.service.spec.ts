@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,6 +8,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { ChatImageStoreService } from "../history/chat-image-store.service";
+import { CHAT_IMAGES_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { OfficeSessionService } from "./office-session.service";
 import { FakeAgentSession } from "./testing/fake-agent-session";
@@ -32,7 +34,8 @@ const startService = async (replies: SDKMessage[] = [], options: StartOptions = 
   const fake = new FakeAgentSession(replies);
   const floorPlan = new FloorPlanService();
   const events = new OfficeEventBus();
-  const history = new OfficeHistoryService(mkdtempSync(join(tmpdir(), "office-history-")));
+  const historyDirectory = mkdtempSync(join(tmpdir(), "office-history-"));
+  const history = new OfficeHistoryService(historyDirectory);
   if (options.savedSessionId) {
     history.writePmSessionId(options.savedSessionId);
   }
@@ -43,11 +46,12 @@ const startService = async (replies: SDKMessage[] = [], options: StartOptions = 
     floorPlan,
     events,
     history,
-    async () => options.savedSessionExists ?? false
+    async () => options.savedSessionExists ?? false,
+    new ChatImageStoreService(historyDirectory)
   );
   await service.onApplicationBootstrap();
 
-  return { fake, floorPlan, events, service, history };
+  return { fake, floorPlan, events, service, history, historyDirectory };
 };
 
 describe("OfficeSessionService", () => {
@@ -86,6 +90,24 @@ describe("OfficeSessionService", () => {
       expect.objectContaining({ type: "work.started", actorId: "ba-assistant", taskId: "task-1" })
     ]);
     expect(fake.prompts.map(({ message }) => message.content)).toEqual(["Check the brief for LMG-1"]);
+  });
+
+  it("keeps the founder's images, names them in the chat, and hands them to PM before the text", async () => {
+    const { fake, events, service, historyDirectory } = await startService();
+    const published = firstValueFrom(events.stream());
+    const image = { mediaType: "image/png" as const, data: Buffer.from("a picture").toString("base64") };
+
+    service.send("What is wrong here?", [image]);
+
+    const message = await published;
+    const imageIds = message.type === "chat.message" ? (message.imageIds ?? []) : [];
+    expect(imageIds).toEqual([expect.stringMatching(/^[0-9a-f]{64}\.png$/)]);
+    expect(existsSync(join(historyDirectory, CHAT_IMAGES_DIRECTORY, imageIds[0] ?? ""))).toBe(true);
+    await vi.waitFor(() => expect(fake.prompts).toHaveLength(1));
+    expect(fake.prompts[0]?.message.content).toEqual([
+      { type: "image", source: { type: "base64", media_type: "image/png", data: image.data } },
+      { type: "text", text: "What is wrong here?" }
+    ]);
   });
 
   it("asks PM to start an agent the founder addresses with @, and shows the message as written", async () => {

@@ -5,5 +5,6 @@ export const chatRecordSchema = z.object({
   type: z.literal(OFFICE_EVENT.chatMessage),
   actorId: z.string(),
   text: z.string(),
-  conversationId: z.string().nullable()
+  conversationId: z.string().nullable(),
+  imageIds: z.array(z.string()).optional()
 });

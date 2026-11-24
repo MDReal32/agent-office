@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { postOfficeMessage } from "../connection/post-office-message";
 import { useOfficeConnection } from "../connection/use-office-connection";
 import { ChatPanel } from "../panels/ChatPanel";
 import { DeskPanel } from "../panels/DeskPanel";
+import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
+import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
 import { StatusBar } from "../panels/StatusBar";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { AdminSessionKeeper } from "../session/admin-session-keeper";
@@ -16,6 +18,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
+  const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
   return (
     <div className="relative h-full overflow-hidden">
@@ -32,7 +35,9 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       </div>
       {office && (
         <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
-          <ChatPanel office={office} onSend={text => postOfficeMessage(keeper, text)} />
+          <ChatImageLoaderContext value={loadChatImage}>
+            <ChatPanel office={office} onSend={(text, images) => postOfficeMessage(keeper, text, images)} />
+          </ChatImageLoaderContext>
         </div>
       )}
     </div>

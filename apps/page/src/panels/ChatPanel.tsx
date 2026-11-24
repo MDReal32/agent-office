@@ -1,3 +1,4 @@
+import type { MessageImage } from "@example-org/office-api";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 
 import { latestConversationId } from "../office-state/latest-conversation-id";
@@ -11,7 +12,7 @@ import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
   office: OfficeState;
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, images: MessageImage[]) => Promise<void>;
 }
 
 /**
@@ -38,8 +39,8 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
   }, []);
   useOutsidePointerDown(panel, open && !fullscreen, close);
 
-  const sendToPm = async (text: string) => {
-    await onSend(text);
+  const sendToPm = async (text: string, images: MessageImage[]) => {
+    await onSend(text, images);
     setPickedConversation(null);
   };
 
