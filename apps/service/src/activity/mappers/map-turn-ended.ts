@@ -22,9 +22,9 @@ export const mapTurnEnded = (activity: TurnEnded, context: ActivityContext) => {
   const reply =
     activity.hook_event_name === ACTIVITY_EVENT.turnStopped ? (activity.last_assistant_message ?? "") : null;
   const events: OfficeEvent[] = [];
-  const alreadySaid = !activity.agent_id && context.said.get(activity.session_id)?.text === reply;
+  const alreadySaid = !activity.agent_id && context.said.get(seating.occupant.id)?.text === reply;
   if (!activity.agent_id) {
-    context.said.delete(activity.session_id);
+    context.said.delete(seating.occupant.id);
   }
 
   if (reply?.trim() && !alreadySaid) {

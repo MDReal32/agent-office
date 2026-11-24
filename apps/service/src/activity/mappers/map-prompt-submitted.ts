@@ -21,7 +21,7 @@ export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityC
   }
 
   const seating = seatActor(activity, context);
-  context.said.delete(activity.session_id);
+  context.said.delete(seating.occupant.id);
   const hadPlan = context.plans.delete(activity.session_id);
   const imageIds = (activity.prompt_images ?? []).map(context.saveImage);
 

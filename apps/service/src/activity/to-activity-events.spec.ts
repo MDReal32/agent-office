@@ -247,6 +247,26 @@ describe("toActivityEvents", () => {
     ).toEqual(["work.finished"]);
   });
 
+  it("does not say again what the session said before the office restarted, read back from the chat history", () => {
+    const context = createContext(["session-464ad7ab"]);
+    context.said.set("session-464ad7ab", { messageId: null, text: "Checks pass. Restarting the service." });
+    const toolUsed = (messageId: string, text: string) =>
+      toActivityEvents(
+        {
+          hook_event_name: "PreToolUse",
+          session_id: SESSION_ID,
+          tool_name: "Bash",
+          tool_use_id: `toolu_${messageId}`,
+          assistant_message_id: messageId,
+          assistant_text: text
+        },
+        context
+      ).map(({ type }) => type);
+
+    expect(toolUsed("msg_1", "Checks pass. Restarting the service.")).toEqual(["work.tool"]);
+    expect(toolUsed("msg_2", "The service is back.")).toEqual(["chat.message", "work.tool"]);
+  });
+
   it("shows the session's task list as its plan tools change it, checks it off on wrap-up and clears it on the next prompt", () => {
     const context = createContext(["session-464ad7ab"]);
     const planTool = (toolName: string, toolInput: object = {}) =>
