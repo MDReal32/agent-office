@@ -25,7 +25,11 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [pickedConversation, setPickedConversation] = useState<string | null | undefined>(undefined);
-  const conversationId = pickedConversation === undefined ? latestConversationId(office.chat) : pickedConversation;
+  const conversations = listConversations(office);
+  const conversationId =
+    pickedConversation !== undefined && conversations.includes(pickedConversation)
+      ? pickedConversation
+      : latestConversationId(office.chat);
   const occupants = Object.values(office.desks).map(({ occupant }) => occupant);
 
   const close = useCallback(() => {
@@ -58,7 +62,7 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       >
         <div className="flex min-h-0 flex-col overflow-hidden">
           <ChatHeader
-            conversations={listConversations(office.chat)}
+            conversations={conversations}
             office={office}
             conversationId={conversationId}
             fullscreen={fullscreen}
