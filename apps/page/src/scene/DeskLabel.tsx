@@ -1,30 +1,33 @@
-import { Html } from "@react-three/drei";
-import type { RefObject } from "react";
+import { useMemo } from "react";
 
 import type { DeskState } from "../office-state/types/desk-state";
-import { formatDeskCaption } from "./format-desk-caption";
-import { formatDeskTitle } from "./format-desk-title";
+import { CanvasLabel } from "./label/CanvasLabel";
+import {
+  DESK_LABEL_BOTTOM,
+  DESK_LABEL_SCALE,
+  DESK_LABEL_STYLE,
+  LABEL_DRAW_ORDER,
+  SELECTED_DESK_LABEL_STYLE
+} from "./label/const";
+import { deskLabelLines } from "./label/desk-label-lines";
 
 interface DeskLabelProps {
   desk: DeskState;
   selected: boolean;
-  labelLayer: RefObject<HTMLElement>;
 }
 
-export const DeskLabel = ({ desk, selected, labelLayer }: DeskLabelProps) => {
-  const activity = desk.status === "working" ? (desk.tool ?? "thinking") : null;
-  const caption = formatDeskCaption(desk.occupant);
+const LABEL_BOTTOM: [number, number, number] = [0, DESK_LABEL_BOTTOM, 0.55];
+
+export const DeskLabel = ({ desk, selected }: DeskLabelProps) => {
+  const lines = useMemo(() => deskLabelLines(desk), [desk]);
 
   return (
-    <Html portal={labelLayer} position={[0, 2.1, 0]} center distanceFactor={28} zIndexRange={[20, 10]}>
-      <div
-        className={`pointer-events-none flex select-none flex-col items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-sm text-slate-100 ${selected ? "bg-sky-700/90" : "bg-slate-900/85"}`}
-      >
-        {caption && <span className="text-[10px] font-semibold tracking-wide text-slate-400">{caption}</span>}
-        <span className="font-medium">{formatDeskTitle(desk.occupant)}</span>
-        {activity && <span className="text-xs text-amber-300">{activity}</span>}
-        {desk.refusedTool && <span className="text-xs text-red-300">refused {desk.refusedTool}</span>}
-      </div>
-    </Html>
+    <CanvasLabel
+      lines={lines}
+      style={selected ? SELECTED_DESK_LABEL_STYLE : DESK_LABEL_STYLE}
+      bottom={LABEL_BOTTOM}
+      scale={DESK_LABEL_SCALE}
+      drawOrder={LABEL_DRAW_ORDER.desk}
+    />
   );
 };

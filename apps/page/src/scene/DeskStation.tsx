@@ -1,5 +1,4 @@
 import type { ThreeEvent } from "@react-three/fiber";
-import type { RefObject } from "react";
 
 import type { DeskState } from "../office-state/types/desk-state";
 import { AvatarFigure } from "./avatar/AvatarFigure";
@@ -15,10 +14,9 @@ interface DeskStationProps {
   desk: DeskState;
   selected: boolean;
   onSelect: (occupantId: string) => void;
-  labelLayer: RefObject<HTMLElement>;
 }
 
-export const DeskStation = ({ layout, desk, selected, onSelect, labelLayer }: DeskStationProps) => {
+export const DeskStation = ({ layout, desk, selected, onSelect }: DeskStationProps) => {
   const color = deskColor(desk);
   const working = desk.status === "working";
 
@@ -56,7 +54,7 @@ export const DeskStation = ({ layout, desk, selected, onSelect, labelLayer }: De
           working={working}
         />
       </group>
-      <DeskLabel desk={desk} selected={selected} labelLayer={labelLayer} />
+      <DeskLabel desk={desk} selected={selected} />
     </group>
   );
 };

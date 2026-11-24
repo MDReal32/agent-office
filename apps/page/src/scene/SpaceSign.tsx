@@ -1,19 +1,30 @@
-import { Html } from "@react-three/drei";
-import type { RefObject } from "react";
+import { useMemo } from "react";
+
+import { CanvasLabel } from "./label/CanvasLabel";
+import { LABEL_COLOR, LABEL_DRAW_ORDER, SIGN_BOTTOM, SIGN_SCALE, SIGN_STYLE } from "./label/const";
 
 interface SpaceSignProps {
   name: string;
-  position: [number, number, number];
-  labelLayer: RefObject<HTMLElement>;
+  x: number;
+  z: number;
 }
 
 /**
- * The name plate a room or shared space shows in the hall, in front of the middle of its hall wall.
+ * The name plate a room or shared space hangs over the middle of its hall wall.
  */
-export const SpaceSign = ({ name, position, labelLayer }: SpaceSignProps) => (
-  <Html portal={labelLayer} position={position} center distanceFactor={30} zIndexRange={[10, 0]}>
-    <div className="pointer-events-none select-none whitespace-nowrap rounded-md bg-slate-900/80 px-3 py-1 text-lg font-semibold tracking-wide text-slate-200 uppercase">
-      {name}
-    </div>
-  </Html>
-);
+export const SpaceSign = ({ name, x, z }: SpaceSignProps) => {
+  const lines = useMemo(
+    () => [{ text: name.toUpperCase(), fontSize: 18, fontWeight: 600, color: LABEL_COLOR.sign, letterSpacing: 0.8 }],
+    [name]
+  );
+
+  return (
+    <CanvasLabel
+      lines={lines}
+      style={SIGN_STYLE}
+      bottom={[x, SIGN_BOTTOM, z]}
+      scale={SIGN_SCALE}
+      drawOrder={LABEL_DRAW_ORDER.sign}
+    />
+  );
+};
