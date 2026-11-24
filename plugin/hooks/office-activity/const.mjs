@@ -57,3 +57,24 @@ export const PLAN_TOOLS = ["mcp__ccd_turn__update_plan", "TodoWrite"];
  * read from those tools only, never from another tool whose input has a field of the same name.
  */
 export const PLAN_INPUT_FIELDS = ["items", "advance", "done", "start", "todos"];
+
+/**
+ * The image types the office keeps, `CHAT_IMAGE_MEDIA_TYPE` in `@example-org/office-api`.
+ */
+export const PROMPT_IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+/**
+ * The most images of one prompt the office keeps, and the longest base64 text of each, as
+ * `MAX_MESSAGE_IMAGES` and `MAX_IMAGE_DATA_LENGTH` in `@example-org/office-api` allow.
+ */
+export const MAX_PROMPT_IMAGES = 4;
+
+export const MAX_IMAGE_DATA_LENGTH = 5 * 1024 * 1024;
+
+/**
+ * How long the hook waits for Claude Code to write the prompt to the transcript, and how often it
+ * looks, since the hook runs in the background beside it.
+ */
+export const PROMPT_ENTRY_WAIT_MS = 2000;
+
+export const PROMPT_ENTRY_POLL_MS = 100;

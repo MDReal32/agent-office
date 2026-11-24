@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { KEPT_ACTIVITY_EVENTS } from "./const";
 import { toActivityEvents } from "./to-activity-events";
 import type { Activity } from "./types/activity";
@@ -18,14 +19,16 @@ export class ActivityService {
 
   constructor(
     floorPlan: FloorPlanService,
-    private readonly events: OfficeEventBus
+    private readonly events: OfficeEventBus,
+    images: ChatImageStoreService
   ) {
     this.context = {
       seatAgent: agentName => floorPlan.seat(agentName),
       seatSession: deskId => floorPlan.seatSession(deskId),
       handbacks: new Map(),
       said: new Map(),
-      plans: new Map()
+      plans: new Map(),
+      saveImage: image => images.save(image)
     };
   }
 

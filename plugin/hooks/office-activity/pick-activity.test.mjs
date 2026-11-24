@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import { MAX_TEXT_LENGTH } from "./const.mjs";
 import { isOfficeUnreachable } from "./is-office-unreachable.mjs";
 import { pickActivity } from "./pick-activity.mjs";
+import { pickPromptImages } from "./pick-prompt-images.mjs";
 import { pickSaidText } from "./pick-said-text.mjs";
 
 const COMMON = {
@@ -160,5 +161,44 @@ describe("pickSaidText", () => {
       {}
     );
     assert.deepEqual(pickSaidText({ ...COMMON, hook_event_name: "Stop", transcript_path }), {});
+  });
+});
+
+const image = (media_type, data) => ({ type: "image", source: { type: "base64", media_type, data } });
+const imagePrompt = (promptId, text, images) => ({
+  type: "user",
+  promptId,
+  message: { role: "user", content: [...images, { type: "text", text }] }
+});
+
+describe("pickPromptImages", () => {
+  const submitted = { ...COMMON, hook_event_name: "UserPromptSubmit", prompt_id: "prompt-2", prompt: "Look at this" };
+
+  it("finds the images of the prompt it was given, leaving out a type the office does not keep", async () => {
+    const transcript_path = writeTranscript([
+      imagePrompt("prompt-1", "Earlier", [image("image/png", "b2xk")]),
+      said("msg_1", [{ type: "text", text: "Done." }]),
+      imagePrompt("prompt-2", "Look at this", [image("image/png", "bmV3"), image("image/bmp", "Ym1w")])
+    ]);
+
+    assert.deepEqual(await pickPromptImages({ ...submitted, transcript_path }, 0), {
+      prompt_images: [{ mediaType: "image/png", data: "bmV3" }]
+    });
+  });
+
+  it("matches the prompt by its text when Claude Code gives no prompt id", async () => {
+    const transcript_path = writeTranscript([imagePrompt(undefined, "Look at this", [image("image/jpeg", "anBn")])]);
+
+    assert.deepEqual(await pickPromptImages({ ...submitted, prompt_id: undefined, transcript_path }, 0), {
+      prompt_images: [{ mediaType: "image/jpeg", data: "anBn" }]
+    });
+  });
+
+  it("gives up on a prompt not written yet, and finds nothing for a subagent or another event", async () => {
+    const transcript_path = writeTranscript([imagePrompt("prompt-1", "Earlier", [image("image/png", "b2xk")])]);
+
+    assert.deepEqual(await pickPromptImages({ ...submitted, transcript_path }, 0), {});
+    assert.deepEqual(await pickPromptImages({ ...submitted, agent_id: "agent-1", transcript_path }, 0), {});
+    assert.deepEqual(await pickPromptImages({ ...COMMON, hook_event_name: "PreToolUse", transcript_path }, 0), {});
   });
 });

@@ -1,6 +1,7 @@
-import { PLAN_ITEM_STATUS } from "@example-org/office-api";
+import { MAX_MESSAGE_IMAGES, PLAN_ITEM_STATUS } from "@example-org/office-api";
 import { z } from "zod";
 
+import { messageImageSchema } from "../../office/schema/message-image.schema";
 import { ACTIVITY_EVENT, MAX_ACTIVITY_TEXT_LENGTH, MAX_PLAN_ITEMS } from "../const";
 
 const text = z.string().max(MAX_ACTIVITY_TEXT_LENGTH);
@@ -21,7 +22,8 @@ export const activitySchema = z.discriminatedUnion("hook_event_name", [
   activityBase.extend({
     hook_event_name: z.literal(ACTIVITY_EVENT.promptSubmitted),
     prompt_id: z.string().optional(),
-    prompt: text
+    prompt: text,
+    prompt_images: z.array(messageImageSchema).max(MAX_MESSAGE_IMAGES).optional()
   }),
   activityBase.extend({
     hook_event_name: z.literal(ACTIVITY_EVENT.toolUsed),

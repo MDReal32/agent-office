@@ -19,6 +19,7 @@ const createContext = (seatedIds: string[]) => {
     handbacks: new Map(),
     said: new Map(),
     plans: new Map(),
+    saveImage: ({ mediaType, data }) => `${data}.${mediaType.split("/")[1]}`,
     seatAgent: seatIn("lobby"),
     seatSession: seatIn("management")
   };
@@ -38,6 +39,26 @@ describe("toActivityEvents", () => {
       { type: "chat.message", actorId: "founder", text: "Fix the labels", conversationId: "session-464ad7ab" },
       { type: "work.started", actorId: "session-464ad7ab", taskId: "prompt-1", assignment: "Fix the labels" }
     ]);
+  });
+
+  it("keeps the images sent with a prompt and names them on the founder's message", () => {
+    const events = toActivityEvents(
+      {
+        hook_event_name: "UserPromptSubmit",
+        session_id: SESSION_ID,
+        prompt: "Here it is",
+        prompt_images: [{ mediaType: "image/png", data: "c2NyZWVu" }]
+      },
+      createContext(["session-464ad7ab"])
+    );
+
+    expect(events).toContainEqual({
+      type: "chat.message",
+      actorId: "founder",
+      text: "Here it is",
+      conversationId: "session-464ad7ab",
+      imageIds: ["c2NyZWVu.png"]
+    });
   });
 
   it("ignores a prompt Claude Code put into the session by itself, such as a subagent's report", () => {

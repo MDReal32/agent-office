@@ -11,8 +11,8 @@ import { withArrival } from "./with-arrival";
 type PromptSubmitted = Extract<Activity, { hook_event_name: typeof ACTIVITY_EVENT.promptSubmitted }>;
 
 /**
- * The founder's prompt sets the session to work, is said in the session's own conversation, and
- * clears the last prompt's task list. A prompt Claude Code put in by itself, such as a subagent's
+ * The founder's prompt sets the session to work, is said in the session's own conversation with the
+ * images sent with it, and clears the last prompt's task list. A prompt Claude Code put in by itself, such as a subagent's
  * report, is none of these, so it shows nothing.
  */
 export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityContext) => {
@@ -23,13 +23,15 @@ export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityC
   const seating = seatActor(activity, context);
   context.said.delete(activity.session_id);
   const hadPlan = context.plans.delete(activity.session_id);
+  const imageIds = (activity.prompt_images ?? []).map(context.saveImage);
 
   return withArrival(seating, [
     {
       type: OFFICE_EVENT.chatMessage,
       actorId: FOUNDER_OCCUPANT.id,
       text: activity.prompt,
-      conversationId: seating.occupant.id
+      conversationId: seating.occupant.id,
+      ...(imageIds.length > 0 ? { imageIds } : {})
     } satisfies ChatMessageEvent,
     {
       type: OFFICE_EVENT.workStarted,
