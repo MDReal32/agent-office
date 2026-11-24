@@ -4,13 +4,20 @@ import { join } from "node:path";
 import type { ChatMessageEvent } from "@example-org/office-api";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
-import { CHAT_HISTORY_FILE, CHAT_HISTORY_LIMIT, OFFICE_HISTORY_DIRECTORY, PM_SESSION_FILE } from "./const";
+import {
+  AGENT_SESSIONS_FILE,
+  CHAT_HISTORY_FILE,
+  CHAT_HISTORY_LIMIT,
+  OFFICE_HISTORY_DIRECTORY,
+  PM_SESSION_FILE
+} from "./const";
+import { agentSessionsRecordSchema } from "./schema/agent-sessions-record.schema";
 import { chatRecordSchema } from "./schema/chat-record.schema";
 import { pmSessionRecordSchema } from "./schema/pm-session-record.schema";
 
 /**
- * Keeps on disk what a restart would otherwise lose: the chat, one message per line, and the id of
- * PM's Claude Code session, so the next start resumes it.
+ * Keeps on disk what a restart would otherwise lose: the chat, one message per line, and the ids of
+ * PM's Claude Code session and of each agent's the founder wrote to directly, so they are resumed.
  */
 @Injectable()
 export class OfficeHistoryService {
@@ -62,6 +69,31 @@ export class OfficeHistoryService {
   writePmSessionId(sessionId: string) {
     mkdirSync(this.directory, { recursive: true });
     writeFileSync(join(this.directory, PM_SESSION_FILE), `${JSON.stringify({ sessionId })}\n`);
+  }
+
+  readAgentSessionId(agentId: string) {
+    return this.readAgentSessions()[agentId] ?? null;
+  }
+
+  writeAgentSessionId(agentId: string, sessionId: string) {
+    mkdirSync(this.directory, { recursive: true });
+    const sessions = { ...this.readAgentSessions(), [agentId]: sessionId };
+    writeFileSync(join(this.directory, AGENT_SESSIONS_FILE), `${JSON.stringify(sessions)}\n`);
+  }
+
+  private readAgentSessions() {
+    const path = join(this.directory, AGENT_SESSIONS_FILE);
+    if (!existsSync(path)) {
+      return {};
+    }
+
+    const record = agentSessionsRecordSchema.safeParse(this.parseJson(readFileSync(path, "utf8")));
+    if (!record.success) {
+      this.logger.warn({ message: "the agents' saved sessions can't be read, so they start new ones", path });
+      return {};
+    }
+
+    return record.data;
   }
 
   private parseChatLine(line: string) {

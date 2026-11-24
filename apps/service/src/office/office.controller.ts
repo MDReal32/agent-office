@@ -16,7 +16,7 @@ import type { Observable } from "rxjs";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
-import { OfficeSessionService } from "../session/office-session.service";
+import { ChatService } from "./chat.service";
 import { CHAT_IMAGE_CACHE_CONTROL } from "./const";
 import { ChatImageParamsDto } from "./dto/chat-image-params.dto";
 import { SendMessageDto } from "./dto/send-message.dto";
@@ -27,7 +27,7 @@ export class OfficeController {
   constructor(
     private readonly floorPlan: FloorPlanService,
     private readonly events: OfficeEventBus,
-    private readonly session: OfficeSessionService,
+    private readonly chat: ChatService,
     private readonly images: ChatImageStoreService
   ) {}
 
@@ -43,8 +43,8 @@ export class OfficeController {
 
   @Post("messages")
   @HttpCode(HttpStatus.ACCEPTED)
-  sendMessage(@Body() { text, images }: SendMessageDto) {
-    this.session.send(text, images);
+  sendMessage(@Body() { text, images, conversationId }: SendMessageDto) {
+    return this.chat.send(text, images, conversationId);
   }
 
   @Get("images/:imageId")

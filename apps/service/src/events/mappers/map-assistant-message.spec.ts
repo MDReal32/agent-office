@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { FloorPlanService } from "../../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../../floor-plan/utils/build-floor-plan";
+import { PM_LEAD } from "../const";
 import { TaskRegistry } from "../task-registry";
 import type { AssistantReply } from "../types/assistant-reply";
 import type { MappingContext } from "../types/mapping-context";
@@ -22,7 +23,7 @@ describe("mapAssistantMessage", () => {
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
     floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
-    context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
+    context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 
   it("turns PM's own text into chat and its tool calls into tool events", () => {

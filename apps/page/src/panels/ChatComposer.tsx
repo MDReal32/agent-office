@@ -11,6 +11,7 @@ import {
 import { v7 as uuidv7 } from "uuid";
 
 import { describeError } from "../connection/describe-error";
+import { composerPlaceholder } from "./composer-placeholder";
 import { ImageIcon } from "./ImageIcon";
 import { AttachedImages } from "./images/AttachedImages";
 import { readMessageImage } from "./images/read-message-image";
@@ -23,12 +24,13 @@ import { SendIcon } from "./SendIcon";
 
 interface ChatComposerProps {
   occupants: Occupant[];
+  addressee: string | null;
   closed: boolean;
   onSend: (text: string, images: MessageImage[]) => Promise<void>;
   onFocus: () => void;
 }
 
-export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatComposerProps) => {
+export const ChatComposer = ({ occupants, addressee, closed, onSend, onFocus }: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -39,7 +41,7 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
   const [mentionDismissed, setMentionDismissed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const mention = mentionDismissed ? null : findActiveMention(draft, caret);
+  const mention = mentionDismissed || addressee !== null ? null : findActiveMention(draft, caret);
   const candidates = mention ? listMentionCandidates(occupants, mention.query) : [];
 
   useLayoutEffect(() => {
@@ -217,8 +219,8 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
           onFocus={onFocus}
           onClick={onFocus}
           rows={1}
-          aria-label="Message to PM"
-          placeholder={closed ? "PM's session has ended. Open the chat to read." : "Write to PM, or @ an agent…"}
+          aria-label={`Message to ${addressee ?? "PM"}`}
+          placeholder={composerPlaceholder(addressee, closed)}
           className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500"
         />
         <button

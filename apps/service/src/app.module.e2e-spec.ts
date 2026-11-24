@@ -150,6 +150,25 @@ describe("the office service", () => {
       .expect(404);
   });
 
+  it("hands a message in an agent's conversation to that agent's own session, and says where it went", async () => {
+    const response = await request(app.getHttpServer())
+      .post(`${API}/messages`)
+      .set("Authorization", authorization)
+      .send({ text: "Check the brief", conversationId: "ba-assistant" })
+      .expect(202);
+
+    expect(response.body).toEqual({ conversationId: "ba-assistant" });
+    expect(fake.options?.agent).toBe("ba-assistant");
+  });
+
+  it("refuses a message to a Claude Code session's conversation, which is only shown here", async () => {
+    await request(app.getHttpServer())
+      .post(`${API}/messages`)
+      .set("Authorization", authorization)
+      .send({ text: "Hello", conversationId: "session-464ad7ab" })
+      .expect(400);
+  });
+
   it("rejects an empty message", async () => {
     await request(app.getHttpServer())
       .post(`${API}/messages`)

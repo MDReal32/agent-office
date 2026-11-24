@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
+import { PM_LEAD } from "./const";
 import { TaskRegistry } from "./task-registry";
 import { toOfficeEvents } from "./to-office-events";
 import type { MappingContext } from "./types/mapping-context";
@@ -62,7 +63,7 @@ describe("toOfficeEvents", () => {
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
     floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
-    context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
+    context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 
   it("starts work at the desk of the agent PM started", () => {

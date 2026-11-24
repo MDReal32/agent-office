@@ -35,6 +35,13 @@ describe("formatConversationName", () => {
   it("names a session's conversation after the person at its desk", () => {
     expect(formatConversationName("session-464ad7ab", assistantDesk)).toBe("Nurlan · 464ad7ab");
   });
+
+  it("names an agent's conversation after its person and role", () => {
+    const devops: Occupant = { ...assistantDesk, id: "devops-engineer", roomId: "systems", department: "devops" };
+
+    expect(formatConversationName("devops-engineer", devops)).toBe("Nurlan · DevOps engineer");
+    expect(formatConversationName("Explore", undefined)).toBe("Explore");
+  });
 });
 
 describe("formatChatAuthor", () => {

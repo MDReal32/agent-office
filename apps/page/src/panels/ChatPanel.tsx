@@ -1,4 +1,4 @@
-import type { MessageImage } from "@example-org/office-api";
+import { type MessageImage, SESSION_DESK_PREFIX, type SendMessageResponse } from "@example-org/office-api";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 
 import { latestConversationId } from "../office-state/latest-conversation-id";
@@ -8,11 +8,13 @@ import { ChatComposer } from "./ChatComposer";
 import { ChatHeader } from "./ChatHeader";
 import { ChatHistory } from "./ChatHistory";
 import { CHAT_COMPACT_CLASS, CHAT_FULLSCREEN_CLASS, FLOATING_CARD_CLASS } from "./const";
+import { findChatAuthor } from "./find-chat-author";
+import { formatChatAuthor } from "./format-chat-author";
 import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
   office: OfficeState;
-  onSend: (text: string, images: MessageImage[]) => Promise<void>;
+  onSend: (text: string, images: MessageImage[], conversationId: string | null) => Promise<SendMessageResponse>;
 }
 
 /**
@@ -32,6 +34,8 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       ? pickedConversation
       : latestConversationId(office.chat);
   const occupants = Object.values(office.desks).map(({ occupant }) => occupant);
+  const agentId = conversationId !== null && !conversationId.startsWith(SESSION_DESK_PREFIX) ? conversationId : null;
+  const addressee = agentId === null ? null : formatChatAuthor(agentId, findChatAuthor(office, agentId)).name;
 
   const close = useCallback(() => {
     setOpen(false);
@@ -39,9 +43,9 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
   }, []);
   useOutsidePointerDown(panel, open && !fullscreen, close);
 
-  const sendToPm = async (text: string, images: MessageImage[]) => {
-    await onSend(text, images);
-    setPickedConversation(null);
+  const send = async (text: string, images: MessageImage[]) => {
+    const sent = await onSend(text, images, agentId);
+    setPickedConversation(sent.conversationId);
   };
 
   const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
@@ -77,8 +81,9 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       <div className={open ? "border-t border-white/10" : ""}>
         <ChatComposer
           occupants={occupants}
-          closed={office.sessionEnded !== null}
-          onSend={sendToPm}
+          addressee={addressee}
+          closed={agentId === null && office.sessionEnded !== null}
+          onSend={send}
           onFocus={() => setOpen(true)}
         />
       </div>

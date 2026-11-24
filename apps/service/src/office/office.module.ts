@@ -11,11 +11,13 @@ import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { ChatRecorderService } from "../history/chat-recorder.service";
 import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
+import { AgentConversationsService } from "../session/agent-conversations.service";
 import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION, WORKSPACE_ROOT } from "../session/const";
 import { OfficeSessionService } from "../session/office-session.service";
 import { agentSessionExists } from "../session/utils/agent-session-exists";
 import { buildAgentEnvironment } from "../session/utils/build-agent-environment";
 import { findWorkspaceRoot } from "../workspace/find-workspace-root";
+import { ChatService } from "./chat.service";
 import { OfficeController } from "./office.controller";
 
 @Module({
@@ -36,6 +38,8 @@ import { OfficeController } from "./office.controller";
     FloorPlanService,
     OfficeEventBus,
     OfficeSessionService,
+    AgentConversationsService,
+    ChatService,
     ActivityService
   ]
 })

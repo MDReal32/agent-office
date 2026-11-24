@@ -18,11 +18,11 @@ export const toOfficeEvents = (message: SDKMessage, context: MappingContext) => 
   }
 
   if (message.type === "stream_event") {
-    return mapStreamEvent(message);
+    return mapStreamEvent(message, context.lead);
   }
 
   if (message.type === "result") {
-    return mapResultMessage(message);
+    return mapResultMessage(message, context.lead);
   }
 
   if (message.type !== "system") {

@@ -12,6 +12,11 @@ export const CHAT_HISTORY_FILE = "chat.jsonl";
 export const PM_SESSION_FILE = "pm-session.json";
 
 /**
+ * The Claude Code session of each agent the founder wrote to directly, by agent id.
+ */
+export const AGENT_SESSIONS_FILE = "agent-sessions.json";
+
+/**
  * How many of the chat's last messages a restart brings back.
  */
 export const CHAT_HISTORY_LIMIT = 1000;

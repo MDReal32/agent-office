@@ -1,3 +1,5 @@
+import type { SessionRole } from "./types/session-role";
+
 export const START_AGENT_SESSION = Symbol("START_AGENT_SESSION");
 
 export const WORKSPACE_ROOT = Symbol("WORKSPACE_ROOT");
@@ -16,6 +18,19 @@ export const PM_INSTRUCTIONS = [
   "Before your first reply, read docs/departments/pm/roles/coordinator/README.md, RULES.md and CLAUDE.md, and the PM and handbook files they point at, and follow them.",
   "The office page names the author of every chat message and report, so don't open your chat replies with your role.",
   "The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the roles you start may read the repository, but not change it, push, or call outside services."
+].join("\n");
+
+export const PM_ROLE: SessionRole = { model: PM_MODEL, instructions: PM_INSTRUCTIONS };
+
+/**
+ * For a department agent the founder writes to directly. Its own agent file says it is started by PM
+ * in a /pipeline run, so this tells it the founder may also talk to it here.
+ */
+export const AGENT_INSTRUCTIONS = [
+  "You are working in the agent office: a page where the founders watch the departments, and where a founder is now talking to you directly, outside a /pipeline run and without PM.",
+  "Answer and work as your role would, in your own conversation with the founder.",
+  "The office page names the author of every chat message, so don't open your replies with your role.",
+  "The office has no approvals yet, so every tool call that needs a person's OK is denied: you may read the repository, but not change it, push, or call outside services."
 ].join("\n");
 
 /**

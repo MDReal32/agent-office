@@ -36,7 +36,10 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       {office && (
         <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
           <ChatImageLoaderContext value={loadChatImage}>
-            <ChatPanel office={office} onSend={(text, images) => postOfficeMessage(keeper, text, images)} />
+            <ChatPanel
+              office={office}
+              onSend={(text, images, conversationId) => postOfficeMessage(keeper, text, images, conversationId)}
+            />
           </ChatImageLoaderContext>
         </div>
       )}
