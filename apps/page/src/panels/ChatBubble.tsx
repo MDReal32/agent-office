@@ -3,6 +3,7 @@ import type { NamedOccupant } from "../scene/types/named-occupant";
 import { formatChatAuthor } from "./format-chat-author";
 import { formatInitials } from "./format-initials";
 import { ChatImages } from "./images/ChatImages";
+import { ChatMarkdown } from "./markdown/ChatMarkdown";
 
 interface ChatBubbleProps {
   entry: ChatEntry;
@@ -28,18 +29,21 @@ export const ChatBubble = ({ entry, author, streaming = false }: ChatBubbleProps
           {role && <span className="font-normal text-neutral-500"> · {role}</span>}
         </span>
         {entry.imageIds && <ChatImages imageIds={entry.imageIds} />}
-        {(entry.text || streaming) && (
-          <p
-            className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm text-neutral-100 ${fromPerson ? "bg-neutral-700" : "bg-white/5"}`}
-          >
+        {fromPerson && entry.text && (
+          <p className="whitespace-pre-wrap break-words rounded-xl bg-neutral-700 px-3 py-2 text-sm text-neutral-100">
             {entry.text}
+          </p>
+        )}
+        {!fromPerson && (entry.text || streaming) && (
+          <div className="min-w-0 max-w-full break-words rounded-xl bg-white/5 px-3 py-2 text-sm text-neutral-100">
+            <ChatMarkdown text={entry.text} />
             {streaming && (
               <span
                 aria-hidden="true"
                 className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-(--accent)"
               />
             )}
-          </p>
+          </div>
         )}
       </div>
     </li>
