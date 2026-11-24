@@ -8,6 +8,7 @@ import {
   useRef,
   useState
 } from "react";
+import { v7 as uuidv7 } from "uuid";
 
 import { describeError } from "../connection/describe-error";
 import { ImageIcon } from "./ImageIcon";
@@ -30,7 +31,6 @@ interface ChatComposerProps {
 export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const attachedCount = useRef(0);
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<AttachedImage[]>([]);
   const [caret, setCaret] = useState(0);
@@ -80,7 +80,7 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
     try {
       const read = await Promise.all(
         images.map(async file => ({
-          key: String(attachedCount.current++),
+          key: uuidv7(),
           previewUrl: URL.createObjectURL(file),
           image: await readMessageImage(file)
         }))
