@@ -29,10 +29,21 @@ const RASHAD: Person = {
 const AYSEL: Person = { ...RASHAD, name: "Aysel", gender: "female" };
 
 describe("buildFloorPlan", () => {
-  it("gives each department a room, sharing ones for management and engineering, then the founders' room and the lobby", () => {
-    const { rooms } = buildFloorPlan([], [...departmentRoles, { department: "devops", role: "engineer" }], {});
+  it("seats the departments in the shared management, engineering and systems rooms, then the founders' room and the lobby", () => {
+    const roles = [
+      ...departmentRoles,
+      { department: "devops", role: "engineer" },
+      { department: "architect", role: "gate" }
+    ];
+    const { rooms } = buildFloorPlan([], roles, {});
 
-    expect(rooms.map(({ id }) => id)).toEqual(["management", "engineering", "devops", "founders", "lobby"]);
+    expect(rooms.map(({ id }) => id)).toEqual(["management", "engineering", "systems", "founders", "lobby"]);
+  });
+
+  it("gives a department without a shared room a room of its own", () => {
+    const { rooms } = buildFloorPlan([], [{ department: "legal", role: "counsel" }], {});
+
+    expect(rooms.map(({ id }) => id)).toEqual(["legal", "founders", "lobby"]);
   });
 
   it("seats PO and BA in management beside PM, keeping their departments", () => {

@@ -4,7 +4,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
   assistant: null,
   rooms: [
     {
-      id: "architect",
+      id: "systems",
       kind: "department"
     },
     {
@@ -13,10 +13,6 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     },
     {
       id: "engineering",
-      kind: "department"
-    },
-    {
-      id: "devops",
       kind: "department"
     },
     {
@@ -58,7 +54,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "architect-gate",
       kind: "agent",
-      roomId: "architect",
+      roomId: "systems",
       department: "architect",
       person: {
         name: "Kamran",
@@ -77,7 +73,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "architect-reviewer",
       kind: "agent",
-      roomId: "architect",
+      roomId: "systems",
       department: "architect",
       person: {
         name: "Leyla",
@@ -141,7 +137,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "devops-engineer",
       kind: "agent",
-      roomId: "devops",
+      roomId: "systems",
       department: "devops",
       person: {
         name: "Elvin",

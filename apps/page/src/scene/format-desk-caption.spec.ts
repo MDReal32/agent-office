@@ -19,8 +19,13 @@ describe("formatDeskCaption", () => {
     expect(formatDeskCaption(occupantOf("qa-e2e"))).toBe("QA e2e");
   });
 
+  it("puts the department and the role above everyone in the systems room", () => {
+    expect(formatDeskCaption(occupantOf("devops-engineer"))).toBe("DevOps engineer");
+    expect(formatDeskCaption(occupantOf("architect-gate"))).toBe("Architect gate");
+  });
+
   it("puts only the role above a person in their department's own room", () => {
-    expect(formatDeskCaption(occupantOf("devops-engineer"))).toBe("engineer");
+    expect(formatDeskCaption({ ...occupantOf("devops-engineer"), roomId: "devops" })).toBe("engineer");
   });
 
   it("puts nothing above anyone without a person outside a shared room", () => {
