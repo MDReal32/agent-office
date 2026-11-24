@@ -23,4 +23,10 @@ describe("formatDeskName", () => {
       "Explore"
     );
   });
+
+  it("shows the assistant's role at a session's desk", () => {
+    expect(
+      formatDeskName({ id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: null })
+    ).toBe("assistant");
+  });
 });

@@ -1,16 +1,21 @@
-import type { FloorPlan, Occupant } from "@example-org/office-api";
+import type { FloorPlan, Occupant, Person } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
-import { LOBBY_ROOM } from "./const";
+import { LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
 import type { Seating } from "./types/seating";
 
 @Injectable()
 export class FloorPlanService {
   private plan: FloorPlan | null = null;
+  private assistant: Person | null = null;
 
-  furnish(plan: FloorPlan) {
+  /**
+   * `assistant` is the person every Claude Code session outside the office is drawn as.
+   */
+  furnish(plan: FloorPlan, assistant: Person | null = null) {
     this.plan = plan;
+    this.assistant = assistant;
   }
 
   current() {
@@ -32,9 +37,32 @@ export class FloorPlanService {
       return { occupant: seated, arrived: false };
     }
 
-    const visitor: Occupant = { id: agentName, kind: "agent", roomId: LOBBY_ROOM.id, department: null, person: null };
-    this.plan = { ...plan, occupants: [...plan.occupants, visitor] };
+    return this.seatNew({ id: agentName, kind: "agent", roomId: LOBBY_ROOM.id, department: null, person: null });
+  }
 
-    return { occupant: visitor, arrived: true };
+  /**
+   * A Claude Code session outside the office is the founders' assistant at work, so it gets a desk of
+   * its own in the management room, played by the assistant's person.
+   */
+  seatSession(deskId: string): Seating {
+    const seated = this.current().occupants.find(occupant => occupant.id === deskId);
+    if (seated) {
+      return { occupant: seated, arrived: false };
+    }
+
+    return this.seatNew({
+      id: deskId,
+      kind: "agent",
+      roomId: MANAGEMENT_ROOM.id,
+      department: null,
+      person: this.assistant
+    });
+  }
+
+  private seatNew(occupant: Occupant): Seating {
+    const plan = this.current();
+    this.plan = { ...plan, occupants: [...plan.occupants, occupant] };
+
+    return { occupant, arrived: true };
   }
 }

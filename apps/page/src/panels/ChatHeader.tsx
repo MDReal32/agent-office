@@ -1,3 +1,4 @@
+import type { OfficeState } from "../office-state/types/office-state";
 import { ExpandIcon } from "./ExpandIcon";
 import { formatConversationName } from "./format-conversation-name";
 import { MinimizeIcon } from "./MinimizeIcon";
@@ -5,6 +6,7 @@ import { ShrinkIcon } from "./ShrinkIcon";
 
 interface ChatHeaderProps {
   conversations: (string | null)[];
+  desks: OfficeState["desks"];
   conversationId: string | null;
   fullscreen: boolean;
   onPick: (conversationId: string | null) => void;
@@ -14,6 +16,7 @@ interface ChatHeaderProps {
 
 export const ChatHeader = ({
   conversations,
+  desks,
   conversationId,
   fullscreen,
   onPick,
@@ -29,7 +32,7 @@ export const ChatHeader = ({
     >
       {conversations.map(id => (
         <option key={id ?? ""} value={id ?? ""}>
-          {formatConversationName(id)}
+          {formatConversationName(id, id === null ? undefined : desks[id]?.occupant)}
         </option>
       ))}
     </select>

@@ -20,7 +20,11 @@ export class ActivityService {
     floorPlan: FloorPlanService,
     private readonly events: OfficeEventBus
   ) {
-    this.context = { seatAgent: agentName => floorPlan.seat(agentName), handbacks: new Map() };
+    this.context = {
+      seatAgent: agentName => floorPlan.seat(agentName),
+      seatSession: deskId => floorPlan.seatSession(deskId),
+      handbacks: new Map()
+    };
   }
 
   record(activity: Activity) {

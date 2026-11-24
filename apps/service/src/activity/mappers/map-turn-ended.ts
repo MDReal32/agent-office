@@ -4,7 +4,7 @@ import { OFFICE_EVENT } from "@example-org/office-api";
 import { ACTIVITY_EVENT } from "../const";
 import type { Activity } from "../types/activity";
 import type { ActivityContext } from "../types/activity-context";
-import { actorOf } from "../utils/actor-of";
+import { seatActor } from "../utils/seat-actor";
 import { withArrival } from "./with-arrival";
 
 type TurnEnded = Extract<
@@ -17,7 +17,7 @@ type TurnEnded = Extract<
  * session's conversation, or failed when the API stopped it.
  */
 export const mapTurnEnded = (activity: TurnEnded, context: ActivityContext) => {
-  const seating = context.seatAgent(actorOf(activity));
+  const seating = seatActor(activity, context);
   const reply =
     activity.hook_event_name === ACTIVITY_EVENT.turnStopped ? (activity.last_assistant_message ?? "") : null;
   const events: OfficeEvent[] = [];

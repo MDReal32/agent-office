@@ -27,8 +27,3 @@ export const STATUS_LABEL: Record<DeskStatus, string> = {
   done: "Reported back",
   failed: "Failed"
 };
-
-/**
- * A Claude Code session outside the office speaks in the chat as Claude, not under its desk's id.
- */
-export const CLAUDE_AUTHOR_NAME = "Claude";

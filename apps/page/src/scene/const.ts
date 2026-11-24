@@ -128,6 +128,12 @@ export const STATUS_COLOR: Record<DeskStatus, string> = {
 
 export const PERSON_COLOR = "#38bdf8";
 
+/**
+ * The role a Claude Code session outside the office plays: the founders' assistant, at a desk named
+ * after the session.
+ */
+export const ASSISTANT_ROLE = "assistant";
+
 export const FACILITY_FLOOR_COLOR: Record<FacilityKind, string> = {
   meeting: "#9aa7b8",
   kitchen: "#d9cfc1",

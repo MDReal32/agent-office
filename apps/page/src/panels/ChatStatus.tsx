@@ -1,4 +1,5 @@
 import type { OfficeState } from "../office-state/types/office-state";
+import { formatPersonName } from "../scene/format-person-name";
 import { WorkingNote } from "./WorkingNote";
 
 interface ChatStatusProps {
@@ -7,12 +8,13 @@ interface ChatStatusProps {
 }
 
 /**
- * What the conversation's other side is doing now: PM working or its session ended, or a Claude Code
- * session at work.
+ * What the conversation's other side is doing now: PM working or its session ended, or the assistant
+ * at work in a Claude Code session.
  */
 export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
   if (conversationId !== null) {
-    return office.desks[conversationId]?.status === "working" ? <WorkingNote>Claude is working…</WorkingNote> : null;
+    const desk = office.desks[conversationId];
+    return desk?.status === "working" ? <WorkingNote>{formatPersonName(desk.occupant)} is working…</WorkingNote> : null;
   }
 
   if (office.sessionEnded !== null) {

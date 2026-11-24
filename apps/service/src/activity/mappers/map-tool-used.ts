@@ -4,7 +4,7 @@ import { OFFICE_EVENT } from "@example-org/office-api";
 import { type ACTIVITY_EVENT, DEFAULT_SUBAGENT, HANDBACK_TOOL, SUBAGENT_TOOLS } from "../const";
 import type { Activity } from "../types/activity";
 import type { ActivityContext } from "../types/activity-context";
-import { actorOf } from "../utils/actor-of";
+import { seatActor } from "../utils/seat-actor";
 import { withArrival } from "./with-arrival";
 
 type ToolUsed = Extract<Activity, { hook_event_name: typeof ACTIVITY_EVENT.toolUsed }>;
@@ -14,7 +14,7 @@ type ToolUsed = Extract<Activity, { hook_event_name: typeof ACTIVITY_EVENT.toolU
  * its own desk on the prompt it was given, and a subagent's handback is kept as its report.
  */
 export const mapToolUsed = (activity: ToolUsed, context: ActivityContext) => {
-  const seating = context.seatAgent(actorOf(activity));
+  const seating = seatActor(activity, context);
   const events: OfficeEvent[] = withArrival(seating, [
     { type: OFFICE_EVENT.workTool, actorId: seating.occupant.id, tool: activity.tool_name }
   ]);

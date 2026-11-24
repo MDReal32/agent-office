@@ -11,6 +11,11 @@ export const AGENTS_DIRECTORY = ".claude/agents";
  */
 export const PM_PERSON_FILE = "docs/departments/pm/roles/coordinator/README.md";
 
+/**
+ * The person every Claude Code session outside the office is drawn as: the founders' assistant.
+ */
+export const ASSISTANT_PERSON_FILE = ".claude/office/assistant.md";
+
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 export const LOBBY_ROOM: Room = { id: "lobby", kind: "lobby" };

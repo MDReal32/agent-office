@@ -8,29 +8,31 @@ const SESSION_ID = "464ad7ab-6e26-41d1-9db0-4e95d76d6a2e";
 
 const createContext = (seatedIds: string[]) => {
   const seated = new Set(seatedIds);
+  const seatIn = (roomId: string) => (id: string) => {
+    const occupant: Occupant = { id, kind: "agent", roomId, department: null, person: null };
+    const arrived = !seated.has(id);
+    seated.add(id);
+
+    return { occupant, arrived };
+  };
   const context: ActivityContext = {
     handbacks: new Map(),
-    seatAgent: agentName => {
-      const occupant: Occupant = { id: agentName, kind: "agent", roomId: "lobby", department: null, person: null };
-      const arrived = !seated.has(agentName);
-      seated.add(agentName);
-
-      return { occupant, arrived };
-    }
+    seatAgent: seatIn("lobby"),
+    seatSession: seatIn("management")
   };
 
   return context;
 };
 
 describe("toActivityEvents", () => {
-  it("seats a new session at its own lobby desk and sets it to work on the prompt", () => {
+  it("seats a new session at its own desk in management and sets it to work on the prompt", () => {
     const events = toActivityEvents(
       { hook_event_name: "UserPromptSubmit", session_id: SESSION_ID, prompt_id: "prompt-1", prompt: "Fix the labels" },
       createContext([])
     );
 
     expect(events).toEqual([
-      { type: "occupant.arrived", occupant: expect.objectContaining({ id: "session-464ad7ab", roomId: "lobby" }) },
+      { type: "occupant.arrived", occupant: expect.objectContaining({ id: "session-464ad7ab", roomId: "management" }) },
       { type: "chat.message", actorId: "founder", text: "Fix the labels", conversationId: "session-464ad7ab" },
       { type: "work.started", actorId: "session-464ad7ab", taskId: "prompt-1", assignment: "Fix the labels" }
     ]);

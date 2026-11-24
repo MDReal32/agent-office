@@ -1,3 +1,4 @@
+import type { Person } from "@example-org/office-api";
 import { describe, expect, it } from "vitest";
 
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
@@ -32,5 +33,29 @@ describe("FloorPlanService", () => {
     });
     expect(service.seat("some-plugin-agent").arrived).toBe(false);
     expect(service.current().occupants.filter(({ id }) => id === "some-plugin-agent")).toHaveLength(1);
+  });
+
+  it("seats a session at a desk of its own in management, played by the assistant", () => {
+    const assistant: Person = {
+      name: "Nurlan",
+      gender: "male",
+      look: {
+        skin: "#d8a47f",
+        hair: "curly",
+        hairColor: "#2b1b12",
+        top: "#d97757",
+        bottom: "#334155",
+        glasses: false,
+        beard: false
+      }
+    };
+    const service = new FloorPlanService();
+    service.furnish(buildFloorPlan([], [], {}), assistant);
+
+    expect(service.seatSession("session-464ad7ab")).toEqual({
+      occupant: { id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: assistant },
+      arrived: true
+    });
+    expect(service.seatSession("session-464ad7ab").arrived).toBe(false);
   });
 });

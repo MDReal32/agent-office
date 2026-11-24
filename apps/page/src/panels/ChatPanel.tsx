@@ -56,6 +56,7 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
         <>
           <ChatHeader
             conversations={listConversations(office.chat)}
+            desks={office.desks}
             conversationId={conversationId}
             fullscreen={fullscreen}
             onPick={setPickedConversation}

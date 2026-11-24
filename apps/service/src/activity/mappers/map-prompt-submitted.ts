@@ -5,7 +5,7 @@ import { FOUNDER_OCCUPANT } from "../../floor-plan/const";
 import { type ACTIVITY_EVENT, INJECTED_PROMPT_PATTERN } from "../const";
 import type { Activity } from "../types/activity";
 import type { ActivityContext } from "../types/activity-context";
-import { actorOf } from "../utils/actor-of";
+import { seatActor } from "../utils/seat-actor";
 import { withArrival } from "./with-arrival";
 
 type PromptSubmitted = Extract<Activity, { hook_event_name: typeof ACTIVITY_EVENT.promptSubmitted }>;
@@ -19,7 +19,7 @@ export const mapPromptSubmitted = (activity: PromptSubmitted, context: ActivityC
     return [];
   }
 
-  const seating = context.seatAgent(actorOf(activity));
+  const seating = seatActor(activity, context);
 
   return withArrival(seating, [
     {

@@ -29,4 +29,16 @@ describe("formatOccupantName", () => {
       formatOccupantName({ id: "general-purpose", kind: "agent", roomId: "lobby", department: null, person: null })
     ).toBe("General purpose");
   });
+
+  it("names a session's desk the Assistant", () => {
+    expect(
+      formatOccupantName({
+        id: "session-464ad7ab",
+        kind: "agent",
+        roomId: "management",
+        department: null,
+        person: null
+      })
+    ).toBe("Assistant");
+  });
 });
