@@ -22,7 +22,8 @@ interface OfficeCanvasProps {
  *
  * Every drei `Html` label portals into one element that exists before the canvas mounts. Without a
  * fixed portal, drei recreates a label's DOM root once the canvas connects its events, and a label
- * whose props never change again is left empty.
+ * whose props never change again is left empty. The layer clips its labels and keeps their z-index to
+ * itself, so a room panned under the side panel doesn't draw its signs over it.
  */
 export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps) => {
   const [labelElement, setLabelElement] = useState<HTMLDivElement | null>(null);
@@ -32,7 +33,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
   const { width, depth } = useMemo(() => measureOffice(layouts), [layouts]);
 
   return (
-    <div ref={setLabelElement} className="relative h-full w-full">
+    <div ref={setLabelElement} className="relative isolate h-full w-full overflow-hidden">
       {labelLayer && (
         <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: 45 }} onPointerMissed={() => onSelect(null)}>
           <color attach="background" args={[BACKGROUND_COLOR]} />
