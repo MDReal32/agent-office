@@ -10,7 +10,7 @@ interface OfficeBuildingProps {
 
 /**
  * The building around the rooms, `width` by `depth` and centred on the origin: a hallway floor, outer
- * walls with windows at the back and sides, and the cut-down front with its entrance.
+ * walls with windows at the back and sides, and the glass front with its entrance.
  */
 export const OfficeBuilding = ({ width, depth, entranceX }: OfficeBuildingProps) => (
   <group>

@@ -3,9 +3,11 @@ import { Canvas } from "@react-three/fiber";
 import { useMemo, useState } from "react";
 
 import type { OfficeState } from "../office-state/types/office-state";
+import { HallLights } from "./building/HallLights";
 import { OfficeBuilding } from "./building/OfficeBuilding";
-import { Surroundings } from "./building/Surroundings";
 import { CameraFit } from "./CameraFit";
+import { CITY_PALETTE } from "./city/const";
+import { Surroundings } from "./city/Surroundings";
 import { BUILDING_MARGIN, PALETTE } from "./const";
 import { DeskStation } from "./DeskStation";
 import { FacilityBlock } from "./FacilityBlock";
@@ -41,9 +43,9 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
       {labelLayer && (
         <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: 45 }} onPointerMissed={() => onSelect(null)}>
           <color attach="background" args={[PALETTE.sky]} />
-          <fog attach="fog" args={[PALETTE.sky, shadowReach * 1.6, shadowReach * 4]} />
+          <fog attach="fog" args={[PALETTE.sky, shadowReach * 2, shadowReach * 5]} />
           <CameraFit width={buildingWidth} depth={buildingDepth} />
-          <hemisphereLight args={[PALETTE.sky, PALETTE.grass, 1.1]} />
+          <hemisphereLight args={[PALETTE.sky, CITY_PALETTE.sidewalk, 1.1]} />
           <directionalLight
             position={[shadowReach * 0.4, shadowReach * 0.9, shadowReach * 0.5]}
             intensity={2.2}
@@ -59,6 +61,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
           />
           <Surroundings width={buildingWidth} depth={buildingDepth} entranceX={floor.entranceX} />
           <OfficeBuilding width={buildingWidth} depth={buildingDepth} entranceX={floor.entranceX} />
+          <HallLights width={floor.width} z={floor.hallZ} />
           {floor.rooms.map(layout => (
             <RoomBlock key={layout.room.id} layout={layout} labelLayer={labelLayer} />
           ))}

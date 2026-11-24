@@ -1,5 +1,6 @@
-import { ENTRANCE_WIDTH, FRONT_WALL_HEIGHT, PALETTE, WALL_THICKNESS } from "../const";
+import { ENTRANCE_WIDTH, EXTERIOR_WALL_HEIGHT, FRONT_WALL_HEIGHT, PALETTE } from "../const";
 import { PottedPlant } from "../furniture/PottedPlant";
+import { GlassPartition } from "./GlassPartition";
 
 interface FrontWallProps {
   length: number;
@@ -8,8 +9,8 @@ interface FrontWallProps {
 }
 
 /**
- * The street side of the building, cut down to a sill so the camera sees in, with the entrance at
- * `entranceX` and a plant either side of it indoors.
+ * The street side of the building: a glass curtain wall on a low sill, which the camera sees through,
+ * with the entrance at `entranceX` under a canopy, and a plant either side of it indoors.
  */
 export const FrontWall = ({ length, z, entranceX }: FrontWallProps) => {
   const leftLength = length / 2 + entranceX - ENTRANCE_WIDTH / 2;
@@ -22,17 +23,19 @@ export const FrontWall = ({ length, z, entranceX }: FrontWallProps) => {
   return (
     <group position={[0, 0, z]}>
       {segments.map(({ x, segment }) => (
-        <group key={x} position={[x, 0, 0]}>
-          <mesh position={[0, FRONT_WALL_HEIGHT / 2, 0]} castShadow receiveShadow>
-            <boxGeometry args={[segment, FRONT_WALL_HEIGHT, WALL_THICKNESS * 2]} />
-            <meshStandardMaterial color={PALETTE.exterior} />
-          </mesh>
-          <mesh position={[0, FRONT_WALL_HEIGHT + 0.03, 0]}>
-            <boxGeometry args={[segment, 0.06, WALL_THICKNESS * 2 + 0.08]} />
-            <meshStandardMaterial color={PALETTE.windowFrame} />
-          </mesh>
-        </group>
+        <GlassPartition
+          key={x}
+          length={segment}
+          height={EXTERIOR_WALL_HEIGHT}
+          glazedFrom={FRONT_WALL_HEIGHT}
+          baseColor={PALETTE.exterior}
+          position={[x, 0, 0]}
+        />
       ))}
+      <mesh position={[entranceX, EXTERIOR_WALL_HEIGHT + 0.1, 1]} castShadow>
+        <boxGeometry args={[ENTRANCE_WIDTH + 1.2, 0.16, 2.2]} />
+        <meshStandardMaterial color={PALETTE.canopy} />
+      </mesh>
       <PottedPlant position={[entranceX - ENTRANCE_WIDTH / 2 - 0.5, 0, -0.6]} />
       <PottedPlant position={[entranceX + ENTRANCE_WIDTH / 2 + 0.5, 0, -0.6]} />
       <mesh position={[entranceX, 0.03, 0.9]} receiveShadow>

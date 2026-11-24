@@ -53,6 +53,7 @@ export const layoutFloorPlan = (rooms: Room[], occupants: Occupant[]) => {
     facilities,
     width,
     depth,
+    hallZ: hallBack + HALL_WIDTH / 2,
     entranceX: facilities.find(({ kind }) => kind === "reception")?.x ?? 0
   } satisfies FloorLayout;
 };

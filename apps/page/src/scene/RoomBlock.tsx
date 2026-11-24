@@ -21,7 +21,7 @@ export const RoomBlock = ({ layout, labelLayer }: RoomBlockProps) => {
   const { room, width, depth, lounge } = layout;
 
   return (
-    <SpaceShell footprint={layout} floorColor={ROOM_FLOOR_COLOR[room.kind]} walled>
+    <SpaceShell footprint={layout} floorColor={ROOM_FLOOR_COLOR[room.kind]} walled frosted={false}>
       <PottedPlant position={[-width / 2 + 0.5, 0, -depth / 2 + 0.5]} />
       <PottedPlant position={[width / 2 - 0.5, 0, -depth / 2 + 0.5]} />
       {lounge && <Lounge position={[lounge.x, 0.04, lounge.z - 0.4]} />}

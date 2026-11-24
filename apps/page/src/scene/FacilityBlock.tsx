@@ -23,14 +23,14 @@ export const FacilityBlock = ({ layout, labelLayer }: FacilityBlockProps) => {
 
   if (kind === "reception") {
     return (
-      <SpaceShell footprint={layout} floorColor={FACILITY_FLOOR_COLOR.reception} walled={false}>
+      <SpaceShell footprint={layout} floorColor={FACILITY_FLOOR_COLOR.reception} walled={false} frosted={false}>
         <ReceptionDesk width={width} depth={depth} />
       </SpaceShell>
     );
   }
 
   return (
-    <SpaceShell footprint={layout} floorColor={FACILITY_FLOOR_COLOR[kind]} walled>
+    <SpaceShell footprint={layout} floorColor={FACILITY_FLOOR_COLOR[kind]} walled frosted={kind === "restrooms"}>
       {kind === "meeting" && <MeetingTable width={width} depth={depth} />}
       {kind === "kitchen" && <KitchenCorner width={width} depth={depth} />}
       {kind === "restrooms" && (

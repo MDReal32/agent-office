@@ -41,7 +41,24 @@ export const ROOM_PADDING = 0.8;
  */
 export const HALL_WIDTH = 4.4;
 
-export const WALL_HEIGHT = 1;
+/**
+ * Inside walls run to the ceiling as glass in an aluminium frame. Between rooms the glass stands on a
+ * solid wall `PARTITION_BASE_HEIGHT` high; on the hall side it runs from a low skirting.
+ */
+export const PARTITION_HEIGHT = 2.2;
+
+export const PARTITION_BASE_HEIGHT = 1;
+
+export const SKIRTING_HEIGHT = 0.1;
+
+export const MULLION_SPACING = 1.4;
+
+export const DOOR_HEIGHT = 2;
+
+/**
+ * How far an open glass door has swung into its room, in radians.
+ */
+export const DOOR_SWING = 1.1;
 
 export const WALL_THICKNESS = 0.12;
 
@@ -95,11 +112,12 @@ export const WINDOW_BOTTOM = 0.8;
 export const WINDOW_TOP = 2.2;
 
 /**
- * How far the plaza and its trees reach past the building on every side.
+ * The pendant lights that hang over the hall, one about every `HALL_LIGHT_SPACING`, with a lamp that
+ * lights the floor under every other one.
  */
-export const PLAZA_MARGIN = 6;
+export const HALL_LIGHT_SPACING = 4.5;
 
-export const TREE_SPACING = 7;
+export const HALL_LIGHT_HEIGHT = 2.35;
 
 export const STATUS_COLOR: Record<DeskStatus, string> = {
   idle: "#64748b",
@@ -134,8 +152,6 @@ export const ROOM_FLOOR_COLOR: Record<Room["kind"], string> = {
 
 export const PALETTE = {
   sky: "#b7cfe4",
-  grass: "#6f9460",
-  plaza: "#c9cdd2",
   hallway: "#ece8e1",
   wall: "#f5f5f4",
   wallTrim: "#a8a29e",
@@ -154,7 +170,11 @@ export const PALETTE = {
   rug: "#c2410c",
   screen: "#1e293b",
   fridge: "#e4e4e7",
-  tile: "#f8fafc"
+  tile: "#f8fafc",
+  aluminium: "#a1a1aa",
+  frosted: "#e2e8f0",
+  lightPanel: "#fffbeb",
+  canopy: "#44403c"
 } as const;
 
 /**

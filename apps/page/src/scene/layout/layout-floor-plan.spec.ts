@@ -110,6 +110,10 @@ describe("layoutFloorPlan", () => {
     expect(crowded).toEqual([]);
   });
 
+  it("runs the hall's centre line between the two rows", () => {
+    expect(floor.hallZ).toBeCloseTo(hallBack + HALL_WIDTH / 2);
+  });
+
   it("gives an occupant of an unlisted room no desk", () => {
     const stray = layoutFloorPlan(rooms, [{ id: "ghost", kind: "agent", roomId: "nowhere", department: null }]);
 
