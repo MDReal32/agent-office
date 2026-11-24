@@ -15,6 +15,12 @@ export const PHASE_DOT_CLASS: Record<ConnectionPhase, string> = {
   reconnecting: "bg-amber-400"
 };
 
+/**
+ * The look every panel floating over the office shares, so the scene shows through around them.
+ */
+export const FLOATING_CARD_CLASS =
+  "pointer-events-auto rounded-2xl border border-white/10 bg-neutral-900/90 shadow-2xl shadow-black/40 backdrop-blur";
+
 export const STATUS_LABEL: Record<DeskStatus, string> = {
   idle: "Idle",
   working: "Working",

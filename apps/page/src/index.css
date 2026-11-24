@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+:root {
+  --accent: #d97757;
+  --accent-strong: #c96442;
+}
+
 html,
 body,
 #root {
@@ -8,6 +13,7 @@ body,
 
 body {
   margin: 0;
+  color-scheme: dark;
   background-color: var(--color-slate-950);
   color: var(--color-slate-100);
   font-family: ui-sans-serif, system-ui, sans-serif;

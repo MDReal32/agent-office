@@ -18,19 +18,23 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <main className="relative min-h-[50vh] flex-1">
+    <div className="relative h-full overflow-hidden">
+      <main className="absolute inset-0">
         {office ? (
           <OfficeCanvas office={office} selectedId={selectedId} onSelect={setSelectedId} />
         ) : (
-          <p className="flex h-full items-center justify-center text-slate-400">Opening the office…</p>
+          <p className="flex h-full items-center justify-center text-neutral-400">Opening the office…</p>
         )}
       </main>
-      <aside className="flex min-h-0 w-full flex-col border-slate-800 bg-slate-900 md:w-96 md:border-l">
+      <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
         <StatusBar status={status} office={office} onLeave={() => keeper.end(null)} />
         {selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
-        {office && <ChatPanel office={office} onSend={text => postOfficeMessage(keeper, text)} />}
-      </aside>
+      </div>
+      {office && (
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+          <ChatPanel office={office} onSend={text => postOfficeMessage(keeper, text)} />
+        </div>
+      )}
     </div>
   );
 };
