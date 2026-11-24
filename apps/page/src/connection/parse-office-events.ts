@@ -1,11 +1,12 @@
 import type { OfficeEvent } from "@example-org/office-api";
 
+import { hasSseEventName } from "./has-sse-event-name";
 import { readSseData } from "./read-sse-data";
 
 export const parseOfficeEvents = (frames: string[]) =>
   frames.flatMap(frame => {
     const data = readSseData(frame);
-    if (data === null) {
+    if (data === null || hasSseEventName(frame)) {
       return [];
     }
 

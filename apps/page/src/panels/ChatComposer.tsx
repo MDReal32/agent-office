@@ -116,11 +116,10 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
           onKeyDown={handleKey}
           onFocus={onFocus}
           onClick={onFocus}
-          disabled={closed}
           rows={1}
           aria-label="Message to PM"
-          placeholder="Write to PM, or @ an agent…"
-          className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500 disabled:opacity-50"
+          placeholder={closed ? "PM's session has ended. Open the chat to read." : "Write to PM, or @ an agent…"}
+          className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500"
         />
         <button
           type="submit"

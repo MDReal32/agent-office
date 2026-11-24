@@ -1,10 +1,11 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, type MessageEvent, Post, Sse } from "@nestjs/common";
-import { map, type Observable } from "rxjs";
+import type { Observable } from "rxjs";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { OfficeSessionService } from "../session/office-session.service";
 import { SendMessageDto } from "./dto/send-message.dto";
+import { toEventStream } from "./utils/to-event-stream";
 
 @Controller({ version: "1" })
 export class OfficeController {
@@ -21,7 +22,7 @@ export class OfficeController {
 
   @Sse("events")
   streamEvents(): Observable<MessageEvent> {
-    return this.events.stream().pipe(map(event => ({ data: event })));
+    return toEventStream(this.events.stream());
   }
 
   @Post("messages")
