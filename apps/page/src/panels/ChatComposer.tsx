@@ -30,6 +30,7 @@ interface ChatComposerProps {
 export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const attachedCount = useRef(0);
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<AttachedImage[]>([]);
   const [caret, setCaret] = useState(0);
@@ -79,7 +80,7 @@ export const ChatComposer = ({ occupants, closed, onSend, onFocus }: ChatCompose
     try {
       const read = await Promise.all(
         images.map(async file => ({
-          key: crypto.randomUUID(),
+          key: String(attachedCount.current++),
           previewUrl: URL.createObjectURL(file),
           image: await readMessageImage(file)
         }))
