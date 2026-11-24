@@ -3,8 +3,10 @@ import { Canvas } from "@react-three/fiber";
 import { useMemo, useState } from "react";
 
 import type { OfficeState } from "../office-state/types/office-state";
+import { OfficeBuilding } from "./building/OfficeBuilding";
+import { Surroundings } from "./building/Surroundings";
 import { CameraFit } from "./CameraFit";
-import { BACKGROUND_COLOR, GROUND_COLOR } from "./const";
+import { BUILDING_MARGIN, PALETTE } from "./const";
 import { DeskStation } from "./DeskStation";
 import { layoutFloorPlan } from "./layout/layout-floor-plan";
 import { measureOffice } from "./layout/measure-office";
@@ -31,19 +33,33 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
   const occupants = useMemo(() => Object.values(office.desks).map(({ occupant }) => occupant), [office.desks]);
   const layouts = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
   const { width, depth } = useMemo(() => measureOffice(layouts), [layouts]);
+  const buildingWidth = width + 2 * BUILDING_MARGIN;
+  const buildingDepth = depth + 2 * BUILDING_MARGIN;
+  const shadowReach = Math.max(buildingWidth, buildingDepth);
 
   return (
     <div ref={setLabelElement} className="relative isolate h-full w-full overflow-hidden">
       {labelLayer && (
         <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: 45 }} onPointerMissed={() => onSelect(null)}>
-          <color attach="background" args={[BACKGROUND_COLOR]} />
-          <CameraFit width={width} depth={depth} />
-          <ambientLight intensity={1.1} />
-          <directionalLight position={[12, 24, 14]} intensity={2} castShadow shadow-mapSize={[2048, 2048]} />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[200, 200]} />
-            <meshStandardMaterial color={GROUND_COLOR} />
-          </mesh>
+          <color attach="background" args={[PALETTE.sky]} />
+          <fog attach="fog" args={[PALETTE.sky, shadowReach * 1.6, shadowReach * 4]} />
+          <CameraFit width={buildingWidth} depth={buildingDepth} />
+          <hemisphereLight args={[PALETTE.sky, PALETTE.grass, 1.1]} />
+          <directionalLight
+            position={[shadowReach * 0.4, shadowReach * 0.9, shadowReach * 0.5]}
+            intensity={2.2}
+            color="#fff4e0"
+            castShadow
+            shadow-mapSize={[4096, 4096]}
+            shadow-bias={-0.0004}
+            shadow-camera-left={-shadowReach}
+            shadow-camera-right={shadowReach}
+            shadow-camera-top={shadowReach}
+            shadow-camera-bottom={-shadowReach}
+            shadow-camera-far={shadowReach * 4}
+          />
+          <Surroundings width={buildingWidth} depth={buildingDepth} />
+          <OfficeBuilding width={buildingWidth} depth={buildingDepth} />
           {layouts.map(layout => (
             <RoomBlock key={layout.room.id} layout={layout} labelLayer={labelLayer} />
           ))}
@@ -64,7 +80,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
                 : [];
             })
           )}
-          <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.3} minDistance={8} maxDistance={90} />
+          <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.3} minDistance={8} maxDistance={shadowReach * 2.5} />
         </Canvas>
       )}
     </div>

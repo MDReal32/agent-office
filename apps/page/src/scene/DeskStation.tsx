@@ -5,6 +5,8 @@ import type { DeskState } from "../office-state/types/desk-state";
 import { AvatarFigure } from "./AvatarFigure";
 import { DeskLabel } from "./DeskLabel";
 import { deskColor } from "./desk-color";
+import { OfficeChair } from "./furniture/OfficeChair";
+import { OfficeDesk } from "./furniture/OfficeDesk";
 import type { DeskLayout } from "./types/desk-layout";
 
 interface DeskStationProps {
@@ -41,15 +43,11 @@ export const DeskStation = ({ layout, desk, selected, onSelect, labelLayer }: De
           <meshBasicMaterial color="#38bdf8" />
         </mesh>
       )}
-      <mesh position={[0, 0.38, -0.35]} castShadow receiveShadow>
-        <boxGeometry args={[1.8, 0.76, 0.9]} />
-        <meshStandardMaterial color="#475569" />
-      </mesh>
-      <mesh position={[0, 1.05, -0.6]} castShadow>
-        <boxGeometry args={[0.9, 0.55, 0.06]} />
-        <meshStandardMaterial color="#0f172a" emissive={color} emissiveIntensity={working ? 1.4 : 0.35} />
-      </mesh>
-      <group position={[0, 0, 0.55]}>
+      <group position={[0, 0.04, -0.35]}>
+        <OfficeDesk screenColor={color} working={working} />
+      </group>
+      <group position={[0, 0.04, 0.55]}>
+        <OfficeChair />
         <AvatarFigure color={color} working={working} />
       </group>
       <DeskLabel desk={desk} selected={selected} labelLayer={labelLayer} />
