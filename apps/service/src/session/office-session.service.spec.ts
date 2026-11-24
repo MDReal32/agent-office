@@ -44,7 +44,12 @@ describe("OfficeSessionService", () => {
   it("furnishes the floor plan from the agents the session loaded", async () => {
     const { floorPlan } = await startService();
 
-    expect(floorPlan.current().occupants).toContainEqual({ id: "Explore", kind: "agent", roomId: "lobby" });
+    expect(floorPlan.current().occupants).toContainEqual({
+      id: "Explore",
+      kind: "agent",
+      roomId: "lobby",
+      department: null
+    });
   });
 
   it("posts the founder's message to the chat, hands it to PM, and relays what PM's agents do", async () => {

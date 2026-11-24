@@ -72,9 +72,15 @@ describe("the office service", () => {
       .set("Authorization", authorization)
       .expect(200);
 
-    expect(response.body.rooms).toContainEqual({ id: "ba", kind: "department" });
-    expect(response.body.occupants).toContainEqual({ id: "ba-assistant", kind: "agent", roomId: "ba" });
-    expect(response.body.occupants).toContainEqual({ id: "Explore", kind: "agent", roomId: "lobby" });
+    expect(response.body.rooms).toContainEqual({ id: "management", kind: "department" });
+    expect(response.body.rooms).not.toContainEqual({ id: "ba", kind: "department" });
+    expect(response.body.occupants).toContainEqual({
+      id: "ba-assistant",
+      kind: "agent",
+      roomId: "management",
+      department: "ba"
+    });
+    expect(response.body.occupants).toContainEqual({ id: "Explore", kind: "agent", roomId: "lobby", department: null });
   });
 
   it("hands a message to PM", async () => {

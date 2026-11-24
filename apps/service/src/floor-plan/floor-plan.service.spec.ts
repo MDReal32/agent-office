@@ -18,7 +18,7 @@ describe("FloorPlanService", () => {
 
   it("finds an agent already on the plan", () => {
     expect(furnishedService().seat("qa-e2e")).toEqual({
-      occupant: { id: "qa-e2e", kind: "agent", roomId: "qa" },
+      occupant: { id: "qa-e2e", kind: "agent", roomId: "qa", department: "qa" },
       arrived: false
     });
   });
@@ -27,7 +27,7 @@ describe("FloorPlanService", () => {
     const service = furnishedService();
 
     expect(service.seat("some-plugin-agent")).toEqual({
-      occupant: { id: "some-plugin-agent", kind: "agent", roomId: "lobby" },
+      occupant: { id: "some-plugin-agent", kind: "agent", roomId: "lobby", department: null },
       arrived: true
     });
     expect(service.seat("some-plugin-agent").arrived).toBe(false);

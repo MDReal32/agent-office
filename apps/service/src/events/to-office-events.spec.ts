@@ -77,7 +77,7 @@ describe("toOfficeEvents", () => {
 
   it("seats an agent the roster did not list in the lobby before it starts", () => {
     expect(toOfficeEvents(taskStarted("Explore"), context)).toEqual([
-      { type: "occupant.arrived", occupant: { id: "Explore", kind: "agent", roomId: "lobby" } },
+      { type: "occupant.arrived", occupant: { id: "Explore", kind: "agent", roomId: "lobby", department: null } },
       expect.objectContaining({ type: "work.started", actorId: "Explore" })
     ]);
   });

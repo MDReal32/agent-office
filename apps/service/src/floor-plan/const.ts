@@ -8,13 +8,34 @@ export const LOBBY_ROOM: Room = { id: "lobby", kind: "lobby" };
 
 export const FOUNDERS_ROOM: Room = { id: "founders", kind: "founders" };
 
+export const MANAGEMENT_ROOM: Room = { id: "management", kind: "department" };
+
+/**
+ * Departments that share a room instead of having one each: PM, PO and BA sit together in management.
+ */
+export const SHARED_ROOM_OF_DEPARTMENT: Partial<Record<string, string>> = {
+  ba: MANAGEMENT_ROOM.id,
+  pm: MANAGEMENT_ROOM.id,
+  po: MANAGEMENT_ROOM.id
+};
+
 /**
  * PM's coordinator has no agent file: it is the office's own session, so it is seated by hand.
  */
-export const PM_OCCUPANT: Occupant = { id: "pm-coordinator", kind: "agent", roomId: "pm" };
+export const PM_OCCUPANT: Occupant = {
+  id: "pm-coordinator",
+  kind: "agent",
+  roomId: MANAGEMENT_ROOM.id,
+  department: "pm"
+};
 
 /**
  * Every admin signed in to the office shares this one desk. It becomes a desk per signed-in admin
  * once the office tells its visitors apart.
  */
-export const FOUNDER_OCCUPANT: Occupant = { id: "founder", kind: "person", roomId: FOUNDERS_ROOM.id };
+export const FOUNDER_OCCUPANT: Occupant = {
+  id: "founder",
+  kind: "person",
+  roomId: FOUNDERS_ROOM.id,
+  department: null
+};

@@ -32,7 +32,7 @@ export class FloorPlanService {
       return { occupant: seated, arrived: false };
     }
 
-    const visitor: Occupant = { id: agentName, kind: "agent", roomId: LOBBY_ROOM.id };
+    const visitor: Occupant = { id: agentName, kind: "agent", roomId: LOBBY_ROOM.id, department: null };
     this.plan = { ...plan, occupants: [...plan.occupants, visitor] };
 
     return { occupant: visitor, arrived: true };

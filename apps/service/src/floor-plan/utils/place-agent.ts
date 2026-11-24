@@ -3,6 +3,7 @@ import type { Occupant } from "@example-org/office-api";
 import { LOBBY_ROOM } from "../const";
 import type { DepartmentRole } from "../types/department-role";
 import { agentNameOf } from "./agent-name-of";
+import { roomOfDepartment } from "./room-of-department";
 
 export const placeAgent = (agentName: string, departmentRoles: DepartmentRole[]) => {
   const departmentRole = departmentRoles.find(candidate => agentNameOf(candidate) === agentName);
@@ -10,6 +11,7 @@ export const placeAgent = (agentName: string, departmentRoles: DepartmentRole[])
   return {
     id: agentName,
     kind: "agent",
-    roomId: departmentRole?.department ?? LOBBY_ROOM.id
+    roomId: departmentRole ? roomOfDepartment(departmentRole.department) : LOBBY_ROOM.id,
+    department: departmentRole?.department ?? null
   } satisfies Occupant;
 };

@@ -7,7 +7,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
       kind: "department"
     },
     {
-      id: "ba",
+      id: "management",
       kind: "department"
     },
     {
@@ -20,14 +20,6 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     },
     {
       id: "docs",
-      kind: "department"
-    },
-    {
-      id: "pm",
-      kind: "department"
-    },
-    {
-      id: "po",
       kind: "department"
     },
     {
@@ -51,107 +43,128 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
     {
       id: "pm-coordinator",
       kind: "agent",
-      roomId: "pm"
+      roomId: "management",
+      department: "pm"
     },
     {
       id: "founder",
       kind: "person",
-      roomId: "founders"
+      roomId: "founders",
+      department: null
     },
     {
       id: "architect-gate",
       kind: "agent",
-      roomId: "architect"
+      roomId: "architect",
+      department: "architect"
     },
     {
       id: "architect-reviewer",
       kind: "agent",
-      roomId: "architect"
+      roomId: "architect",
+      department: "architect"
     },
     {
       id: "ba-assistant",
       kind: "agent",
-      roomId: "ba"
+      roomId: "management",
+      department: "ba"
     },
     {
       id: "claude",
       kind: "agent",
-      roomId: "lobby"
+      roomId: "lobby",
+      department: null
     },
     {
       id: "cyber-security-reviewer",
       kind: "agent",
-      roomId: "cyber-security"
+      roomId: "cyber-security",
+      department: "cyber-security"
     },
     {
       id: "devops-engineer",
       kind: "agent",
-      roomId: "devops"
+      roomId: "devops",
+      department: "devops"
     },
     {
       id: "docs-writer",
       kind: "agent",
-      roomId: "docs"
+      roomId: "docs",
+      department: "docs"
     },
     {
       id: "Explore",
       kind: "agent",
-      roomId: "lobby"
+      roomId: "lobby",
+      department: null
     },
     {
       id: "general-purpose",
       kind: "agent",
-      roomId: "lobby"
+      roomId: "lobby",
+      department: null
     },
     {
       id: "Plan",
       kind: "agent",
-      roomId: "lobby"
+      roomId: "lobby",
+      department: null
     },
     {
       id: "po-proxy",
       kind: "agent",
-      roomId: "po"
+      roomId: "management",
+      department: "po"
     },
     {
       id: "programming-backend",
       kind: "agent",
-      roomId: "programming"
+      roomId: "programming",
+      department: "programming"
     },
     {
       id: "programming-database",
       kind: "agent",
-      roomId: "programming"
+      roomId: "programming",
+      department: "programming"
     },
     {
       id: "programming-frontend",
       kind: "agent",
-      roomId: "programming"
+      roomId: "programming",
+      department: "programming"
     },
     {
       id: "programming-infra",
       kind: "agent",
-      roomId: "programming"
+      roomId: "programming",
+      department: "programming"
     },
     {
       id: "qa-browser",
       kind: "agent",
-      roomId: "qa"
+      roomId: "qa",
+      department: "qa"
     },
     {
       id: "qa-e2e",
       kind: "agent",
-      roomId: "qa"
+      roomId: "qa",
+      department: "qa"
     },
     {
       id: "statusline-setup",
       kind: "agent",
-      roomId: "lobby"
+      roomId: "lobby",
+      department: null
     },
     {
       id: "web-fetch",
       kind: "agent",
-      roomId: "lobby"
+      roomId: "lobby",
+      department: null
     }
   ]
 };

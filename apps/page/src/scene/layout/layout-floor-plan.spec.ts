@@ -49,7 +49,7 @@ describe("layoutFloorPlan", () => {
   });
 
   it("gives an occupant of an unlisted room no desk", () => {
-    const stray = layoutFloorPlan(rooms, [{ id: "ghost", kind: "agent", roomId: "nowhere" }]);
+    const stray = layoutFloorPlan(rooms, [{ id: "ghost", kind: "agent", roomId: "nowhere", department: null }]);
 
     expect(stray.flatMap(({ desks }) => desks)).toEqual([]);
   });
