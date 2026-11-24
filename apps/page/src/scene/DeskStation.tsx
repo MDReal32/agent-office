@@ -29,6 +29,7 @@ export const DeskStation = ({ layout, desk, selected, onSelect, labelLayer }: De
   return (
     <group
       position={[layout.x, 0, layout.z]}
+      rotation={[0, layout.rotation, 0]}
       onClick={select}
       onPointerOver={() => {
         document.body.style.cursor = "pointer";

@@ -13,22 +13,37 @@ export const ROOM_NAME: Partial<Record<string, string>> = {
   qa: "QA"
 };
 
-export const DESKS_PER_ROW = 3;
+/**
+ * A pod is up to four desks pushed together, two pairs facing each other with their monitors back to
+ * back, as in an open-plan office. This is the floor one pod takes with room to walk round it.
+ */
+export const POD_WIDTH = 4.6;
 
-export const DESK_CELL_WIDTH = 3;
+export const POD_DEPTH = 4.4;
 
-export const DESK_CELL_DEPTH = 3.2;
+export const SEATS_PER_POD = 4;
+
+export const PODS_ACROSS = 2;
+
+/**
+ * How far a pod's two columns of desks sit from its centre line, and how far each desk's chair side
+ * sits from the line where facing desks meet.
+ */
+export const POD_COLUMN_OFFSET = 1;
+
+export const POD_ROW_OFFSET = 0.8;
 
 export const ROOM_PADDING = 0.8;
 
 /**
- * The gap between two rooms, which is the hallway between them.
+ * The gap between two neighbouring rooms in a row.
  */
-export const ROOM_GAP = 2.4;
+export const ROOM_GAP = 0.6;
 
-export const ROOMS_PER_ROW = 4;
-
-export const ROOM_WIDTH = DESKS_PER_ROW * DESK_CELL_WIDTH + 2 * ROOM_PADDING;
+/**
+ * The hall that runs through the middle of the floor, with rooms on both sides opening onto it.
+ */
+export const HALL_WIDTH = 4.4;
 
 export const WALL_HEIGHT = 1;
 
@@ -39,7 +54,7 @@ export const DOOR_WIDTH = 1.6;
 /**
  * How far the building's outer walls stand from the outermost rooms, which leaves a hallway all round.
  */
-export const BUILDING_MARGIN = 2.4;
+export const BUILDING_MARGIN = 1.6;
 
 export const EXTERIOR_WALL_HEIGHT = 2.6;
 
@@ -49,6 +64,11 @@ export const EXTERIOR_WALL_HEIGHT = 2.6;
 export const FRONT_WALL_HEIGHT = 0.6;
 
 export const ENTRANCE_WIDTH = 4;
+
+/**
+ * The gap left in the front row of rooms, so the entrance opens straight into the hall.
+ */
+export const ENTRANCE_GAP = ENTRANCE_WIDTH + 1.2;
 
 export const WINDOW_WIDTH = 2.2;
 

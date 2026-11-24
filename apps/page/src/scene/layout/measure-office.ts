@@ -1,13 +1,12 @@
 import type { RoomLayout } from "../types/room-layout";
 
 /**
- * The width and depth of the floor the rooms cover. The layout is centred on the origin, so these
- * alone say where its edges are.
+ * The width and depth of a floor that holds every room and is symmetric about the origin, so the
+ * entrance in the middle of its front lines up with the gap the front row leaves for it.
  */
 export const measureOffice = (layouts: RoomLayout[]) => {
-  const left = Math.min(...layouts.map(({ x, width }) => x - width / 2));
-  const right = Math.max(...layouts.map(({ x, width }) => x + width / 2));
+  const reach = Math.max(...layouts.flatMap(({ x, width }) => [Math.abs(x - width / 2), Math.abs(x + width / 2)]));
   const back = Math.min(...layouts.map(({ z, depth }) => z - depth / 2));
   const front = Math.max(...layouts.map(({ z, depth }) => z + depth / 2));
-  return { width: right - left, depth: front - back };
+  return { width: 2 * reach, depth: front - back };
 };
