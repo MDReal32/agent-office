@@ -1,8 +1,8 @@
 import type { PersonLook } from "@example-org/office-api";
 
 /**
- * How anyone without a person in an agent file is drawn, such as Claude Code's own agents and the
- * founder; their top takes the desk's colour instead.
+ * How the founder is drawn, who has no person in an agent file and is no lobby visitor; their top
+ * takes the desk's colour instead.
  */
 export const ANONYMOUS_LOOK: Omit<PersonLook, "top"> = {
   skin: "#e2c3a6",
