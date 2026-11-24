@@ -23,6 +23,8 @@ export type { Occupant } from "./floor-plan/types/occupant";
 export type { Person } from "./floor-plan/types/person";
 export type { PersonLook } from "./floor-plan/types/person-look";
 export type { Room } from "./floor-plan/types/room";
+export type { PlanLimitWindow } from "./limits/types/plan-limit-window";
+export type { PlanLimits } from "./limits/types/plan-limits";
 export { CHAT_IMAGE_MEDIA_TYPE, MAX_IMAGE_DATA_LENGTH, MAX_MESSAGE_IMAGES } from "./messages/const";
 export type { ChatImageMediaType } from "./messages/types/chat-image-media-type";
 export type { MessageImage } from "./messages/types/message-image";

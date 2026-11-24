@@ -1,14 +1,17 @@
 import type { ConnectionStatus } from "../connection/types/connection-status";
 import type { OfficeState } from "../office-state/types/office-state";
 import { FLOATING_CARD_CLASS, PHASE_DOT_CLASS, PHASE_LABEL } from "./const";
+import { LimitsMeter } from "./limits/LimitsMeter";
+import type { PlanLimitsReading } from "./limits/types/plan-limits-reading";
 
 interface StatusBarProps {
   status: ConnectionStatus;
   office: OfficeState | null;
+  limits: PlanLimitsReading;
   onLeave: () => void;
 }
 
-export const StatusBar = ({ status, office, onLeave }: StatusBarProps) => (
+export const StatusBar = ({ status, office, limits, onLeave }: StatusBarProps) => (
   <header className={`${FLOATING_CARD_CLASS} flex max-w-full flex-col gap-1 rounded-xl px-3 py-2`}>
     <div className="flex items-center gap-3 text-sm">
       <h1 className="font-semibold text-neutral-100">Agent office</h1>
@@ -26,5 +29,6 @@ export const StatusBar = ({ status, office, onLeave }: StatusBarProps) => (
       </button>
     </div>
     {status.detail && <p className="text-xs text-neutral-400">{status.detail}</p>}
+    <LimitsMeter limits={limits.limits} failed={limits.failed} />
   </header>
 );

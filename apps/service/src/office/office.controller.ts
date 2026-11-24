@@ -16,6 +16,7 @@ import type { Observable } from "rxjs";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
+import { PlanLimitsService } from "../limits/plan-limits.service";
 import { ChatService } from "./chat.service";
 import { CHAT_IMAGE_CACHE_CONTROL } from "./const";
 import { ChatImageParamsDto } from "./dto/chat-image-params.dto";
@@ -28,12 +29,18 @@ export class OfficeController {
     private readonly floorPlan: FloorPlanService,
     private readonly events: OfficeEventBus,
     private readonly chat: ChatService,
-    private readonly images: ChatImageStoreService
+    private readonly images: ChatImageStoreService,
+    private readonly limits: PlanLimitsService
   ) {}
 
   @Get("floor-plan")
   currentFloorPlan() {
     return this.floorPlan.current();
+  }
+
+  @Get("limits")
+  planLimits() {
+    return this.limits.current();
   }
 
   @Sse("events")

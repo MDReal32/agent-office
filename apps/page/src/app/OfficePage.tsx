@@ -6,6 +6,7 @@ import { ChatPanel } from "../panels/ChatPanel";
 import { DeskPanel } from "../panels/DeskPanel";
 import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
 import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
+import { usePlanLimits } from "../panels/limits/use-plan-limits";
 import { StatusBar } from "../panels/StatusBar";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { AdminSessionKeeper } from "../session/admin-session-keeper";
@@ -18,6 +19,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
+  const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
   return (
@@ -30,7 +32,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
         )}
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
-        <StatusBar status={status} office={office} onLeave={() => keeper.end(null)} />
+        <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
         {selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
       </div>
       {office && (

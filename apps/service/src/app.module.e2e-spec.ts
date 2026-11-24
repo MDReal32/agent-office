@@ -169,6 +169,19 @@ describe("the office service", () => {
       .expect(400);
   });
 
+  it("reads the plan's 5-hour and weekly limits", async () => {
+    const response = await request(app.getHttpServer())
+      .get(`${API}/limits`)
+      .set("Authorization", authorization)
+      .expect(200);
+
+    expect(response.body).toEqual({
+      available: true,
+      fiveHour: { utilization: 34, resetsAt: "2026-11-24T18:20:00Z" },
+      weekly: { utilization: 12, resetsAt: "2026-11-30T09:00:00Z" }
+    });
+  });
+
   it("rejects an empty message", async () => {
     await request(app.getHttpServer())
       .post(`${API}/messages`)

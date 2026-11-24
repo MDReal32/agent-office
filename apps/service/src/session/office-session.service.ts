@@ -15,6 +15,7 @@ import { readPerson } from "../floor-plan/utils/read-person";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, PM_ROLE, START_AGENT_SESSION, WORKSPACE_ROOT } from "./const";
+import { PmSessionNotReadyException } from "./exceptions/pm-session-not-ready.exception";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentSession } from "./types/agent-session";
 import type { AgentSessionExists } from "./types/agent-session-exists";
@@ -79,6 +80,18 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
   send(text: string, images: MessageImage[] = []) {
     publishFounderMessage(this.events, this.images, { text, images, conversationId: PM_LEAD.conversationId });
     this.prompts.push(toUserMessage(text, images));
+  }
+
+  /**
+   * The plan's usage, as PM's session reads it from Claude: the office's sessions all run on the same
+   * Claude login, so PM's stands for them all.
+   */
+  readPlanUsage() {
+    if (!this.session) {
+      throw new PmSessionNotReadyException();
+    }
+
+    return this.session.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true });
   }
 
   /**
