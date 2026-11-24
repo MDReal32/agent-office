@@ -11,18 +11,18 @@ interface ChatHistoryProps {
 }
 
 export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const entries = office.chat.filter(entry => entry.conversationId === conversationId);
   const lastId = entries.at(-1)?.id;
 
   useEffect(() => {
-    if (lastId !== undefined) {
-      end.current?.scrollIntoView({ block: "end" });
+    if (lastId !== undefined && scroller.current) {
+      scroller.current.scrollTop = scroller.current.scrollHeight;
     }
   }, [lastId]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3">
+    <div ref={scroller} className="flex min-h-0 flex-auto flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 py-3">
       {entries.length === 0 && (
         <p className="text-sm text-neutral-500">
           {conversationId === null
@@ -36,7 +36,6 @@ export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
         ))}
       </ul>
       <ChatStatus office={office} conversationId={conversationId} />
-      <div ref={end} />
     </div>
   );
 };

@@ -6,7 +6,7 @@ import type { OfficeState } from "../office-state/types/office-state";
 import { ChatComposer } from "./ChatComposer";
 import { ChatHeader } from "./ChatHeader";
 import { ChatHistory } from "./ChatHistory";
-import { FLOATING_CARD_CLASS } from "./const";
+import { CHAT_COMPACT_CLASS, CHAT_FULLSCREEN_CLASS, FLOATING_CARD_CLASS } from "./const";
 import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
@@ -16,7 +16,7 @@ interface ChatPanelProps {
 
 /**
  * The chat with PM and the Claude Code sessions: only its field until it is clicked, then the
- * conversation above it, which a click elsewhere or Escape closes again, or full screen. The field
+ * conversation grows up above it, which a click elsewhere or Escape closes again, or full screen. The field
  * always writes to PM, since a session outside the office is written to in Claude Code; the picker
  * only chooses which conversation to read, and sending turns it back to PM's.
  */
@@ -50,10 +50,13 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       ref={panel}
       aria-label="Chat"
       onKeyDown={closeOnEscape}
-      className={`${FLOATING_CARD_CLASS} flex w-full flex-col overflow-hidden ${fullscreen ? "fixed inset-4 z-20 w-auto" : "max-h-[60vh] max-w-xl"}`}
+      className={`${FLOATING_CARD_CLASS} flex w-full flex-col overflow-hidden transition-[max-width,min-height,max-height] duration-300 ease-out motion-reduce:transition-none ${fullscreen ? CHAT_FULLSCREEN_CLASS : CHAT_COMPACT_CLASS}`}
     >
-      {open && (
-        <>
+      <div
+        inert={!open}
+        className={`grid min-h-0 flex-auto transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+      >
+        <div className="flex min-h-0 flex-col overflow-hidden">
           <ChatHeader
             conversations={listConversations(office.chat)}
             office={office}
@@ -64,8 +67,8 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
             onClose={close}
           />
           <ChatHistory office={office} conversationId={conversationId} />
-        </>
-      )}
+        </div>
+      </div>
       <div className={open ? "border-t border-white/10" : ""}>
         <ChatComposer
           occupants={occupants}

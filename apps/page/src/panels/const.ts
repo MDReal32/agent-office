@@ -21,6 +21,15 @@ export const PHASE_DOT_CLASS: Record<ConnectionPhase, string> = {
 export const FLOATING_CARD_CLASS =
   "pointer-events-auto rounded-2xl border border-white/10 bg-neutral-900/90 shadow-2xl shadow-black/40 backdrop-blur";
 
+/**
+ * The chat's two sizes. Both are limits on the card, never a change of position, so it grows between
+ * them from where it stands at the bottom of the page instead of jumping.
+ */
+export const CHAT_COMPACT_CLASS = "min-h-0 max-h-[60vh] max-w-xl";
+
+export const CHAT_FULLSCREEN_CLASS =
+  "relative z-20 min-h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]";
+
 export const STATUS_LABEL: Record<DeskStatus, string> = {
   idle: "Idle",
   working: "Working",
