@@ -75,7 +75,7 @@ describe("the office service", () => {
 
       const authorizeUrl = new URL(url);
       expect(authorizeUrl.origin + authorizeUrl.pathname).toBe("https://github.com/login/oauth/authorize");
-      expect(authorizeUrl.searchParams.get("redirect_uri")).toBe("http://localhost:3006/login/github");
+      expect(authorizeUrl.searchParams.get("redirect_uri")).toBe("http://localhost:3006/ooauth2/callback/github");
       expect(authorizeUrl.searchParams.get("state")).toBe(state);
       expect(authorizeUrl.searchParams.get("code_challenge_method")).toBe("S256");
     });

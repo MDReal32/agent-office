@@ -4,4 +4,4 @@ export const OFFICE_AUTH_ROUTE = {
   githubToken: "/auth/github/token"
 } as const;
 
-export const GITHUB_CALLBACK_PATH = "/login/github";
+export const GITHUB_CALLBACK_PATH = "/ooauth2/callback/github";
