@@ -17,5 +17,6 @@ export const env = createEnv({
       message: "PM's session signs in with a founder's Claude subscription: run `claude setup-token` and set its token"
     })
   },
-  runtimeEnv: process.env
+  runtimeEnv: process.env,
+  emptyStringAsUndefined: true
 });
