@@ -8,25 +8,31 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_OFFICE_ACCESS_PATH } from "./access/const";
 import { AppModule } from "./app.module";
 import { configureOfficeApp } from "./configure-office-app";
 import { OFFICE_HISTORY_DIRECTORY } from "./history/const";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
-import { answerAsAdminPanel } from "./testing/answer-as-admin-panel";
+import { answerAsGithub } from "./testing/answer-as-github";
 
 const API = "/api/office/v1";
 
 describe("the office service", () => {
   let app: NestExpressApplication;
   let fake: FakeAgentSession;
-  const authorization = "Bearer founder-token";
-  const adminPanel = vi.fn(answerAsAdminPanel);
+  const github = vi.fn(answerAsGithub);
+  let authorization: string;
+
+  const signIn = (route: string, body: object) => request(app.getHttpServer()).post(`${API}/auth/${route}`).send(body);
+
+  const startGithubSignIn = async () => {
+    const response = await signIn("github/sign-ins", {}).expect(201);
+    return response.body as { url: string; state: string };
+  };
 
   beforeEach(async () => {
-    adminPanel.mockClear();
-    vi.stubGlobal("fetch", adminPanel);
+    github.mockClear();
+    vi.stubGlobal("fetch", github);
     fake = new FakeAgentSession();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(START_AGENT_SESSION)
@@ -38,6 +44,9 @@ describe("the office service", () => {
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureOfficeApp(app);
     await app.init();
+
+    const rootSignIn = await signIn("token", { email: "root@example.test", password: "e2e-root-password" }).expect(200);
+    authorization = `Bearer ${rootSignIn.body.accessToken}`;
   });
 
   afterEach(async () => {
@@ -45,38 +54,78 @@ describe("the office service", () => {
     vi.unstubAllGlobals();
   });
 
-  it("refuses a request without an admin sign-in, without asking the admin panel", async () => {
+  it("refuses a request without a sign-in", async () => {
     await request(app.getHttpServer()).get(`${API}/floor-plan`).expect(401);
-    expect(adminPanel).not.toHaveBeenCalled();
   });
 
-  it("asks the admin panel about the admin's own access token", async () => {
-    await request(app.getHttpServer()).get(`${API}/floor-plan`).set("Authorization", authorization).expect(200);
-
-    const [url, init] = adminPanel.mock.calls[0] ?? [];
-    expect(String(url)).toBe(`http://localhost:3502${ADMIN_OFFICE_ACCESS_PATH}`);
-    expect(new Headers(init?.headers).get("authorization")).toBe(authorization);
+  it("refuses an access token it never issued", async () => {
+    await request(app.getHttpServer()).get(`${API}/floor-plan`).set("Authorization", "Bearer forged-token").expect(401);
   });
 
-  it("refuses an access token the admin panel does not accept", async () => {
-    await request(app.getHttpServer())
-      .get(`${API}/floor-plan`)
-      .set("Authorization", "Bearer expired-token")
-      .expect(401);
-  });
+  describe("signing in", () => {
+    it("lets the root account in with its password, and nobody else", async () => {
+      expect(authorization).toMatch(/^Bearer \S+$/);
+      await signIn("token", { email: "ROOT@example.test", password: "e2e-root-password" }).expect(200);
+      await signIn("token", { email: "root@example.test", password: "wrong" }).expect(401);
+      await signIn("token", { email: "someone@example.test", password: "e2e-root-password" }).expect(401);
+    });
 
-  it("refuses an admin whose roles do not include office.use", async () => {
-    await request(app.getHttpServer())
-      .get(`${API}/floor-plan`)
-      .set("Authorization", "Bearer support-token")
-      .expect(403);
-  });
+    it("sends GitHub a PKCE challenge and comes back to the office's own page", async () => {
+      const { url, state } = await startGithubSignIn();
 
-  it("answers 503, not a sign-out, when the admin panel cannot be reached", async () => {
-    await request(app.getHttpServer())
-      .get(`${API}/floor-plan`)
-      .set("Authorization", "Bearer unreachable-token")
-      .expect(503);
+      const authorizeUrl = new URL(url);
+      expect(authorizeUrl.origin + authorizeUrl.pathname).toBe("https://github.com/login/oauth/authorize");
+      expect(authorizeUrl.searchParams.get("redirect_uri")).toBe("http://localhost:3006/login/github");
+      expect(authorizeUrl.searchParams.get("state")).toBe(state);
+      expect(authorizeUrl.searchParams.get("code_challenge_method")).toBe("S256");
+    });
+
+    it("lets a member of the example-org organization in, with a state that works once", async () => {
+      const { state } = await startGithubSignIn();
+
+      const response = await signIn("github/token", { code: "member-code", state }).expect(200);
+      await request(app.getHttpServer())
+        .get(`${API}/floor-plan`)
+        .set("Authorization", `Bearer ${response.body.accessToken}`)
+        .expect(200);
+
+      const [, exchange] = github.mock.calls[0] ?? [];
+      expect(JSON.parse(String(exchange?.body))).toMatchObject({
+        code: "member-code",
+        code_verifier: expect.any(String)
+      });
+      expect(String(github.mock.calls[1]?.[0])).toBe("https://api.github.com/user/memberships/orgs/example-org");
+      await signIn("github/token", { code: "member-code", state }).expect(401);
+    });
+
+    it("refuses a GitHub account outside the organization", async () => {
+      const { state } = await startGithubSignIn();
+
+      await signIn("github/token", { code: "outsider-code", state }).expect(403);
+    });
+
+    it("refuses a state it never handed out, without asking GitHub", async () => {
+      await signIn("github/token", { code: "member-code", state: "made-up-state" }).expect(401);
+      expect(github).not.toHaveBeenCalled();
+    });
+
+    it("refuses a code GitHub doesn't accept", async () => {
+      const { state } = await startGithubSignIn();
+
+      await signIn("github/token", { code: "used-code", state }).expect(401);
+    });
+
+    it("answers 502 when GitHub can't be reached", async () => {
+      const { state } = await startGithubSignIn();
+
+      await signIn("github/token", { code: "unreachable-code", state }).expect(502);
+    });
+
+    it("refuses signing in for a host that is not loopback", async () => {
+      await signIn("token", { email: "root@example.test", password: "e2e-root-password" })
+        .set("Host", "attacker.example:3506")
+        .expect(403);
+    });
   });
 
   it("refuses a request for a host that is not loopback, even with a sign-in", async () => {
@@ -201,7 +250,7 @@ describe("the office service", () => {
       return response.body.occupants.map(({ id }: { id: string }) => id);
     };
 
-    it("takes a hook's report without an admin sign-in and seats the session and its subagent", async () => {
+    it("takes a hook's report without a sign-in and seats the session and its subagent", async () => {
       await request(app.getHttpServer())
         .post(`${API}/activity`)
         .send({ hook_event_name: "UserPromptSubmit", session_id: sessionId, prompt: "Look around" })
@@ -217,7 +266,6 @@ describe("the office service", () => {
         })
         .expect(202);
 
-      expect(adminPanel).not.toHaveBeenCalled();
       expect(await occupantIds()).toEqual(expect.arrayContaining(["session-464ad7ab", "superpowers:code-reviewer"]));
     });
 
