@@ -7,7 +7,12 @@ import type { OfficeState } from "../office-state/types/office-state";
 import { ChatComposer } from "./ChatComposer";
 import { ChatHeader } from "./ChatHeader";
 import { ChatHistory } from "./ChatHistory";
-import { CHAT_COMPACT_CLASS, CHAT_FULLSCREEN_CLASS, FLOATING_CARD_CLASS } from "./const";
+import {
+  CHAT_COMPACT_CLASS,
+  CHAT_CONVERSATION_COMPACT_CLASS,
+  CHAT_FULLSCREEN_CLASS,
+  FLOATING_CARD_CLASS
+} from "./const";
 import { findChatAuthor } from "./find-chat-author";
 import { formatChatAuthor } from "./format-chat-author";
 import { useOutsidePointerDown } from "./use-outside-pointer-down";
@@ -65,7 +70,7 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
         inert={!open}
         className={`grid min-h-0 flex-auto transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
       >
-        <div className="flex min-h-0 flex-col overflow-hidden">
+        <div className={`flex min-h-0 flex-col overflow-hidden ${fullscreen ? "" : CHAT_CONVERSATION_COMPACT_CLASS}`}>
           <ChatHeader
             conversations={conversations}
             office={office}
