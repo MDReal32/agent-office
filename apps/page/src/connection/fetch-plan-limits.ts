@@ -1,11 +1,11 @@
 import type { PlanLimits } from "@example-org/office-api";
 
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { assertResponseOk } from "./assert-response-ok";
-import { fetchAsAdmin } from "./fetch-as-admin";
+import { fetchSignedIn } from "./fetch-signed-in";
 
-export const fetchPlanLimits = async (keeper: AdminSessionKeeper, signal: AbortSignal) => {
-  const response = await fetchAsAdmin(keeper, "/limits", { signal });
+export const fetchPlanLimits = async (keeper: OfficeSessionKeeper, signal: AbortSignal) => {
+  const response = await fetchSignedIn(keeper, "/limits", { signal });
   assertResponseOk(response);
 
   const limits: PlanLimits = await response.json();

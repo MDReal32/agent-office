@@ -9,10 +9,10 @@ import { createChatImageLoader } from "../panels/images/create-chat-image-loader
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
 import { StatusBar } from "../panels/StatusBar";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 
 interface OfficePageProps {
-  keeper: AdminSessionKeeper;
+  keeper: OfficeSessionKeeper;
 }
 
 export const OfficePage = ({ keeper }: OfficePageProps) => {

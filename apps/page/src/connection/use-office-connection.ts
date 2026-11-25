@@ -1,11 +1,11 @@
 import { useEffect, useReducer, useState } from "react";
 
 import { reduceOfficeAction } from "../office-state/reduce-office-action";
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { runOfficeConnection } from "./run-office-connection";
 import type { ConnectionStatus } from "./types/connection-status";
 
-export const useOfficeConnection = (keeper: AdminSessionKeeper) => {
+export const useOfficeConnection = (keeper: OfficeSessionKeeper) => {
   const [office, dispatch] = useReducer(reduceOfficeAction, null);
   const [status, setStatus] = useState<ConnectionStatus>({ phase: "connecting", detail: null });
 

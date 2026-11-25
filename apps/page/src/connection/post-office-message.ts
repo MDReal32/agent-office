@@ -1,8 +1,8 @@
 import type { MessageImage, SendMessageResponse } from "@example-org/office-api";
 
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { assertResponseOk } from "./assert-response-ok";
-import { fetchAsAdmin } from "./fetch-as-admin";
+import { fetchSignedIn } from "./fetch-signed-in";
 
 /**
  * Sends the founder's message to PM, `conversationId` null, or to the agent whose conversation it is,
@@ -10,12 +10,12 @@ import { fetchAsAdmin } from "./fetch-as-admin";
  * `@<agent>` goes to that agent's conversation.
  */
 export const postOfficeMessage = async (
-  keeper: AdminSessionKeeper,
+  keeper: OfficeSessionKeeper,
   text: string,
   images: MessageImage[],
   conversationId: string | null
 ) => {
-  const response = await fetchAsAdmin(keeper, "/messages", {
+  const response = await fetchSignedIn(keeper, "/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, images, conversationId })

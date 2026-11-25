@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { fetchPlanLimits } from "../../connection/fetch-plan-limits";
 import { wait } from "../../connection/wait";
-import type { AdminSessionKeeper } from "../../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { PLAN_LIMITS_POLL_MS } from "./const";
 import type { PlanLimitsReading } from "./types/plan-limits-reading";
 
@@ -11,7 +11,7 @@ import type { PlanLimitsReading } from "./types/plan-limits-reading";
  * The plan's limits, read when the page opens and every minute after. A reading that fails keeps the
  * last one shown and marks it as failed until a later one gets through.
  */
-export const usePlanLimits = (keeper: AdminSessionKeeper) => {
+export const usePlanLimits = (keeper: OfficeSessionKeeper) => {
   const [limits, setLimits] = useState<PlanLimits | null>(null);
   const [failed, setFailed] = useState(false);
 

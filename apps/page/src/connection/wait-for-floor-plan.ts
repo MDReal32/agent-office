@@ -1,4 +1,4 @@
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { RETRY_DELAY_MS } from "./const";
 import { fetchFloorPlan } from "./fetch-floor-plan";
 import { OfficeNotReadyError } from "./office-not-ready-error";
@@ -6,7 +6,7 @@ import type { ConnectionHandlers } from "./types/connection-handlers";
 import { wait } from "./wait";
 
 export const waitForFloorPlan = async (
-  keeper: AdminSessionKeeper,
+  keeper: OfficeSessionKeeper,
   signal: AbortSignal,
   onStatus: ConnectionHandlers["onStatus"]
 ) => {

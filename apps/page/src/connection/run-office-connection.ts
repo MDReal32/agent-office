@@ -1,4 +1,4 @@
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { SignedOutError } from "../session/signed-out-error";
 import { RETRY_DELAY_MS } from "./const";
 import { describeError } from "./describe-error";
@@ -13,7 +13,7 @@ import { waitForFloorPlan } from "./wait-for-floor-plan";
  * have restarted in between. An ended sign-in stops the loop instead of retrying.
  */
 export const runOfficeConnection = async (
-  keeper: AdminSessionKeeper,
+  keeper: OfficeSessionKeeper,
   signal: AbortSignal,
   handlers: ConnectionHandlers
 ) => {

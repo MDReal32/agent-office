@@ -1,9 +1,9 @@
 import type { OfficeEvent } from "@example-org/office-api";
 
-import type { AdminSessionKeeper } from "../session/admin-session-keeper";
+import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { assertResponseOk } from "./assert-response-ok";
 import { STREAM_SILENCE_LIMIT_MS } from "./const";
-import { fetchAsAdmin } from "./fetch-as-admin";
+import { fetchSignedIn } from "./fetch-signed-in";
 import { parseOfficeEvents } from "./parse-office-events";
 import { readWithin } from "./read-within";
 import { splitSseFrames } from "./split-sse-frames";
@@ -14,11 +14,11 @@ import { splitSseFrames } from "./split-sse-frames";
  * its heartbeats allow, so the page connects again instead of staying on a dead stream.
  */
 export const streamOfficeEvents = async (
-  keeper: AdminSessionKeeper,
+  keeper: OfficeSessionKeeper,
   signal: AbortSignal,
   onEvents: (events: OfficeEvent[]) => void
 ) => {
-  const response = await fetchAsAdmin(keeper, "/events", {
+  const response = await fetchSignedIn(keeper, "/events", {
     headers: { Accept: "text/event-stream" },
     signal
   });
