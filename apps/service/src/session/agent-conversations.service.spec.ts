@@ -60,13 +60,13 @@ describe("AgentConversationsService", () => {
   it("starts the agent in a session of its own, says the message in its conversation and sets it to work", async () => {
     const { service, sessions, published } = await startService();
 
-    await service.send("devops-engineer", "Check the ports");
+    await service.send("devops-engineer", "founder-root", "Check the ports");
 
     expect(sessions).toHaveLength(1);
     expect(sessions[0]?.options).toMatchObject({ agent: "devops-engineer", cwd: "/workspace", resume: undefined });
     expect(published).toContainEqual({
       type: "chat.message",
-      actorId: "founder",
+      actorId: "founder-root",
       text: "Check the ports",
       conversationId: "devops-engineer"
     });
@@ -81,8 +81,8 @@ describe("AgentConversationsService", () => {
   it("keeps one session per agent for its next messages, and saves its id for a restart", async () => {
     const { service, sessions, history } = await startService();
 
-    await service.send("devops-engineer", "Check the ports");
-    await service.send("devops-engineer", "And the env file names");
+    await service.send("devops-engineer", "founder-root", "Check the ports");
+    await service.send("devops-engineer", "founder-root", "And the env file names");
 
     expect(sessions).toHaveLength(1);
     await vi.waitFor(() => expect(sessions[0]?.prompts).toHaveLength(2));
@@ -92,7 +92,7 @@ describe("AgentConversationsService", () => {
   it("resumes the agent's saved session, so it keeps the conversation across a restart", async () => {
     const { service, sessions } = await startService("devops-before");
 
-    await service.send("devops-engineer", "Still there?");
+    await service.send("devops-engineer", "founder-root", "Still there?");
 
     expect(sessions[0]?.options?.resume).toBe("devops-before");
   });

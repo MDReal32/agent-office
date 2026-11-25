@@ -77,8 +77,13 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     this.session?.close();
   }
 
-  send(text: string, images: MessageImage[] = []) {
-    publishFounderMessage(this.events, this.images, { text, images, conversationId: PM_LEAD.conversationId });
+  send(founderDeskId: string, text: string, images: MessageImage[] = []) {
+    publishFounderMessage(this.events, this.images, {
+      founderDeskId,
+      text,
+      images,
+      conversationId: PM_LEAD.conversationId
+    });
     this.prompts.push(toUserMessage(text, images));
   }
 

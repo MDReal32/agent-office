@@ -19,6 +19,11 @@ describe("formatOccupantName", () => {
     expect(formatOccupantName({ id: "general-purpose", department: null })).toBe("General purpose");
   });
 
+  it("names a founder by the name they signed in as, as it is written", () => {
+    expect(formatOccupantName({ id: "founder-MDReal32", department: null })).toBe("MDReal32");
+    expect(formatOccupantName({ id: "founder-root", department: null })).toBe("root");
+  });
+
   it("names a session's desk the Assistant", () => {
     expect(
       formatOccupantName({

@@ -1,7 +1,7 @@
 import type { FloorPlan, Occupant } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
-import { LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";
+import { FOUNDERS_ROOM, LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
 import type { Seating } from "./types/seating";
 
@@ -52,6 +52,19 @@ export class FloorPlanService {
       department: null,
       person: this.current().assistant
     });
+  }
+
+  /**
+   * A founder signed in to the office gets a desk of their own in the founders' room the first time
+   * they enter it, and keeps it until the office service restarts.
+   */
+  seatFounder(deskId: string): Seating {
+    const seated = this.current().occupants.find(occupant => occupant.id === deskId);
+    if (seated) {
+      return { occupant: seated, arrived: false };
+    }
+
+    return this.seatNew({ id: deskId, kind: "person", roomId: FOUNDERS_ROOM.id, department: null, person: null });
   }
 
   private seatNew(occupant: Occupant): Seating {

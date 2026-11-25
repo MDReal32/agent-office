@@ -5,11 +5,13 @@ import { join } from "node:path";
 
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
+import { filter, firstValueFrom } from "rxjs";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "./app.module";
 import { configureOfficeApp } from "./configure-office-app";
+import { OfficeEventBus } from "./events/office-event-bus.service";
 import { OFFICE_HISTORY_DIRECTORY } from "./history/const";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
@@ -157,6 +159,44 @@ describe("the office service", () => {
       roomId: "lobby",
       department: null,
       person: null
+    });
+  });
+
+  describe("founders' desks", () => {
+    const readFloorPlan = (founderAuthorization: string) =>
+      request(app.getHttpServer()).get(`${API}/floor-plan`).set("Authorization", founderAuthorization).expect(200);
+
+    it("seats each founder who enters at a desk of their own in the founders' room", async () => {
+      const { state } = await startGithubSignIn();
+      const member = await signIn("github/token", { code: "member-code", state }).expect(200);
+
+      await readFloorPlan(authorization);
+      const response = await readFloorPlan(`Bearer ${member.body.accessToken}`);
+
+      const founders = response.body.occupants.filter(({ roomId }: { roomId: string }) => roomId === "founders");
+      expect(founders).toEqual([
+        { id: "founder", kind: "person", roomId: "founders", department: null, person: null },
+        { id: "founder-root", kind: "person", roomId: "founders", department: null, person: null },
+        { id: "founder-octocat", kind: "person", roomId: "founders", department: null, person: null }
+      ]);
+      expect(String(github.mock.calls[2]?.[0])).toBe("https://api.github.com/user");
+    });
+
+    it("says a founder's message from their own desk", async () => {
+      const said = firstValueFrom(
+        app
+          .get(OfficeEventBus)
+          .stream()
+          .pipe(filter(event => event.type === "chat.message"))
+      );
+
+      await request(app.getHttpServer())
+        .post(`${API}/messages`)
+        .set("Authorization", authorization)
+        .send({ text: "Hello PM" })
+        .expect(202);
+
+      expect(await said).toMatchObject({ actorId: "founder-root", text: "Hello PM" });
     });
   });
 

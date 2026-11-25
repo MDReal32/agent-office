@@ -24,6 +24,12 @@ describe("formatDeskName", () => {
     );
   });
 
+  it("shows the name a founder signed in as at their desk", () => {
+    expect(
+      formatDeskName({ id: "founder-octocat", kind: "person", roomId: "founders", department: null, person: null })
+    ).toBe("octocat");
+  });
+
   it("shows the assistant's role at a session's desk", () => {
     expect(
       formatDeskName({ id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: null })

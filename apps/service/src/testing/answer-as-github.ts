@@ -5,6 +5,10 @@ const ACCESS_TOKEN_BY_CODE: Record<string, string> = {
   "outsider-code": "ghu_outsider"
 };
 
+const LOGIN_BY_TOKEN: Record<string, string> = {
+  "Bearer ghu_member": "octocat"
+};
+
 const MEMBERSHIP_STATUS_BY_TOKEN: Record<string, number> = {
   "Bearer ghu_member": HttpStatus.OK,
   "Bearer ghu_outsider": HttpStatus.NOT_FOUND
@@ -12,7 +16,7 @@ const MEMBERSHIP_STATUS_BY_TOKEN: Record<string, number> = {
 
 /**
  * Stands in for GitHub in the e2e tests. `member-code` belongs to a member of the example-org
- * organization, `outsider-code` to someone outside it, `unreachable-code` acts as if GitHub were
+ * organization signed in to GitHub as `octocat`, `outsider-code` to someone outside it, `unreachable-code` acts as if GitHub were
  * down, and any other code is one GitHub refuses.
  */
 export const answerAsGithub = async (url: URL | RequestInfo, init?: RequestInit) => {
@@ -27,6 +31,11 @@ export const answerAsGithub = async (url: URL | RequestInfo, init?: RequestInit)
   }
 
   const authorization = new Headers(init?.headers).get("authorization") ?? "";
+  const login = LOGIN_BY_TOKEN[authorization];
+  if (String(url) === "https://api.github.com/user" && login) {
+    return Response.json({ id: 583231, login });
+  }
+
   const status = MEMBERSHIP_STATUS_BY_TOKEN[authorization] ?? HttpStatus.UNAUTHORIZED;
   return Response.json(status === HttpStatus.OK ? { state: "active" } : { message: "Not Found" }, { status });
 };

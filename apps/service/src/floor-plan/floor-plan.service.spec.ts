@@ -35,6 +35,23 @@ describe("FloorPlanService", () => {
     expect(service.current().occupants.filter(({ id }) => id === "some-plugin-agent")).toHaveLength(1);
   });
 
+  it("seats each founder at a desk of their own in the founders' room, once", () => {
+    const service = furnishedService();
+
+    expect(service.seatFounder("founder-root")).toEqual({
+      occupant: { id: "founder-root", kind: "person", roomId: "founders", department: null, person: null },
+      arrived: true
+    });
+    expect(service.seatFounder("founder-octocat").arrived).toBe(true);
+    expect(service.seatFounder("founder-root").arrived).toBe(false);
+    expect(
+      service
+        .current()
+        .occupants.filter(({ roomId }) => roomId === "founders")
+        .map(({ id }) => id)
+    ).toEqual(["founder", "founder-root", "founder-octocat"]);
+  });
+
   it("seats a session at a desk of its own in management, played by the assistant", () => {
     const assistant: Person = {
       name: "Nurlan",

@@ -33,6 +33,21 @@ describe("figureOfOccupant", () => {
     expect(figureOfOccupant(occupantOf("web-fetch"), "#22c55e")).toEqual(figure);
   });
 
+  it("draws each founder signed in to the office as a visitor of their own", () => {
+    const founder = {
+      id: "founder-octocat",
+      kind: "person",
+      roomId: "founders",
+      department: null,
+      person: null
+    } as const;
+
+    expect(figureOfOccupant(founder, "#f59e0b")).toEqual(visitorFigure("founder-octocat"));
+    expect(figureOfOccupant({ ...founder, id: "founder-root" }, "#f59e0b")).not.toEqual(
+      visitorFigure("founder-octocat")
+    );
+  });
+
   it("draws the founder in the anonymous look, wearing the desk's colour", () => {
     expect(figureOfOccupant(occupantOf("founder"), "#f59e0b")).toEqual({
       look: { ...ANONYMOUS_LOOK, top: "#f59e0b" },

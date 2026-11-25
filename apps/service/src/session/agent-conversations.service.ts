@@ -57,8 +57,8 @@ export class AgentConversationsService implements OnApplicationShutdown {
     }
   }
 
-  async send(agentId: string, text: string, images: MessageImage[] = []) {
-    publishFounderMessage(this.events, this.images, { text, images, conversationId: agentId });
+  async send(agentId: string, founderDeskId: string, text: string, images: MessageImage[] = []) {
+    publishFounderMessage(this.events, this.images, { founderDeskId, text, images, conversationId: agentId });
     this.events.publish({ type: OFFICE_EVENT.workStarted, actorId: agentId, taskId: randomUUID(), assignment: text });
 
     const known = this.conversations.get(agentId);

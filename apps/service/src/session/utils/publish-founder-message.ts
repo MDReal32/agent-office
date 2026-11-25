@@ -1,12 +1,12 @@
-import { type MessageImage, OFFICE_EVENT } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@example-org/office-api";
 
 import type { OfficeEventBus } from "../../events/office-event-bus.service";
-import { FOUNDER_OCCUPANT } from "../../floor-plan/const";
 import type { ChatImageStoreService } from "../../history/chat-image-store.service";
+import type { FounderMessage } from "../types/founder-message";
 
 /**
- * Says the founder's message in the conversation it was written to, keeping its images and naming
- * them by id.
+ * Says the founder's message from their own desk in the conversation it was written to, keeping its
+ * images and naming them by id.
  */
 export const publishFounderMessage = (
   events: OfficeEventBus,
@@ -16,15 +16,9 @@ export const publishFounderMessage = (
   const imageIds = message.images.map(image => imageStore.save(image));
   events.publish({
     type: OFFICE_EVENT.chatMessage,
-    actorId: FOUNDER_OCCUPANT.id,
+    actorId: message.founderDeskId,
     text: message.text,
     conversationId: message.conversationId,
     ...(imageIds.length > 0 ? { imageIds } : {})
   });
 };
-
-interface FounderMessage {
-  text: string;
-  images: MessageImage[];
-  conversationId: string | null;
-}

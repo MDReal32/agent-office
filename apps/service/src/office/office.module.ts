@@ -19,6 +19,7 @@ import { agentSessionExists } from "../session/utils/agent-session-exists";
 import { buildAgentEnvironment } from "../session/utils/build-agent-environment";
 import { findWorkspaceRoot } from "../workspace/find-workspace-root";
 import { ChatService } from "./chat.service";
+import { FounderDesksService } from "./founder-desks.service";
 import { OfficeController } from "./office.controller";
 
 @Module({
@@ -41,6 +42,7 @@ import { OfficeController } from "./office.controller";
     OfficeSessionService,
     AgentConversationsService,
     ChatService,
+    FounderDesksService,
     PlanLimitsService,
     ActivityService
   ]

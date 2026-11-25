@@ -73,8 +73,9 @@ export const PM_OCCUPANT: Occupant = {
 };
 
 /**
- * Every admin signed in to the office shares this one desk. It becomes a desk per signed-in admin
- * once the office tells its visitors apart.
+ * The desk a prompt typed into a Claude Code session outside the office is said from, since the
+ * office can't tell which founder typed it. A founder signed in to the office sits at their own desk,
+ * whose id starts with `FOUNDER_DESK_PREFIX`.
  */
 export const FOUNDER_OCCUPANT: Occupant = {
   id: "founder",

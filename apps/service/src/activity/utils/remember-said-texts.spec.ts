@@ -9,7 +9,7 @@ describe("rememberSaidTexts", () => {
       { actorId: "session-464ad7ab", text: "Looking at them.", conversationId: "session-464ad7ab" },
       { actorId: "session-464ad7ab", text: "Fixed.", conversationId: "session-464ad7ab" },
       { actorId: "session-9f3c1e20", text: "Done.", conversationId: "session-9f3c1e20" },
-      { actorId: "founder", text: "Thanks, next one", conversationId: "session-9f3c1e20" },
+      { actorId: "founder-root", text: "Thanks, next one", conversationId: "session-9f3c1e20" },
       { actorId: "pm-coordinator", text: "Morning", conversationId: null }
     ]);
 

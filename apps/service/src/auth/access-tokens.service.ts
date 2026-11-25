@@ -2,36 +2,45 @@ import type { OfficeSession } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
 import { ACCESS_TOKEN_BYTES, ACCESS_TOKEN_TTL_MS } from "./const";
+import type { IssuedAccessToken } from "./types/issued-access-token";
 import { generateSecret } from "./utils/generate-secret";
 import { hashSecret } from "./utils/hash-secret";
 
 /**
  * The office keeps no accounts and no database, so its access tokens live in memory: restarting
- * the office service signs everyone out. Only each token's hash is kept.
+ * the office service signs everyone out. Only each token's hash is kept, with the desk of the
+ * founder it was issued to.
  */
 @Injectable()
 export class AccessTokensService {
-  private readonly expiryByTokenHash = new Map<string, number>();
+  private readonly issuedByTokenHash = new Map<string, IssuedAccessToken>();
 
-  issue() {
+  issue(founderDeskId: string) {
     this.forgetExpired();
     const accessToken = generateSecret(ACCESS_TOKEN_BYTES);
-    this.expiryByTokenHash.set(hashSecret(accessToken), Date.now() + ACCESS_TOKEN_TTL_MS);
+    this.issuedByTokenHash.set(hashSecret(accessToken), {
+      expiresAt: Date.now() + ACCESS_TOKEN_TTL_MS,
+      founderDeskId
+    });
 
     const session: OfficeSession = { accessToken, expiresIn: ACCESS_TOKEN_TTL_MS / 1000 };
     return session;
   }
 
-  isValid(accessToken: string) {
-    const expiresAt = this.expiryByTokenHash.get(hashSecret(accessToken));
-    return expiresAt !== undefined && expiresAt > Date.now();
+  /**
+   * The desk of the founder a token was issued to, or null for a token that expired or was never
+   * issued.
+   */
+  findFounderDeskId(accessToken: string) {
+    const issued = this.issuedByTokenHash.get(hashSecret(accessToken));
+    return issued && issued.expiresAt > Date.now() ? issued.founderDeskId : null;
   }
 
   private forgetExpired() {
     const now = Date.now();
-    for (const [tokenHash, expiresAt] of this.expiryByTokenHash) {
+    for (const [tokenHash, { expiresAt }] of this.issuedByTokenHash) {
       if (expiresAt <= now) {
-        this.expiryByTokenHash.delete(tokenHash);
+        this.issuedByTokenHash.delete(tokenHash);
       }
     }
   }

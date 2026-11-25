@@ -1,14 +1,15 @@
-import type { MessageImage, SendMessageResponse } from "@example-org/office-api";
+import type { SendMessageResponse } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { AgentConversationsService } from "../session/agent-conversations.service";
 import { OfficeSessionService } from "../session/office-session.service";
+import type { FounderMessage } from "../session/types/founder-message";
 import { mentionableAgentIds } from "../session/utils/mentionable-agent-ids";
 import { findAddressee } from "./utils/find-addressee";
 
 /**
- * Hands each of the founder's messages to the one it is for: PM, or a department agent directly, in
+ * Hands each founder's message to the one it is for: PM, or a department agent directly, in
  * the agent's own conversation.
  */
 @Injectable()
@@ -19,12 +20,12 @@ export class ChatService {
     private readonly agents: AgentConversationsService
   ) {}
 
-  async send(text: string, images: MessageImage[], conversationId: string | null) {
+  async send({ founderDeskId, text, images, conversationId }: FounderMessage) {
     const agentId = findAddressee(conversationId, text, mentionableAgentIds(this.floorPlan.current()));
     if (agentId === null) {
-      this.pm.send(text, images);
+      this.pm.send(founderDeskId, text, images);
     } else {
-      await this.agents.send(agentId, text, images);
+      await this.agents.send(agentId, founderDeskId, text, images);
     }
 
     return { conversationId: agentId } satisfies SendMessageResponse;

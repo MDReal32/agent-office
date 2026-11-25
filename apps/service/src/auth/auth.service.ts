@@ -1,9 +1,10 @@
+import { FOUNDER_DESK_PREFIX } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
 import { GithubService } from "../github/github.service";
 import { buildGithubAuthorizeUrl } from "../github/utils/build-github-authorize-url";
 import { AccessTokensService } from "./access-tokens.service";
-import { EXAMPLE_GITHUB_ORG } from "./const";
+import { EXAMPLE_GITHUB_ORG, ROOT_FOUNDER_NAME } from "./const";
 import type { GithubTokenDto } from "./dto/github-token.dto";
 import type { PasswordSignInDto } from "./dto/password-sign-in.dto";
 import { GithubAccountRefusedException } from "./exceptions/github-account-refused.exception";
@@ -31,7 +32,7 @@ export class AuthService {
       throw new InvalidCredentialsException();
     }
 
-    return this.accessTokens.issue();
+    return this.accessTokens.issue(`${FOUNDER_DESK_PREFIX}${ROOT_FOUNDER_NAME}`);
   }
 
   /**
@@ -52,7 +53,8 @@ export class AuthService {
   }
 
   /**
-   * The GitHub access token is used for these two reads only and never stored.
+   * The GitHub access token is used for these reads only and never stored: the founder's membership
+   * of the organization, then their login, which names their desk.
    */
   async finishGithubSignIn(dto: GithubTokenDto) {
     const app = this.findGithubApp();
@@ -77,7 +79,8 @@ export class AuthService {
       throw new GithubAccountRefusedException();
     }
 
-    return this.accessTokens.issue();
+    const { login } = await this.github.findUser(githubAccessToken);
+    return this.accessTokens.issue(`${FOUNDER_DESK_PREFIX}${login}`);
   }
 
   private findGithubApp() {

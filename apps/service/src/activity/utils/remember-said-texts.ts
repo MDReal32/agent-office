@@ -1,4 +1,4 @@
-import type { ChatMessageEvent } from "@example-org/office-api";
+import { type ChatMessageEvent, FOUNDER_DESK_PREFIX } from "@example-org/office-api";
 
 import { FOUNDER_OCCUPANT } from "../../floor-plan/const";
 import type { SaidText } from "../types/said-text";
@@ -14,7 +14,7 @@ export const rememberSaidTexts = (messages: Pick<ChatMessageEvent, "actorId" | "
     if (conversationId === null) {
       continue;
     }
-    if (actorId === FOUNDER_OCCUPANT.id) {
+    if (actorId === FOUNDER_OCCUPANT.id || actorId.startsWith(FOUNDER_DESK_PREFIX)) {
       said.delete(conversationId);
     } else if (actorId === conversationId) {
       said.set(conversationId, { messageId: null, text });
