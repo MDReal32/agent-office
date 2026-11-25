@@ -19,10 +19,30 @@ describe("reduceOfficeEvent", () => {
     expect(Object.values(office.desks).every(desk => desk.status === "idle")).toBe(true);
   });
 
+  it("keeps a founder's desk empty until they are present, and empties it again when they leave", () => {
+    const office = createOfficeState(CAPTURED_FLOOR_PLAN);
+    expect(office.desks["founder-root"]?.present).toBe(false);
+    expect(office.desks["pm-coordinator"]?.present).toBe(true);
+
+    const present = reduceOfficeEvent(office, {
+      type: OFFICE_EVENT.presenceChanged,
+      actorId: "founder-root",
+      present: true
+    });
+    expect(present.desks["founder-root"]?.present).toBe(true);
+
+    const away = reduceOfficeEvent(present, {
+      type: OFFICE_EVENT.presenceChanged,
+      actorId: "founder-root",
+      present: false
+    });
+    expect(away.desks["founder-root"]).toMatchObject({ present: false, occupant: { id: "founder-root" } });
+  });
+
   it("marks a turn in progress once the founder writes", () => {
     const office = replay(1);
 
-    expect(office.chat).toEqual([{ id: 0, actorId: "founder", text: expect.any(String), conversationId: null }]);
+    expect(office.chat).toEqual([{ id: 0, actorId: "founder-root", text: expect.any(String), conversationId: null }]);
     expect(office.turnInProgress).toBe(true);
   });
 
@@ -51,7 +71,7 @@ describe("reduceOfficeEvent", () => {
     expect(agent?.summary).toContain("write: refused");
     expect(office.desks["pm-coordinator"]?.status).toBe("idle");
     expect(office.chat.map(entry => entry.actorId)).toEqual([
-      "founder",
+      "founder-root",
       "pm-coordinator",
       "general-purpose",
       "pm-coordinator"

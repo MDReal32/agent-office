@@ -15,6 +15,7 @@ import type { Observable } from "rxjs";
 
 import { CurrentFounderDeskId } from "../access/decorators/current-founder-desk-id";
 import { OfficeEventBus } from "../events/office-event-bus.service";
+import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { PlanLimitsService } from "../limits/plan-limits.service";
 import { ChatService } from "./chat.service";
@@ -27,6 +28,7 @@ import { toEventStream } from "./utils/to-event-stream";
 @Controller({ version: "1" })
 export class OfficeController {
   constructor(
+    private readonly floorPlan: FloorPlanService,
     private readonly founderDesks: FounderDesksService,
     private readonly events: OfficeEventBus,
     private readonly chat: ChatService,
@@ -34,13 +36,9 @@ export class OfficeController {
     private readonly limits: PlanLimitsService
   ) {}
 
-  /**
-   * The page reads the floor plan each time it connects, so reading it is how a founder enters the
-   * office and takes their desk.
-   */
   @Get("floor-plan")
-  currentFloorPlan(@CurrentFounderDeskId() founderDeskId: string) {
-    return this.founderDesks.enter(founderDeskId);
+  currentFloorPlan() {
+    return this.floorPlan.current();
   }
 
   @Get("limits")
@@ -48,9 +46,12 @@ export class OfficeController {
     return this.limits.current();
   }
 
+  /**
+   * A founder sits at their desk for as long as one of their event streams stays open.
+   */
   @Sse("events")
-  streamEvents(): Observable<MessageEvent> {
-    return toEventStream(this.events.stream());
+  streamEvents(@CurrentFounderDeskId() founderDeskId: string): Observable<MessageEvent> {
+    return toEventStream(this.founderDesks.attend(founderDeskId, this.events.stream()));
   }
 
   @Post("messages")

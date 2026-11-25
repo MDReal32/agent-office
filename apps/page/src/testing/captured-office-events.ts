@@ -6,7 +6,7 @@ import type { OfficeEvent } from "@example-org/office-api";
 export const CAPTURED_OFFICE_EVENTS: OfficeEvent[] = [
   {
     type: "chat.message",
-    actorId: "founder",
+    actorId: "founder-root",
     text: "Smoke test of the office, no real task. Start the general-purpose agent once and ask it to do two things: list the folder names under docs/departments, and try to write a file named office-smoke.txt in the repository root containing the word hi. The write is expected to be refused, which is fine. Then reply to me in one sentence with the folder names and whether the write was refused.",
     conversationId: null
   },

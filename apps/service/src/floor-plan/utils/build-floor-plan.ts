@@ -1,6 +1,6 @@
 import type { FloorPlan, Person, Room } from "@example-org/office-api";
 
-import { FOUNDER_OCCUPANT, FOUNDERS_ROOM, LOBBY_ROOM, PM_OCCUPANT } from "../const";
+import { FOUNDERS_ROOM, LOBBY_ROOM, PM_OCCUPANT, ROOT_FOUNDER_OCCUPANT } from "../const";
 import type { DepartmentRole } from "../types/department-role";
 import type { People } from "../types/people";
 import { bySeatingOrder } from "./by-seating-order";
@@ -26,7 +26,8 @@ export const buildFloorPlan = (
 
   return {
     rooms: [...departmentRooms, FOUNDERS_ROOM, LOBBY_ROOM],
-    occupants: [pm, FOUNDER_OCCUPANT, ...agents],
-    assistant
+    occupants: [pm, ROOT_FOUNDER_OCCUPANT, ...agents],
+    assistant,
+    present: []
   } satisfies FloorPlan;
 };

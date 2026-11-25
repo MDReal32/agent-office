@@ -2,6 +2,7 @@ import type { FloorPlan } from "@example-org/office-api";
 
 export const CAPTURED_FLOOR_PLAN: FloorPlan = {
   assistant: null,
+  present: [],
   rooms: [
     {
       id: "systems",
@@ -45,7 +46,7 @@ export const CAPTURED_FLOOR_PLAN: FloorPlan = {
       }
     },
     {
-      id: "founder",
+      id: "founder-root",
       kind: "person",
       roomId: "founders",
       department: null,

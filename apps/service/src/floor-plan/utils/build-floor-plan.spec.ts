@@ -1,7 +1,7 @@
 import type { Person } from "@example-org/office-api";
 import { describe, expect, it } from "vitest";
 
-import { FOUNDER_OCCUPANT, PM_OCCUPANT } from "../const";
+import { PM_OCCUPANT, ROOT_FOUNDER_OCCUPANT } from "../const";
 import { buildFloorPlan } from "./build-floor-plan";
 
 const departmentRoles = [
@@ -91,11 +91,11 @@ describe("buildFloorPlan", () => {
     expect(occupants).toContainEqual({ id: "Explore", kind: "agent", roomId: "lobby", department: null, person: null });
   });
 
-  it("always seats PM's coordinator and the founder, once each", () => {
+  it("always seats PM's coordinator and the root account's desk, once each", () => {
     const { occupants } = buildFloorPlan(["pm-coordinator"], departmentRoles, {});
 
     expect(occupants.filter(({ id }) => id === PM_OCCUPANT.id)).toEqual([PM_OCCUPANT]);
-    expect(occupants).toContainEqual(FOUNDER_OCCUPANT);
+    expect(occupants).toContainEqual(ROOT_FOUNDER_OCCUPANT);
   });
 
   it("gives each agent and PM's coordinator the person they are played as", () => {

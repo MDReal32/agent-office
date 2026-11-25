@@ -1,4 +1,4 @@
-import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX, OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
 
 import { appendChatDraft } from "./append-chat-draft";
 import { appendChatEntry } from "./append-chat-entry";
@@ -14,8 +14,10 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
   switch (event.type) {
     case OFFICE_EVENT.occupantArrived:
       return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
+    case OFFICE_EVENT.presenceChanged:
+      return updateDesk(state, event.actorId, { present: event.present });
     case OFFICE_EVENT.chatMessage: {
-      const startsPmTurn = event.conversationId === null && state.desks[event.actorId]?.occupant.kind === "person";
+      const startsPmTurn = event.conversationId === null && event.actorId.startsWith(FOUNDER_DESK_PREFIX);
       const withMessage = appendChatEntry(dropChatDrafts(state, event.actorId, event.conversationId), event);
       return { ...withMessage, turnInProgress: state.turnInProgress || startsPmTurn };
     }

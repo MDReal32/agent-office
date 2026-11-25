@@ -17,3 +17,9 @@ export const CHAT_IMAGE_CACHE_CONTROL = "private, max-age=31536000, immutable";
 export const STREAM_HEARTBEAT_MS = 10_000;
 
 export const HEARTBEAT_EVENT = "heartbeat";
+
+/**
+ * How long a founder's desk waits after their last event stream closes before it counts them away,
+ * so a reload or a reconnect doesn't flicker them out and back.
+ */
+export const FOUNDER_AWAY_GRACE_MS = 10_000;

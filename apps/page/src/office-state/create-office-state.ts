@@ -6,7 +6,12 @@ import type { OfficeState } from "./types/office-state";
 export const createOfficeState = (floorPlan: FloorPlan): OfficeState => ({
   rooms: floorPlan.rooms,
   assistant: floorPlan.assistant,
-  desks: Object.fromEntries(floorPlan.occupants.map(occupant => [occupant.id, createDeskState(occupant)])),
+  desks: Object.fromEntries(
+    floorPlan.occupants.map(occupant => [
+      occupant.id,
+      createDeskState(occupant, occupant.kind === "agent" || floorPlan.present.includes(occupant.id))
+    ])
+  ),
   chat: [],
   drafts: [],
   plans: {},

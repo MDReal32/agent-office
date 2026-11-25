@@ -18,6 +18,6 @@ describe("formatPersonName", () => {
   });
 
   it("names the occupant itself for anyone without a person", () => {
-    expect(formatPersonName(occupantOf("founder"))).toBe("Founder");
+    expect(formatPersonName(occupantOf("founder-root"))).toBe("root");
   });
 });

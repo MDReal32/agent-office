@@ -13,6 +13,7 @@ export type { PermissionDeniedEvent } from "./events/types/permission-denied-eve
 export type { PlanItem } from "./events/types/plan-item";
 export type { PlanItemStatus } from "./events/types/plan-item-status";
 export type { PlanUpdatedEvent } from "./events/types/plan-updated-event";
+export type { PresenceChangedEvent } from "./events/types/presence-changed-event";
 export type { SessionEndedEvent } from "./events/types/session-ended-event";
 export type { TurnFinishedEvent } from "./events/types/turn-finished-event";
 export type { WorkFinishedEvent } from "./events/types/work-finished-event";

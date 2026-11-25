@@ -56,7 +56,7 @@ export class FloorPlanService {
 
   /**
    * A founder signed in to the office gets a desk of their own in the founders' room the first time
-   * they enter it, and keeps it until the office service restarts.
+   * they enter it, and keeps it until the office service restarts, empty while they are away.
    */
   seatFounder(deskId: string): Seating {
     const seated = this.current().occupants.find(occupant => occupant.id === deskId);
@@ -65,6 +65,12 @@ export class FloorPlanService {
     }
 
     return this.seatNew({ id: deskId, kind: "person", roomId: FOUNDERS_ROOM.id, department: null, person: null });
+  }
+
+  setPresent(deskId: string, present: boolean) {
+    const plan = this.current();
+    const others = plan.present.filter(id => id !== deskId);
+    this.plan = { ...plan, present: present ? [...others, deskId] : others };
   }
 
   private seatNew(occupant: Occupant): Seating {

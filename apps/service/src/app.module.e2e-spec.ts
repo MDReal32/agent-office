@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
+import type { ClientRequest, Server } from "node:http";
+import { get as httpGet } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type { FloorPlan } from "@example-org/office-api";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import { filter, firstValueFrom } from "rxjs";
@@ -163,22 +167,46 @@ describe("the office service", () => {
   });
 
   describe("founders' desks", () => {
-    const readFloorPlan = (founderAuthorization: string) =>
-      request(app.getHttpServer()).get(`${API}/floor-plan`).set("Authorization", founderAuthorization).expect(200);
+    const readFloorPlan = async () => {
+      const response = await request(app.getHttpServer())
+        .get(`${API}/floor-plan`)
+        .set("Authorization", authorization)
+        .expect(200);
+      return response.body as FloorPlan;
+    };
 
-    it("seats each founder who enters at a desk of their own in the founders' room", async () => {
+    const openEventStream = async (founderAuthorization: string) => {
+      const server: Server = app.getHttpServer();
+      if (!server.listening) {
+        await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+      }
+      const { port } = server.address() as AddressInfo;
+
+      return new Promise<ClientRequest>((resolve, reject) => {
+        const stream = httpGet(
+          { host: "127.0.0.1", port, path: `${API}/events`, headers: { authorization: founderAuthorization } },
+          response => response.once("data", () => resolve(stream))
+        );
+        stream.on("error", reject);
+      });
+    };
+
+    it("keeps root's desk empty until root opens the page, and seats a member who enters at a new one", async () => {
+      expect((await readFloorPlan()).present).toEqual([]);
+
       const { state } = await startGithubSignIn();
       const member = await signIn("github/token", { code: "member-code", state }).expect(200);
+      const rootPage = await openEventStream(authorization);
+      const memberPage = await openEventStream(`Bearer ${member.body.accessToken}`);
+      const floorPlan = await readFloorPlan();
+      rootPage.destroy();
+      memberPage.destroy();
 
-      await readFloorPlan(authorization);
-      const response = await readFloorPlan(`Bearer ${member.body.accessToken}`);
-
-      const founders = response.body.occupants.filter(({ roomId }: { roomId: string }) => roomId === "founders");
-      expect(founders).toEqual([
-        { id: "founder", kind: "person", roomId: "founders", department: null, person: null },
+      expect(floorPlan.occupants.filter(({ roomId }) => roomId === "founders")).toEqual([
         { id: "founder-root", kind: "person", roomId: "founders", department: null, person: null },
         { id: "founder-octocat", kind: "person", roomId: "founders", department: null, person: null }
       ]);
+      expect(floorPlan.present).toEqual(["founder-root", "founder-octocat"]);
       expect(String(github.mock.calls[2]?.[0])).toBe("https://api.github.com/user");
     });
 

@@ -19,7 +19,7 @@ interface DeskStationProps {
 export const DeskStation = ({ layout, desk, selected, onSelect }: DeskStationProps) => {
   const color = deskColor(desk);
   const working = desk.status === "working";
-  const figure = figureOfOccupant(desk.occupant, color);
+  const figure = figureOfOccupant(desk.occupant);
 
   const select = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
@@ -49,7 +49,7 @@ export const DeskStation = ({ layout, desk, selected, onSelect }: DeskStationPro
       </group>
       <group position={[0, 0.04, 0.55]}>
         <OfficeChair />
-        <AvatarFigure look={figure.look} gender={figure.gender} working={working} />
+        {desk.present && <AvatarFigure look={figure.look} gender={figure.gender} working={working} />}
       </group>
       <DeskLabel desk={desk} selected={selected} />
     </group>

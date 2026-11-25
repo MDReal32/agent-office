@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { CAPTURED_FLOOR_PLAN } from "../../testing/captured-floor-plan";
-import { ANONYMOUS_LOOK } from "./const";
 import { figureOfOccupant } from "./figure-of-occupant";
 import { BUILT_IN_VISITORS } from "./visitor/const";
 import { visitorFigure } from "./visitor/visitor-figure";
@@ -16,21 +15,20 @@ const occupantOf = (id: string) => {
 };
 
 describe("figureOfOccupant", () => {
-  it("draws a person exactly as their agent file fixes, whatever the desk's colour", () => {
+  it("draws a person exactly as their agent file fixes", () => {
     const pm = occupantOf("pm-coordinator");
 
-    expect(figureOfOccupant(pm, "#f59e0b")).toEqual({ look: pm.person?.look, gender: pm.person?.gender });
+    expect(figureOfOccupant(pm)).toEqual({ look: pm.person?.look, gender: pm.person?.gender });
   });
 
   it("draws one of Claude Code's own agents as its own visitor", () => {
-    expect(figureOfOccupant(occupantOf("Explore"), "#f59e0b")).toEqual(BUILT_IN_VISITORS.Explore);
+    expect(figureOfOccupant(occupantOf("Explore"))).toEqual(BUILT_IN_VISITORS.Explore);
   });
 
-  it("draws any other agent without a person as a visitor of its own, whatever the desk's colour", () => {
-    const figure = figureOfOccupant(occupantOf("web-fetch"), "#f59e0b");
+  it("draws any other agent without a person as a visitor of its own", () => {
+    const figure = figureOfOccupant(occupantOf("web-fetch"));
 
     expect(figure).toEqual(visitorFigure("web-fetch"));
-    expect(figureOfOccupant(occupantOf("web-fetch"), "#22c55e")).toEqual(figure);
   });
 
   it("draws each founder signed in to the office as a visitor of their own", () => {
@@ -42,16 +40,7 @@ describe("figureOfOccupant", () => {
       person: null
     } as const;
 
-    expect(figureOfOccupant(founder, "#f59e0b")).toEqual(visitorFigure("founder-octocat"));
-    expect(figureOfOccupant({ ...founder, id: "founder-root" }, "#f59e0b")).not.toEqual(
-      visitorFigure("founder-octocat")
-    );
-  });
-
-  it("draws the founder in the anonymous look, wearing the desk's colour", () => {
-    expect(figureOfOccupant(occupantOf("founder"), "#f59e0b")).toEqual({
-      look: { ...ANONYMOUS_LOOK, top: "#f59e0b" },
-      gender: null
-    });
+    expect(figureOfOccupant(founder)).toEqual(visitorFigure("founder-octocat"));
+    expect(figureOfOccupant({ ...founder, id: "founder-root" })).not.toEqual(visitorFigure("founder-octocat"));
   });
 });

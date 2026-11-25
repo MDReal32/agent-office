@@ -1,4 +1,4 @@
-import type { Occupant, Room } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX, type Occupant, type Room } from "@example-org/office-api";
 
 export const DEPARTMENTS_DIRECTORY = "docs/departments";
 
@@ -73,12 +73,17 @@ export const PM_OCCUPANT: Occupant = {
 };
 
 /**
- * The desk a prompt typed into a Claude Code session outside the office is said from, since the
- * office can't tell which founder typed it. A founder signed in to the office sits at their own desk,
- * whose id starts with `FOUNDER_DESK_PREFIX`.
+ * The root account's desk. A prompt typed into a Claude Code session outside the office carries no
+ * sign-in, so it is said from here.
  */
-export const FOUNDER_OCCUPANT: Occupant = {
-  id: "founder",
+export const ROOT_FOUNDER_DESK_ID = `${FOUNDER_DESK_PREFIX}root`;
+
+/**
+ * The root account's desk stands in the founders' room from the start, empty until root opens the
+ * office page. Every other founder's desk is added the first time they enter.
+ */
+export const ROOT_FOUNDER_OCCUPANT: Occupant = {
+  id: ROOT_FOUNDER_DESK_ID,
   kind: "person",
   roomId: FOUNDERS_ROOM.id,
   department: null,

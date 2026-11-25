@@ -4,6 +4,7 @@ import type { ChatRestoredEvent } from "./chat-restored-event";
 import type { OccupantArrivedEvent } from "./occupant-arrived-event";
 import type { PermissionDeniedEvent } from "./permission-denied-event";
 import type { PlanUpdatedEvent } from "./plan-updated-event";
+import type { PresenceChangedEvent } from "./presence-changed-event";
 import type { SessionEndedEvent } from "./session-ended-event";
 import type { TurnFinishedEvent } from "./turn-finished-event";
 import type { WorkFinishedEvent } from "./work-finished-event";
@@ -27,4 +28,5 @@ export type OfficeEvent =
   | PermissionDeniedEvent
   | TurnFinishedEvent
   | SessionEndedEvent
-  | PlanUpdatedEvent;
+  | PlanUpdatedEvent
+  | PresenceChangedEvent;

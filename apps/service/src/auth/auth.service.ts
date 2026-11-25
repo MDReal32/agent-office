@@ -1,10 +1,11 @@
 import { FOUNDER_DESK_PREFIX } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
+import { ROOT_FOUNDER_DESK_ID } from "../floor-plan/const";
 import { GithubService } from "../github/github.service";
 import { buildGithubAuthorizeUrl } from "../github/utils/build-github-authorize-url";
 import { AccessTokensService } from "./access-tokens.service";
-import { EXAMPLE_GITHUB_ORG, ROOT_FOUNDER_NAME } from "./const";
+import { EXAMPLE_GITHUB_ORG } from "./const";
 import type { GithubTokenDto } from "./dto/github-token.dto";
 import type { PasswordSignInDto } from "./dto/password-sign-in.dto";
 import { GithubAccountRefusedException } from "./exceptions/github-account-refused.exception";
@@ -32,7 +33,7 @@ export class AuthService {
       throw new InvalidCredentialsException();
     }
 
-    return this.accessTokens.issue(`${FOUNDER_DESK_PREFIX}${ROOT_FOUNDER_NAME}`);
+    return this.accessTokens.issue(ROOT_FOUNDER_DESK_ID);
   }
 
   /**

@@ -1,18 +1,3 @@
-import type { PersonLook } from "@example-org/office-api";
-
-/**
- * How the founder is drawn, who has no person in an agent file and is no lobby visitor; their top
- * takes the desk's colour instead.
- */
-export const ANONYMOUS_LOOK: Omit<PersonLook, "top"> = {
-  skin: "#e2c3a6",
-  hair: "short",
-  hairColor: "#64748b",
-  bottom: "#334155",
-  glasses: false,
-  beard: false
-};
-
 export const SHOE_COLOR = "#1f2937";
 
 export const EYE_COLOR = "#111827";
