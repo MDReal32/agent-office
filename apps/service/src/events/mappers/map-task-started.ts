@@ -1,9 +1,8 @@
 import type { SDKTaskStartedMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { OfficeEvent, WorkStartedEvent } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@example-org/office-api";
 
-import { OFFICE_EVENT } from "../const";
 import type { MappingContext } from "../types/mapping-context";
-import type { OfficeEvent } from "../types/office-event";
-import type { WorkStartedEvent } from "../types/work-started-event";
 
 export const mapTaskStarted = (message: SDKTaskStartedMessage, context: MappingContext) => {
   if (!message.subagent_type || message.ambient) {

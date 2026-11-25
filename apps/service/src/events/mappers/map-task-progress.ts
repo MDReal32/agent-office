@@ -1,8 +1,8 @@
 import type { SDKTaskProgressMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { WorkProgressedEvent } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@example-org/office-api";
 
-import { OFFICE_EVENT } from "../const";
 import type { MappingContext } from "../types/mapping-context";
-import type { WorkProgressedEvent } from "../types/work-progressed-event";
 import { toWorkUsage } from "./to-work-usage";
 
 export const mapTaskProgress = (message: SDKTaskProgressMessage, context: MappingContext) => {

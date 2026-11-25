@@ -1,8 +1,12 @@
+import type { SessionRole } from "./types/session-role";
+
 export const START_AGENT_SESSION = Symbol("START_AGENT_SESSION");
 
 export const WORKSPACE_ROOT = Symbol("WORKSPACE_ROOT");
 
 export const AGENT_ENVIRONMENT = Symbol("AGENT_ENVIRONMENT");
+
+export const AGENT_SESSION_EXISTS = Symbol("AGENT_SESSION_EXISTS");
 
 /**
  * The coordinator's own rules require an Opus model.
@@ -12,8 +16,28 @@ export const PM_MODEL = "opus";
 export const PM_INSTRUCTIONS = [
   "You are PM's coordinator, working in the agent office: a page where the founders watch the department agents and talk to you.",
   "Before your first reply, read docs/departments/pm/roles/coordinator/README.md, RULES.md and CLAUDE.md, and the PM and handbook files they point at, and follow them.",
+  "The office page names the author of every chat message and report, so don't open your chat replies with your role.",
   "The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the roles you start may read the repository, but not change it, push, or call outside services."
 ].join("\n");
+
+export const PM_ROLE: SessionRole = { model: PM_MODEL, instructions: PM_INSTRUCTIONS };
+
+/**
+ * For a department agent the founder writes to directly. Its own agent file says it is started by PM
+ * in a /pipeline run, so this tells it the founder may also talk to it here.
+ */
+export const AGENT_INSTRUCTIONS = [
+  "You are working in the agent office: a page where the founders watch the departments, and where a founder is now talking to you directly, outside a /pipeline run and without PM.",
+  "Answer and work as your role would, in your own conversation with the founder.",
+  "The office page names the author of every chat message, so don't open your replies with your role.",
+  "The office has no approvals yet, so every tool call that needs a person's OK is denied: you may read the repository, but not change it, push, or call outside services."
+].join("\n");
+
+/**
+ * Marks the office's own Claude Code process, so the project's office-activity hook skips it: the
+ * office sees that session through the Agent SDK and would otherwise draw its work twice.
+ */
+export const OFFICE_SESSION_MARKER = { EXAMPLE_OFFICE_SESSION: "1" };
 
 export const READ_ONLY_DENIAL =
   "The agent office cannot ask the founders for approval yet, so this call is denied. Carry on with read-only work, and say what you would have done.";
@@ -52,3 +76,16 @@ export const AGENT_ENVIRONMENT_NAMES = [
 ];
 
 export const AGENT_ENVIRONMENT_PREFIXES = ["ANTHROPIC_", "CLAUDE_"];
+
+/**
+ * A word in a founder's message that starts with `@`, at the start of the message or after a space,
+ * holding the characters an agent's id may: letters, digits, `_`, `-`, `.` and the `:` of a plugin's
+ * agent, such as `@superpowers:code-reviewer`.
+ */
+export const MENTION_PATTERN = /(?:^|\s)@([\w.:-]+)/g;
+
+/**
+ * A full stop or colon that ends the sentence after a mention, as in `ask @Plan.`, is not part of the
+ * agent's id.
+ */
+export const MENTION_TRAILING_PUNCTUATION = /[.:]+$/;

@@ -1,5 +1,6 @@
 import type {
   SDKCompactBoundaryMessage,
+  SDKPartialAssistantMessage,
   SDKTaskNotificationMessage,
   SDKTaskProgressMessage,
   SDKTaskStartedMessage
@@ -8,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
+import { PM_LEAD } from "./const";
 import { TaskRegistry } from "./task-registry";
 import { toOfficeEvents } from "./to-office-events";
 import type { MappingContext } from "./types/mapping-context";
@@ -60,8 +62,8 @@ describe("toOfficeEvents", () => {
 
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
-    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }]));
-    context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
+    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
+    context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 
   it("starts work at the desk of the agent PM started", () => {
@@ -77,7 +79,10 @@ describe("toOfficeEvents", () => {
 
   it("seats an agent the roster did not list in the lobby before it starts", () => {
     expect(toOfficeEvents(taskStarted("Explore"), context)).toEqual([
-      { type: "occupant.arrived", occupant: { id: "Explore", kind: "agent", roomId: "lobby" } },
+      {
+        type: "occupant.arrived",
+        occupant: { id: "Explore", kind: "agent", roomId: "lobby", department: null, person: null }
+      },
       expect.objectContaining({ type: "work.started", actorId: "Explore" })
     ]);
   });
@@ -106,7 +111,8 @@ describe("toOfficeEvents", () => {
         taskId: "task-1",
         status: "completed",
         summary: "Approved",
-        usage: { totalTokens: 5000, toolUses: 9, durationMs: 30000 }
+        usage: { totalTokens: 5000, toolUses: 9, durationMs: 30000 },
+        sessionId: null
       }
     ]);
   });
@@ -117,5 +123,28 @@ describe("toOfficeEvents", () => {
 
   it("draws nothing for a message the office does not use", () => {
     expect(toOfficeEvents(compactBoundary, context)).toEqual([]);
+  });
+
+  it("streams PM's reply as it is written, and nothing of thinking or a subagent's stream", () => {
+    const streamed = (parentToolUseId: string | null, event: SDKPartialAssistantMessage["event"]) =>
+      ({
+        ...envelope,
+        type: "stream_event",
+        parent_tool_use_id: parentToolUseId,
+        event
+      }) satisfies SDKPartialAssistantMessage;
+    const delta = (parentToolUseId: string | null, text: string) =>
+      streamed(parentToolUseId, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } });
+    const thinking = streamed(null, {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "thinking_delta", thinking: "hmm", estimated_tokens: 1 }
+    });
+
+    expect(toOfficeEvents(delta(null, "Morn"), context)).toEqual([
+      { type: "chat.delta", actorId: "pm-coordinator", text: "Morn", conversationId: null }
+    ]);
+    expect(toOfficeEvents(thinking, context)).toEqual([]);
+    expect(toOfficeEvents(delta("toolu_1", "notes"), context)).toEqual([]);
   });
 });

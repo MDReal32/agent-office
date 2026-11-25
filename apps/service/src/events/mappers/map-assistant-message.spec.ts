@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { FloorPlanService } from "../../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../../floor-plan/utils/build-floor-plan";
+import { PM_LEAD } from "../const";
 import { TaskRegistry } from "../task-registry";
 import type { AssistantReply } from "../types/assistant-reply";
 import type { MappingContext } from "../types/mapping-context";
@@ -21,15 +22,15 @@ describe("mapAssistantMessage", () => {
 
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
-    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }]));
-    context = { tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
+    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
+    context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 
   it("turns PM's own text into chat and its tool calls into tool events", () => {
     const message = reply(null, [textBlock("Starting the architect."), toolUseBlock("toolu-agent-1", "Agent")]);
 
     expect(mapAssistantMessage(message, context)).toEqual([
-      { type: "chat.message", actorId: "pm-coordinator", text: "Starting the architect." },
+      { type: "chat.message", actorId: "pm-coordinator", text: "Starting the architect.", conversationId: null },
       { type: "work.tool", actorId: "pm-coordinator", tool: "Agent" }
     ]);
   });

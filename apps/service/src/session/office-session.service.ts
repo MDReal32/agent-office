@@ -1,20 +1,29 @@
-import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
+import { join } from "node:path";
+
+import { type MessageImage, OFFICE_EVENT } from "@example-org/office-api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
-import { OFFICE_EVENT } from "../events/const";
+import { PM_LEAD } from "../events/const";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { TaskRegistry } from "../events/task-registry";
-import { toOfficeEvents } from "../events/to-office-events";
-import type { MappingContext } from "../events/types/mapping-context";
-import { FOUNDER_OCCUPANT, PM_OCCUPANT } from "../floor-plan/const";
+import { ASSISTANT_PERSON_FILE } from "../floor-plan/const";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { readDepartmentRoles } from "../floor-plan/utils/read-department-roles";
-import { AGENT_ENVIRONMENT, READ_ONLY_DENIAL, START_AGENT_SESSION, WORKSPACE_ROOT } from "./const";
+import { readPeople } from "../floor-plan/utils/read-people";
+import { readPerson } from "../floor-plan/utils/read-person";
+import { ChatImageStoreService } from "../history/chat-image-store.service";
+import { OfficeHistoryService } from "../history/office-history.service";
+import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, PM_ROLE, START_AGENT_SESSION, WORKSPACE_ROOT } from "./const";
+import { PmSessionNotReadyException } from "./exceptions/pm-session-not-ready.exception";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentSession } from "./types/agent-session";
+import type { AgentSessionExists } from "./types/agent-session-exists";
 import type { StartAgentSession } from "./types/start-agent-session";
 import { buildSessionOptions } from "./utils/build-session-options";
+import { createToolDenial } from "./utils/create-tool-denial";
+import { publishFounderMessage } from "./utils/publish-founder-message";
+import { relaySession } from "./utils/relay-session";
 import { toUserMessage } from "./utils/to-user-message";
 
 @Injectable()
@@ -23,26 +32,44 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
   private readonly prompts = new PromptQueue();
   private readonly tasks = new TaskRegistry();
   private session: AgentSession | null = null;
+  private pmSessionId: string | null = null;
 
   constructor(
     @Inject(START_AGENT_SESSION) private readonly startAgentSession: StartAgentSession,
     @Inject(WORKSPACE_ROOT) private readonly workspaceRoot: string,
     @Inject(AGENT_ENVIRONMENT) private readonly agentEnvironment: Record<string, string | undefined>,
     private readonly floorPlan: FloorPlanService,
-    private readonly events: OfficeEventBus
+    private readonly events: OfficeEventBus,
+    private readonly history: OfficeHistoryService,
+    @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
+    private readonly images: ChatImageStoreService
   ) {}
 
   async onApplicationBootstrap() {
+    this.pmSessionId = await this.findResumableSession();
     const session = this.startAgentSession({
       prompt: this.prompts,
-      options: buildSessionOptions(this.workspaceRoot, this.agentEnvironment, this.denyToolUse)
+      options: buildSessionOptions(
+        this.workspaceRoot,
+        this.agentEnvironment,
+        createToolDenial(this.events, this.tasks, PM_LEAD.actorId),
+        this.pmSessionId,
+        PM_ROLE
+      )
     });
     this.session = session;
     void this.relay(session);
 
     const agents = await session.supportedAgents();
     const agentNames = agents.map(({ name }) => name);
-    this.floorPlan.furnish(buildFloorPlan(agentNames, readDepartmentRoles(this.workspaceRoot)));
+    this.floorPlan.furnish(
+      buildFloorPlan(
+        agentNames,
+        readDepartmentRoles(this.workspaceRoot),
+        readPeople(this.workspaceRoot, agentNames),
+        readPerson(join(this.workspaceRoot, ASSISTANT_PERSON_FILE))
+      )
+    );
   }
 
   onApplicationShutdown() {
@@ -50,32 +77,63 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     this.session?.close();
   }
 
-  send(text: string) {
-    this.events.publish({ type: OFFICE_EVENT.chatMessage, actorId: FOUNDER_OCCUPANT.id, text });
-    this.prompts.push(toUserMessage(text));
+  send(founderDeskId: string, text: string, images: MessageImage[] = []) {
+    publishFounderMessage(this.events, this.images, {
+      founderDeskId,
+      text,
+      images,
+      conversationId: PM_LEAD.conversationId
+    });
+    this.prompts.push(toUserMessage(text, images));
   }
 
-  // TODO: ask the founders through the page instead of denying, once the office has its approvals panel.
-  private readonly denyToolUse: CanUseTool = async (toolName, _input, { agentID }) => {
-    const actorId = agentID ? this.tasks.occupantOfTask(agentID) : PM_OCCUPANT.id;
-    this.events.publish({ type: OFFICE_EVENT.permissionDenied, actorId, tool: toolName });
+  /**
+   * The plan's usage, as PM's session reads it from Claude: the office's sessions all run on the same
+   * Claude login, so PM's stands for them all.
+   */
+  readPlanUsage() {
+    if (!this.session) {
+      throw new PmSessionNotReadyException();
+    }
 
-    return { behavior: "deny", message: READ_ONLY_DENIAL };
-  };
+    return this.session.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true });
+  }
+
+  /**
+   * PM's session from before the last restart, so PM keeps the conversation, unless Claude Code no
+   * longer has it.
+   */
+  private async findResumableSession() {
+    const sessionId = this.history.readPmSessionId();
+    if (sessionId === null) {
+      return null;
+    }
+    if (await this.agentSessionExists(sessionId, this.workspaceRoot)) {
+      return sessionId;
+    }
+
+    this.logger.warn({ message: "PM's last session is gone, so PM starts a new one", sessionId });
+    return null;
+  }
+
+  private rememberSession(sessionId: string | undefined) {
+    if (sessionId === undefined || sessionId === this.pmSessionId) {
+      return;
+    }
+
+    this.pmSessionId = sessionId;
+    this.history.writePmSessionId(sessionId);
+  }
 
   private async relay(session: AgentSession) {
-    const context: MappingContext = {
+    const context = {
+      lead: PM_LEAD,
       tasks: this.tasks,
-      seatAgent: agentName => this.floorPlan.seat(agentName)
+      seatAgent: (agentName: string) => this.floorPlan.seat(agentName)
     };
 
     try {
-      for await (const message of session) {
-        for (const event of toOfficeEvents(message, context)) {
-          this.events.publish(event);
-        }
-      }
-
+      await relaySession(session, context, this.events, sessionId => this.rememberSession(sessionId));
       this.events.publish({ type: OFFICE_EVENT.sessionEnded, reason: "closed" });
     } catch (error) {
       this.logger.error({ message: "the PM session stopped", error });

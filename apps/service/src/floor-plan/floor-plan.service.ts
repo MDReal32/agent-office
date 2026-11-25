@@ -1,9 +1,8 @@
+import type { FloorPlan, Occupant } from "@example-org/office-api";
 import { Injectable } from "@nestjs/common";
 
-import { LOBBY_ROOM } from "./const";
+import { FOUNDERS_ROOM, LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
-import type { FloorPlan } from "./types/floor-plan";
-import type { Occupant } from "./types/occupant";
 import type { Seating } from "./types/seating";
 
 @Injectable()
@@ -33,9 +32,51 @@ export class FloorPlanService {
       return { occupant: seated, arrived: false };
     }
 
-    const visitor: Occupant = { id: agentName, kind: "agent", roomId: LOBBY_ROOM.id };
-    this.plan = { ...plan, occupants: [...plan.occupants, visitor] };
+    return this.seatNew({ id: agentName, kind: "agent", roomId: LOBBY_ROOM.id, department: null, person: null });
+  }
 
-    return { occupant: visitor, arrived: true };
+  /**
+   * A Claude Code session outside the office is the founders' assistant at work, so it gets a desk of
+   * its own in the management room, played by the assistant's person.
+   */
+  seatSession(deskId: string): Seating {
+    const seated = this.current().occupants.find(occupant => occupant.id === deskId);
+    if (seated) {
+      return { occupant: seated, arrived: false };
+    }
+
+    return this.seatNew({
+      id: deskId,
+      kind: "agent",
+      roomId: MANAGEMENT_ROOM.id,
+      department: null,
+      person: this.current().assistant
+    });
+  }
+
+  /**
+   * A founder signed in to the office gets a desk of their own in the founders' room the first time
+   * they enter it, and keeps it until the office service restarts, empty while they are away.
+   */
+  seatFounder(deskId: string): Seating {
+    const seated = this.current().occupants.find(occupant => occupant.id === deskId);
+    if (seated) {
+      return { occupant: seated, arrived: false };
+    }
+
+    return this.seatNew({ id: deskId, kind: "person", roomId: FOUNDERS_ROOM.id, department: null, person: null });
+  }
+
+  setPresent(deskId: string, present: boolean) {
+    const plan = this.current();
+    const others = plan.present.filter(id => id !== deskId);
+    this.plan = { ...plan, present: present ? [...others, deskId] : others };
+  }
+
+  private seatNew(occupant: Occupant): Seating {
+    const plan = this.current();
+    this.plan = { ...plan, occupants: [...plan.occupants, occupant] };
+
+    return { occupant, arrived: true };
   }
 }

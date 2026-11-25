@@ -2,6 +2,7 @@ import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import { mapAssistantMessage } from "./mappers/map-assistant-message";
 import { mapResultMessage } from "./mappers/map-result-message";
+import { mapStreamEvent } from "./mappers/map-stream-event";
 import { mapTaskNotification } from "./mappers/map-task-notification";
 import { mapTaskProgress } from "./mappers/map-task-progress";
 import { mapTaskStarted } from "./mappers/map-task-started";
@@ -16,8 +17,12 @@ export const toOfficeEvents = (message: SDKMessage, context: MappingContext) => 
     return mapAssistantMessage(message, context);
   }
 
+  if (message.type === "stream_event") {
+    return mapStreamEvent(message, context.lead);
+  }
+
   if (message.type === "result") {
-    return mapResultMessage(message);
+    return mapResultMessage(message, context.lead);
   }
 
   if (message.type !== "system") {

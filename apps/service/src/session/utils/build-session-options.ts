@@ -1,24 +1,32 @@
 import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
 
-import { PM_INSTRUCTIONS, PM_MODEL } from "../const";
+import { OFFICE_SESSION_MARKER } from "../const";
+import type { SessionRole } from "../types/session-role";
 
 /**
- * The session runs from the workspace root with only the project's settings, so it loads the same
- * agent files, rules, `CLAUDE.md` files and department-access hook a terminal session there does,
- * and none of the founder's personal settings.
+ * A session runs from the workspace root with only the project's settings, so it loads the same
+ * agent files, rules, `CLAUDE.md` files and hooks a terminal session there does, and none of the
+ * founder's personal settings. Its environment carries `OFFICE_SESSION_MARKER`, so the office-activity
+ * hook leaves the session to the SDK. `role` is PM or the agent it runs as, and `resume` the session
+ * from before a restart, null for a new one.
  */
 export const buildSessionOptions = (
   workspaceRoot: string,
   environment: Record<string, string | undefined>,
-  canUseTool: CanUseTool
+  canUseTool: CanUseTool,
+  resume: string | null,
+  role: SessionRole
 ) =>
   ({
     cwd: workspaceRoot,
-    env: environment,
+    env: { ...environment, ...OFFICE_SESSION_MARKER },
     settingSources: ["project"],
-    model: PM_MODEL,
+    agent: role.agent,
+    model: role.model,
     permissionMode: "default",
     canUseTool,
     agentProgressSummaries: true,
-    systemPrompt: { type: "preset", preset: "claude_code", append: PM_INSTRUCTIONS }
+    includePartialMessages: true,
+    systemPrompt: { type: "preset", preset: "claude_code", append: role.instructions },
+    resume: resume ?? undefined
   }) satisfies Options;
