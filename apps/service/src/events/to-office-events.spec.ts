@@ -119,6 +119,30 @@ describe("toOfficeEvents", () => {
     ]);
   });
 
+  it("starts a role that another role called at the called role's own desk", () => {
+    toOfficeEvents(taskStarted("Explore"), context);
+    const calledTask = {
+      ...taskStarted("architect-reviewer"),
+      task_id: "task-2",
+      tool_use_id: "toolu-agent-2",
+      prompt: "Review the schema change on http://localhost:3000",
+      spawn_depth: 2,
+      parent_task_id: "task-1"
+    } satisfies SDKTaskStartedMessage;
+
+    expect(toOfficeEvents(calledTask, context)).toEqual([
+      {
+        type: "work.started",
+        actorId: "architect-reviewer",
+        taskId: "task-2",
+        assignment: "Review the schema change on http://localhost:3000"
+      }
+    ]);
+    expect(toOfficeEvents({ ...taskProgress, task_id: "task-2" }, context)).toEqual([
+      expect.objectContaining({ type: "work.progressed", actorId: "architect-reviewer", taskId: "task-2" })
+    ]);
+  });
+
   it("drops progress for a task it never saw start", () => {
     expect(toOfficeEvents(taskProgress, context)).toEqual([]);
   });

@@ -98,6 +98,13 @@ export const SHELL_SEGMENT_SEPARATOR = /&&|\|\||[;|\n\r]/;
 export const SHELL_FORBIDDEN_TEXT = ["$(", "`", ">", "<", "&"];
 
 /**
+ * A department agent the founder writes to directly is its session's main thread, where the project's
+ * depth of two would let the role it calls call a third. A depth of one keeps the departments' rule
+ * that a called role calls nobody. Settings passed by the SDK outrank the project's.
+ */
+export const CALLED_ROLE_SETTINGS = { env: { CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1" } };
+
+/**
  * Marks the office's own Claude Code process, so the project's office-activity hook skips it: the
  * office sees that session through the Agent SDK and would otherwise draw its work twice.
  */

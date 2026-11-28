@@ -131,6 +131,33 @@ describe("toActivityEvents", () => {
     ).toEqual({ type: "work.started", actorId: "general-purpose", taskId: "toolu_4", assignment: "Look around" });
   });
 
+  it("shows a role that calls another at its own desk, and sets the called role to work at its desk", () => {
+    const context = createContext(["session-464ad7ab", "programming-backend", "qa-e2e"]);
+
+    expect(
+      toActivityEvents(
+        {
+          hook_event_name: "PreToolUse",
+          session_id: SESSION_ID,
+          agent_id: "agent-1",
+          agent_type: "programming-backend",
+          tool_name: "Agent",
+          tool_use_id: "toolu_5",
+          tool_input: { subagent_type: "qa-e2e", prompt: "Test the labels on http://localhost:3000" }
+        },
+        context
+      )
+    ).toEqual([
+      { type: "work.tool", actorId: "programming-backend", tool: "Agent" },
+      {
+        type: "work.started",
+        actorId: "qa-e2e",
+        taskId: "toolu_5",
+        assignment: "Test the labels on http://localhost:3000"
+      }
+    ]);
+  });
+
   it("finishes a subagent with the report it handed back rather than its closing text", () => {
     const context = createContext(["Explore"]);
     toActivityEvents(
