@@ -9,6 +9,7 @@ import type { FacilityKind } from "./types/facility-kind";
 export const ROOM_NAME: Partial<Record<string, string>> = {
   ba: "BA",
   devops: "DevOps",
+  hr: "HR",
   pm: "PM",
   po: "PO",
   qa: "QA"
@@ -133,6 +134,12 @@ export const PERSON_COLOR = "#38bdf8";
  * after the session.
  */
 export const ASSISTANT_ROLE = "assistant";
+
+/**
+ * What sits between a role and its target in an agent's id: `ba-assistant--store` is the BA assistant
+ * made for the store.
+ */
+export const TARGET_SEPARATOR = "--";
 
 export const FACILITY_FLOOR_COLOR: Record<FacilityKind, string> = {
   meeting: "#9aa7b8",

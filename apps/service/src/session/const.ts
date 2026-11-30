@@ -33,6 +33,53 @@ export const AGENT_INSTRUCTIONS = [
   "The office has no approvals yet, so every tool call that needs a person's OK is denied: you may read the repository, but not change it, push, or call outside services."
 ].join("\n");
 
+export const HR_AGENT = "hr-policy";
+
+/**
+ * For HR's policy role. Unlike the other agents it may change the files HR owns and use git, so the
+ * office hands it a request only once nothing else is working and the checkout is clean and pushed.
+ */
+export const HR_INSTRUCTIONS = [
+  "You are working in the agent office: a page where the founders watch the departments, and where a founder is now talking to you directly.",
+  "Answer and work as your role would, in your own conversation with the founder.",
+  "The office hands you a request only once nothing else is working and the checkout is clean and pushed, so the checkout is free for you when you start.",
+  "You may edit only the files HR owns, and branch, commit, push and open your pull request as your rules say. The office denies every other tool call that needs a person's OK.",
+  "The office page names the author of every chat message, so don't open your replies with your role."
+].join("\n");
+
+/**
+ * How often the office looks again at whether HR's held requests may start, besides whenever
+ * someone starts or stops working.
+ */
+export const HR_RECHECK_INTERVAL_MS = 15_000;
+
+/**
+ * The tools that write a file at `file_path`, which HR may use only inside `HR_WRITABLE_DIRECTORIES`.
+ */
+export const HR_FILE_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+
+/**
+ * The files HR owns, relative to the workspace root.
+ */
+export const HR_WRITABLE_DIRECTORIES = [
+  "docs/departments",
+  ".claude/agents",
+  "docs/06-how-we-work",
+  "docs/templates",
+  "docs/handoffs/departments"
+];
+
+export const HR_COMMAND_PROGRAMS = ["git", "gh", "yarn"];
+
+/**
+ * A heredoc's opening marker, such as `<<'EOF'`, `<<EOF` or `<<-EOF`, and the delimiter it names.
+ */
+export const HEREDOC_MARKER = /(?<!<)<<-?\s*(['"]?)([A-Za-z_][\w]*)\1/g;
+
+export const SHELL_SEGMENT_SEPARATOR = /&&|\|\||[;|\n\r]/;
+
+export const SHELL_FORBIDDEN_TEXT = ["$(", "`", ">", "<", "&"];
+
 /**
  * Marks the office's own Claude Code process, so the project's office-activity hook skips it: the
  * office sees that session through the Agent SDK and would otherwise draw its work twice.

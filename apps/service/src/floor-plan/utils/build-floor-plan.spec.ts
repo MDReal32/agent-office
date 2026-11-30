@@ -5,11 +5,11 @@ import { PM_OCCUPANT, ROOT_FOUNDER_OCCUPANT } from "../const";
 import { buildFloorPlan } from "./build-floor-plan";
 
 const departmentRoles = [
-  { department: "ba", role: "assistant" },
-  { department: "pm", role: "coordinator" },
-  { department: "po", role: "proxy" },
-  { department: "programming", role: "backend" },
-  { department: "cyber-security", role: "reviewer" }
+  { department: "ba", role: "assistant", target: null },
+  { department: "pm", role: "coordinator", target: null },
+  { department: "po", role: "proxy", target: null },
+  { department: "programming", role: "backend", target: null },
+  { department: "cyber-security", role: "reviewer", target: null }
 ];
 
 const RASHAD: Person = {
@@ -32,8 +32,8 @@ describe("buildFloorPlan", () => {
   it("seats the departments in the shared management, engineering and systems rooms, then the founders' room and the lobby", () => {
     const roles = [
       ...departmentRoles,
-      { department: "devops", role: "engineer" },
-      { department: "architect", role: "gate" }
+      { department: "devops", role: "engineer", target: null },
+      { department: "architect", role: "gate", target: null }
     ];
     const { rooms } = buildFloorPlan([], roles, {});
 
@@ -41,7 +41,7 @@ describe("buildFloorPlan", () => {
   });
 
   it("gives a department without a shared room a room of its own", () => {
-    const { rooms } = buildFloorPlan([], [{ department: "legal", role: "counsel" }], {});
+    const { rooms } = buildFloorPlan([], [{ department: "legal", role: "counsel", target: null }], {});
 
     expect(rooms.map(({ id }) => id)).toEqual(["legal", "founders", "lobby"]);
   });
@@ -85,6 +85,38 @@ describe("buildFloorPlan", () => {
     });
   });
 
+  it("seats HR in management, after BA", () => {
+    const roles = [...departmentRoles, { department: "hr", role: "policy", target: null }];
+    const { occupants } = buildFloorPlan(["hr-policy", "ba-assistant", "programming-backend"], roles, {});
+
+    expect(occupants).toContainEqual({
+      id: "hr-policy",
+      kind: "agent",
+      roomId: "management",
+      department: "hr",
+      person: null
+    });
+    expect(occupants.map(({ id }) => id).filter(id => id !== PM_OCCUPANT.id)).toEqual([
+      "founder-root",
+      "ba-assistant",
+      "hr-policy",
+      "programming-backend"
+    ]);
+  });
+
+  it("seats a target version in its department's room like the base role", () => {
+    const roles = [...departmentRoles, { department: "ba", role: "assistant", target: "store" }];
+    const { occupants } = buildFloorPlan(["ba-assistant--store"], roles, {});
+
+    expect(occupants).toContainEqual({
+      id: "ba-assistant--store",
+      kind: "agent",
+      roomId: "management",
+      department: "ba",
+      person: null
+    });
+  });
+
   it("seats an agent that matches no role in the lobby", () => {
     const { occupants } = buildFloorPlan(["Explore"], departmentRoles, {});
 
@@ -109,10 +141,10 @@ describe("buildFloorPlan", () => {
 
   it("seats each department in engineering together, the programmers first", () => {
     const roles = [
-      { department: "docs", role: "writer" },
-      { department: "programming", role: "backend" },
-      { department: "qa", role: "e2e" },
-      { department: "programming", role: "frontend" }
+      { department: "docs", role: "writer", target: null },
+      { department: "programming", role: "backend", target: null },
+      { department: "qa", role: "e2e", target: null },
+      { department: "programming", role: "frontend", target: null }
     ];
     const { occupants } = buildFloorPlan(
       ["docs-writer", "programming-backend", "qa-e2e", "programming-frontend"],

@@ -18,6 +18,21 @@ describe("formatDeskName", () => {
     ).toBe("proxy");
   });
 
+  it("adds a target version's target in brackets, its hyphens as spaces", () => {
+    expect(
+      formatDeskName({ id: "ba-assistant--store", kind: "agent", roomId: "management", department: "ba", person: null })
+    ).toBe("assistant (store)");
+    expect(
+      formatDeskName({
+        id: "ba-assistant--admin-panel",
+        kind: "agent",
+        roomId: "management",
+        department: "ba",
+        person: null
+      })
+    ).toBe("assistant (admin panel)");
+  });
+
   it("shows the whole id for anyone else", () => {
     expect(formatDeskName({ id: "Explore", kind: "agent", roomId: "lobby", department: null, person: null })).toBe(
       "Explore"

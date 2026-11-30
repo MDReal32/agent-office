@@ -7,7 +7,7 @@ import { buildFloorPlan } from "./utils/build-floor-plan";
 
 const furnishedService = () => {
   const service = new FloorPlanService();
-  service.furnish(buildFloorPlan(["qa-e2e"], [{ department: "qa", role: "e2e" }], {}));
+  service.furnish(buildFloorPlan(["qa-e2e"], [{ department: "qa", role: "e2e", target: null }], {}));
 
   return service;
 };

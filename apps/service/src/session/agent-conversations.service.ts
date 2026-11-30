@@ -14,14 +14,19 @@ import {
   AGENT_ENVIRONMENT,
   AGENT_INSTRUCTIONS,
   AGENT_SESSION_EXISTS,
+  HR_AGENT,
+  HR_INSTRUCTIONS,
   START_AGENT_SESSION,
   WORKSPACE_ROOT
 } from "./const";
+import { HrQueue } from "./hr-queue";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentConversation } from "./types/agent-conversation";
 import type { AgentSessionExists } from "./types/agent-session-exists";
+import type { HeldHrMessage } from "./types/held-hr-message";
 import type { StartAgentSession } from "./types/start-agent-session";
 import { buildSessionOptions } from "./utils/build-session-options";
+import { createHrToolApproval } from "./utils/create-hr-tool-approval";
 import { createToolDenial } from "./utils/create-tool-denial";
 import { publishFounderMessage } from "./utils/publish-founder-message";
 import { relaySession } from "./utils/relay-session";
@@ -30,7 +35,8 @@ import { toUserMessage } from "./utils/to-user-message";
 /**
  * Runs the department agents the founder writes to directly, each in a Claude Code session of its
  * own with the agent as its main thread, started on its first message and kept for the next, so the
- * agent keeps its conversation. The session's id is saved, so a restart resumes it.
+ * agent keeps its conversation. The session's id is saved, so a restart resumes it. HR's requests wait
+ * in `HrQueue` until the office is free, and HR's session may change the files it owns.
  */
 @Injectable()
 export class AgentConversationsService implements OnApplicationShutdown {
@@ -45,7 +51,8 @@ export class AgentConversationsService implements OnApplicationShutdown {
     private readonly events: OfficeEventBus,
     private readonly history: OfficeHistoryService,
     @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
-    private readonly images: ChatImageStoreService
+    private readonly images: ChatImageStoreService,
+    private readonly hrQueue: HrQueue
   ) {}
 
   onApplicationShutdown() {
@@ -59,6 +66,15 @@ export class AgentConversationsService implements OnApplicationShutdown {
 
   async send(agentId: string, founderDeskId: string, text: string, images: MessageImage[] = []) {
     publishFounderMessage(this.events, this.images, { founderDeskId, text, images, conversationId: agentId });
+    if (agentId === HR_AGENT && !this.hrQueue.isWorking()) {
+      await this.hrQueue.submit({ text, images }, message => this.deliver(agentId, message));
+      return;
+    }
+
+    await this.deliver(agentId, { text, images });
+  }
+
+  private async deliver(agentId: string, { text, images }: HeldHrMessage) {
     this.events.publish({ type: OFFICE_EVENT.workStarted, actorId: agentId, taskId: randomUUID(), assignment: text });
 
     const known = this.conversations.get(agentId);
@@ -74,14 +90,17 @@ export class AgentConversationsService implements OnApplicationShutdown {
     const lead: SessionLead = { actorId: agentId, conversationId: agentId };
     const tasks = new TaskRegistry();
     const prompts = new PromptQueue();
+    const isHr = agentId === HR_AGENT;
     const session = this.startAgentSession({
       prompt: prompts,
       options: buildSessionOptions(
         this.workspaceRoot,
         this.agentEnvironment,
-        createToolDenial(this.events, tasks, agentId),
+        isHr
+          ? createHrToolApproval(this.events, tasks, agentId, this.workspaceRoot)
+          : createToolDenial(this.events, tasks, agentId),
         await this.findResumableSession(agentId),
-        { agent: agentId, instructions: AGENT_INSTRUCTIONS }
+        { agent: agentId, instructions: isHr ? HR_INSTRUCTIONS : AGENT_INSTRUCTIONS }
       )
     });
     const context: MappingContext = { lead, tasks, seatAgent: agentName => this.floorPlan.seat(agentName) };

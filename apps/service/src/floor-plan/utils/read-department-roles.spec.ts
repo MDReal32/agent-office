@@ -25,12 +25,29 @@ describe("readDepartmentRoles", () => {
 
     expect(readDepartmentRoles(workspaceRoot)).toEqual(
       expect.arrayContaining([
-        { department: "qa", role: "e2e" },
-        { department: "qa", role: "browser" },
-        { department: "pm", role: "coordinator" }
+        { department: "qa", role: "e2e", target: null },
+        { department: "qa", role: "browser", target: null },
+        { department: "pm", role: "coordinator", target: null }
       ])
     );
     expect(readDepartmentRoles(workspaceRoot)).toHaveLength(3);
+  });
+
+  it("lists each target version beside its base role", () => {
+    mkdirSync(join(workspaceRoot, "docs/departments/ba/roles/assistant/targets/store"), { recursive: true });
+    mkdirSync(join(workspaceRoot, "docs/departments/ba/roles/assistant/targets/admin-panel"), { recursive: true });
+    writeFileSync(join(workspaceRoot, "docs/departments/ba/roles/assistant/README.md"), "");
+
+    const roles = readDepartmentRoles(workspaceRoot);
+
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        { department: "ba", role: "assistant", target: null },
+        { department: "ba", role: "assistant", target: "admin-panel" },
+        { department: "ba", role: "assistant", target: "store" }
+      ])
+    );
+    expect(roles).toHaveLength(3);
   });
 
   it("gives a department without a roles folder no roles", () => {

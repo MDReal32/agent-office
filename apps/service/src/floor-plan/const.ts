@@ -4,6 +4,8 @@ export const DEPARTMENTS_DIRECTORY = "docs/departments";
 
 export const ROLES_DIRECTORY = "roles";
 
+export const TARGETS_DIRECTORY = "targets";
+
 export const AGENTS_DIRECTORY = ".claude/agents";
 
 /**
@@ -29,12 +31,13 @@ export const ENGINEERING_ROOM: Room = { id: "engineering", kind: "department" };
 export const SYSTEMS_ROOM: Room = { id: "systems", kind: "department" };
 
 /**
- * Departments that share a room instead of having one each: PM, PO and BA, who shape the work, sit
- * together in management; programming, QA, cyber security and docs, who build and check it, in
+ * Departments that share a room instead of having one each: PM, PO, BA and HR, who shape the work and
+ * the rules it follows, sit together in management; programming, QA, cyber security and docs, who build and check it, in
  * engineering; and the architect, who designs the system, and DevOps, who runs it, in systems.
  */
 export const SHARED_ROOM_OF_DEPARTMENT: Partial<Record<string, string>> = {
   ba: MANAGEMENT_ROOM.id,
+  hr: MANAGEMENT_ROOM.id,
   pm: MANAGEMENT_ROOM.id,
   po: MANAGEMENT_ROOM.id,
   "cyber-security": ENGINEERING_ROOM.id,
@@ -53,6 +56,7 @@ export const SEATING_ORDER_OF_DEPARTMENT = [
   "pm",
   "po",
   "ba",
+  "hr",
   "programming",
   "qa",
   "cyber-security",

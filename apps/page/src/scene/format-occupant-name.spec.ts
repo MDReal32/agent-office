@@ -14,6 +14,17 @@ describe("formatOccupantName", () => {
     ).toBe("Cyber security reviewer");
   });
 
+  it("shows a role made for a target with the target in brackets", () => {
+    expect(formatOccupantName({ id: "ba-assistant--store", department: "ba" })).toBe("BA assistant (store)");
+    expect(formatOccupantName({ id: "ba-assistant--admin-panel", department: "ba" })).toBe(
+      "BA assistant (admin panel)"
+    );
+  });
+
+  it("names HR's policy role", () => {
+    expect(formatOccupantName({ id: "hr-policy", department: "hr" })).toBe("HR policy");
+  });
+
   it("capitalizes the id of anyone outside a department", () => {
     expect(formatOccupantName({ id: "founder", department: null })).toBe("Founder");
     expect(formatOccupantName({ id: "general-purpose", department: null })).toBe("General purpose");
