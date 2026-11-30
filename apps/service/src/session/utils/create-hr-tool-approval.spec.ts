@@ -54,7 +54,7 @@ describe("createHrToolApproval", () => {
     await expect(approve("Edit", { file_path: 7 }, options)).resolves.toMatchObject({ behavior: "deny" });
   });
 
-  it("lets HR run git, gh and yarn", async () => {
+  it("lets HR run git, gh and the docs check", async () => {
     const { approve, options } = setUp();
     const input = { command: "git add -A && git commit -m 'docs: x'" };
 

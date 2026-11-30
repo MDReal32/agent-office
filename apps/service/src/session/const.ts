@@ -69,7 +69,17 @@ export const HR_WRITABLE_DIRECTORIES = [
   "docs/handoffs/departments"
 ];
 
-export const HR_COMMAND_PROGRAMS = ["git", "gh", "yarn"];
+/**
+ * The programs HR may run with any arguments, since the department-access hook already narrows its
+ * git and `gh` calls.
+ */
+export const HR_COMMAND_PROGRAMS = ["git", "gh"];
+
+/**
+ * The commands HR may run exactly as written. Yarn runs any package's code, so HR gets only the docs
+ * check its rules ask for.
+ */
+export const HR_EXACT_COMMANDS = ["yarn nx run docs:check"];
 
 /**
  * A heredoc's opening marker, such as `<<'EOF'`, `<<EOF` or `<<-EOF`, and the delimiter it names.

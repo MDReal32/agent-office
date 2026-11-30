@@ -37,6 +37,12 @@ describe("isHrCommandAllowed", () => {
     "git status & rm file",
     "gitx status",
     "yarnpkg add x",
+    "yarn",
+    "yarn exec rm -rf docs",
+    "yarn node -e 1",
+    "yarn dlx some-package",
+    "yarn nx run docs:check --skip-nx-cache",
+    "git status && yarn add x",
     "cat <<<word",
     "git commit -F - <<'EOF'\nbody\nEOF\nrm file"
   ])("denies %j", command => {

@@ -8,10 +8,10 @@ import type { NamedOccupant } from "./types/named-occupant";
 
 /**
  * Names an occupant the way the departments sign their messages: `pm-coordinator` becomes
- * `PM coordinator` and `qa-e2e` becomes `QA e2e`, a role made for a target shows it in brackets
- * (`ba-assistant--store` becomes `BA assistant (store)`), a session's desk is the `Assistant`, and a founder
- * is the name they signed in as, such as their GitHub login. Anyone outside a department keeps their
- * id, capitalized.
+ * `PM coordinator` and `qa-e2e` becomes `QA e2e`, and a role made for a target shows it in brackets
+ * (`ba-assistant--store` becomes `BA assistant (store)`). A session's desk is the `Assistant`, and a
+ * founder is the name they signed in as, such as their GitHub login. Anyone outside a department
+ * keeps their id, capitalized.
  */
 export const formatOccupantName = ({ id, department }: Pick<NamedOccupant, "id" | "department">) => {
   if (id.startsWith(SESSION_DESK_PREFIX)) {

@@ -8,7 +8,7 @@ import { isHrCommandAllowed } from "./is-hr-command-allowed";
 import { isHrFileAllowed } from "./is-hr-file-allowed";
 
 /**
- * Lets HR change the files it owns and run git, `gh` and yarn, and denies every other tool call that
+ * Lets HR change the files it owns and run git, `gh` and the docs check, and denies every other tool call that
  * needs a person's OK exactly as `createToolDenial` does.
  */
 export const createHrToolApproval = (
