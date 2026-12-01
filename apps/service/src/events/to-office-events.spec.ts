@@ -62,7 +62,9 @@ describe("toOfficeEvents", () => {
 
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
-    floorPlan.furnish(buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer" }], {}));
+    floorPlan.furnish(
+      buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer", target: null }], {})
+    );
     context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
 

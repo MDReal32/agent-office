@@ -1,14 +1,15 @@
 import type { CanUseTool, Options } from "@anthropic-ai/claude-agent-sdk";
 
-import { OFFICE_SESSION_MARKER } from "../const";
+import { OFFICE_SESSION_MARKER, SEARCH_TOOLS } from "../const";
 import type { SessionRole } from "../types/session-role";
 
 /**
  * A session runs from the workspace root with only the project's settings, so it loads the same
  * agent files, rules, `CLAUDE.md` files and hooks a terminal session there does, and none of the
  * founder's personal settings. Its environment carries `OFFICE_SESSION_MARKER`, so the office-activity
- * hook leaves the session to the SDK. `role` is PM or the agent it runs as, and `resume` the session
- * from before a restart, null for a new one.
+ * hook leaves the session to the SDK. It names `SEARCH_TOOLS`, so it has them in every Claude Code
+ * build. `role` is PM or the agent it runs as, and `resume` the session from before a restart, null
+ * for a new one.
  */
 export const buildSessionOptions = (
   workspaceRoot: string,
@@ -25,6 +26,7 @@ export const buildSessionOptions = (
     model: role.model,
     permissionMode: "default",
     canUseTool,
+    allowedTools: SEARCH_TOOLS,
     agentProgressSummaries: true,
     includePartialMessages: true,
     systemPrompt: { type: "preset", preset: "claude_code", append: role.instructions },
