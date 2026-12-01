@@ -16,7 +16,7 @@ export default defineConfig({
           name: "e2e",
           include: ["src/**/*.e2e-spec.ts"],
           env: {
-            OFFICE_API_URL: "http://localhost:3506",
+            OFFICE_API_URL: "http://localhost:3507",
             OFFICE_URL: "http://localhost:3007",
             ADMIN_EMAIL: "root@example.test",
             ADMIN_PASSWORD: "e2e-root-password",

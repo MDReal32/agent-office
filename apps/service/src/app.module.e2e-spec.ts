@@ -129,7 +129,7 @@ describe("the office service", () => {
 
     it("refuses signing in for a host that is not loopback", async () => {
       await signIn("token", { email: "root@example.test", password: "e2e-root-password" })
-        .set("Host", "attacker.example:3506")
+        .set("Host", "attacker.example:3507")
         .expect(403);
     });
   });
@@ -137,7 +137,7 @@ describe("the office service", () => {
   it("refuses a request for a host that is not loopback, even with a sign-in", async () => {
     await request(app.getHttpServer())
       .get(`${API}/floor-plan`)
-      .set("Host", "attacker.example:3506")
+      .set("Host", "attacker.example:3507")
       .set("Authorization", authorization)
       .expect(403);
   });
@@ -356,7 +356,7 @@ describe("the office service", () => {
     it("refuses a report for a host that is not loopback", async () => {
       await request(app.getHttpServer())
         .post(`${API}/activity`)
-        .set("Host", "attacker.example:3506")
+        .set("Host", "attacker.example:3507")
         .send({ hook_event_name: "Stop", session_id: sessionId })
         .expect(403);
     });
