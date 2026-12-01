@@ -6,6 +6,7 @@ import { READ_CHECKOUT_STATE } from "../checkout/const";
 import type { ReadCheckoutState } from "../checkout/types/read-checkout-state";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { OfficeWorkTracker } from "../events/office-work-tracker.service";
+import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { HR_AGENT, HR_RECHECK_INTERVAL_MS } from "./const";
 import type { DeliverHeldMessage } from "./types/deliver-held-message";
 import type { HeldHrMessage } from "./types/held-hr-message";
@@ -31,7 +32,8 @@ export class HrQueue implements OnModuleDestroy {
   constructor(
     private readonly tracker: OfficeWorkTracker,
     @Inject(READ_CHECKOUT_STATE) private readonly readCheckoutState: ReadCheckoutState,
-    private readonly events: OfficeEventBus
+    private readonly events: OfficeEventBus,
+    private readonly floorPlan: FloorPlanService
   ) {
     this.subscription = this.tracker.changes().subscribe(() => this.checkInBackground());
   }
@@ -111,7 +113,7 @@ export class HrQueue implements OnModuleDestroy {
   }
 
   private async findReasons() {
-    const busy = describeBusyActors(this.tracker.busyActors(HR_AGENT));
+    const busy = describeBusyActors(this.tracker.busyActors(HR_AGENT), this.floorPlan.current().occupants);
     try {
       return [...busy, ...(await this.readCheckoutState())];
     } catch (error) {

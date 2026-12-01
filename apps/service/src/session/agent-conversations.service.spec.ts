@@ -54,7 +54,7 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
   const published: OfficeEvent[] = [];
   events.stream().subscribe(event => published.push(event));
   const tracker = new OfficeWorkTracker(events);
-  const hrQueue = new HrQueue(tracker, async () => checkoutReasons.current, events);
+  const hrQueue = new HrQueue(tracker, async () => checkoutReasons.current, events, floorPlan);
   const service = new AgentConversationsService(
     start,
     "/workspace",

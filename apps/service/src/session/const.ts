@@ -9,6 +9,12 @@ export const AGENT_ENVIRONMENT = Symbol("AGENT_ENVIRONMENT");
 export const AGENT_SESSION_EXISTS = Symbol("AGENT_SESSION_EXISTS");
 
 /**
+ * Native Claude Code builds search through Bash `find` and `grep` unless a session names the dedicated
+ * search tools, and the office denies those commands, so every office session names them.
+ */
+export const SEARCH_TOOLS = ["Grep", "Glob"];
+
+/**
  * The coordinator's own rules require an Opus model.
  */
 export const PM_MODEL = "opus";
@@ -44,6 +50,7 @@ export const HR_INSTRUCTIONS = [
   "Answer and work as your role would, in your own conversation with the founder.",
   "The office hands you a request only once nothing else is working and the checkout is clean and pushed, so the checkout is free for you when you start.",
   "You may edit only the files HR owns, and branch, commit, push and open your pull request as your rules say. The office denies every other tool call that needs a person's OK.",
+  "In Bash the office runs only commands made of git and gh calls, and exactly `yarn nx run docs:check`; anything else, such as ls, cat or find, is denied along with the whole command line it is part of, so find and read files with Glob, Grep and Read.",
   "The office page names the author of every chat message, so don't open your replies with your role."
 ].join("\n");
 
