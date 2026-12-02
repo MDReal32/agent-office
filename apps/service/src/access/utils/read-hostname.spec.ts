@@ -4,15 +4,15 @@ import { readHostname } from "./read-hostname";
 
 describe("readHostname", () => {
   it("drops the port", () => {
-    expect(readHostname("localhost:3507")).toBe("localhost");
+    expect(readHostname("localhost:3510")).toBe("localhost");
   });
 
   it("keeps an IPv6 address in brackets", () => {
-    expect(readHostname("[::1]:3507")).toBe("[::1]");
+    expect(readHostname("[::1]:3510")).toBe("[::1]");
   });
 
   it("reads a rebound domain as itself", () => {
-    expect(readHostname("attacker.example:3507")).toBe("attacker.example");
+    expect(readHostname("attacker.example:3510")).toBe("attacker.example");
   });
 
   it("returns null without a header", () => {
