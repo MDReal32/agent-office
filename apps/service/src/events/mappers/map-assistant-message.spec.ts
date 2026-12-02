@@ -49,6 +49,18 @@ describe("mapAssistantMessage", () => {
     ]);
   });
 
+  it("shows a call from one subagent to another at the caller's desk, and the called one's tools at its own", () => {
+    context.tasks.register("task-1", "toolu-agent-1", "programming-backend");
+    context.tasks.register("task-2", "toolu-agent-2", "qa-e2e");
+
+    expect(mapAssistantMessage(reply("toolu-agent-1", [toolUseBlock("toolu-agent-2", "Agent")]), context)).toEqual([
+      { type: "work.tool", actorId: "programming-backend", tool: "Agent" }
+    ]);
+    expect(mapAssistantMessage(reply("toolu-agent-2", [toolUseBlock("toolu-bash-1", "Bash")]), context)).toEqual([
+      { type: "work.tool", actorId: "qa-e2e", tool: "Bash" }
+    ]);
+  });
+
   it("drops a subagent message whose agent it never saw start", () => {
     const message = reply("toolu-unknown", [toolUseBlock("toolu-read-1", "Read")]);
 

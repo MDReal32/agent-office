@@ -8,8 +8,8 @@ import type { SessionRole } from "../types/session-role";
  * agent files, rules, `CLAUDE.md` files and hooks a terminal session there does, and none of the
  * founder's personal settings. Its environment carries `OFFICE_SESSION_MARKER`, so the office-activity
  * hook leaves the session to the SDK. It names `SEARCH_TOOLS`, so it has them in every Claude Code
- * build. `role` is PM or the agent it runs as, and `resume` the session from before a restart, null
- * for a new one.
+ * build. `role` is PM or the agent it runs as, with any settings laid over the project's, and
+ * `resume` the session from before a restart, null for a new one.
  */
 export const buildSessionOptions = (
   workspaceRoot: string,
@@ -30,5 +30,6 @@ export const buildSessionOptions = (
     agentProgressSummaries: true,
     includePartialMessages: true,
     systemPrompt: { type: "preset", preset: "claude_code", append: role.instructions },
-    resume: resume ?? undefined
+    resume: resume ?? undefined,
+    settings: role.settings
   }) satisfies Options;

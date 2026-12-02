@@ -89,7 +89,12 @@ describe("AgentConversationsService", () => {
     await service.send("devops-engineer", "founder-root", "Check the ports");
 
     expect(sessions).toHaveLength(1);
-    expect(sessions[0]?.options).toMatchObject({ agent: "devops-engineer", cwd: "/workspace", resume: undefined });
+    expect(sessions[0]?.options).toMatchObject({
+      agent: "devops-engineer",
+      cwd: "/workspace",
+      resume: undefined,
+      settings: { env: { CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1" } }
+    });
     expect(published).toContainEqual({
       type: "chat.message",
       actorId: "founder-root",

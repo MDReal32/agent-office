@@ -14,6 +14,7 @@ import {
   AGENT_ENVIRONMENT,
   AGENT_INSTRUCTIONS,
   AGENT_SESSION_EXISTS,
+  CALLED_ROLE_SETTINGS,
   HR_AGENT,
   HR_INSTRUCTIONS,
   START_AGENT_SESSION,
@@ -100,7 +101,11 @@ export class AgentConversationsService implements OnApplicationShutdown {
           ? createHrToolApproval(this.events, tasks, agentId, this.workspaceRoot)
           : createToolDenial(this.events, tasks, agentId),
         await this.findResumableSession(agentId),
-        { agent: agentId, instructions: isHr ? HR_INSTRUCTIONS : AGENT_INSTRUCTIONS }
+        {
+          agent: agentId,
+          instructions: isHr ? HR_INSTRUCTIONS : AGENT_INSTRUCTIONS,
+          settings: CALLED_ROLE_SETTINGS
+        }
       )
     });
     const context: MappingContext = { lead, tasks, seatAgent: agentName => this.floorPlan.seat(agentName) };
