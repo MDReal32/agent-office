@@ -4,7 +4,7 @@
  */
 export const OFFICE_SESSION_MARKER = "EXAMPLE_OFFICE_SESSION";
 
-export const DEFAULT_OFFICE_API_URL = "http://localhost:3506";
+export const DEFAULT_OFFICE_API_URL = "http://localhost:3510";
 
 export const ACTIVITY_PATH = "/api/office/v1/activity";
 
