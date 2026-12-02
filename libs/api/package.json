@@ -13,10 +13,10 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "^7.59.3",
-    "@types/node": "^24.13.3",
+    "@microsoft/api-extractor": "^7.60.2",
+    "@types/node": "^24.19.4",
     "typescript": "~6.0.3",
-    "vite": "^8.3.5",
-    "vite-plugin-dts": "^5.1.1"
+    "vite": "^8.4.1",
+    "vite-plugin-dts": "^5.1.2"
   }
 }
