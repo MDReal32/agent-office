@@ -1,0 +1,22 @@
+import { clearOfficeSession } from "./clear-office-session";
+import type { StoredSession } from "./types/stored-session";
+
+/**
+ * Holds the tab's office session. The office keeps no refresh token, so a session that the office
+ * refuses is over and the keeper only ends it.
+ */
+export class OfficeSessionKeeper {
+  constructor(
+    private readonly session: StoredSession,
+    private readonly onEnded: (reason: string | null) => void
+  ) {}
+
+  get accessToken() {
+    return this.session.accessToken;
+  }
+
+  end(reason: string | null) {
+    clearOfficeSession();
+    this.onEnded(reason);
+  }
+}

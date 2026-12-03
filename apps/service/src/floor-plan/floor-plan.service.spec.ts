@@ -1,0 +1,92 @@
+import type { Person } from "@example-org/office-api";
+import { describe, expect, it } from "vitest";
+
+import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
+import { FloorPlanService } from "./floor-plan.service";
+import { buildFloorPlan } from "./utils/build-floor-plan";
+
+const furnishedService = () => {
+  const service = new FloorPlanService();
+  service.furnish(buildFloorPlan(["qa-e2e"], [{ department: "qa", role: "e2e", target: null }], {}));
+
+  return service;
+};
+
+describe("FloorPlanService", () => {
+  it("is not ready until furnished", () => {
+    expect(() => new FloorPlanService().current()).toThrow(FloorPlanNotReadyException);
+  });
+
+  it("finds an agent already on the plan", () => {
+    expect(furnishedService().seat("qa-e2e")).toEqual({
+      occupant: { id: "qa-e2e", kind: "agent", roomId: "engineering", department: "qa", person: null },
+      arrived: false
+    });
+  });
+
+  it("gives an unknown agent a lobby desk once, and keeps it there", () => {
+    const service = furnishedService();
+
+    expect(service.seat("some-plugin-agent")).toEqual({
+      occupant: { id: "some-plugin-agent", kind: "agent", roomId: "lobby", department: null, person: null },
+      arrived: true
+    });
+    expect(service.seat("some-plugin-agent").arrived).toBe(false);
+    expect(service.current().occupants.filter(({ id }) => id === "some-plugin-agent")).toHaveLength(1);
+  });
+
+  it("seats each founder at a desk of their own in the founders' room, once, beside root's", () => {
+    const service = furnishedService();
+
+    expect(service.seatFounder("founder-octocat")).toEqual({
+      occupant: { id: "founder-octocat", kind: "person", roomId: "founders", department: null, person: null },
+      arrived: true
+    });
+    expect(service.seatFounder("founder-octocat").arrived).toBe(false);
+    expect(service.seatFounder("founder-root").arrived).toBe(false);
+    expect(
+      service
+        .current()
+        .occupants.filter(({ roomId }) => roomId === "founders")
+        .map(({ id }) => id)
+    ).toEqual(["founder-root", "founder-octocat"]);
+  });
+
+  it("keeps who is present apart from who has a desk", () => {
+    const service = furnishedService();
+    service.seatFounder("founder-octocat");
+
+    service.setPresent("founder-octocat", true);
+    service.setPresent("founder-root", true);
+    service.setPresent("founder-octocat", true);
+    expect(service.current().present).toEqual(["founder-root", "founder-octocat"]);
+
+    service.setPresent("founder-octocat", false);
+    expect(service.current().present).toEqual(["founder-root"]);
+    expect(service.current().occupants.map(({ id }) => id)).toContain("founder-octocat");
+  });
+
+  it("seats a session at a desk of its own in management, played by the assistant", () => {
+    const assistant: Person = {
+      name: "Nurlan",
+      gender: "male",
+      look: {
+        skin: "#d8a47f",
+        hair: "curly",
+        hairColor: "#2b1b12",
+        top: "#d97757",
+        bottom: "#334155",
+        glasses: false,
+        beard: false
+      }
+    };
+    const service = new FloorPlanService();
+    service.furnish(buildFloorPlan([], [], {}, assistant));
+
+    expect(service.seatSession("session-464ad7ab")).toEqual({
+      occupant: { id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: assistant },
+      arrived: true
+    });
+    expect(service.seatSession("session-464ad7ab").arrived).toBe(false);
+  });
+});

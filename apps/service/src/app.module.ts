@@ -1,0 +1,12 @@
+import { Module } from "@nestjs/common";
+import { APP_PIPE } from "@nestjs/core";
+import { ZodValidationPipe } from "nestjs-zod";
+
+import { AccessModule } from "./access/access.module";
+import { OfficeModule } from "./office/office.module";
+
+@Module({
+  imports: [AccessModule, OfficeModule],
+  providers: [{ provide: APP_PIPE, useClass: ZodValidationPipe }]
+})
+export class AppModule {}
