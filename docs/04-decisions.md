@@ -1,0 +1,47 @@
+# Decisions
+
+This page records what was decided on 2026-12-03, when the office was planned as a standalone project, with the reason for each choice and the alternatives that lost. The questions still open are at the end. A later decision that changes one of these gets its own dated section below rather than an edit of the old one.
+
+## 2026-12-03: the office becomes its own project
+
+**A standalone repository.** The office leaves the monorepo it was built in and becomes its own Nx workspace at `~/Projects/agent-office`, with a GitHub repository of its own. The office is a tool for working on a repository, not part of the product in it, and it was tied to that repository's release, dependencies and rules. Keeping it as one more app in the monorepo lost because every workspace that wanted the office would have to copy it.
+
+**Generic, with the config in the workspace.** The office's code assumes nothing about any one repository; each workspace describes itself in `.claude/office/office.yml`. The workspace owns its departments, agents and rooms, so the file that maps them changes in the same pull request as they do. A config kept in this repository lost because it would drift from the workspace it describes, and per-workspace forks of the office lost for the same reason the monorepo did.
+
+**History kept.** The code moves with its git history through `git filter-repo`, renaming the paths on the way, so `git log` and `git blame` still explain each line. A fresh start lost because the reasons behind the code live in its commit messages. `git subtree split` lost because it takes one path, and the office spans four that also moved files between each other.
+
+**The hook ships as a Claude Code plugin.** The activity hook leaves the workspace's `.claude/hooks` and becomes a plugin from this repository's marketplace, so a workspace enables it with one settings entry and gets its updates with the office. Copying the hook into each workspace lost because the copies would drift from the activity route they post to; having the office write the hook into a workspace's settings lost because the office should never change a workspace on its own.
+
+**Nx and Yarn, like the source monorepo.** The same tools and commands keep the code's configs, scripts and habits working unchanged, and the root config files can be copied and trimmed instead of designed anew. Another package manager or a plain setup without Nx lost because they would turn the move into a rewrite.
+
+**Its own environment and data.** The office has its own `.env` and keeps its chat and session history in `OFFICE_DATA_DIR` instead of the workspace. A separate app reading a workspace's secrets, or writing into its checkout, would break both the separation and a later deployment on a server. The root account's variables are renamed to `OFFICE_ROOT_*`, since they no longer borrow another app's.
+
+**Writers are configured, not coded.** Which agents may change the workspace, where and with which programs is a `writers` entry in `office.yml`. The rules hardcoded for the HR role today belong to one workspace's way of working.
+
+**The old docs stay behind.** The office's docs pages and handoffs in the source monorepo describe it as part of that repository; they are read as source material and rewritten here instead of being filtered across.
+
+**Ports stay at 3010 for the page and 3510 for the service**, so existing bookmarks, launch configs and the hook's default address keep working.
+
+## 2026-12-03: branches
+
+**`develop` for development, `master` for production.** Work lands on `develop` through pull requests, and `master` holds what runs in production, as in the source monorepo. A single `main` lost because the office keeps the source monorepo's habits, and its tooling and rules already assume these two branches.
+
+## 2026-12-03: one branch
+
+**A single `master`.** This replaces the `develop` and `master` decision above. Work lands on `master` through pull requests from short branches. There is one developer and no environment besides the founder's machine, so a `develop` branch would only be merged into `master` again with nothing in between. `master` was kept over `main` to match the source monorepo's name for its production branch. Committing straight to `master` lost because a pull request keeps a reviewable diff for each change.
+
+## 2026-12-03: ports and one process
+
+**Ports 3000 for the page and 3500 for the service.** This replaces the decision above to keep 3010 and 3510. Those ports were chosen to fit beside the source monorepo's other apps; on its own the office takes the plain ones.
+
+**Built, the office runs as one process.** The service serves the page's build as static files on port 3500, beside its API, so running the office is starting one process on one port. The page already calls the API by relative paths, so nothing in it changes. Development keeps the page's Vite dev server on port 3000, proxying to the service, for hot reload. Running Vite inside the service in development too lost because it ties the page's dev server to the service's restarts for no gain while one person works on it.
+
+## Open questions
+
+- **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
+- **The plugin's versions.** Whether the plugin is versioned and released on its own, or always follows the repository's default branch.
+- **Where tasks live.** Which tracker holds this project's tasks, and whether it keeps a work record (job notes and handoffs) the way the source monorepo does.
+- **The server.** Running the office behind the team's VPN with a checkout of its own: where, how it is deployed, and who may reach it.
+- **One GitHub App per agent.** How the office holds each agent's GitHub App credentials and commits through GitHub's API under that agent's name.
+- **The people's desks.** Whether the "founders" desks for the people who sign in become a configurable name and room in `office.yml`.
+- **The API contract.** Whether `@agent-office/api` ever gets published for clients outside this repository, or stays internal.

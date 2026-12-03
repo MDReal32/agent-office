@@ -1,0 +1,33 @@
+# Agent office
+
+The agent office is a web page where people watch Claude Code agents at work in a repository and talk to them. It draws the repository's departments as rooms and their roles as desks in a 3D office, runs a coordinator agent the people chat with, lights up each desk while its agent works, and shows every Claude Code session opened in that repository as it happens.
+
+It is a standalone project. It knows nothing about any one repository: it is started next to a checkout, the **workspace**, and reads how that workspace is organized from a config file the workspace keeps, `.claude/office/office.yml`.
+
+> **Status:** this repository holds the plan only. The code still lives in the monorepo it was first built in, and moves here as [the migration plan](docs/03-migration-plan.md) describes. Start there.
+
+## How it runs
+
+```text
+┌────────────────────────────┐        ┌──────────────────────────────────────────┐
+│ agent-office (this repo)   │        │ workspace (any repository)               │
+│                            │        │                                          │
+│  office page   :3000 ──────┼─ HTTP ─┤                                          │
+│  office service :3500 ─────┼─ cwd ──▶ Agent SDK sessions run here, loading its │
+│        ▲                   │        │ .claude/agents, CLAUDE.md, rules, hooks  │
+│        │ activity          │        │                                          │
+│        └───────────────────┼────────┤ agent-office plugin hook (every session) │
+│                            │        │ .claude/office/office.yml (the contract) │
+└────────────────────────────┘        └──────────────────────────────────────────┘
+```
+
+The office service is told where the workspace is (`OFFICE_WORKSPACE`), reads its `office.yml`, and starts every agent session with the workspace as its working directory, so Claude Code loads the workspace's own agents, instructions, rules and hooks. The workspace enables the office's Claude Code plugin, whose hook reports every session's prompts, tools and subagents back to the office service. The page talks only to the service. In development the page has its own Vite dev server on port 3000; built, the service serves the page itself, so the office runs as one process on port 3500.
+
+## Where to read next
+
+| Document                                            | What it holds                                                          |
+| --------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Architecture](docs/01-architecture.md)             | The packages, the runtime, the data flow and the environment variables |
+| [Workspace contract](docs/02-workspace-contract.md) | What a workspace must provide: `office.yml`, the layout, the plugin    |
+| [Migration plan](docs/03-migration-plan.md)         | How the code moves here with its history, step by step                 |
+| [Decisions](docs/04-decisions.md)                   | What was decided on 2026-12-03, why, and what lost; the open questions |

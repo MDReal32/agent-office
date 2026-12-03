@@ -1,0 +1,70 @@
+# Architecture
+
+This page describes the agent office as it will stand in this repository once [the migration](03-migration-plan.md) is done: its packages, how it runs against a workspace, and what it is configured with. The behaviour itself is unchanged from the office as it runs today; what changes is where it lives and that nothing about one workspace is written into its code.
+
+## Packages
+
+The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Biome for linting and formatting, Vitest for tests, Vite for builds.
+
+| Path           | Package                 | Moved from                      | What it is                                                                         |
+| -------------- | ----------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| `apps/service` | `@agent-office/service` | `apps/server/office`            | The NestJS service: runs the agent sessions and serves the office's API            |
+| `apps/page`    | `@agent-office/page`    | `apps/client/office`            | The React page with the three.js office, the chat and the desk panels              |
+| `libs/api`     | `@agent-office/api`     | `libs/office-api`               | The HTTP contract both share: auth, events, floor plan, limits, messages, activity |
+| `plugin/`      | `agent-office` plugin   | `.claude/hooks/office-activity` | The Claude Code plugin a workspace enables; its hook reports sessions              |
+
+`libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), is copied into the service, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
+
+## The service
+
+The service keeps the module layout it has today:
+
+| Module                     | Does                                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`                | Resolves the workspace from `OFFICE_WORKSPACE` and loads its `office.yml` (replaces the search for `nx.json`)                                             |
+| `floor-plan`               | Builds the rooms and desks from the workspace's departments and agent files, as `office.yml` maps them                                                    |
+| `session`                  | Runs the coordinator and directly addressed agents through the Claude Agent SDK, with the workspace as `cwd`; the tool-approval gate and the writer queue |
+| `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                           |
+| `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                      |
+| `events`                   | The event stream the page subscribes to                                                                                                                   |
+| `office`                   | Chat messages, founder desks, images                                                                                                                      |
+| `auth`, `github`, `access` | Root sign-in, GitHub sign-in limited to one organization, loopback-only listening                                                                         |
+| `history`                  | Keeps the chat and session history between restarts, in `OFFICE_DATA_DIR`                                                                                 |
+| `limits`                   | The subscription's usage limits                                                                                                                           |
+
+Agent sessions sign in to Claude with a person's subscription token (`CLAUDE_CODE_OAUTH_TOKEN`), not an API key, so their use counts against that subscription.
+
+## Running it
+
+```bash
+yarn install
+cp .env.example .env    # then set OFFICE_WORKSPACE and the secrets
+yarn nx run @agent-office/service:start:dev
+yarn nx run @agent-office/page:start:dev
+```
+
+In development the page runs on Vite's dev server at port 3000 and proxies the API to the service at port 3500. Built, the office is one process: the service serves the page's build as static files on its own port, 3500, next to the API under its prefix, and answers any other page route with the page's `index.html`. The page calls the API by relative paths, so it works the same both ways.
+
+The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start when the workspace path does not exist or its `office.yml` is missing or invalid, naming what is wrong.
+
+## Environment
+
+The office has its own `.env`; it never reads the workspace's.
+
+| Variable                   | Holds                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `OFFICE_WORKSPACE`         | Absolute path to the workspace checkout the agents work in                       |
+| `OFFICE_DATA_DIR`          | Where the office keeps its history; default `./data`, never inside the workspace |
+| `OFFICE_URL`               | The page's dev server address, `http://localhost:3000`                           |
+| `OFFICE_API_URL`           | The service's address, `http://localhost:3500`; loopback only                    |
+| `OFFICE_ROOT_EMAIL`        | The root account's email                                                         |
+| `OFFICE_ROOT_PASSWORD`     | The root account's password                                                      |
+| `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset allows only the root account                |
+| `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                       |
+| `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`                                 |
+
+Which GitHub organization may enter is the workspace's to say, in `office.yml`, since it owns the repository.
+
+## Where it goes later
+
+Today the office runs on a founder's machine against their checkout. The plan is to run it behind the team's VPN on a server with a checkout of its own, which this design already allows: the workspace is just a path, so on a server it is a mounted checkout. Each agent is planned to write to GitHub through a GitHub App of its own, committing through GitHub's API so commits are signed under the agent's name; the office will hold those Apps' credentials, never a person's token or signing key.
