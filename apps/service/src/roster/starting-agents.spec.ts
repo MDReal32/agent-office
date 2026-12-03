@@ -4,10 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { AGENT_FILE_EXTENSION } from "../floor-plan/const";
+import { STARTING_AGENTS_DIRECTORY } from "../testing/const";
 import { rosterAgentSchema } from "./schema/roster-agent.schema";
 import { readAgentFile } from "./utils/read-agent-file";
-
-const STARTING_AGENTS_DIRECTORY = join(import.meta.dirname, "../../starting-agents");
 
 const startingAgentFiles = readdirSync(STARTING_AGENTS_DIRECTORY).filter(name => name.endsWith(AGENT_FILE_EXTENSION));
 

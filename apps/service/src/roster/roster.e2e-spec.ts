@@ -18,7 +18,7 @@ import { OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { START_AGENT_SESSION } from "../session/const";
 import { FakeAgentSession } from "../session/testing/fake-agent-session";
 import { answerAsGithub } from "../testing/answer-as-github";
-import { TEST_WORKSPACE_ROOT } from "../testing/const";
+import { STARTING_AGENTS_DIRECTORY, TEST_WORKSPACE_ROOT } from "../testing/const";
 import { OFFICE_CONFIG_FILE, OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../workspace/const";
 import { RUN_DRAFT_QUERY } from "./const";
 import { answerDraftAsClaude } from "./testing/answer-draft-as-claude";
@@ -338,6 +338,7 @@ describe("editing the office's rooms and agents", () => {
 
     beforeEach(() => {
       draftAnswer = HIRE_DESCRIPTION;
+      cpSync(join(STARTING_AGENTS_DIRECTORY, "hr.md"), join(workspace, ".claude/agents/hr.md"));
     });
 
     it("has HR write the pull request, opens it into the default branch, and leaves the checkout alone", async () => {
@@ -347,7 +348,10 @@ describe("editing the office's rooms and agents", () => {
       expect(existsSync(join(workspace, ".claude/agents/researcher.md"))).toBe(false);
       expect(readFileSync(join(worktreeOf(), ".claude/agents/researcher.md"), "utf8")).toContain("name: researcher");
       expect(readFileSync(join(worktreeOf(), OFFICE_CONFIG_FILE), "utf8")).toContain("lab: [research]");
-      expect(askedForDrafts[0]?.options).toMatchObject({ agent: "hr", settingSources: ["project"] });
+      expect(askedForDrafts[0]?.options).toMatchObject({
+        settingSources: ["project"],
+        systemPrompt: { append: expect.stringContaining("You are Nadia") }
+      });
       expect(programCalls.map(({ program, args }) => [program, ...args.slice(0, 2)])).toEqual(
         expect.arrayContaining([
           ["git", "commit", "-m"],
