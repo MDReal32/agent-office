@@ -7,7 +7,7 @@ import { env } from "./env";
 import { findPageDirectory } from "./page/utils/find-page-directory";
 import { findOfficeRoot } from "./workspace/utils/find-office-root";
 
-const { hostname, port } = new URL(env.OFFICE_API_URL);
+const { hostname, port } = new URL(env.AGENT_OFFICE_URL);
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 

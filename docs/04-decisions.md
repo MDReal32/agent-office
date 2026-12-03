@@ -58,6 +58,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The office reads the workspace's `.env`.** This replaces the office's own `.env` from "its own environment and data" above: since the office runs inside its workspace, whoever runs it sets its settings there, `OFFICE_API_URL`, `OFFICE_URL` and the GitHub App's, and the environment overrides them. The ports are theirs to choose; the office only defaults to 3500. The plugin's hook finds the office the same way, from `OFFICE_API_URL` in the environment or the workspace's `.env`, so one setting moves both, and `AGENT_OFFICE_API_URL` is gone. `agent-office setup` will keep these settings in the database later.
 
+## 2026-12-03: one address, under the office's own name
+
+**`AGENT_OFFICE_URL` is the office's one address.** It replaces `OFFICE_URL` and `OFFICE_API_URL`: the office runs there, serves the page there and has GitHub send people back there, and the plugin's hook reports there. The ports stay the choice of whoever runs the office, by this one setting. A workspace's `OFFICE_URL` or `OFFICE_API_URL`, left from an office that lived in it before, no longer means anything to this one. Two addresses lost because the built office serves its page itself, so a second address only ever pointed somewhere nothing ran.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

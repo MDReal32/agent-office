@@ -45,31 +45,23 @@ cd <the workspace>
 yarn agent-office           # serves the page and the API on http://localhost:3500
 ```
 
-The command loads the `.env` of the workspace it runs in, where whoever runs the office sets its address, its page's address and the GitHub App, on whatever ports they choose; a variable already set in the environment wins over the file. In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and the service in the workspace with `OFFICE_URL=http://localhost:3000 yarn agent-office`, so GitHub sends people back to the dev server.
+The command loads the `.env` of the workspace it runs in, and a variable already set in the environment wins over the file. The office runs at one address, `AGENT_OFFICE_URL`, `http://localhost:3500` unless whoever runs it chooses another: it listens there, serves the page's build, `apps/page/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<AGENT_OFFICE_URL>/ooauth2/callback/github`. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
 
-In development the page runs on Vite's dev server at port 3000 and proxies the API to the service at port 3500. Built, the office is one process: the service serves the page's build, `apps/page/build`, as static files on its own port, 3500, next to the API under its prefix, and answers any other page route with the page's `index.html`. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host. The page calls the API by relative paths, so it works the same both ways.
+In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`. The page calls the API by relative paths, so it works the same both ways.
 
-```bash
-yarn nx run-many -t build
-OFFICE_URL=http://localhost:3500 yarn nx run @agent-office/service:start
-```
-
-`OFFICE_URL` is where people open the page, so GitHub sends them back there after sign-in: port 3000 in development and 3500 built. The GitHub App lists both callback URLs, `http://localhost:3000/ooauth2/callback/github` and `http://localhost:3500/ooauth2/callback/github`.
-
-The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start when the workspace path does not exist or its `office.yml` is missing or invalid, naming what is wrong.
+The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start outside a workspace, or when its `office.yml` is invalid, naming what is wrong.
 
 ## Environment
 
 The office reads its settings from the `.env` of the workspace it runs in, and the environment overrides them. `.env.example` lists them.
 
-| Variable                   | Holds                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `OFFICE_DATA_DIR`          | Where the office keeps its history; default `data`, read from this repo's root   |
-| `OFFICE_URL`               | Where people open the page; default the service's own address, `OFFICE_API_URL`  |
-| `OFFICE_API_URL`           | The service's address, `http://localhost:3500` by default; loopback only         |
-| `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset, nobody can sign in                         |
-| `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                       |
-| `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`; unset uses the machine's login |
+| Variable                   | Holds                                                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `OFFICE_DATA_DIR`          | Where the office keeps its history; default `data`, read from this repo's root                                          |
+| `AGENT_OFFICE_URL`         | Where the office runs, serves the page and gets people back from GitHub; default `http://localhost:3500`, loopback only |
+| `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset, nobody can sign in                                                                |
+| `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                                                              |
+| `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`; unset uses the machine's login                                        |
 
 Which GitHub organization may enter is the workspace's to say, in `office.yml`, since it owns the repository.
 

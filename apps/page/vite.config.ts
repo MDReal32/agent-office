@@ -8,13 +8,13 @@ const officeRoot = path.resolve(import.meta.dirname, "../..");
 
 const OFFICE_API_PATH = "/api/office";
 
-const DEFAULT_PAGE_URL = "http://localhost:3000";
+const DEV_SERVER_PORT = 3000;
 
-const DEFAULT_API_URL = "http://localhost:3500";
+const DEFAULT_OFFICE_URL = "http://localhost:3500";
 
 /**
- * The page reads the office's own `.env`, and falls back to ports 3000 and 3500. `OFFICE_URL` is where
- * the page is served, so the dev server takes its port from it. `OFFICE_API_URL` is the office service, which only
+ * The page's dev server runs on port 3000 and proxies the API to the office at `AGENT_OFFICE_URL`, from
+ * the office's own `.env` or port 3500. The office service only
  * answers requests whose `Host` is loopback and has no CORS, so the dev server proxies `/api/office` to
  * it with `changeOrigin`. The proxy never adds a token: the page sends the signed-in founder's own, so
  * another site that posts to this origin still gets a 401.
@@ -30,16 +30,16 @@ export default defineConfig(({ command, mode }) => {
     return config;
   }
 
-  const { OFFICE_URL = DEFAULT_PAGE_URL, OFFICE_API_URL = DEFAULT_API_URL } = loadEnv(mode, officeRoot, "");
+  const { AGENT_OFFICE_URL = DEFAULT_OFFICE_URL } = loadEnv(mode, officeRoot, "");
 
   return {
     ...config,
     server: {
-      port: Number(new URL(OFFICE_URL).port),
+      port: DEV_SERVER_PORT,
       strictPort: true,
       proxy: {
         [OFFICE_API_PATH]: {
-          target: OFFICE_API_URL,
+          target: AGENT_OFFICE_URL,
           changeOrigin: true
         }
       }

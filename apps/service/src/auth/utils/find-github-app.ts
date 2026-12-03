@@ -4,8 +4,8 @@ import { env } from "../../env";
 
 /**
  * Answers null while the GitHub App or the workspace's organization isn't configured. The office
- * still starts then, but nobody can sign in to it. GitHub sends people back to the page, which the
- * service itself serves unless `OFFICE_URL` names Vite's dev server.
+ * still starts then, but nobody can sign in to it. GitHub sends people back to the office's own
+ * address, where it serves the page.
  */
 export const findGithubApp = (githubOrg: string | null) => {
   if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET || !githubOrg) {
@@ -16,6 +16,6 @@ export const findGithubApp = (githubOrg: string | null) => {
     githubOrg,
     clientId: env.GITHUB_APP_CLIENT_ID,
     clientSecret: env.GITHUB_APP_CLIENT_SECRET,
-    redirectUri: new URL(GITHUB_CALLBACK_PATH, env.OFFICE_URL ?? env.OFFICE_API_URL).href
+    redirectUri: new URL(GITHUB_CALLBACK_PATH, env.AGENT_OFFICE_URL).href
   };
 };

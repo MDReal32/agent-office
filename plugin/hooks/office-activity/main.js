@@ -1,5 +1,5 @@
 import { ACTIVITY_PATH, OFFICE_SESSION_MARKER, POST_TIMEOUT_MS } from "./const.js";
-import { findOfficeApiUrl } from "./find-office-api-url.js";
+import { findOfficeUrl } from "./find-office-url.js";
 import { isOfficeUnreachable } from "./is-office-unreachable.js";
 import { pickActivity } from "./pick-activity.js";
 import { pickPromptImages } from "./pick-prompt-images.js";
@@ -17,7 +17,7 @@ if (!process.env[OFFICE_SESSION_MARKER]) {
     ...pickSaidText(hookInput),
     ...(await pickPromptImages(hookInput))
   };
-  const url = new URL(ACTIVITY_PATH, findOfficeApiUrl(process.env, process.env.CLAUDE_PROJECT_DIR));
+  const url = new URL(ACTIVITY_PATH, findOfficeUrl(process.env, process.env.CLAUDE_PROJECT_DIR));
 
   try {
     await fetch(url, {
