@@ -42,3 +42,6 @@ vite.config.*.timestamp*
 # Claude Code
 .claude/worktrees
 .claude/settings.local.json
+
+# Playwright MCP snapshots and screenshots
+.playwright-mcp/
