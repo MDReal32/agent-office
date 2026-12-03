@@ -74,6 +74,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Agent work runs on the credential of the person it is for.** Every person adds their own Claude credential after signing in: an API key, a subscription token, or both. Whoever starts a turn, creates a job or sends a waiting request pays for it, and someone without a credential is blocked rather than spending anyone else's. The owner's credential from setup is the owner's alone, never a default for others. Credentials are encrypted with a key from their owner's passkey or password and unlocked only while a job runs. [The product](05-product.md#each-persons-own-claude-credential) has the rules in full, and what is still open before building.
 
+## 2026-12-03: HR is the office's starting agent
+
+**The office ships HR, and setup writes it into the workspace.** HR's agent file lives in this repository, in `apps/service/starting-agents`, and setup writes it into the workspace's agents folder, leaving an agent file of the same name that is already there as it is. From then on the copy is the workspace's own: it sits at a desk by its department like any other agent, and the page edits it like any other. HR reads but doesn't write yet; it hands its drafts to the founders, who save them from the page. A built-in HR the office runs from its own copy lost because Claude Code only knows agents from the workspace's files, and a team can't adapt an agent it can't edit.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

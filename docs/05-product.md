@@ -43,7 +43,7 @@ Open before building:
 
 ## Agents
 
-- The office ships one agent of its own: HR, who hires, fires and edits the agents' rules.
+- The office ships one agent of its own: HR, who hires, fires and edits the agents' rules. Setup writes HR's agent file into the workspace's agents folder, where it is the workspace's own from then on, seated and edited like any other agent.
 - Its head creates, edits and removes the agents of a department from the page. A new agent starts from one of the office's templates, and an agent, HR, drafts it from the template for its head to review.
 - Each agent has its own settings: model, effort, the tools it may use, the folders it may write and a spending limit.
 - An agent can be paused without being fired, and tried out on a sample task before it is hired.
@@ -102,4 +102,3 @@ Open before building:
 - **The top role.** Whether there is always exactly one CEO, and who may change whose role, the CEO's own included.
 - **Roles.** Which C-level roles exist besides CEO and CTO, and whether a company can name its own.
 - **Reviews.** Whether a change to another department's agent is reviewed in the office, as a pull request in the workspace, or both.
-- **HR built in.** HR is defined by the workspace today, as a `writers` entry in its `office.yml`; shipping it with the office changes [the workspace contract](02-workspace-contract.md).
