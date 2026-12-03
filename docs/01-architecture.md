@@ -30,7 +30,7 @@ The service keeps the module layout it has today:
 | `office`                   | Chat messages, founder desks, images                                                                                                                      |
 | `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files from the page, Claude's drafts of new agents, and the office's own agent tools  |
 | `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
-| `database`                 | The office's SQLite database, `agent-office.db` in the office's root: its schema migrations, and a one-time import of the old `data` folder               |
+| `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root: its schema migrations, and a one-time import of the old `data` folder            |
 | `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                    |
 | `limits`                   | The subscription's usage limits                                                                                                                           |
 | `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                      |

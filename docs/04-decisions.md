@@ -14,7 +14,7 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Nx and Yarn, like the source monorepo.** The same tools and commands keep the code's configs, scripts and habits working unchanged, and the root config files can be copied and trimmed instead of designed anew. Another package manager or a plain setup without Nx lost because they would turn the move into a rewrite.
 
-**Its own environment and data.** The office has its own `.env` and keeps its chat and session history in its own data, today the database `agent-office.db`, instead of the workspace. A separate app reading a workspace's secrets, or writing into its checkout, would break both the separation and a later deployment on a server. The root account's variables are renamed to `OFFICE_ROOT_*`, since they no longer borrow another app's.
+**Its own environment and data.** The office has its own `.env` and keeps its chat and session history in its own data, today the database `agent-office.db` at the workspace's root, ignored by git, instead of in the workspace's tracked files. A separate app reading a workspace's secrets, or writing into its checkout, would break both the separation and a later deployment on a server. The root account's variables are renamed to `OFFICE_ROOT_*`, since they no longer borrow another app's.
 
 **Writers are configured, not coded.** Which agents may change the workspace, where and with which programs is a `writers` entry in `office.yml`. The rules hardcoded for the HR role today belong to one workspace's way of working.
 

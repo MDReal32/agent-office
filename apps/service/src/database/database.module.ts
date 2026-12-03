@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { Global, Module } from "@nestjs/common";
 
+import { WORKSPACE_ROOT } from "../workspace/const";
 import { findOfficeRoot } from "../workspace/utils/find-office-root";
 import {
   DATABASE,
@@ -14,13 +15,17 @@ import { DatabaseCloserService } from "./database-closer.service";
 import { openOfficeDatabase } from "./utils/open-office-database";
 
 /**
- * The office's one SQLite database, `agent-office.db` in the office's root, opened and migrated at
- * start and closed at shutdown.
+ * The office's one SQLite database, `agent-office.db` at the root of the workspace it runs in, opened
+ * and migrated at start and closed at shutdown. The data folder it replaces was in the office's root.
  */
 @Global()
 @Module({
   providers: [
-    { provide: DATABASE_FILE, useFactory: () => join(findOfficeRoot(import.meta.dirname), DATABASE_FILE_NAME) },
+    {
+      provide: DATABASE_FILE,
+      inject: [WORKSPACE_ROOT],
+      useFactory: (workspaceRoot: string) => join(workspaceRoot, DATABASE_FILE_NAME)
+    },
     {
       provide: LEGACY_DATA_DIRECTORY,
       useFactory: () => join(findOfficeRoot(import.meta.dirname), LEGACY_DATA_DIRECTORY_NAME)
