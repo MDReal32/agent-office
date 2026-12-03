@@ -4,6 +4,9 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "bin": {
+    "agent-office": "bin/agent-office.mjs"
+  },
   "scripts": {
     "build": "vite build",
     "lint": "biome check .",

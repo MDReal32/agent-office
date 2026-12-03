@@ -66,7 +66,7 @@ Replace each hardcoded assumption with the [workspace contract](02-workspace-con
 
 | Today                                                               | Becomes                                                   |
 | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| `findWorkspaceRoot(process.cwd())` searching for `nx.json`          | `OFFICE_WORKSPACE`, checked at start                      |
+| `findWorkspaceRoot(process.cwd())` searching for `nx.json`          | The nearest folder holding `.claude/office/office.yml`    |
 | The coordinator's person file and model in `session/const.ts`       | `coordinator` in `office.yml`                             |
 | The coordinator and agent instructions naming the workspace's paths | The office's generic text plus `coordinator.instructions` |
 | The assistant's person file path                                    | `assistant.person` in `office.yml`                        |
@@ -89,7 +89,7 @@ Make the built office one process: the service serves the page's build with Expr
 
 ## 9. Prove it against the test workspace
 
-In the test workspace, on a branch of its own and following that repository's own rules: add `.claude/office/office.yml` and the coordinator instructions file, enable the plugin, and keep the old in-repo hook switched off for the test so sessions don't report twice. Point `OFFICE_WORKSPACE` at it, start the service and the page, and check that the office looks and behaves as it did: the rooms and desks, a chat with the coordinator, a directly addressed agent, a writer request waiting for a clean checkout, and a Claude Code session started by hand in the workspace showing up through the plugin.
+In the test workspace, on a branch of its own and following that repository's own rules: add `.claude/office/office.yml` and the coordinator instructions file, enable the plugin, and keep the old in-repo hook switched off for the test so sessions don't report twice. Run `agent-office` inside it, and check that the office looks and behaves as it did: the rooms and desks, a chat with the coordinator, a directly addressed agent, a writer request waiting for a clean checkout, and a Claude Code session started by hand in the workspace showing up through the plugin.
 
 ## 10. Remove the office from the source monorepo
 
@@ -107,16 +107,16 @@ Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.d
 
 `agent-office setup` runs once, in the terminal, before the office first starts, and again whenever a setting has to change. Each question shows the current answer as its default, so running it again changes only what is typed in. It:
 
-| Step | What it does                                                                                                         |
-| ---- | -------------------------------------------------------------------------------------------------------------------- |
-| 1    | Creates `agent-office.db`, or opens it and runs its migrations                                                       |
-| 2    | Adds `agent-office.db` to the `.gitignore` of the folder it is created in, when that folder is a git checkout        |
-| 3    | Asks for the workspace: the path of the checkout the agents work in, and checks it holds `.claude/office/office.yml` |
-| 4    | Asks for the GitHub host: `github.com`, or the address of a GitHub Enterprise Server                                 |
-| 5    | Says which callback URL and permission the GitHub App needs, then asks for its client ID and client secret           |
-| 6    | Checks the client ID and secret against that host                                                                    |
-| 7    | Asks how the agents sign in to Claude: this machine's Claude Code login, or a token from `claude setup-token`        |
-| 8    | Saves the answers in the database and says how to start the office                                                   |
+| Step | What it does                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------------------------------- |
+| 1    | Creates `agent-office.db`, or opens it and runs its migrations                                                |
+| 2    | Adds `agent-office.db` to the `.gitignore` of the folder it is created in, when that folder is a git checkout |
+| 3    | Checks it runs inside a workspace, a folder holding `.claude/office/office.yml`, and says which               |
+| 4    | Asks for the GitHub host: `github.com`, or the address of a GitHub Enterprise Server                          |
+| 5    | Says which callback URL and permission the GitHub App needs, then asks for its client ID and client secret    |
+| 6    | Checks the client ID and secret against that host                                                             |
+| 7    | Asks how the agents sign in to Claude: this machine's Claude Code login, or a token from `claude setup-token` |
+| 8    | Saves the answers in the database and says how to start the office                                            |
 
 The GitHub organization stays in the workspace's `office.yml`, since the workspace decides who may enter. The settings `.env` holds today move into the database, so the office has no `.env` of its own once this step is done; an environment variable still overrides a setting, for a server deployment. The secrets are stored in the database as they are, and the database file is readable only by the user who created it.
 

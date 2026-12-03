@@ -1,6 +1,10 @@
+import { OFFICE_CONFIG_FILE } from "../const";
+
 export class WorkspaceNotFoundError extends Error {
-  constructor(workspaceRoot: string) {
-    super(`OFFICE_WORKSPACE is ${workspaceRoot}, which is not a folder`);
+  constructor(startDirectory: string) {
+    super(
+      `no workspace at or above ${startDirectory}: run the office inside a repository that holds ${OFFICE_CONFIG_FILE}`
+    );
     this.name = "WorkspaceNotFoundError";
   }
 }

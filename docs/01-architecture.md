@@ -21,7 +21,7 @@ The service keeps the module layout it has today:
 
 | Module                     | Does                                                                                                                                                      |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace`                | Resolves the workspace from `OFFICE_WORKSPACE` and loads its `office.yml` (replaces the search for `nx.json`)                                             |
+| `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                    |
 | `floor-plan`               | Builds the rooms and desks from the workspace's departments and agent files, as `office.yml` maps them                                                    |
 | `session`                  | Runs the coordinator and directly addressed agents through the Claude Agent SDK, with the workspace as `cwd`; the tool-approval gate and the writer queue |
 | `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                           |
@@ -36,12 +36,17 @@ Agent sessions sign in to Claude with a person's subscription, not an API key, s
 
 ## Running it
 
+The office runs inside its workspace, the way git runs inside a repository: `agent-office`, the command the service package provides, is started in the workspace and finds the nearest `.claude/office/office.yml` from the folder it is started in. No setting names the workspace. A workspace installs the office's packages and runs the command:
+
 ```bash
-yarn install
-cp .env.example .env    # then set OFFICE_WORKSPACE and the secrets
-yarn nx run @agent-office/service:start:dev
-yarn nx run @agent-office/page:start:dev
+yarn install                # in this repository, then
+cp .env.example .env        # and set the GitHub App's client ID and secret
+yarn nx run-many -t build
+cd <the workspace>
+yarn agent-office           # serves the page and the API on http://localhost:3500
 ```
+
+The command loads the office's own `.env` from this repository's root, never the workspace's. In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and the service in the workspace with `OFFICE_URL=http://localhost:3000 yarn agent-office`, so GitHub sends people back to the dev server.
 
 In development the page runs on Vite's dev server at port 3000 and proxies the API to the service at port 3500. Built, the office is one process: the service serves the page's build, `apps/page/build`, as static files on its own port, 3500, next to the API under its prefix, and answers any other page route with the page's `index.html`. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host. The page calls the API by relative paths, so it works the same both ways.
 
@@ -60,10 +65,9 @@ The office has its own `.env`; it never reads the workspace's.
 
 | Variable                   | Holds                                                                            |
 | -------------------------- | -------------------------------------------------------------------------------- |
-| `OFFICE_WORKSPACE`         | Absolute path to the workspace checkout the agents work in                       |
 | `OFFICE_DATA_DIR`          | Where the office keeps its history; default `data`, read from this repo's root   |
-| `OFFICE_URL`               | The page's dev server address, `http://localhost:3000`                           |
-| `OFFICE_API_URL`           | The service's address, `http://localhost:3500`; loopback only                    |
+| `OFFICE_URL`               | Where people open the page; default the service's own address, `OFFICE_API_URL`  |
+| `OFFICE_API_URL`           | The service's address, `http://localhost:3500` by default; loopback only         |
 | `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset, nobody can sign in                         |
 | `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                       |
 | `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`; unset uses the machine's login |

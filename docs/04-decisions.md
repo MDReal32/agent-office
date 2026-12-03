@@ -50,6 +50,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **A Tauri desktop app.** The desktop app is a Tauri window that runs the same `agent-office` executable as its sidecar. Electron lost because it ships its own Chromium and Node with every app, while Tauri uses the system's web view and the office already brings its own Node in the sidecar.
 
+## 2026-12-03: the office runs inside its workspace
+
+**The workspace is where the office is started.** `agent-office` finds its workspace the way git finds a repository: the nearest folder at or above the one it is started in that holds `.claude/office/office.yml`. `OFFICE_WORKSPACE` is gone. A workspace installs the office's packages and runs `yarn agent-office` in itself, so the office is a tool the workspace uses rather than a separate app pointed at it. A path in the office's settings lost because it ties one office checkout to one workspace and has to be kept right by hand. The office still reads only its own `.env`, until `agent-office setup` keeps its settings.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

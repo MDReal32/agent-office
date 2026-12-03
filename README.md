@@ -21,7 +21,7 @@ It is a standalone project. It knows nothing about any one repository: it is sta
 └────────────────────────────┘        └──────────────────────────────────────────┘
 ```
 
-The office service is told where the workspace is (`OFFICE_WORKSPACE`), reads its `office.yml`, and starts every agent session with the workspace as its working directory, so Claude Code loads the workspace's own agents, instructions, rules and hooks. The workspace enables the office's Claude Code plugin, whose hook reports every session's prompts, tools and subagents back to the office service. The page talks only to the service. In development the page has its own Vite dev server on port 3000; built, the service serves the page itself, so the office runs as one process on port 3500.
+The office runs inside its workspace: `agent-office`, run in the workspace, finds the nearest `.claude/office/office.yml` from there, reads it, and starts every agent session with the workspace as its working directory, so Claude Code loads the workspace's own agents, instructions, rules and hooks. The workspace enables the office's Claude Code plugin, whose hook reports every session's prompts, tools and subagents back to the office service. The page talks only to the service. In development the page has its own Vite dev server on port 3000; built, the service serves the page itself, so the office runs as one process on port 3500.
 
 ## Watching the office in a browser
 

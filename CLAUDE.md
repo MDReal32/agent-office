@@ -8,7 +8,7 @@ The code has not moved here yet. Before any work, read [the migration plan](docs
 
 ## Never name a workspace
 
-The office is workspace-agnostic. Nothing in this repository names a particular workspace or its organization: not code, config, docs, examples, package names, environment variables or markers. Say "the workspace", "the test workspace" or "the source monorepo", and use example values such as `example-org` in examples. The test workspace's path lives only in the local `.env`, as `OFFICE_WORKSPACE`.
+The office is workspace-agnostic. Nothing in this repository names a particular workspace or its organization: not code, config, docs, examples, package names, environment variables or markers. Say "the workspace", "the test workspace" or "the source monorepo", and use example values such as `example-org` in examples. The office runs inside the test workspace, started there with `yarn agent-office`, so no file here holds its path.
 
 ## Working against the test workspace
 
