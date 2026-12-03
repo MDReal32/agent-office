@@ -6,6 +6,7 @@ export { OFFICE_EVENT, PLAN_ITEM_STATUS } from "./events/const";
 export type { ChatDeltaEvent } from "./events/types/chat-delta-event";
 export type { ChatMessageEvent } from "./events/types/chat-message-event";
 export type { ChatRestoredEvent } from "./events/types/chat-restored-event";
+export type { FloorPlanChangedEvent } from "./events/types/floor-plan-changed-event";
 export type { OccupantArrivedEvent } from "./events/types/occupant-arrived-event";
 export type { OfficeEvent } from "./events/types/office-event";
 export type { PermissionDeniedEvent } from "./events/types/permission-denied-event";

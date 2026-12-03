@@ -48,13 +48,12 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
   const floorPlan = new FloorPlanService();
   floorPlan.furnish(
     buildFloorPlan(
-      { coordinator: "pm-coordinator", rooms: {} },
-      ["devops-engineer", "hr-policy"],
+      { rooms: { devops: ["devops"], hr: ["hr"] } },
+      { id: "pm-coordinator", department: "pm", person: null },
       [
-        { department: "devops", role: "engineer", target: null },
-        { department: "hr", role: "policy", target: null }
-      ],
-      {}
+        { id: "devops-engineer", department: "devops", person: null },
+        { id: "hr-policy", department: "hr", person: null }
+      ]
     )
   );
   const events = new OfficeEventBus();

@@ -2,6 +2,7 @@ import { FOUNDER_DESK_PREFIX, OFFICE_EVENT, type OfficeEvent } from "@agent-offi
 
 import { appendChatDraft } from "./append-chat-draft";
 import { appendChatEntry } from "./append-chat-entry";
+import { applyFloorPlan } from "./apply-floor-plan";
 import { FINISHED_DESK_STATUS } from "./const";
 import { createDeskState } from "./create-desk-state";
 import { dropChatDrafts } from "./drop-chat-drafts";
@@ -14,6 +15,8 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
   switch (event.type) {
     case OFFICE_EVENT.occupantArrived:
       return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
+    case OFFICE_EVENT.floorPlanChanged:
+      return applyFloorPlan(state, event.floorPlan);
     case OFFICE_EVENT.presenceChanged:
       return updateDesk(state, event.actorId, { present: event.present });
     case OFFICE_EVENT.chatMessage: {

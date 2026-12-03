@@ -1,12 +1,11 @@
-import type { AgentInfo, SDKControlGetUsageResponse, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKControlGetUsageResponse, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import type { AgentSession } from "../types/agent-session";
 import type { StartAgentSessionParams } from "../types/start-agent-session";
 
 /**
- * Stands in for Claude Code in tests: it lists two agents, answers each prompt with the given
- * messages, reports the plan's limits as `planUsage`, and remembers the options and prompts it was
- * given.
+ * Stands in for Claude Code in tests: it answers each prompt with the given messages, reports the
+ * plan's limits as `planUsage`, and remembers the options and prompts it was given.
  */
 export class FakeAgentSession implements AgentSession {
   readonly prompts: SDKUserMessage[] = [];
@@ -22,13 +21,6 @@ export class FakeAgentSession implements AgentSession {
 
     return this;
   };
-
-  supportedAgents() {
-    return Promise.resolve<AgentInfo[]>([
-      { name: "ba-assistant", description: "BA" },
-      { name: "Explore", description: "Search" }
-    ]);
-  }
 
   planUsage: Pick<SDKControlGetUsageResponse, "rate_limits_available" | "rate_limits"> = {
     rate_limits_available: true,

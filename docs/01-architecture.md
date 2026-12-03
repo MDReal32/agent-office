@@ -22,7 +22,7 @@ The service keeps the module layout it has today:
 | Module                     | Does                                                                                                                                                      |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                    |
-| `floor-plan`               | Builds the rooms and desks from the workspace's departments and agent files, as `office.yml` maps them                                                    |
+| `floor-plan`               | Builds the rooms and desks from `office.yml`'s rooms and the agent files' departments, and again whenever the office changes them                         |
 | `session`                  | Runs the coordinator and directly addressed agents through the Claude Agent SDK, with the workspace as `cwd`; the tool-approval gate and the writer queue |
 | `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                           |
 | `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                      |

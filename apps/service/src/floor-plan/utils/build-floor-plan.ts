@@ -1,36 +1,33 @@
 import type { FloorPlan, Person, Room } from "@agent-office/api";
 
 import { FOUNDERS_ROOM, LOBBY_ROOM } from "../const";
-import type { DepartmentRole } from "../types/department-role";
 import type { FloorPlanLayout } from "../types/floor-plan-layout";
-import type { People } from "../types/people";
+import type { WorkspaceAgent } from "../types/workspace-agent";
 import { bySeatingOrder } from "./by-seating-order";
 import { placeAgent } from "./place-agent";
-import { roomOfDepartment } from "./room-of-department";
 
 /**
- * The coordinator is always seated, at its role's desk, even though it may have no agent file.
- * `assistant` is the person every Claude Code session outside the office is played as.
+ * Every room of the workspace is drawn, also one that holds nobody yet. The coordinator is always
+ * seated, though it may have no agent file; one that has the coordinator's name is left out, since the
+ * coordinator is described by the workspace's `office.yml`. `assistant` is the person every Claude
+ * Code session outside the office is played as.
  */
 export const buildFloorPlan = (
   layout: FloorPlanLayout,
-  agentNames: string[],
-  departmentRoles: DepartmentRole[],
-  people: People,
+  coordinator: WorkspaceAgent,
+  agents: WorkspaceAgent[],
   assistant: Person | null = null
 ) => {
-  const roomIds = [...new Set(departmentRoles.map(({ department }) => roomOfDepartment(layout, department)))];
-  const departmentRooms = roomIds.map(id => ({ id, kind: "department" }) satisfies Room);
-  const agents = agentNames
-    .filter(name => name !== layout.coordinator)
-    .map(name => placeAgent(layout, name, departmentRoles, people[name] ?? null))
+  const departmentRooms = Object.keys(layout.rooms).map(id => ({ id, kind: "department" }) satisfies Room);
+  const seated = agents
+    .filter(({ id }) => id !== coordinator.id)
+    .map(agent => placeAgent(layout, agent))
     .sort(bySeatingOrder(layout));
-  const coordinator = placeAgent(layout, layout.coordinator, departmentRoles, people[layout.coordinator] ?? null);
 
   return {
     rooms: [...departmentRooms, FOUNDERS_ROOM, LOBBY_ROOM],
-    occupants: [coordinator, ...agents],
-    coordinator: layout.coordinator,
+    occupants: [placeAgent(layout, coordinator), ...seated],
+    coordinator: coordinator.id,
     assistant,
     present: []
   } satisfies FloorPlan;

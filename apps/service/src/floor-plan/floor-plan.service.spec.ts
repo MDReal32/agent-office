@@ -6,16 +6,15 @@ import { FloorPlanService } from "./floor-plan.service";
 import type { FloorPlanLayout } from "./types/floor-plan-layout";
 import { buildFloorPlan } from "./utils/build-floor-plan";
 
-const LAYOUT: FloorPlanLayout = { coordinator: "pm-coordinator", rooms: { management: ["pm"], engineering: ["qa"] } };
+const LAYOUT: FloorPlanLayout = { rooms: { management: ["pm"], engineering: ["qa"] } };
 
-const ROLES = [
-  { department: "pm", role: "coordinator", target: null },
-  { department: "qa", role: "e2e", target: null }
-];
+const COORDINATOR = { id: "pm-coordinator", department: "pm", person: null };
+
+const QA = { id: "qa-e2e", department: "qa", person: null };
 
 const furnishedService = () => {
   const service = new FloorPlanService();
-  service.furnish(buildFloorPlan(LAYOUT, ["qa-e2e"], ROLES, {}));
+  service.furnish(buildFloorPlan(LAYOUT, COORDINATOR, [QA]));
 
   return service;
 };
@@ -89,12 +88,50 @@ describe("FloorPlanService", () => {
       }
     };
     const service = new FloorPlanService();
-    service.furnish(buildFloorPlan(LAYOUT, [], ROLES, {}, assistant));
+    service.furnish(buildFloorPlan(LAYOUT, COORDINATOR, [], assistant));
 
     expect(service.seatSession("session-464ad7ab")).toEqual({
       occupant: { id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: assistant },
       arrived: true
     });
     expect(service.seatSession("session-464ad7ab").arrived).toBe(false);
+  });
+
+  it("swaps in the workspace's new rooms and agents, keeping everyone seated since and who is present", () => {
+    const service = furnishedService();
+    service.seatFounder("founder-octocat");
+    service.seat("some-plugin-agent");
+    service.setPresent("founder-octocat", true);
+
+    service.refurnish(
+      buildFloorPlan({ rooms: { ...LAYOUT.rooms, lab: ["research"] } }, COORDINATOR, [
+        { id: "researcher", department: "research", person: null }
+      ])
+    );
+
+    expect(service.current().rooms.map(({ id }) => id)).toEqual([
+      "management",
+      "engineering",
+      "lab",
+      "founders",
+      "lobby"
+    ]);
+    expect(service.current().occupants.map(({ id }) => id)).toEqual([
+      "pm-coordinator",
+      "researcher",
+      "founder-octocat",
+      "some-plugin-agent"
+    ]);
+    expect(service.current().present).toEqual(["founder-octocat"]);
+  });
+
+  it("drops an agent the workspace removed, and seats it in the lobby again only when it works", () => {
+    const service = furnishedService();
+
+    service.refurnish(buildFloorPlan(LAYOUT, COORDINATOR, []));
+    expect(service.current().occupants.map(({ id }) => id)).toEqual(["pm-coordinator"]);
+
+    service.refurnish(buildFloorPlan(LAYOUT, COORDINATOR, [QA]));
+    expect(service.current().occupants.map(({ id }) => id)).toEqual(["pm-coordinator", "qa-e2e"]);
   });
 });

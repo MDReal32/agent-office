@@ -1,24 +1,18 @@
-import type { Occupant, Person } from "@agent-office/api";
+import type { Occupant } from "@agent-office/api";
 
 import { LOBBY_ROOM } from "../const";
-import type { DepartmentRole } from "../types/department-role";
 import type { FloorPlanLayout } from "../types/floor-plan-layout";
-import { agentNameOf } from "./agent-name-of";
+import type { WorkspaceAgent } from "../types/workspace-agent";
 import { roomOfDepartment } from "./room-of-department";
 
-export const placeAgent = (
-  layout: FloorPlanLayout,
-  agentName: string,
-  departmentRoles: DepartmentRole[],
-  person: Person | null
-) => {
-  const departmentRole = departmentRoles.find(candidate => agentNameOf(candidate) === agentName);
+export const placeAgent = (layout: FloorPlanLayout, { id, department, person }: WorkspaceAgent) => {
+  const roomId = department === null ? null : roomOfDepartment(layout, department);
 
   return {
-    id: agentName,
+    id,
     kind: "agent",
-    roomId: departmentRole ? roomOfDepartment(layout, departmentRole.department) : LOBBY_ROOM.id,
-    department: departmentRole?.department ?? null,
+    roomId: roomId ?? LOBBY_ROOM.id,
+    department,
     person
   } satisfies Occupant;
 };

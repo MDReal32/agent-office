@@ -1,16 +1,17 @@
-departments: departments
 coordinator:
   agent: pm-coordinator
-  person: departments/pm/roles/coordinator/README.md
-  instructions: .claude/office/coordinator.md
+  department: pm
+  person: .claude/office/coordinator.md
+  instructions: .claude/office/coordinator-instructions.md
 assistant:
   person: .claude/office/assistant.md
 rooms:
   management: [pm, ba]
+  lab: []
 sign-in:
   github-org: example-org
 writers:
   hr-policy:
-    paths: [departments]
+    paths: [.claude/agents]
     programs: [git]
     clean-checkout: true

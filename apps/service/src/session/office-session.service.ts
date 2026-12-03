@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import { type MessageImage, OFFICE_EVENT } from "@agent-office/api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
@@ -7,10 +5,6 @@ import { OfficeEventBus } from "../events/office-event-bus.service";
 import { TaskRegistry } from "../events/task-registry";
 import type { SessionLead } from "../events/types/session-lead";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
-import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
-import { readDepartmentRoles } from "../floor-plan/utils/read-department-roles";
-import { readPeople } from "../floor-plan/utils/read-people";
-import { readPerson } from "../floor-plan/utils/read-person";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
@@ -65,18 +59,6 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     });
     this.session = session;
     void this.relay(session);
-
-    const agents = await session.supportedAgents();
-    const agentNames = agents.map(({ name }) => name);
-    this.floorPlan.furnish(
-      buildFloorPlan(
-        { coordinator: this.config.coordinator.agent, rooms: this.config.rooms },
-        agentNames,
-        readDepartmentRoles(this.workspaceRoot, this.config.departments),
-        readPeople(this.workspaceRoot, this.config, agentNames),
-        this.config.assistant.person ? readPerson(join(this.workspaceRoot, this.config.assistant.person)) : null
-      )
-    );
   }
 
   onApplicationShutdown() {

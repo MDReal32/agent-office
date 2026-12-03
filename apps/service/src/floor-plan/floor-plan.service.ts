@@ -8,9 +8,24 @@ import type { Seating } from "./types/seating";
 @Injectable()
 export class FloorPlanService {
   private plan: FloorPlan | null = null;
+  private furnishedIds = new Set<string>();
 
   furnish(plan: FloorPlan) {
     this.plan = plan;
+    this.furnishedIds = new Set(plan.occupants.map(({ id }) => id));
+  }
+
+  /**
+   * Swaps in the workspace's rooms and agents as they are now, keeping everyone the office seated
+   * since, such as the founders and the sessions outside the office, and who is present.
+   */
+  refurnish(plan: FloorPlan) {
+    const current = this.current();
+    const planIds = new Set(plan.occupants.map(({ id }) => id));
+    const seatedSince = current.occupants.filter(({ id }) => !this.furnishedIds.has(id) && !planIds.has(id));
+
+    this.furnish({ ...plan, occupants: [...plan.occupants, ...seatedSince], present: current.present });
+    this.furnishedIds = planIds;
   }
 
   current() {

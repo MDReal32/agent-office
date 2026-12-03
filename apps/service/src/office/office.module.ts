@@ -10,6 +10,7 @@ import { readCheckoutState } from "../checkout/utils/read-checkout-state";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { OfficeWorkTracker } from "../events/office-work-tracker.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { FloorPlanLoaderService } from "../floor-plan/floor-plan-loader.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { ChatRecorderService } from "../history/chat-recorder.service";
 import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
@@ -46,6 +47,7 @@ import { OfficeController } from "./office.controller";
     ChatImageStoreService,
     ChatRecorderService,
     FloorPlanService,
+    FloorPlanLoaderService,
     OfficeEventBus,
     OfficeWorkTracker,
     WriterQueues,

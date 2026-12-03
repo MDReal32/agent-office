@@ -1,5 +1,6 @@
 export const OFFICE_EVENT = {
   occupantArrived: "occupant.arrived",
+  floorPlanChanged: "floor-plan.changed",
   presenceChanged: "presence.changed",
   chatMessage: "chat.message",
   chatRestored: "chat.restored",

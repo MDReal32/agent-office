@@ -1,8 +1,7 @@
 /**
- * How the workspace lays out its office: the agent people chat with, and the departments that share
- * a room, by room id, in the order they take their desks there.
+ * The workspace's rooms, by room id, each with the departments it holds, in the order they take their
+ * desks there.
  */
 export interface FloorPlanLayout {
-  coordinator: string;
   rooms: Record<string, string[]>;
 }

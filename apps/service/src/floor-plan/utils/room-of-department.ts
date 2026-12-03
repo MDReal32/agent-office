@@ -1,7 +1,7 @@
 import type { FloorPlanLayout } from "../types/floor-plan-layout";
 
 /**
- * A department listed under a shared room sits there; any other department has a room of its own.
+ * The room that holds a department, or null when no room lists it.
  */
 export const roomOfDepartment = ({ rooms }: FloorPlanLayout, department: string) =>
-  Object.entries(rooms).find(([, departments]) => departments.includes(department))?.[0] ?? department;
+  Object.entries(rooms).find(([, departments]) => departments.includes(department))?.[0] ?? null;

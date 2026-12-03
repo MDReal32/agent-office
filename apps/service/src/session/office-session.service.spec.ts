@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
+import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { CHAT_IMAGES_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
@@ -31,7 +32,6 @@ interface StartOptions {
 }
 
 const CONFIG = {
-  departments: "departments",
   agents: ".claude/agents",
   coordinator: { agent: "pm-coordinator" },
   assistant: {},
@@ -43,6 +43,11 @@ const CONFIG = {
 const startService = async (replies: SDKMessage[] = [], options: StartOptions = {}) => {
   const fake = new FakeAgentSession(replies);
   const floorPlan = new FloorPlanService();
+  floorPlan.furnish(
+    buildFloorPlan({ rooms: { ba: ["ba"] } }, { id: "pm-coordinator", department: null, person: null }, [
+      { id: "ba-assistant", department: "ba", person: null }
+    ])
+  );
   const events = new OfficeEventBus();
   const historyDirectory = mkdtempSync(join(tmpdir(), "office-history-"));
   const history = new OfficeHistoryService(historyDirectory);
@@ -75,18 +80,6 @@ describe("OfficeSessionService", () => {
       settingSources: ["project"],
       permissionMode: "default",
       agentProgressSummaries: true
-    });
-  });
-
-  it("furnishes the floor plan from the agents the session loaded", async () => {
-    const { floorPlan } = await startService();
-
-    expect(floorPlan.current().occupants).toContainEqual({
-      id: "Explore",
-      kind: "agent",
-      roomId: "lobby",
-      department: null,
-      person: null
     });
   });
 

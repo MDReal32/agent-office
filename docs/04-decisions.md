@@ -62,6 +62,12 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **`AGENT_OFFICE_URL` is the office's one address.** It replaces `OFFICE_URL` and `OFFICE_API_URL`: the office runs there, serves the page there and has GitHub send people back there, and the plugin's hook reports there. The ports stay the choice of whoever runs the office, by this one setting. A workspace's `OFFICE_URL` or `OFFICE_API_URL`, left from an office that lived in it before, no longer means anything to this one. Two addresses lost because the built office serves its page itself, so a second address only ever pointed somewhere nothing ran.
 
+## 2026-12-03: rooms, departments and agents edited from the page
+
+**A room holds departments, and an agent names its department.** `office.yml` lists the rooms, each with its departments, and an empty room is allowed; each agent file names its `department` in its frontmatter, and that gives it its desk. The departments folder of roles and the `<department>-<role>` file names that seated agents are gone, and so is the `departments` setting. The office's agents are its agent files, not every agent Claude Code knows, so its own agents and plugins' no longer fill the lobby. Rooms holding agents directly lost because the department heads and their reviews in [the product](05-product.md) need departments. Keeping folders of roles lost because the page would have to create folders and names for something one key in the agent's file says.
+
+**The office reads the workspace again when it changes it.** The floor plan is read from the agent files and `office.yml` when the office starts and whenever the page changes them, and every open page gets the new plan in a `floor-plan.changed` event, with no restart.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

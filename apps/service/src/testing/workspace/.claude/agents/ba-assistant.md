@@ -1,4 +1,6 @@
 ---
+name: ba-assistant
+department: ba
 person:
   name: Nigar
   gender: female

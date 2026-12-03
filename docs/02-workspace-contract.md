@@ -4,26 +4,26 @@ This page is what a repository must provide to be an agent office workspace. Eve
 
 ## What the workspace holds
 
-| Path                                 | Fixed or configured        |
-| ------------------------------------ | -------------------------- |
-| `.claude/office/office.yml`          | Fixed path                 |
-| `.claude/agents/*.md`                | `agents`                   |
-| `<departments>/<dept>/roles/<role>/` | `departments`              |
-| The coordinator's person file        | `coordinator.person`       |
-| The coordinator's instructions       | `coordinator.instructions` |
-| The assistant's person file          | `assistant.person`         |
-| `.claude/settings.json`              | Claude Code's own          |
+| Path                           | Fixed or configured        |
+| ------------------------------ | -------------------------- |
+| `.claude/office/office.yml`    | Fixed path                 |
+| `.claude/agents/*.md`          | `agents`                   |
+| The coordinator's person file  | `coordinator.person`       |
+| The coordinator's instructions | `coordinator.instructions` |
+| The assistant's person file    | `assistant.person`         |
+| `.claude/settings.json`        | Claude Code's own          |
 
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
 ## Agent files and desks
 
-An agent named `<department>-<role>` sits at the desk of `<departments>/<department>/roles/<role>/`. A role made for one target is named `<department>-<role>--<target>` and gets a desk of its own beside the base role, labelled `Role (target)`. An agent that matches no department, such as Claude Code's own Explore agent, sits in the lobby. The office keeps this naming fixed rather than configurable.
-
-The `person` block is YAML frontmatter:
+The office's agents are the agent files in the `agents` folder, and nothing else: Claude Code's own agents, such as Explore, and agents from plugins get a desk in the lobby only when they work. An agent is known by the `name` in its file, or by the file's name when it has none. Its frontmatter's `department` gives it its desk: the agent sits in the room `office.yml` lists that department under, and in the lobby when no room lists it or it names none. The `person` block is who the agent is drawn as. Claude Code ignores both keys.
 
 ```yaml
 ---
+name: frontend-programmer
+description: Builds the page's features.
+department: frontend
 person:
   name: Alex
   gender: female
@@ -31,34 +31,34 @@ person:
 ---
 ```
 
+The office reads the agent files and `office.yml` when it starts and again whenever it changes them itself, so a change made from the page shows at once, on every open page.
+
 ## `office.yml`
 
-The schema, with example values. The service validates it with zod at start and names the first wrong field. Every path is relative to the workspace's root and may not lead out of it. Only `departments` and `coordinator.agent` are required; the comments say what the others default to.
+The schema, with example values. The service validates it with zod at start and names the first wrong field. Every path is relative to the workspace's root and may not lead out of it. Only `coordinator.agent` is required; the comments say what the others default to.
 
 ```yaml
-# Where the departments live: <departments>/<dept>/roles/<role>/
-departments: docs/departments
-
 # Where the agent files live; default .claude/agents
 agents: .claude/agents
 
-# The agent people chat with. It sits at its role's desk, or in the lobby when no role folder matches.
-# Its model, its person and its starting instructions are optional.
+# The agent people chat with. It sits in the room that holds its department, or in the lobby.
+# Its department, model, person and starting instructions are optional.
 coordinator:
-  agent: pm-coordinator
+  agent: coordinator
+  department: management
   model: opus
-  person: docs/departments/pm/roles/coordinator/README.md
-  instructions: .claude/office/coordinator.md
+  person: .claude/office/coordinator.md
+  instructions: .claude/office/coordinator-instructions.md
 
 # The person drawn for Claude Code sessions outside the office, which sit in the coordinator's room; optional
 assistant:
   person: .claude/office/assistant.md
 
-# Departments that share a room, in seating order; any other department gets a room of its own; default none
+# The office's rooms, each with the departments it holds, in seating order; a room may hold none yet; default none
 rooms:
-  management: [pm, po, ba, hr]
-  engineering: [programming, qa, cyber-security, docs]
-  systems: [architect, devops]
+  management: [management, hr]
+  engineering: [frontend, backend, qa]
+  lab: []
 
 # Who may sign in with GitHub; without it nobody can sign in
 sign-in:
@@ -68,7 +68,6 @@ sign-in:
 writers:
   hr-policy:
     paths:
-      - docs/departments
       - .claude/agents
       - docs/templates
     programs: [git, gh]

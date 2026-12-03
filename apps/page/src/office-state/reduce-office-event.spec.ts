@@ -39,6 +39,28 @@ describe("reduceOfficeEvent", () => {
     expect(away.desks["founder-root"]).toMatchObject({ present: false, occupant: { id: "founder-root" } });
   });
 
+  it("moves the desks to a changed floor plan, keeping what each still-seated desk shows", () => {
+    const working = replay(indexAfter(OFFICE_EVENT.workStarted) + 1);
+    const occupants = CAPTURED_FLOOR_PLAN.occupants
+      .filter(({ id }) => id !== "architect-gate")
+      .map(occupant => (occupant.id === "general-purpose" ? { ...occupant, roomId: "lab" } : occupant));
+
+    const office = reduceOfficeEvent(working, {
+      type: OFFICE_EVENT.floorPlanChanged,
+      floorPlan: {
+        ...CAPTURED_FLOOR_PLAN,
+        rooms: [{ id: "lab", kind: "department" }, ...CAPTURED_FLOOR_PLAN.rooms],
+        occupants
+      }
+    });
+
+    expect(office.rooms[0]).toEqual({ id: "lab", kind: "department" });
+    expect(office.desks["architect-gate"]).toBeUndefined();
+    expect(office.desks["general-purpose"]).toMatchObject({ status: "working", occupant: { roomId: "lab" } });
+    expect(office.desks["founder-root"]?.present).toBe(false);
+    expect(office.chat).toEqual(working.chat);
+  });
+
   it("marks a turn in progress once the founder writes", () => {
     const office = replay(1);
 

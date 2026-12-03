@@ -1,8 +1,6 @@
 import type { Room } from "@agent-office/api";
 
-export const ROLES_DIRECTORY = "roles";
-
-export const TARGETS_DIRECTORY = "targets";
+export const AGENT_FILE_EXTENSION = ".md";
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 

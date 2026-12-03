@@ -159,13 +159,14 @@ describe("the office service", () => {
       .expect(403);
   });
 
-  it("returns the floor plan built from the session's agents", async () => {
+  it("returns the floor plan built from the workspace's rooms and agent files", async () => {
     const response = await request(app.getHttpServer())
       .get(`${API}/floor-plan`)
       .set("Authorization", authorization)
       .expect(200);
 
     expect(response.body.rooms).toContainEqual({ id: "management", kind: "department" });
+    expect(response.body.rooms).toContainEqual({ id: "lab", kind: "department" });
     expect(response.body.rooms).not.toContainEqual({ id: "ba", kind: "department" });
     expect(response.body.occupants).toContainEqual({
       id: "ba-assistant",
@@ -175,12 +176,13 @@ describe("the office service", () => {
       person: expect.objectContaining({ name: "Nigar", gender: "female" })
     });
     expect(response.body.occupants).toContainEqual({
-      id: "Explore",
+      id: "pm-coordinator",
       kind: "agent",
-      roomId: "lobby",
-      department: null,
-      person: null
+      roomId: "management",
+      department: "pm",
+      person: expect.objectContaining({ name: "Aysel" })
     });
+    expect((response.body as FloorPlan).occupants.map(({ id }) => id)).not.toContain("Explore");
   });
 
   describe("founders' desks", () => {
