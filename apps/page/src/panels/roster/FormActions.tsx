@@ -1,0 +1,21 @@
+import { BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "./const";
+
+interface FormActionsProps {
+  saving: boolean;
+  error: string | null;
+  onCancel: () => void;
+}
+
+export const FormActions = ({ saving, error, onCancel }: FormActionsProps) => (
+  <div className="flex flex-col gap-2">
+    {error && <p className="text-xs text-red-400">{error}</p>}
+    <div className="flex justify-end gap-2">
+      <button type="button" onClick={onCancel} className={BUTTON_CLASS}>
+        Cancel
+      </button>
+      <button type="submit" disabled={saving} className={PRIMARY_BUTTON_CLASS}>
+        {saving ? "Saving…" : "Save"}
+      </button>
+    </div>
+  </div>
+);

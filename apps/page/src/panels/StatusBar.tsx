@@ -8,10 +8,11 @@ interface StatusBarProps {
   status: ConnectionStatus;
   office: OfficeState | null;
   limits: PlanLimitsReading;
+  onEditOffice: (() => void) | null;
   onLeave: () => void;
 }
 
-export const StatusBar = ({ status, office, limits, onLeave }: StatusBarProps) => (
+export const StatusBar = ({ status, office, limits, onEditOffice, onLeave }: StatusBarProps) => (
   <header className={`${FLOATING_CARD_CLASS} flex max-w-full flex-col gap-1 rounded-xl px-3 py-2`}>
     <div className="flex items-center gap-3 text-sm">
       <h1 className="font-semibold text-neutral-100">Agent office</h1>
@@ -23,6 +24,11 @@ export const StatusBar = ({ status, office, limits, onLeave }: StatusBarProps) =
         <span className="text-neutral-400" title="The SDK's estimate for the whole session so far">
           ${office.costUsd.toFixed(2)}
         </span>
+      )}
+      {onEditOffice && (
+        <button type="button" onClick={onEditOffice} className="text-xs text-neutral-400 hover:text-neutral-100">
+          Rooms and agents
+        </button>
       )}
       <button type="button" onClick={onLeave} className="text-xs text-neutral-400 hover:text-neutral-100">
         Sign out

@@ -30,7 +30,7 @@ export const completeGithubSignIn = async (search: string) => {
     throw new Error(describeAuthFailure(response.status, "GitHub sign-in expired or was refused. Start it again."));
   }
 
-  const { accessToken }: OfficeSession = await response.json();
-  const session: StoredSession = { accessToken };
+  const { accessToken, superadmin }: OfficeSession = await response.json();
+  const session: StoredSession = { accessToken, superadmin };
   return session;
 };

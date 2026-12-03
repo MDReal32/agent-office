@@ -15,6 +15,10 @@ export class OfficeSessionKeeper {
     return this.session.accessToken;
   }
 
+  get superadmin() {
+    return this.session.superadmin ?? false;
+  }
+
   end(reason: string | null) {
     clearOfficeSession();
     this.onEnded(reason);
