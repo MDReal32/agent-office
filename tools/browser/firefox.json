@@ -1,7 +1,7 @@
 {
   "browser": {
     "browserName": "firefox",
-    "userDataDir": ".playwright-mcp/firefox-profile",
+    "userDataDir": "../../.playwright-mcp/firefox-profile",
     "launchOptions": {
       "headless": false
     }
