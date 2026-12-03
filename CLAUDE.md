@@ -4,7 +4,7 @@ This repository is the agent office: a NestJS service and a React and three.js p
 
 ## Where things stand
 
-The code has not moved here yet. Before any work, read [the migration plan](docs/03-migration-plan.md) and pick up at the first step that isn't done; `git log` and the repository's state show how far it got. [The decisions](docs/04-decisions.md) are settled: don't reopen them, and only ask about the questions listed there as open.
+The code has moved here with its history. Before any work, read [the migration plan](docs/03-migration-plan.md) and pick up at the first step that isn't done; `git log` and the repository's state show how far it got. [The decisions](docs/04-decisions.md) are settled: don't reopen them, and only ask about the questions listed there as open.
 
 ## Never name a workspace
 
