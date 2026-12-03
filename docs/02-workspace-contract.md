@@ -33,36 +33,38 @@ person:
 
 ## `office.yml`
 
-The draft schema, with example values. The service validates it with zod at start and names the first wrong field.
+The schema, with example values. The service validates it with zod at start and names the first wrong field. Every path is relative to the workspace's root and may not lead out of it. Only `departments` and `coordinator.agent` are required; the comments say what the others default to.
 
 ```yaml
 # Where the departments live: <departments>/<dept>/roles/<role>/
 departments: docs/departments
 
-# Where the agent files live
+# Where the agent files live; default .claude/agents
 agents: .claude/agents
 
-# The agent people chat with, and where its person and starting instructions are
+# The agent people chat with. It sits at its role's desk, or in the lobby when no role folder matches.
+# Its model, its person and its starting instructions are optional.
 coordinator:
   agent: pm-coordinator
+  model: opus
   person: docs/departments/pm/roles/coordinator/README.md
   instructions: .claude/office/coordinator.md
 
-# The person drawn for Claude Code sessions outside the office
+# The person drawn for Claude Code sessions outside the office, which sit in the coordinator's room; optional
 assistant:
   person: .claude/office/assistant.md
 
-# Departments that share a room, in seating order; any other department gets a room of its own
+# Departments that share a room, in seating order; any other department gets a room of its own; default none
 rooms:
   management: [pm, po, ba, hr]
   engineering: [programming, qa, cyber-security, docs]
   systems: [architect, devops]
 
-# Who may sign in with GitHub
+# Who may sign in with GitHub; without it only the root account can sign in
 sign-in:
   github-org: example-org
 
-# Agents allowed to change the workspace, and how far; every other agent only reads
+# Agents allowed to change the workspace, and how far; every other agent only reads; default none
 writers:
   hr-policy:
     paths:
@@ -70,10 +72,11 @@ writers:
       - .claude/agents
       - docs/templates
     programs: [git, gh]
+    commands: [yarn nx run docs:check]
     clean-checkout: true
 ```
 
-`writers` replaces the writer rules that are hardcoded in the service today (the HR role's writable directories, its allowed programs and its queue). An agent listed there may use the file tools inside its `paths` and run its `programs`; with `clean-checkout: true`, a request to it waits until no other agent or session is working and the checkout is clean, pushed and on a branch with an upstream. Narrower checks on those programs, such as which git and `gh` subcommands an agent may run, belong to the workspace's own hooks, not to the office.
+`writers` replaces the writer rules that are hardcoded in the service today (the HR role's writable directories, its allowed programs and its queue). An agent listed there may use the file tools inside its `paths`, run its `programs` with any arguments and its `commands` exactly as written; with `clean-checkout: true`, a request to it waits until no other agent or session is working and the checkout is clean, pushed and on a branch with an upstream. Narrower checks on those programs, such as which git and `gh` subcommands an agent may run, belong to the workspace's own hooks, not to the office.
 
 ## The plugin
 

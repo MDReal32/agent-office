@@ -54,7 +54,7 @@ The office has its own `.env`; it never reads the workspace's.
 | Variable                   | Holds                                                                            |
 | -------------------------- | -------------------------------------------------------------------------------- |
 | `OFFICE_WORKSPACE`         | Absolute path to the workspace checkout the agents work in                       |
-| `OFFICE_DATA_DIR`          | Where the office keeps its history; default `./data`, never inside the workspace |
+| `OFFICE_DATA_DIR`          | Where the office keeps its history; default `data`, read from this repo's root   |
 | `OFFICE_URL`               | The page's dev server address, `http://localhost:3000`                           |
 | `OFFICE_API_URL`           | The service's address, `http://localhost:3500`; loopback only                    |
 | `OFFICE_ROOT_EMAIL`        | The root account's email                                                         |
