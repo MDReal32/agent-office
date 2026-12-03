@@ -36,5 +36,5 @@ export const App = () => {
     );
   }
 
-  return keeper ? <OfficePage keeper={keeper} /> : <SignInForm notice={notice} onSignedIn={enter} />;
+  return keeper ? <OfficePage keeper={keeper} /> : <SignInForm notice={notice} />;
 };

@@ -94,7 +94,7 @@ describe("AgentConversationsService", () => {
   it("starts the agent in a session of its own, says the message in its conversation and sets it to work", async () => {
     const { service, sessions, published } = await startService();
 
-    await service.send("devops-engineer", "founder-root", "Check the ports");
+    await service.send("devops-engineer", "founder-octocat", "Check the ports");
 
     expect(sessions).toHaveLength(1);
     expect(sessions[0]?.options).toMatchObject({
@@ -105,7 +105,7 @@ describe("AgentConversationsService", () => {
     });
     expect(published).toContainEqual({
       type: "chat.message",
-      actorId: "founder-root",
+      actorId: "founder-octocat",
       text: "Check the ports",
       conversationId: "devops-engineer"
     });
@@ -120,8 +120,8 @@ describe("AgentConversationsService", () => {
   it("keeps one session per agent for its next messages, and saves its id for a restart", async () => {
     const { service, sessions, history } = await startService();
 
-    await service.send("devops-engineer", "founder-root", "Check the ports");
-    await service.send("devops-engineer", "founder-root", "And the env file names");
+    await service.send("devops-engineer", "founder-octocat", "Check the ports");
+    await service.send("devops-engineer", "founder-octocat", "And the env file names");
 
     expect(sessions).toHaveLength(1);
     await vi.waitFor(() => expect(sessions[0]?.prompts).toHaveLength(2));
@@ -131,7 +131,7 @@ describe("AgentConversationsService", () => {
   it("resumes the agent's saved session, so it keeps the conversation across a restart", async () => {
     const { service, sessions } = await startService("devops-before");
 
-    await service.send("devops-engineer", "founder-root", "Still there?");
+    await service.send("devops-engineer", "founder-octocat", "Still there?");
 
     expect(sessions[0]?.options?.resume).toBe("devops-before");
   });
@@ -144,10 +144,10 @@ describe("AgentConversationsService", () => {
       const { service, sessions, published, startWork } = startService();
       startWork("programming-backend");
 
-      await service.send("hr-policy", "founder-root", "Add a legal role");
+      await service.send("hr-policy", "founder-octocat", "Add a legal role");
 
       expect(sessions).toHaveLength(0);
-      expect(published).toContainEqual(expect.objectContaining({ type: "chat.message", actorId: "founder-root" }));
+      expect(published).toContainEqual(expect.objectContaining({ type: "chat.message", actorId: "founder-octocat" }));
       expect(published.filter(({ type }) => type === "work.started")).toHaveLength(1);
       expect(hrMessages(published)).toEqual([
         {
@@ -164,7 +164,7 @@ describe("AgentConversationsService", () => {
         current: ["the checkout has uncommitted changes", "the branch has no upstream"]
       });
 
-      await service.send("hr-policy", "founder-root", "Add a legal role");
+      await service.send("hr-policy", "founder-octocat", "Add a legal role");
 
       expect(sessions).toHaveLength(0);
       expect(hrMessages(published)).toContainEqual(
@@ -179,8 +179,8 @@ describe("AgentConversationsService", () => {
     it("delivers the held requests, in order, once the office is free", async () => {
       const { service, sessions, published, startWork, finishWork } = startService();
       startWork("programming-backend");
-      await service.send("hr-policy", "founder-root", "First request");
-      await service.send("hr-policy", "founder-root", "Second request");
+      await service.send("hr-policy", "founder-octocat", "First request");
+      await service.send("hr-policy", "founder-octocat", "Second request");
 
       finishWork("programming-backend");
 
@@ -200,7 +200,7 @@ describe("AgentConversationsService", () => {
         const checkout = { current: ["the branch has commits that are not pushed"] };
         const { service, sessions } = startService(undefined, checkout);
 
-        await service.send("hr-policy", "founder-root", "Add a legal role");
+        await service.send("hr-policy", "founder-octocat", "Add a legal role");
         checkout.current = [];
         await vi.advanceTimersByTimeAsync(15_000);
 
@@ -216,7 +216,7 @@ describe("AgentConversationsService", () => {
       });
       startWork("hr-policy");
 
-      await service.send("hr-policy", "founder-root", "And one more thing");
+      await service.send("hr-policy", "founder-octocat", "And one more thing");
 
       expect(sessions).toHaveLength(1);
     });
@@ -224,7 +224,7 @@ describe("AgentConversationsService", () => {
     it("starts a request at once when the office is free", async () => {
       const { service, sessions, published } = startService();
 
-      await service.send("hr-policy", "founder-root", "Add a legal role");
+      await service.send("hr-policy", "founder-octocat", "Add a legal role");
 
       expect(sessions).toHaveLength(1);
       expect(sessions[0]?.options).toMatchObject({ agent: "hr-policy" });
@@ -237,7 +237,7 @@ describe("AgentConversationsService", () => {
       });
       startWork("programming-backend");
 
-      await service.send("devops-engineer", "founder-root", "Check the ports");
+      await service.send("devops-engineer", "founder-octocat", "Check the ports");
 
       expect(sessions).toHaveLength(1);
     });

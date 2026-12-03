@@ -36,7 +36,7 @@ describe("toActivityEvents", () => {
 
     expect(events).toEqual([
       { type: "occupant.arrived", occupant: expect.objectContaining({ id: "session-464ad7ab", roomId: "management" }) },
-      { type: "chat.message", actorId: "founder-root", text: "Fix the labels", conversationId: "session-464ad7ab" },
+      { type: "chat.message", actorId: "session-464ad7ab", text: "Fix the labels", conversationId: "session-464ad7ab" },
       { type: "work.started", actorId: "session-464ad7ab", taskId: "prompt-1", assignment: "Fix the labels" }
     ]);
   });
@@ -54,7 +54,7 @@ describe("toActivityEvents", () => {
 
     expect(events).toContainEqual({
       type: "chat.message",
-      actorId: "founder-root",
+      actorId: "session-464ad7ab",
       text: "Here it is",
       conversationId: "session-464ad7ab",
       imageIds: ["c2NyZWVu.png"]

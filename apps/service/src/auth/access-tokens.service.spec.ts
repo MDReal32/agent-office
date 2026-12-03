@@ -14,10 +14,10 @@ describe("AccessTokensService", () => {
 
   it("knows whose a token it issued is until it expires", () => {
     const service = new AccessTokensService();
-    const { accessToken, expiresIn } = service.issue("founder-root");
+    const { accessToken, expiresIn } = service.issue("founder-octocat", false);
 
     expect(expiresIn).toBe(ACCESS_TOKEN_TTL_MS / 1000);
-    expect(service.findFounderDeskId(accessToken)).toBe("founder-root");
+    expect(service.findFounderDeskId(accessToken)).toBe("founder-octocat");
 
     vi.advanceTimersByTime(ACCESS_TOKEN_TTL_MS);
     expect(service.findFounderDeskId(accessToken)).toBeNull();
@@ -25,7 +25,7 @@ describe("AccessTokensService", () => {
 
   it("refuses a token it never issued, and one another instance issued", () => {
     const service = new AccessTokensService();
-    const { accessToken } = new AccessTokensService().issue("founder-root");
+    const { accessToken } = new AccessTokensService().issue("founder-octocat", false);
 
     expect(service.findFounderDeskId("forged-token")).toBeNull();
     expect(service.findFounderDeskId(accessToken)).toBeNull();
@@ -33,10 +33,10 @@ describe("AccessTokensService", () => {
 
   it("keeps each founder's tokens apart", () => {
     const service = new AccessTokensService();
-    const root = service.issue("founder-root");
-    const member = service.issue("founder-octocat");
+    const superadmin = service.issue("founder-hubot", true);
+    const member = service.issue("founder-octocat", false);
 
-    expect(service.findFounderDeskId(root.accessToken)).toBe("founder-root");
+    expect(service.findFounderDeskId(superadmin.accessToken)).toBe("founder-hubot");
     expect(service.findFounderDeskId(member.accessToken)).toBe("founder-octocat");
   });
 });

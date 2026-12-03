@@ -28,7 +28,7 @@ The service keeps the module layout it has today:
 | `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                      |
 | `events`                   | The event stream the page subscribes to                                                                                                                   |
 | `office`                   | Chat messages, founder desks, images                                                                                                                      |
-| `auth`, `github`, `access` | Root sign-in, GitHub sign-in limited to one organization, loopback-only listening                                                                         |
+| `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
 | `history`                  | Keeps the chat and session history between restarts, in `OFFICE_DATA_DIR`                                                                                 |
 | `limits`                   | The subscription's usage limits                                                                                                                           |
 
@@ -57,9 +57,7 @@ The office has its own `.env`; it never reads the workspace's.
 | `OFFICE_DATA_DIR`          | Where the office keeps its history; default `data`, read from this repo's root   |
 | `OFFICE_URL`               | The page's dev server address, `http://localhost:3000`                           |
 | `OFFICE_API_URL`           | The service's address, `http://localhost:3500`; loopback only                    |
-| `OFFICE_ROOT_EMAIL`        | The root account's email                                                         |
-| `OFFICE_ROOT_PASSWORD`     | The root account's password                                                      |
-| `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset allows only the root account                |
+| `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset, nobody can sign in                         |
 | `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                       |
 | `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`; unset uses the machine's login |
 

@@ -1,6 +1,6 @@
 import type { FloorPlan, Person, Room } from "@agent-office/api";
 
-import { FOUNDERS_ROOM, LOBBY_ROOM, ROOT_FOUNDER_OCCUPANT } from "../const";
+import { FOUNDERS_ROOM, LOBBY_ROOM } from "../const";
 import type { DepartmentRole } from "../types/department-role";
 import type { FloorPlanLayout } from "../types/floor-plan-layout";
 import type { People } from "../types/people";
@@ -29,7 +29,7 @@ export const buildFloorPlan = (
 
   return {
     rooms: [...departmentRooms, FOUNDERS_ROOM, LOBBY_ROOM],
-    occupants: [coordinator, ROOT_FOUNDER_OCCUPANT, ...agents],
+    occupants: [coordinator, ...agents],
     coordinator: layout.coordinator,
     assistant,
     present: []

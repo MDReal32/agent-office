@@ -94,10 +94,10 @@ describe("OfficeSessionService", () => {
     const { fake, events, service } = await startService([taskStarted]);
     const published = firstValueFrom(events.stream().pipe(take(2), toArray()));
 
-    service.send("founder-root", "Check the brief for LMG-1");
+    service.send("founder-octocat", "Check the brief for LMG-1");
 
     expect(await published).toEqual([
-      { type: "chat.message", actorId: "founder-root", text: "Check the brief for LMG-1", conversationId: null },
+      { type: "chat.message", actorId: "founder-octocat", text: "Check the brief for LMG-1", conversationId: null },
       expect.objectContaining({ type: "work.started", actorId: "ba-assistant", taskId: "task-1" })
     ]);
     expect(fake.prompts.map(({ message }) => message.content)).toEqual(["Check the brief for LMG-1"]);
@@ -108,7 +108,7 @@ describe("OfficeSessionService", () => {
     const published = firstValueFrom(events.stream());
     const image = { mediaType: "image/png" as const, data: Buffer.from("a picture").toString("base64") };
 
-    service.send("founder-root", "What is wrong here?", [image]);
+    service.send("founder-octocat", "What is wrong here?", [image]);
 
     const message = await published;
     const imageIds = message.type === "chat.message" ? (message.imageIds ?? []) : [];
@@ -155,7 +155,7 @@ describe("OfficeSessionService", () => {
 
   it("starts a new PM session when none was saved, and saves the one Claude Code starts", async () => {
     const { fake, history, service } = await startService([taskStarted]);
-    service.send("founder-root", "Morning");
+    service.send("founder-octocat", "Morning");
 
     expect(fake.options?.resume).toBeUndefined();
     await vi.waitFor(() => expect(history.readPmSessionId()).toBe("session-1"));

@@ -15,7 +15,7 @@ import { hashSecret } from "./utils/hash-secret";
 export class AccessTokensService {
   private readonly issuedByTokenHash = new Map<string, IssuedAccessToken>();
 
-  issue(founderDeskId: string) {
+  issue(founderDeskId: string, superadmin: boolean) {
     this.forgetExpired();
     const accessToken = generateSecret(ACCESS_TOKEN_BYTES);
     this.issuedByTokenHash.set(hashSecret(accessToken), {
@@ -23,7 +23,7 @@ export class AccessTokensService {
       founderDeskId
     });
 
-    const session: OfficeSession = { accessToken, expiresIn: ACCESS_TOKEN_TTL_MS / 1000 };
+    const session: OfficeSession = { accessToken, expiresIn: ACCESS_TOKEN_TTL_MS / 1000, superadmin };
     return session;
   }
 

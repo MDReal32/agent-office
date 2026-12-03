@@ -2,21 +2,24 @@ import { HttpStatus } from "@nestjs/common";
 
 const ACCESS_TOKEN_BY_CODE: Record<string, string> = {
   "member-code": "ghu_member",
+  "second-member-code": "ghu_second_member",
   "outsider-code": "ghu_outsider"
 };
 
 const LOGIN_BY_TOKEN: Record<string, string> = {
-  "Bearer ghu_member": "octocat"
+  "Bearer ghu_member": "octocat",
+  "Bearer ghu_second_member": "hubot"
 };
 
 const MEMBERSHIP_STATUS_BY_TOKEN: Record<string, number> = {
   "Bearer ghu_member": HttpStatus.OK,
+  "Bearer ghu_second_member": HttpStatus.OK,
   "Bearer ghu_outsider": HttpStatus.NOT_FOUND
 };
 
 /**
  * Stands in for GitHub in the e2e tests. `member-code` belongs to a member of the office's
- * organization signed in to GitHub as `octocat`, `outsider-code` to someone outside it, `unreachable-code` acts as if GitHub were
+ * organization signed in to GitHub as `octocat`, `second-member-code` to another member, `hubot`, `outsider-code` to someone outside it, `unreachable-code` acts as if GitHub were
  * down, and any other code is one GitHub refuses.
  */
 export const answerAsGithub = async (url: URL | RequestInfo, init?: RequestInit) => {

@@ -1,7 +1,6 @@
 import type { Person } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
-import { ROOT_FOUNDER_OCCUPANT } from "../const";
 import type { FloorPlanLayout } from "../types/floor-plan-layout";
 import { buildFloorPlan } from "./build-floor-plan";
 
@@ -120,7 +119,6 @@ describe("buildFloorPlan", () => {
       person: null
     });
     expect(occupants.map(({ id }) => id).filter(id => id !== COORDINATOR.id)).toEqual([
-      "founder-root",
       "ba-assistant",
       "hr-policy",
       "programming-backend"
@@ -146,11 +144,11 @@ describe("buildFloorPlan", () => {
     expect(occupants).toContainEqual({ id: "Explore", kind: "agent", roomId: "lobby", department: null, person: null });
   });
 
-  it("always seats the coordinator at its role's desk and the root account's desk, once each", () => {
+  it("always seats the coordinator at its role's desk, once, and leaves the founders' room empty", () => {
     const plan = buildFloorPlan(LAYOUT, ["pm-coordinator"], departmentRoles, {});
 
     expect(plan.occupants.filter(({ id }) => id === COORDINATOR.id)).toEqual([COORDINATOR]);
-    expect(plan.occupants).toContainEqual(ROOT_FOUNDER_OCCUPANT);
+    expect(plan.occupants.filter(({ roomId }) => roomId === "founders")).toEqual([]);
     expect(plan.coordinator).toBe("pm-coordinator");
   });
 

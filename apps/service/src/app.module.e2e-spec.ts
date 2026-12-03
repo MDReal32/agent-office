@@ -20,6 +20,7 @@ import { OFFICE_HISTORY_DIRECTORY } from "./history/const";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
 import { answerAsGithub } from "./testing/answer-as-github";
+import { OFFICE_DATA_DIRECTORY } from "./workspace/const";
 
 const API = "/api/office/v1";
 
@@ -28,6 +29,7 @@ describe("the office service", () => {
   let fake: FakeAgentSession;
   const github = vi.fn(answerAsGithub);
   let authorization: string;
+  let firstSignIn: { superadmin: boolean };
 
   const signIn = (route: string, body: object) => request(app.getHttpServer()).post(`${API}/auth/${route}`).send(body);
 
@@ -45,14 +47,19 @@ describe("the office service", () => {
       .useValue(fake.start)
       .overrideProvider(OFFICE_HISTORY_DIRECTORY)
       .useValue(mkdtempSync(join(tmpdir(), "office-history-")))
+      .overrideProvider(OFFICE_DATA_DIRECTORY)
+      .useValue(mkdtempSync(join(tmpdir(), "office-data-")))
       .compile();
 
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureOfficeApp(app);
     await app.init();
 
-    const rootSignIn = await signIn("token", { email: "root@example.test", password: "e2e-root-password" }).expect(200);
-    authorization = `Bearer ${rootSignIn.body.accessToken}`;
+    const { state } = await startGithubSignIn();
+    const memberSignIn = await signIn("github/token", { code: "member-code", state }).expect(200);
+    authorization = `Bearer ${memberSignIn.body.accessToken}`;
+    firstSignIn = memberSignIn.body;
+    github.mockClear();
   });
 
   afterEach(async () => {
@@ -69,11 +76,20 @@ describe("the office service", () => {
   });
 
   describe("signing in", () => {
-    it("lets the root account in with its password, and nobody else", async () => {
-      expect(authorization).toMatch(/^Bearer \S+$/);
-      await signIn("token", { email: "ROOT@example.test", password: "e2e-root-password" }).expect(200);
-      await signIn("token", { email: "root@example.test", password: "wrong" }).expect(401);
-      await signIn("token", { email: "someone@example.test", password: "e2e-root-password" }).expect(401);
+    it("makes the first member to sign in the superadmin, and nobody after them", async () => {
+      expect(firstSignIn.superadmin).toBe(true);
+
+      const { state } = await startGithubSignIn();
+      const second = await signIn("github/token", { code: "second-member-code", state }).expect(200);
+      expect(second.body.superadmin).toBe(false);
+
+      const again = await startGithubSignIn();
+      const first = await signIn("github/token", { code: "member-code", state: again.state }).expect(200);
+      expect(first.body.superadmin).toBe(true);
+    });
+
+    it("has no password sign-in", async () => {
+      await signIn("token", { email: "root@example.test", password: "a-password" }).expect(404);
     });
 
     it("sends GitHub a PKCE challenge and comes back to the office's own page", async () => {
@@ -128,9 +144,7 @@ describe("the office service", () => {
     });
 
     it("refuses signing in for a host that is not loopback", async () => {
-      await signIn("token", { email: "root@example.test", password: "e2e-root-password" })
-        .set("Host", "attacker.example:3510")
-        .expect(403);
+      await signIn("github/sign-ins", {}).set("Host", "attacker.example:3510").expect(403);
     });
   });
 
@@ -191,22 +205,23 @@ describe("the office service", () => {
       });
     };
 
-    it("keeps root's desk empty until root opens the page, and seats a member who enters at a new one", async () => {
-      expect((await readFloorPlan()).present).toEqual([]);
+    it("starts with an empty founders' room, and seats each member at a desk of their own as they enter", async () => {
+      const empty = await readFloorPlan();
+      expect(empty.occupants.filter(({ roomId }) => roomId === "founders")).toEqual([]);
 
       const { state } = await startGithubSignIn();
-      const member = await signIn("github/token", { code: "member-code", state }).expect(200);
-      const rootPage = await openEventStream(authorization);
-      const memberPage = await openEventStream(`Bearer ${member.body.accessToken}`);
+      const second = await signIn("github/token", { code: "second-member-code", state }).expect(200);
+      const firstPage = await openEventStream(authorization);
+      const secondPage = await openEventStream(`Bearer ${second.body.accessToken}`);
       const floorPlan = await readFloorPlan();
-      rootPage.destroy();
-      memberPage.destroy();
+      firstPage.destroy();
+      secondPage.destroy();
 
       expect(floorPlan.occupants.filter(({ roomId }) => roomId === "founders")).toEqual([
-        { id: "founder-root", kind: "person", roomId: "founders", department: null, person: null },
-        { id: "founder-octocat", kind: "person", roomId: "founders", department: null, person: null }
+        { id: "founder-octocat", kind: "person", roomId: "founders", department: null, person: null },
+        { id: "founder-hubot", kind: "person", roomId: "founders", department: null, person: null }
       ]);
-      expect(floorPlan.present).toEqual(["founder-root", "founder-octocat"]);
+      expect(floorPlan.present).toEqual(["founder-octocat", "founder-hubot"]);
       expect(String(github.mock.calls[2]?.[0])).toBe("https://api.github.com/user");
     });
 
@@ -224,7 +239,7 @@ describe("the office service", () => {
         .send({ text: "Hello PM" })
         .expect(202);
 
-      expect(await said).toMatchObject({ actorId: "founder-root", text: "Hello PM" });
+      expect(await said).toMatchObject({ actorId: "founder-octocat", text: "Hello PM" });
     });
   });
 

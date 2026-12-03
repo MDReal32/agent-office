@@ -1,6 +1,6 @@
 /**
- * `unauthorized` is passed in because a 401 means a wrong email or password for the root account
- * and an unusable state or code for GitHub.
+ * `unauthorized` is passed in because a 401 means something different at each step of a GitHub
+ * sign-in: one that could not start, or a state or code the office can no longer use.
  */
 export const describeAuthFailure = (status: number, unauthorized: string) => {
   if (status === 401) {

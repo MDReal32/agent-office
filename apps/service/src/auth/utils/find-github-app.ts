@@ -3,8 +3,8 @@ import { GITHUB_CALLBACK_PATH } from "@agent-office/api";
 import { env } from "../../env";
 
 /**
- * Answers null while the GitHub App or the workspace's organization isn't configured, so the office
- * still starts and the root account can still sign in.
+ * Answers null while the GitHub App or the workspace's organization isn't configured. The office
+ * still starts then, but nobody can sign in to it.
  */
 export const findGithubApp = (githubOrg: string | null) => {
   if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET || !githubOrg) {

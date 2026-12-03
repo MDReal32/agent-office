@@ -15,8 +15,6 @@ export const env = createEnv({
       message: "set it to the absolute path of the workspace checkout the agents work in"
     }),
     OFFICE_DATA_DIR: z.string().min(1).optional(),
-    OFFICE_ROOT_EMAIL: z.email().optional(),
-    OFFICE_ROOT_PASSWORD: z.string().min(1).optional(),
     GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
     GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
     CLAUDE_CODE_OAUTH_TOKEN: z.string().min(1).optional()

@@ -60,7 +60,7 @@ rooms:
   engineering: [programming, qa, cyber-security, docs]
   systems: [architect, devops]
 
-# Who may sign in with GitHub; without it only the root account can sign in
+# Who may sign in with GitHub; without it nobody can sign in
 sign-in:
   github-org: example-org
 

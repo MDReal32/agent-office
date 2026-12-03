@@ -43,7 +43,7 @@ describe("FloorPlanService", () => {
     expect(service.current().occupants.filter(({ id }) => id === "some-plugin-agent")).toHaveLength(1);
   });
 
-  it("seats each founder at a desk of their own in the founders' room, once, beside root's", () => {
+  it("seats each founder at a desk of their own in the founders' room, once", () => {
     const service = furnishedService();
 
     expect(service.seatFounder("founder-octocat")).toEqual({
@@ -51,13 +51,13 @@ describe("FloorPlanService", () => {
       arrived: true
     });
     expect(service.seatFounder("founder-octocat").arrived).toBe(false);
-    expect(service.seatFounder("founder-root").arrived).toBe(false);
+    expect(service.seatFounder("founder-hubot").arrived).toBe(true);
     expect(
       service
         .current()
         .occupants.filter(({ roomId }) => roomId === "founders")
         .map(({ id }) => id)
-    ).toEqual(["founder-root", "founder-octocat"]);
+    ).toEqual(["founder-octocat", "founder-hubot"]);
   });
 
   it("keeps who is present apart from who has a desk", () => {
@@ -65,12 +65,12 @@ describe("FloorPlanService", () => {
     service.seatFounder("founder-octocat");
 
     service.setPresent("founder-octocat", true);
-    service.setPresent("founder-root", true);
+    service.setPresent("founder-hubot", true);
     service.setPresent("founder-octocat", true);
-    expect(service.current().present).toEqual(["founder-root", "founder-octocat"]);
+    expect(service.current().present).toEqual(["founder-hubot", "founder-octocat"]);
 
     service.setPresent("founder-octocat", false);
-    expect(service.current().present).toEqual(["founder-root"]);
+    expect(service.current().present).toEqual(["founder-hubot"]);
     expect(service.current().occupants.map(({ id }) => id)).toContain("founder-octocat");
   });
 

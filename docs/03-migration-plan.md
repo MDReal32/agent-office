@@ -74,7 +74,7 @@ Replace each hardcoded assumption with the [workspace contract](02-workspace-con
 | The GitHub organization in `auth/const.ts`                          | `sign-in.github-org` in `office.yml`                      |
 | The HR role's writable directories, programs and queue              | `writers` in `office.yml`                                 |
 | History under the workspace's `.claude/office/history`              | `OFFICE_DATA_DIR`                                         |
-| The admin panel's `ADMIN_EMAIL` and `ADMIN_PASSWORD`                | `OFFICE_ROOT_EMAIL` and `OFFICE_ROOT_PASSWORD`            |
+| The admin panel's `ADMIN_EMAIL` and `ADMIN_PASSWORD`                | GitHub sign-in only; the first person in is superadmin    |
 | The hook's session marker named after the workspace                 | `AGENT_OFFICE_SESSION`                                    |
 
 Load `office.yml` once in the `workspace` module, validate it with zod, and inject the parsed settings where the constants are used today, so the modules change only in where their values come from. Keep the tests passing at each replacement, and add tests for the loader's errors. When this step is done, a search of the tree for the source monorepo's name finds nothing.

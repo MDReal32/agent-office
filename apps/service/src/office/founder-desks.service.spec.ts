@@ -30,21 +30,24 @@ describe("FounderDesksService", () => {
     vi.useRealTimers();
   });
 
-  it("sits root at the desk already there while their page is open, and empties it a while after", () => {
+  it("sits a founder back at their desk while their page is open, and empties it a while after", () => {
     const { floorPlan, published, service } = startService();
+    service.attend("founder-octocat", NEVER).subscribe().unsubscribe();
+    vi.advanceTimersByTime(FOUNDER_AWAY_GRACE_MS);
+    published.length = 0;
 
-    const page = service.attend("founder-root", NEVER).subscribe();
-    expect(floorPlan.current().present).toEqual(["founder-root"]);
+    const page = service.attend("founder-octocat", NEVER).subscribe();
+    expect(floorPlan.current().present).toEqual(["founder-octocat"]);
     expect(published.some(event => event.type === OFFICE_EVENT.occupantArrived)).toBe(false);
 
     page.unsubscribe();
-    expect(floorPlan.current().present).toEqual(["founder-root"]);
+    expect(floorPlan.current().present).toEqual(["founder-octocat"]);
     vi.advanceTimersByTime(FOUNDER_AWAY_GRACE_MS);
     expect(floorPlan.current().present).toEqual([]);
-    expect(floorPlan.current().occupants.map(({ id }) => id)).toContain("founder-root");
+    expect(floorPlan.current().occupants.map(({ id }) => id)).toContain("founder-octocat");
     expect(presence(published)).toEqual([
-      ["founder-root", true],
-      ["founder-root", false]
+      ["founder-octocat", true],
+      ["founder-octocat", false]
     ]);
   });
 
@@ -62,18 +65,18 @@ describe("FounderDesksService", () => {
   it("keeps a founder present while another of their pages is open, and through a reload", () => {
     const { floorPlan, published, service } = startService();
 
-    const first = service.attend("founder-root", NEVER).subscribe();
-    const second = service.attend("founder-root", NEVER).subscribe();
+    const first = service.attend("founder-octocat", NEVER).subscribe();
+    const second = service.attend("founder-octocat", NEVER).subscribe();
     first.unsubscribe();
     vi.advanceTimersByTime(FOUNDER_AWAY_GRACE_MS);
-    expect(floorPlan.current().present).toEqual(["founder-root"]);
+    expect(floorPlan.current().present).toEqual(["founder-octocat"]);
 
     second.unsubscribe();
     vi.advanceTimersByTime(FOUNDER_AWAY_GRACE_MS / 2);
-    service.attend("founder-root", NEVER).subscribe();
+    service.attend("founder-octocat", NEVER).subscribe();
     vi.advanceTimersByTime(FOUNDER_AWAY_GRACE_MS);
 
-    expect(floorPlan.current().present).toEqual(["founder-root"]);
-    expect(presence(published)).toEqual([["founder-root", true]]);
+    expect(floorPlan.current().present).toEqual(["founder-octocat"]);
+    expect(presence(published)).toEqual([["founder-octocat", true]]);
   });
 });

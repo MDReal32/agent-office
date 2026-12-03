@@ -36,6 +36,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Built, the office runs as one process.** The service serves the page's build as static files on port 3500, beside its API, so running the office is starting one process on one port. The page already calls the API by relative paths, so nothing in it changes. Development keeps the page's Vite dev server on port 3000, proxying to the service, for hot reload. Running Vite inside the service in development too lost because it ties the page's dev server to the service's restarts for no gain while one person works on it.
 
+## 2026-12-03: no root account
+
+**GitHub is the only sign-in, and the first person in is the superadmin.** The root account with its email and password is gone, and so is its desk: the founders' room starts empty and each person gets a desk when they first enter. The first person ever to sign in becomes the office's superadmin, kept in `OFFICE_DATA_DIR`. A prompt typed into a Claude Code session outside the office carries no sign-in, so it is said from that session's own desk. A password account lost because it is one more secret to set and share, and GitHub already decides who belongs to the organization. Letting anyone in on loopback when no GitHub App is set lost because the office should need the same sign-in wherever it runs. A small setup step in the page, for the GitHub host (for GitHub Enterprise), the App's client ID and secret and the rest sign-in needs, is planned so the App need not be set by hand.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
