@@ -19,9 +19,7 @@ export const env = createEnv({
     OFFICE_ROOT_PASSWORD: z.string().min(1).optional(),
     GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
     GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
-    CLAUDE_CODE_OAUTH_TOKEN: z.string().min(1, {
-      message: "the agent sessions sign in with a Claude subscription: run `claude setup-token` and set its token"
-    })
+    CLAUDE_CODE_OAUTH_TOKEN: z.string().min(1).optional()
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true

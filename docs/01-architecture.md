@@ -32,7 +32,7 @@ The service keeps the module layout it has today:
 | `history`                  | Keeps the chat and session history between restarts, in `OFFICE_DATA_DIR`                                                                                 |
 | `limits`                   | The subscription's usage limits                                                                                                                           |
 
-Agent sessions sign in to Claude with a person's subscription token (`CLAUDE_CODE_OAUTH_TOKEN`), not an API key, so their use counts against that subscription.
+Agent sessions sign in to Claude with a person's subscription, not an API key, so their use counts against that subscription: with the token in `CLAUDE_CODE_OAUTH_TOKEN` when it is set, and otherwise with the Claude Code login of the machine the office runs on.
 
 ## Running it
 
@@ -61,7 +61,7 @@ The office has its own `.env`; it never reads the workspace's.
 | `OFFICE_ROOT_PASSWORD`     | The root account's password                                                      |
 | `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset allows only the root account                |
 | `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                       |
-| `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`                                 |
+| `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`; unset uses the machine's login |
 
 Which GitHub organization may enter is the workspace's to say, in `office.yml`, since it owns the repository.
 
