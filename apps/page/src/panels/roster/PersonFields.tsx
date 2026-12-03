@@ -3,6 +3,7 @@ import { GENDER, HAIR_STYLE, type Person } from "@agent-office/api";
 import { FIELD_CLASS, LABEL_CLASS, LOOK_COLORS } from "./const";
 import { findGender } from "./find-gender";
 import { findHairStyle } from "./find-hair-style";
+import { withGender } from "./with-gender";
 
 interface PersonFieldsProps {
   person: Person;
@@ -28,7 +29,7 @@ export const PersonFields = ({ person, onChange }: PersonFieldsProps) => {
           Gender
           <select
             value={person.gender}
-            onChange={event => onChange({ ...person, gender: findGender(event.target.value) ?? person.gender })}
+            onChange={event => onChange(withGender(person, findGender(event.target.value) ?? person.gender))}
             className={FIELD_CLASS}
           >
             {Object.values(GENDER).map(gender => (
@@ -61,14 +62,16 @@ export const PersonFields = ({ person, onChange }: PersonFieldsProps) => {
             />
             Glasses
           </label>
-          <label className="flex items-center gap-1">
-            <input
-              type="checkbox"
-              checked={person.look.beard}
-              onChange={event => setLook({ beard: event.target.checked })}
-            />
-            Beard
-          </label>
+          {person.gender === GENDER.male && (
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={person.look.beard}
+                onChange={event => setLook({ beard: event.target.checked })}
+              />
+              Beard
+            </label>
+          )}
         </div>
       </div>
       <div className="flex gap-3">

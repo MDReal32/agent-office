@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { type FloorPlan, OFFICE_EVENT, type OfficeEvent, type RosterAgent } from "@agent-office/api";
+import { type FloorPlan, OFFICE_EVENT, type OfficeEvent, type Person, type RosterAgent } from "@agent-office/api";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -20,25 +20,27 @@ import { OFFICE_CONFIG_FILE, OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../wo
 
 const API = "/api/office/v1";
 
+const LEYLA: Person = {
+  name: "Leyla",
+  gender: "female",
+  look: {
+    skin: "#f1c7a5",
+    hair: "bun",
+    hairColor: "#1c1917",
+    top: "#0d9488",
+    bottom: "#1e293b",
+    glasses: true,
+    beard: false
+  }
+};
+
 const RESEARCHER: RosterAgent = {
   id: "researcher",
   description: "Reads papers and sums them up.",
   department: "research",
   model: "sonnet",
   tools: ["Read", "Grep", "WebSearch"],
-  person: {
-    name: "Leyla",
-    gender: "female",
-    look: {
-      skin: "#f1c7a5",
-      hair: "bun",
-      hairColor: "#1c1917",
-      top: "#0d9488",
-      bottom: "#1e293b",
-      glasses: true,
-      beard: false
-    }
-  },
+  person: LEYLA,
   instructions: "You are the office's researcher."
 };
 
@@ -213,6 +215,9 @@ describe("editing the office's rooms and agents", () => {
     await create({ ...RESEARCHER, id: "pm-coordinator" }).expect(409);
     await create({ ...RESEARCHER, id: "session-1234" }).expect(409);
     await create({ ...RESEARCHER, id: "Not An Id" }).expect(400);
+    await create({ ...RESEARCHER, id: "bearded", person: { ...LEYLA, look: { ...LEYLA.look, beard: true } } }).expect(
+      400
+    );
   });
 
   it("adds, renames and removes rooms, keeping the rest of office.yml as it was", async () => {
