@@ -71,5 +71,11 @@ export const MIGRATIONS = [
     founder_desk_id TEXT NOT NULL,
     expires_at INTEGER NOT NULL
   );
+  `,
+  `
+  CREATE TABLE settings (
+    name TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
   `
 ];

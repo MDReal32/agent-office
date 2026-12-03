@@ -31,11 +31,13 @@ The service keeps the module layout it has today:
 | `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files from the page, Claude's drafts of new agents, and the office's own agent tools  |
 | `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
 | `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root: its schema migrations, and a one-time import of the old `data` folder            |
+| `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                      |
+| `setup`                    | `agent-office setup`, the terminal questions that save those settings, ignore the database in git and write the starting agents                           |
 | `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                    |
 | `limits`                   | The subscription's usage limits                                                                                                                           |
 | `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                      |
 
-Agent sessions sign in to Claude with a person's subscription, not an API key, so their use counts against that subscription: with the token in `CLAUDE_CODE_OAUTH_TOKEN` when it is set, and otherwise with the Claude Code login of the machine the office runs on.
+Agent sessions sign in to Claude with a person's subscription, not an API key, so their use counts against that subscription: with the token setup saved, when it chose one, and otherwise with the Claude Code login of the machine the office runs on. The office drops a `CLAUDE_CODE_OAUTH_TOKEN` left in its environment, so the agents never sign in with one setup didn't choose.
 
 ## Running it
 
@@ -45,25 +47,27 @@ The office runs inside its workspace, the way git runs inside a repository: `age
 yarn install                # in this repository, then
 yarn nx run-many -t build
 cd <the workspace>
+yarn agent-office setup     # once, and again to change a setting
 yarn agent-office           # serves the page and the API on http://localhost:3500
 ```
 
-The command loads the `.env` of the workspace it runs in, and a variable already set in the environment wins over the file. The office runs at one address, `AGENT_OFFICE_URL`, `http://localhost:3500` unless whoever runs it chooses another: it listens there, serves the page's build, `apps/page/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<AGENT_OFFICE_URL>/ooauth2/callback/github`. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
+The office runs at one address, `http://localhost:3500` unless setup saved another: it listens there, serves the page's build, `apps/page/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
 
-In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`. The page calls the API by relative paths, so it works the same both ways.
+In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`, from the environment or this repository's `.env`, or the default address. The page calls the API by relative paths, so it works the same both ways.
 
 The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start outside a workspace, or when its `office.yml` is invalid, naming what is wrong.
 
-## Environment
+## Settings
 
-The office reads its settings from the `.env` of the workspace it runs in, and the environment overrides them. `.env.example` lists them.
+`agent-office setup` asks for the office's settings in the terminal and saves them in the database. Each question shows the saved answer as its default, and secrets are typed without being shown. The office never reads the workspace's `.env`, which is the workspace's own, so its settings can't collide with the workspace's. For a server deployment, an environment variable under the office's own prefix overrides a saved setting:
 
-| Variable                   | Holds                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `AGENT_OFFICE_URL`         | Where the office runs, serves the page and gets people back from GitHub; default `http://localhost:3500`, loopback only |
-| `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset, nobody can sign in                                                                |
-| `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                                                              |
-| `CLAUDE_CODE_OAUTH_TOKEN`  | The subscription token from `claude setup-token`; unset uses the machine's login                                        |
+| Setting                    | Asked as                                                                                       | Overridden by                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| The office's address       | Where it runs and gets people back from GitHub; default `http://localhost:3500`, loopback only | `AGENT_OFFICE_URL`                  |
+| The GitHub host            | `github.com`, or a GitHub Enterprise Server's host                                             | `AGENT_OFFICE_GITHUB_HOST`          |
+| The GitHub App's client ID | Checked with GitHub, with the secret, before it is saved; unset, nobody can sign in            | `AGENT_OFFICE_GITHUB_CLIENT_ID`     |
+| Its client secret          |                                                                                                | `AGENT_OFFICE_GITHUB_CLIENT_SECRET` |
+| The agents' Claude sign-in | This machine's Claude Code login, or a token from `claude setup-token`                         | `AGENT_OFFICE_CLAUDE_TOKEN`         |
 
 Which GitHub organization may enter is the workspace's to say, in `office.yml`, since it owns the repository.
 

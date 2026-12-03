@@ -2,7 +2,8 @@ import { FOUNDER_DESK_PREFIX } from "@agent-office/api";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { GithubService } from "../github/github.service";
-import { buildGithubAuthorizeUrl } from "../github/utils/build-github-authorize-url";
+import { OFFICE_SETTINGS } from "../settings/const";
+import type { OfficeSettings } from "../settings/types/office-settings";
 import { OFFICE_CONFIG } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
 import { AccessTokensService } from "./access-tokens.service";
@@ -22,7 +23,8 @@ export class AuthService {
     private readonly githubSignIns: GithubSignInsService,
     private readonly github: GithubService,
     private readonly superadmin: SuperadminService,
-    @Inject(OFFICE_CONFIG) private readonly config: Pick<OfficeConfig, "signIn">
+    @Inject(OFFICE_CONFIG) private readonly config: Pick<OfficeConfig, "signIn">,
+    @Inject(OFFICE_SETTINGS) private readonly settings: OfficeSettings
   ) {}
 
   /**
@@ -32,7 +34,7 @@ export class AuthService {
   startGithubSignIn() {
     const app = this.findGithubApp();
     const { state, codeVerifier } = this.githubSignIns.open();
-    const url = buildGithubAuthorizeUrl({
+    const url = this.github.buildAuthorizeUrl({
       clientId: app.clientId,
       redirectUri: app.redirectUri,
       state,
@@ -76,7 +78,7 @@ export class AuthService {
   }
 
   private findGithubApp() {
-    const app = findGithubApp(this.config.signIn.githubOrg);
+    const app = findGithubApp(this.config.signIn.githubOrg, this.settings);
     if (!app) {
       throw new GithubSignInNotConfiguredException();
     }

@@ -1,8 +1,7 @@
-import { GITHUB_AUTHORIZE_URL } from "../const";
 import type { GithubAuthorizeRequest } from "../types/github-authorize-request";
 
-export const buildGithubAuthorizeUrl = (request: GithubAuthorizeRequest) => {
-  const url = new URL(GITHUB_AUTHORIZE_URL);
+export const buildGithubAuthorizeUrl = (authorizeUrl: string, request: GithubAuthorizeRequest) => {
+  const url = new URL(authorizeUrl);
   url.searchParams.set("client_id", request.clientId);
   url.searchParams.set("redirect_uri", request.redirectUri);
   url.searchParams.set("state", request.state);

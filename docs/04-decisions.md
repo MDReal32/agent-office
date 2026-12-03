@@ -86,6 +86,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Departments stay, because each has a head.** Today a department only decides where its agents sit, which agents naming their room would also do; it is kept for what hangs on it in [the product](05-product.md#people-and-roles): its head, the head's review of changes to its agents, and later its rules. Only the CEO creates a department and sets or changes its head, by hand or by asking HR, who proposes it in the editor for the CEO to save. A department gets rules of its own, one markdown file, only once several of its agents must share them; until then an agent's rules live in its own file and the workspace's `CLAUDE.md` and rules. Recreating the source monorepo's folder per department lost because one agent per department doesn't need it, and making each room a department lost because a room holds several.
 
+## 2026-12-03: settings live in the database, never in the workspace's `.env`
+
+**`agent-office setup` saves the settings, and the office reads nothing else.** This replaces "settings come from the workspace" above. Setup asks for the office's address, the GitHub host, the GitHub App's client ID and secret, which it checks with GitHub first, and the agents' Claude sign-in, and saves them in `agent-office.db`. The office no longer loads the workspace's `.env`: that file is the workspace's own, and a workspace with a GitHub App or a Claude token of its own would collide with the office's under the same names. For a server deployment an environment variable overrides a saved setting, but only under the office's own prefix, such as `AGENT_OFFICE_GITHUB_CLIENT_ID`. The plugin's hook reads the saved address from the database. Reading both the `.env` and the database lost because two places for one setting drift apart.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

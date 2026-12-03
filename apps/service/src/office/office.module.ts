@@ -34,6 +34,8 @@ import { OfficeSessionService } from "../session/office-session.service";
 import { agentSessionExists } from "../session/utils/agent-session-exists";
 import { buildAgentEnvironment } from "../session/utils/build-agent-environment";
 import { WriterQueues } from "../session/writer-queues.service";
+import { OFFICE_SETTINGS } from "../settings/const";
+import type { OfficeSettings } from "../settings/types/office-settings";
 import { WORKSPACE_ROOT } from "../workspace/const";
 import { ChatService } from "./chat.service";
 import { FounderDesksService } from "./founder-desks.service";
@@ -45,7 +47,11 @@ import { OfficeController } from "./office.controller";
   providers: [
     { provide: START_AGENT_SESSION, useValue: query },
     { provide: RUN_DRAFT_QUERY, useValue: query satisfies RunDraftQuery },
-    { provide: AGENT_ENVIRONMENT, useFactory: () => buildAgentEnvironment(process.env) },
+    {
+      provide: AGENT_ENVIRONMENT,
+      inject: [OFFICE_SETTINGS],
+      useFactory: (settings: OfficeSettings) => buildAgentEnvironment(process.env, settings)
+    },
     { provide: AGENT_SESSION_EXISTS, useValue: agentSessionExists },
     { provide: RUN_PROGRAM, useValue: runProgram },
     {

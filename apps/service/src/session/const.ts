@@ -99,6 +99,11 @@ export const AGENT_ENVIRONMENT_NAMES = [
 export const AGENT_ENVIRONMENT_PREFIXES = ["ANTHROPIC_", "CLAUDE_"];
 
 /**
+ * Claude Code signs in with this token when it is set, instead of the machine's own Claude Code login.
+ */
+export const CLAUDE_TOKEN_VARIABLE = "CLAUDE_CODE_OAUTH_TOKEN";
+
+/**
  * A word in a founder's message that starts with `@`, at the start of the message or after a space,
  * holding the characters an agent's id may: letters, digits, `_`, `-`, `.` and the `:` of a plugin's
  * agent, such as `@superpowers:code-reviewer`.

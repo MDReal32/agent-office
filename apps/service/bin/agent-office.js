@@ -1,19 +1,20 @@
 #!/usr/bin/env node
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 
-import { findWorkspaceRoot } from "./find-workspace-root.js";
+const SETUP_COMMAND = "setup";
 
 /**
- * Starts the built office inside the workspace it is run from, with the settings in that workspace's
- * `.env`, such as `AGENT_OFFICE_URL` and the GitHub App's. A variable already set in the environment wins
- * over the file. Outside a workspace the service itself refuses to start and says why.
+ * `agent-office setup` asks for the office's settings and saves them in the workspace's database;
+ * `agent-office` starts the office with them. Both run inside the workspace they are started from.
  */
-const workspaceRoot = findWorkspaceRoot(process.cwd());
-const workspaceEnvFile = workspaceRoot ? join(workspaceRoot, ".env") : null;
+const [command] = process.argv.slice(2);
 
-if (workspaceEnvFile && existsSync(workspaceEnvFile)) {
-  process.loadEnvFile(workspaceEnvFile);
+if (command === SETUP_COMMAND) {
+  await import("../build/agent-office.setup.js");
+} else if (command === undefined) {
+  await import("../build/agent-office.service.js");
+} else {
+  process.stderr.write(
+    `Unknown command "${command}". Run \`agent-office\` to start the office, or \`agent-office setup\`.\n`
+  );
+  process.exitCode = 1;
 }
-
-await import("../build/agent-office.service.js");

@@ -17,9 +17,9 @@ export default defineConfig({
           include: ["src/**/*.e2e-spec.ts"],
           env: {
             AGENT_OFFICE_URL: "http://localhost:3500",
-            GITHUB_APP_CLIENT_ID: "Iv1.e2e-client-id",
-            GITHUB_APP_CLIENT_SECRET: "e2e-client-secret",
-            CLAUDE_CODE_OAUTH_TOKEN: "e2e-claude-token-that-is-never-used"
+            AGENT_OFFICE_GITHUB_CLIENT_ID: "Iv1.e2e-client-id",
+            AGENT_OFFICE_GITHUB_CLIENT_SECRET: "e2e-client-secret",
+            AGENT_OFFICE_CLAUDE_TOKEN: "e2e-claude-token-that-is-never-used"
           }
         }
       }

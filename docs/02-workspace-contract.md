@@ -105,11 +105,11 @@ A workspace enables it in its `.claude/settings.json`, which every session there
 
 A private repository is cloned with the git credentials of the machine the session runs on, over SSH when it works and otherwise HTTPS through git's credential helper, such as the one `gh auth setup-git` sets up. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
 
-| Setting                | Where                    | Holds                                                                                           |
-| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `AGENT_OFFICE_URL`     | The workspace's `.env`   | Where the office runs, which the office and the hook both read; default `http://localhost:3500` |
-| `AGENT_OFFICE_SESSION` | Set by the office itself | Marks the office's own sessions, so the hook doesn't report them twice                          |
+| Setting                | Where                                       | Holds                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENT_OFFICE_URL`     | The environment, else the office's database | Where the office runs, which the office and the hook both read; default `http://localhost:3500`. The hook reads the address setup saved from `agent-office.db`, with Node's `node:sqlite` |
+| `AGENT_OFFICE_SESSION` | Set by the office itself                    | Marks the office's own sessions, so the hook doesn't report them twice                                                                                                                    |
 
 ## What stays out of the workspace
 
-The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. The office's `.env`, its secrets and its sign-in are its own. The office writes to the workspace in two ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files, and an agent the workspace lists under `writers`.
+The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. The office's settings, its secrets and its sign-in are its own, in that database; it never reads the workspace's `.env`. The office writes to the workspace in two ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files, and an agent the workspace lists under `writers`.

@@ -10,7 +10,10 @@ export default defineConfig({
     ssr: true,
     outDir: "build",
     lib: {
-      entry: { "agent-office.service": "src/main.ts" },
+      entry: {
+        "agent-office.service": "src/main.ts",
+        "agent-office.setup": "src/setup/main.ts"
+      },
       formats: ["es"]
     }
   }

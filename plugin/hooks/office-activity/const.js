@@ -5,12 +5,19 @@
 export const OFFICE_SESSION_MARKER = "AGENT_OFFICE_SESSION";
 
 /**
- * The office's address, which the office itself reads from the environment or the workspace's `.env`,
- * so the hook finds it where the office was told to run.
+ * The office's address, which overrides the one `agent-office setup` saved, as it does for the office.
  */
 export const OFFICE_URL_VARIABLE = "AGENT_OFFICE_URL";
 
-export const WORKSPACE_ENV_FILE = ".env";
+/**
+ * Where the office saves its settings: its database at the workspace's root, the nearest folder
+ * holding its config, and the setting that holds its address.
+ */
+export const OFFICE_CONFIG_FILE = ".claude/office/office.yml";
+
+export const DATABASE_FILE_NAME = "agent-office.db";
+
+export const OFFICE_URL_SETTING = "office_url";
 
 export const DEFAULT_OFFICE_URL = "http://localhost:3500";
 
