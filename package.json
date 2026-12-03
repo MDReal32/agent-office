@@ -1,0 +1,29 @@
+{
+  "name": "@agent-office/root",
+  "version": "0.0.0-dev.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ],
+  "scripts": {
+    "build": "nx run-many -t build",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@nx/vite": "^23.3.3",
+    "@swc-node/register": "~1.11.1",
+    "@swc/core": "^1.16.22",
+    "nx": "23.3.3",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1"
+  },
+  "packageManager": "yarn@4.18.0",
+  "engines": {
+    "node": ">=26"
+  }
+}
