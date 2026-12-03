@@ -41,3 +41,4 @@ It installs the Firefox build that server drives, and creates its profile in `.p
 | [Workspace contract](docs/02-workspace-contract.md) | What a workspace must provide: `office.yml`, the layout, the plugin    |
 | [Migration plan](docs/03-migration-plan.md)         | How the code moves here with its history, step by step                 |
 | [Decisions](docs/04-decisions.md)                   | What was decided on 2026-12-03, why, and what lost; the open questions |
+| [Product](docs/05-product.md)                       | What the office is becoming: roles, agents, work, approvals and more   |
