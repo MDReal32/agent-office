@@ -12,7 +12,9 @@ interface DeskPanelProps {
 }
 
 export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
-  <section className={`${FLOATING_CARD_CLASS} flex max-h-[45vh] w-full flex-col gap-3 overflow-y-auto p-4 sm:w-80`}>
+  <section
+    className={`${FLOATING_CARD_CLASS} flex max-h-[45vh] min-h-0 w-full flex-col gap-3 overflow-y-auto p-4 sm:w-80`}
+  >
     <div className="flex items-start justify-between gap-2">
       <div>
         <h2 className="font-semibold text-neutral-100">{formatPersonName(desk.occupant)}</h2>

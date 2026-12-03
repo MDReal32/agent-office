@@ -45,7 +45,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
         <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
-        <div className="flex flex-col items-end gap-3 self-end sm:self-start">
+        <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:self-start">
           {keeper.superadmin && (
             <RosterDock
               keeper={keeper}
@@ -55,7 +55,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
               onOpenChange={setEditingRoster}
             />
           )}
-          {!editingRoster && selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
+          {selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
         </div>
       </div>
       {office && (
