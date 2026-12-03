@@ -81,12 +81,12 @@ writers:
 
 The office ships its activity hook as a Claude Code plugin, `agent-office`, and this repository doubles as the plugin's marketplace: `.claude-plugin/marketplace.json` at its root lists the plugin, which lives in `plugin/`. Its hook runs on `PreToolUse`, `UserPromptSubmit`, `SubagentStop`, `Stop` and `StopFailure` in every session, in the background, and posts each report to the office service's activity route. It gives up after two seconds when the office isn't running, so sessions never wait on it.
 
-| Path                                | Holds                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------- |
-| `.claude-plugin/marketplace.json`   | The marketplace, named `agent-office`, with the plugin at `./plugin`         |
-| `plugin/.claude-plugin/plugin.json` | The plugin's manifest                                                        |
+| Path                                | Holds                                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `.claude-plugin/marketplace.json`   | The marketplace, named `agent-office`, with the plugin at `./plugin`                   |
+| `plugin/.claude-plugin/plugin.json` | The plugin's manifest                                                                  |
 | `plugin/hooks/hooks.json`           | The five hook entries, each running `node` on the hook through `${CLAUDE_PLUGIN_ROOT}` |
-| `plugin/hooks/office-activity/`     | The hook itself                                                              |
+| `plugin/hooks/office-activity/`     | The hook itself                                                                        |
 
 A workspace enables it in its `.claude/settings.json`, which every session there reads once the folder is trusted:
 

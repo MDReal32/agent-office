@@ -68,6 +68,12 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The office reads the workspace again when it changes it.** The floor plan is read from the agent files and `office.yml` when the office starts and whenever the page changes them, and every open page gets the new plan in a `floor-plan.changed` event, with no restart.
 
+**Claude drafts a new agent for a room.** The superadmin says in their own words what the agent should do, and the office asks Claude for a draft through the Agent SDK's structured output, with no tools, none of the workspace's settings and no saved session. The draft is never saved by itself: it opens in the agent form to be checked, changed and saved. This stands in for HR and the office's templates in [the product](05-product.md#agents) until they are built.
+
+## 2026-12-03: each person pays with their own Claude credential
+
+**Agent work runs on the credential of the person it is for.** Every person adds their own Claude credential after signing in: an API key, a subscription token, or both. Whoever starts a turn, creates a job or sends a waiting request pays for it, and someone without a credential is blocked rather than spending anyone else's. The owner's credential from setup is the owner's alone, never a default for others. Credentials are encrypted with a key from their owner's passkey or password and unlocked only while a job runs. [The product](05-product.md#each-persons-own-claude-credential) has the rules in full, and what is still open before building.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

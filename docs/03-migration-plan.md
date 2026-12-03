@@ -107,16 +107,16 @@ Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.d
 
 `agent-office setup` runs once, in the terminal, before the office first starts, and again whenever a setting has to change. Each question shows the current answer as its default, so running it again changes only what is typed in. It:
 
-| Step | What it does                                                                                                  |
-| ---- | ------------------------------------------------------------------------------------------------------------- |
-| 1    | Creates `agent-office.db`, or opens it and runs its migrations                                                |
-| 2    | Adds `agent-office.db` to the `.gitignore` of the folder it is created in, when that folder is a git checkout |
-| 3    | Checks it runs inside a workspace, a folder holding `.claude/office/office.yml`, and says which               |
-| 4    | Asks for the GitHub host: `github.com`, or the address of a GitHub Enterprise Server                          |
-| 5    | Says which callback URL and permission the GitHub App needs, then asks for its client ID and client secret    |
-| 6    | Checks the client ID and secret against that host                                                             |
-| 7    | Asks how the agents sign in to Claude: this machine's Claude Code login, or a token from `claude setup-token` |
-| 8    | Saves the answers in the database and says how to start the office                                            |
+| Step | What it does                                                                                                                                                                                                                                                                           |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Creates `agent-office.db`, or opens it and runs its migrations                                                                                                                                                                                                                         |
+| 2    | Adds `agent-office.db` to the `.gitignore` of the folder it is created in, when that folder is a git checkout                                                                                                                                                                          |
+| 3    | Checks it runs inside a workspace, a folder holding `.claude/office/office.yml`, and says which                                                                                                                                                                                        |
+| 4    | Asks for the GitHub host: `github.com`, or the address of a GitHub Enterprise Server                                                                                                                                                                                                   |
+| 5    | Says which callback URL and permission the GitHub App needs, then asks for its client ID and client secret                                                                                                                                                                             |
+| 6    | Checks the client ID and secret against that host                                                                                                                                                                                                                                      |
+| 7    | Asks for the owner's own Claude credential: this machine's Claude Code login, or a token from `claude setup-token`. It pays only for the owner's own work; everyone else adds their own after signing in, as [the product](05-product.md#each-persons-own-claude-credential) describes |
+| 8    | Saves the answers in the database and says how to start the office                                                                                                                                                                                                                     |
 
 The GitHub organization stays in the workspace's `office.yml`, since the workspace decides who may enter. The settings `.env` holds today move into the database, so the office has no `.env` of its own once this step is done; an environment variable still overrides a setting, for a server deployment. The secrets are stored in the database as they are, and the database file is readable only by the user who created it.
 
