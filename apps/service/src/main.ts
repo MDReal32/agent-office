@@ -4,11 +4,13 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { configureOfficeApp } from "./configure-office-app";
 import { env } from "./env";
+import { findPageDirectory } from "./page/utils/find-page-directory";
+import { findOfficeRoot } from "./workspace/utils/find-office-root";
 
 const { hostname, port } = new URL(env.OFFICE_API_URL);
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-configureOfficeApp(app);
+configureOfficeApp(app, findPageDirectory(findOfficeRoot(import.meta.dirname)));
 
 await app.listen(port ? Number(port) : 80, hostname);

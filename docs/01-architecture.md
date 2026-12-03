@@ -43,7 +43,14 @@ yarn nx run @agent-office/service:start:dev
 yarn nx run @agent-office/page:start:dev
 ```
 
-In development the page runs on Vite's dev server at port 3000 and proxies the API to the service at port 3500. Built, the office is one process: the service serves the page's build as static files on its own port, 3500, next to the API under its prefix, and answers any other page route with the page's `index.html`. The page calls the API by relative paths, so it works the same both ways.
+In development the page runs on Vite's dev server at port 3000 and proxies the API to the service at port 3500. Built, the office is one process: the service serves the page's build, `apps/page/build`, as static files on its own port, 3500, next to the API under its prefix, and answers any other page route with the page's `index.html`. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host. The page calls the API by relative paths, so it works the same both ways.
+
+```bash
+yarn nx run-many -t build
+OFFICE_URL=http://localhost:3500 yarn nx run @agent-office/service:start
+```
+
+`OFFICE_URL` is where people open the page, so GitHub sends them back there after sign-in: port 3000 in development and 3500 built. The GitHub App lists both callback URLs, `http://localhost:3000/ooauth2/callback/github` and `http://localhost:3500/ooauth2/callback/github`.
 
 The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start when the workspace path does not exist or its `office.yml` is missing or invalid, naming what is wrong.
 

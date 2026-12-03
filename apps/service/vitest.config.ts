@@ -18,8 +18,8 @@ export default defineConfig({
           name: "e2e",
           include: ["src/**/*.e2e-spec.ts"],
           env: {
-            OFFICE_API_URL: "http://localhost:3510",
-            OFFICE_URL: "http://localhost:3010",
+            OFFICE_API_URL: "http://localhost:3500",
+            OFFICE_URL: "http://localhost:3000",
             OFFICE_WORKSPACE: resolve(import.meta.dirname, "src/testing/workspace"),
             GITHUB_APP_CLIENT_ID: "Iv1.e2e-client-id",
             GITHUB_APP_CLIENT_SECRET: "e2e-client-secret",

@@ -97,7 +97,7 @@ describe("the office service", () => {
 
       const authorizeUrl = new URL(url);
       expect(authorizeUrl.origin + authorizeUrl.pathname).toBe("https://github.com/login/oauth/authorize");
-      expect(authorizeUrl.searchParams.get("redirect_uri")).toBe("http://localhost:3010/ooauth2/callback/github");
+      expect(authorizeUrl.searchParams.get("redirect_uri")).toBe("http://localhost:3000/ooauth2/callback/github");
       expect(authorizeUrl.searchParams.get("state")).toBe(state);
       expect(authorizeUrl.searchParams.get("code_challenge_method")).toBe("S256");
     });
@@ -144,14 +144,14 @@ describe("the office service", () => {
     });
 
     it("refuses signing in for a host that is not loopback", async () => {
-      await signIn("github/sign-ins", {}).set("Host", "attacker.example:3510").expect(403);
+      await signIn("github/sign-ins", {}).set("Host", "attacker.example:3500").expect(403);
     });
   });
 
   it("refuses a request for a host that is not loopback, even with a sign-in", async () => {
     await request(app.getHttpServer())
       .get(`${API}/floor-plan`)
-      .set("Host", "attacker.example:3510")
+      .set("Host", "attacker.example:3500")
       .set("Authorization", authorization)
       .expect(403);
   });
@@ -371,7 +371,7 @@ describe("the office service", () => {
     it("refuses a report for a host that is not loopback", async () => {
       await request(app.getHttpServer())
         .post(`${API}/activity`)
-        .set("Host", "attacker.example:3510")
+        .set("Host", "attacker.example:3500")
         .send({ hook_event_name: "Stop", session_id: sessionId })
         .expect(403);
     });

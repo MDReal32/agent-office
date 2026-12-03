@@ -102,7 +102,7 @@ A workspace enables it in its `.claude/settings.json`, which every session there
     "agent-office@agent-office": true
   },
   "env": {
-    "AGENT_OFFICE_API_URL": "http://localhost:3510"
+    "AGENT_OFFICE_API_URL": "http://localhost:3500"
   }
 }
 ```
@@ -111,7 +111,7 @@ A private repository is cloned with the git credentials of the machine the sessi
 
 | Setting                | Where                          | Holds                                                                  |
 | ---------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| `AGENT_OFFICE_API_URL` | The workspace's settings `env` | The office service's address; default `http://localhost:3510`          |
+| `AGENT_OFFICE_API_URL` | The workspace's settings `env` | The office service's address; default `http://localhost:3500`          |
 | `AGENT_OFFICE_SESSION` | Set by the office itself       | Marks the office's own sessions, so the hook doesn't report them twice |
 
 ## What stays out of the workspace
