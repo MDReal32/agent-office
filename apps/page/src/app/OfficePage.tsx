@@ -7,7 +7,7 @@ import { DeskPanel } from "../panels/DeskPanel";
 import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
 import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
-import { RosterPanel } from "../panels/roster/RosterPanel";
+import { RosterDock } from "../panels/roster/RosterDock";
 import { StatusBar } from "../panels/StatusBar";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
@@ -20,11 +20,6 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingRoster, setEditingRoster] = useState(false);
-  const [rosterOpened, setRosterOpened] = useState(false);
-  const openRoster = () => {
-    setRosterOpened(true);
-    setEditingRoster(true);
-  };
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
@@ -39,15 +34,11 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
         )}
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
-        <StatusBar
-          status={status}
-          office={office}
-          limits={limits}
-          onEditOffice={keeper.superadmin ? openRoster : null}
-          onLeave={() => keeper.end(null)}
-        />
-        {rosterOpened && <RosterPanel keeper={keeper} open={editingRoster} onClose={() => setEditingRoster(false)} />}
-        {!editingRoster && selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
+        <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
+        <div className="flex flex-col items-end gap-3 self-end sm:self-start">
+          {keeper.superadmin && <RosterDock keeper={keeper} open={editingRoster} onOpenChange={setEditingRoster} />}
+          {!editingRoster && selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
+        </div>
       </div>
       {office && (
         <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">

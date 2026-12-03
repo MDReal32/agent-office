@@ -6,6 +6,7 @@ import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { FLOATING_CARD_CLASS } from "../const";
 import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
+import { DOCK_AWAY_CLASS, DOCK_SHOWN_CLASS, DOCK_TRANSITION_CLASS } from "./const";
 import { listDepartments } from "./list-departments";
 import { RoomForm } from "./RoomForm";
 import { RoomList } from "./RoomList";
@@ -50,7 +51,7 @@ export const RosterPanel = ({ keeper, open, onClose }: RosterPanelProps) => {
 
   return (
     <section
-      className={`${FLOATING_CARD_CLASS} ${open ? "flex" : "hidden"} max-h-[80vh] w-full flex-col gap-4 overflow-y-auto p-4 sm:w-[26rem]`}
+      className={`${FLOATING_CARD_CLASS} ${DOCK_TRANSITION_CLASS} ${open ? DOCK_SHOWN_CLASS : DOCK_AWAY_CLASS} absolute top-0 right-0 flex max-h-[80vh] w-[min(26rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto p-4`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
