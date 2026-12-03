@@ -6,11 +6,12 @@ import { BUTTON_CLASS } from "./const";
 interface RoomListProps {
   rooms: RosterRoom[];
   onAdd: () => void;
+  onDraftAgent: (room: RosterRoom) => void;
   onEdit: (room: RosterRoom) => void;
   onRemove: (room: RosterRoom) => void;
 }
 
-export const RoomList = ({ rooms, onAdd, onEdit, onRemove }: RoomListProps) => (
+export const RoomList = ({ rooms, onAdd, onDraftAgent, onEdit, onRemove }: RoomListProps) => (
   <section className="flex flex-col gap-2">
     <div className="flex items-center justify-between">
       <h3 className="text-xs font-medium text-neutral-500 uppercase">Rooms</h3>
@@ -29,6 +30,14 @@ export const RoomList = ({ rooms, onAdd, onEdit, onRemove }: RoomListProps) => (
             </p>
           </div>
           <div className="flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => onDraftAgent(room)}
+              title="Have Claude draft a new agent for this room"
+              className={`${BUTTON_CLASS} text-sky-300`}
+            >
+              AI agent
+            </button>
             <button type="button" onClick={() => onEdit(room)} className={BUTTON_CLASS}>
               Edit
             </button>

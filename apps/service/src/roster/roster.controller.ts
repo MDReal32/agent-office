@@ -16,8 +16,10 @@ import {
 import { SuperadminGuard } from "../access/superadmin.guard";
 import { OFFICE_CONFIG } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
+import { AgentDrafterService } from "./agent-drafter.service";
 import { AgentFilesService } from "./agent-files.service";
 import { AgentChangesDto } from "./dto/agent-changes.dto";
+import { AgentDraftRequestDto } from "./dto/agent-draft-request.dto";
 import { AgentParamsDto } from "./dto/agent-params.dto";
 import { RoomParamsDto } from "./dto/room-params.dto";
 import { RosterAgentDto } from "./dto/roster-agent.dto";
@@ -33,7 +35,8 @@ export class RosterController {
   constructor(
     @Inject(OFFICE_CONFIG) private readonly config: Pick<OfficeConfig, "coordinator">,
     private readonly agents: AgentFilesService,
-    private readonly rooms: OfficeRoomsService
+    private readonly rooms: OfficeRoomsService,
+    private readonly drafter: AgentDrafterService
   ) {}
 
   @Get()
@@ -48,6 +51,12 @@ export class RosterController {
   @Post("agents")
   createAgent(@Body() agent: RosterAgentDto) {
     return this.agents.create(agent);
+  }
+
+  @Post("agent-drafts")
+  @HttpCode(HttpStatus.OK)
+  draftAgent(@Body() request: AgentDraftRequestDto) {
+    return this.drafter.draft(request);
   }
 
   @Put("agents/:agentId")

@@ -9,13 +9,14 @@ import { useFormSubmit } from "./use-form-submit";
 
 interface AgentFormProps {
   agent: RosterAgent | null;
+  draft?: RosterAgent;
   departments: string[];
   onSave: (agent: RosterAgent) => Promise<void>;
   onCancel: () => void;
 }
 
-export const AgentForm = ({ agent, departments, onSave, onCancel }: AgentFormProps) => {
-  const [draft, setDraft] = useState(agent ?? NEW_AGENT);
+export const AgentForm = ({ agent, draft: claudeDraft, departments, onSave, onCancel }: AgentFormProps) => {
+  const [draft, setDraft] = useState(agent ?? claudeDraft ?? NEW_AGENT);
   const [tools, setTools] = useState(draft.tools.join(", "));
   const { saving, error, submit } = useFormSubmit(() => onSave({ ...draft, tools: splitList(tools) }));
   const edit = (changes: Partial<RosterAgent>) => setDraft(current => ({ ...current, ...changes }));
@@ -23,6 +24,9 @@ export const AgentForm = ({ agent, departments, onSave, onCancel }: AgentFormPro
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <h3 className="text-sm font-medium text-neutral-100">{agent ? `Edit @${agent.id}` : "New agent"}</h3>
+      {claudeDraft && (
+        <p className="text-xs text-sky-300">Claude's draft. Check it and change anything, then save it.</p>
+      )}
       <label className={LABEL_CLASS}>
         Agent id
         <input

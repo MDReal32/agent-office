@@ -10,7 +10,19 @@ interface AgentEditing {
   agent: RosterAgent | null;
 }
 
+interface AgentDrafting {
+  kind: "drafting";
+  room: RosterRoom;
+}
+
+interface DraftedAgentEditing {
+  kind: "drafted";
+  room: RosterRoom;
+  draft: RosterAgent;
+}
+
 /**
- * The room or agent whose form is open, null in it for a new one.
+ * The form that is open: a room or agent, null in it for a new one; a request to Claude for a new
+ * agent in a room; or the agent Claude drafted, to be checked and saved.
  */
-export type RosterEditing = RoomEditing | AgentEditing;
+export type RosterEditing = RoomEditing | AgentEditing | AgentDrafting | DraftedAgentEditing;

@@ -37,6 +37,7 @@ export type { MessageImage } from "./messages/types/message-image";
 export type { SendMessageResponse } from "./messages/types/send-message-response";
 export { AGENT_MODELS, ROSTER_ID_PATTERN, ROSTER_ROUTE } from "./roster/const";
 export type { AgentChanges } from "./roster/types/agent-changes";
+export type { AgentDraftRequest } from "./roster/types/agent-draft-request";
 export type { Roster } from "./roster/types/roster";
 export type { RosterAgent } from "./roster/types/roster-agent";
 export type { RosterRoom } from "./roster/types/roster-room";

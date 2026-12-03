@@ -18,9 +18,12 @@ import { ChatRecorderService } from "../history/chat-recorder.service";
 import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { PlanLimitsService } from "../limits/plan-limits.service";
+import { AgentDrafterService } from "../roster/agent-drafter.service";
 import { AgentFilesService } from "../roster/agent-files.service";
+import { RUN_DRAFT_QUERY } from "../roster/const";
 import { OfficeRoomsService } from "../roster/office-rooms.service";
 import { RosterController } from "../roster/roster.controller";
+import type { RunDraftQuery } from "../roster/types/run-draft-query";
 import { AgentConversationsService } from "../session/agent-conversations.service";
 import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION } from "../session/const";
 import { OfficeSessionService } from "../session/office-session.service";
@@ -37,6 +40,7 @@ import { OfficeController } from "./office.controller";
   controllers: [OfficeController, ActivityController, RosterController],
   providers: [
     { provide: START_AGENT_SESSION, useValue: query },
+    { provide: RUN_DRAFT_QUERY, useValue: query satisfies RunDraftQuery },
     { provide: AGENT_ENVIRONMENT, useFactory: () => buildAgentEnvironment(process.env) },
     { provide: AGENT_SESSION_EXISTS, useValue: agentSessionExists },
     {
@@ -65,6 +69,7 @@ import { OfficeController } from "./office.controller";
     ActivityService,
     AgentFilesService,
     OfficeRoomsService,
+    AgentDrafterService,
     SuperadminGuard
   ]
 })

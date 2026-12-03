@@ -17,6 +17,9 @@ import { FakeAgentSession } from "../session/testing/fake-agent-session";
 import { answerAsGithub } from "../testing/answer-as-github";
 import { TEST_WORKSPACE_ROOT } from "../testing/const";
 import { OFFICE_CONFIG_FILE, OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../workspace/const";
+import { RUN_DRAFT_QUERY } from "./const";
+import { answerDraftAsClaude } from "./testing/answer-draft-as-claude";
+import type { DraftQueryParams } from "./types/draft-query-params";
 
 const API = "/api/office/v1";
 
@@ -50,6 +53,8 @@ describe("editing the office's rooms and agents", () => {
   let published: OfficeEvent[];
   let superadmin: string;
   let member: string;
+  let draftAnswer: unknown;
+  let askedForDrafts: DraftQueryParams[];
 
   const api = () => request(app.getHttpServer());
 
@@ -68,6 +73,8 @@ describe("editing the office's rooms and agents", () => {
 
   beforeEach(async () => {
     vi.stubGlobal("fetch", vi.fn(answerAsGithub));
+    draftAnswer = RESEARCHER;
+    askedForDrafts = [];
     workspace = mkdtempSync(join(tmpdir(), "office-workspace-"));
     cpSync(TEST_WORKSPACE_ROOT, workspace, { recursive: true });
     writeFileSync(
@@ -82,6 +89,8 @@ describe("editing the office's rooms and agents", () => {
       .useValue(mkdtempSync(join(tmpdir(), "office-history-")))
       .overrideProvider(WORKSPACE_ROOT)
       .useValue(workspace)
+      .overrideProvider(RUN_DRAFT_QUERY)
+      .useValue(answerDraftAsClaude(() => draftAnswer, askedForDrafts))
       .overrideProvider(OFFICE_DATA_DIRECTORY)
       .useValue(mkdtempSync(join(tmpdir(), "office-data-")))
       .compile();
@@ -264,5 +273,38 @@ describe("editing the office's rooms and agents", () => {
       .set("Authorization", superadmin)
       .send({ id: "studio", departments: ["x", "x"] })
       .expect(400);
+  });
+
+  describe("drafting an agent with Claude", () => {
+    const draft = (body: object, token = superadmin) =>
+      api().post(`${API}/roster/agent-drafts`).set("Authorization", token).send(body);
+
+    it("answers with Claude's draft in the department asked for, and saves nothing", async () => {
+      const response = await draft({ roomId: "lab", department: "research", brief: "Reads papers." }).expect(200);
+
+      expect(response.body).toEqual(RESEARCHER);
+      expect(existsSync(join(workspace, ".claude/agents/researcher.md"))).toBe(false);
+      expect(askedForDrafts[0]?.prompt).toContain("Draft a new agent for the lab room, in its research department.");
+      expect(askedForDrafts[0]?.prompt).toContain("Reads papers.");
+      expect(askedForDrafts[0]?.prompt).toContain("- ba-assistant (Nigar, ba)");
+      expect(askedForDrafts[0]?.options).toMatchObject({ tools: [], settingSources: [], persistSession: false });
+    });
+
+    it("keeps the department asked for when Claude picks another", async () => {
+      draftAnswer = { ...RESEARCHER, department: "ba" };
+
+      const response = await draft({ roomId: "lab", department: "research", brief: "Reads papers." }).expect(200);
+
+      expect(response.body.department).toBe("research");
+    });
+
+    it("refuses a draft Claude got wrong, a room that isn't there, and anyone but the superadmin", async () => {
+      draftAnswer = { ...RESEARCHER, tools: "Read" };
+
+      await draft({ roomId: "lab", department: "research", brief: "Reads papers." }).expect(502);
+      await draft({ roomId: "attic", department: "research", brief: "Reads papers." }).expect(404);
+      await draft({ roomId: "lab", department: "research", brief: " " }).expect(400);
+      await draft({ roomId: "lab", department: "research", brief: "Reads papers." }, member).expect(403);
+    });
   });
 });

@@ -4,9 +4,17 @@ interface FormActionsProps {
   saving: boolean;
   error: string | null;
   onCancel: () => void;
+  submitLabel?: string;
+  savingLabel?: string;
 }
 
-export const FormActions = ({ saving, error, onCancel }: FormActionsProps) => (
+export const FormActions = ({
+  saving,
+  error,
+  onCancel,
+  submitLabel = "Save",
+  savingLabel = "Saving…"
+}: FormActionsProps) => (
   <div className="flex flex-col gap-2">
     {error && <p className="text-xs text-red-400">{error}</p>}
     <div className="flex justify-end gap-2">
@@ -14,7 +22,7 @@ export const FormActions = ({ saving, error, onCancel }: FormActionsProps) => (
         Cancel
       </button>
       <button type="submit" disabled={saving} className={PRIMARY_BUTTON_CLASS}>
-        {saving ? "Saving…" : "Save"}
+        {saving ? savingLabel : submitLabel}
       </button>
     </div>
   </div>
