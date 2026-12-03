@@ -15,7 +15,7 @@ const MEMBERSHIP_STATUS_BY_TOKEN: Record<string, number> = {
 };
 
 /**
- * Stands in for GitHub in the e2e tests. `member-code` belongs to a member of the example-org
+ * Stands in for GitHub in the e2e tests. `member-code` belongs to a member of the office's
  * organization signed in to GitHub as `octocat`, `outsider-code` to someone outside it, `unreachable-code` acts as if GitHub were
  * down, and any other code is one GitHub refuses.
  */

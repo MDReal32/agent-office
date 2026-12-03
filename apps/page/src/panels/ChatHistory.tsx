@@ -5,7 +5,6 @@ import { ChatBubble } from "./ChatBubble";
 import { ChatStatus } from "./ChatStatus";
 import { STICK_TO_END_PX } from "./const";
 import { findChatAuthor } from "./find-chat-author";
-import { PM_COORDINATOR_ID } from "./mention/const";
 import { PlanCard } from "./PlanCard";
 
 interface ChatHistoryProps {
@@ -20,7 +19,7 @@ export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
   const lastId = entries.at(-1)?.id;
   const draftLength = drafts.reduce((length, draft) => length + draft.text.length, 0);
   const stuckToEnd = useRef(true);
-  const plan = office.plans[conversationId ?? PM_COORDINATOR_ID];
+  const plan = office.plans[conversationId ?? office.coordinator];
   const planShape = plan?.map(({ status }) => status).join(",") ?? "";
 
   useEffect(() => {

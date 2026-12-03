@@ -10,34 +10,35 @@ import type { SessionLead } from "../events/types/session-lead";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
+import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
+import type { OfficeConfig } from "../workspace/types/office-config";
 import {
   AGENT_ENVIRONMENT,
   AGENT_INSTRUCTIONS,
   AGENT_SESSION_EXISTS,
   CALLED_ROLE_SETTINGS,
-  HR_AGENT,
-  HR_INSTRUCTIONS,
-  START_AGENT_SESSION,
-  WORKSPACE_ROOT
+  START_AGENT_SESSION
 } from "./const";
-import { HrQueue } from "./hr-queue";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentConversation } from "./types/agent-conversation";
 import type { AgentSessionExists } from "./types/agent-session-exists";
-import type { HeldHrMessage } from "./types/held-hr-message";
+import type { HeldWriterMessage } from "./types/held-writer-message";
 import type { StartAgentSession } from "./types/start-agent-session";
 import { buildSessionOptions } from "./utils/build-session-options";
-import { createHrToolApproval } from "./utils/create-hr-tool-approval";
+import { buildWriterInstructions } from "./utils/build-writer-instructions";
 import { createToolDenial } from "./utils/create-tool-denial";
+import { createWriterToolApproval } from "./utils/create-writer-tool-approval";
 import { publishFounderMessage } from "./utils/publish-founder-message";
 import { relaySession } from "./utils/relay-session";
 import { toUserMessage } from "./utils/to-user-message";
+import { WriterQueues } from "./writer-queues.service";
 
 /**
- * Runs the department agents the founder writes to directly, each in a Claude Code session of its
- * own with the agent as its main thread, started on its first message and kept for the next, so the
- * agent keeps its conversation. The session's id is saved, so a restart resumes it. HR's requests wait
- * in `HrQueue` until the office is free, and HR's session may change the files it owns.
+ * Runs the agents a founder writes to directly, each in a Claude Code session of its own with the
+ * agent as its main thread, started on its first message and kept for the next, so the agent keeps
+ * its conversation. The session's id is saved, so a restart resumes it. A writer's session may change
+ * what its `writers` entry allows, and with `clean-checkout` its requests wait in a `WriterQueue` until
+ * the office is free.
  */
 @Injectable()
 export class AgentConversationsService implements OnApplicationShutdown {
@@ -47,13 +48,14 @@ export class AgentConversationsService implements OnApplicationShutdown {
   constructor(
     @Inject(START_AGENT_SESSION) private readonly startAgentSession: StartAgentSession,
     @Inject(WORKSPACE_ROOT) private readonly workspaceRoot: string,
+    @Inject(OFFICE_CONFIG) private readonly config: Pick<OfficeConfig, "writers">,
     @Inject(AGENT_ENVIRONMENT) private readonly agentEnvironment: Record<string, string | undefined>,
     private readonly floorPlan: FloorPlanService,
     private readonly events: OfficeEventBus,
     private readonly history: OfficeHistoryService,
     @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
     private readonly images: ChatImageStoreService,
-    private readonly hrQueue: HrQueue
+    private readonly writerQueues: WriterQueues
   ) {}
 
   onApplicationShutdown() {
@@ -67,15 +69,16 @@ export class AgentConversationsService implements OnApplicationShutdown {
 
   async send(agentId: string, founderDeskId: string, text: string, images: MessageImage[] = []) {
     publishFounderMessage(this.events, this.images, { founderDeskId, text, images, conversationId: agentId });
-    if (agentId === HR_AGENT && !this.hrQueue.isWorking()) {
-      await this.hrQueue.submit({ text, images }, message => this.deliver(agentId, message));
+    const queue = this.writerQueues.find(agentId);
+    if (queue && !queue.isWorking()) {
+      await queue.submit({ text, images }, message => this.deliver(agentId, message));
       return;
     }
 
     await this.deliver(agentId, { text, images });
   }
 
-  private async deliver(agentId: string, { text, images }: HeldHrMessage) {
+  private async deliver(agentId: string, { text, images }: HeldWriterMessage) {
     this.events.publish({ type: OFFICE_EVENT.workStarted, actorId: agentId, taskId: randomUUID(), assignment: text });
 
     const known = this.conversations.get(agentId);
@@ -91,19 +94,19 @@ export class AgentConversationsService implements OnApplicationShutdown {
     const lead: SessionLead = { actorId: agentId, conversationId: agentId };
     const tasks = new TaskRegistry();
     const prompts = new PromptQueue();
-    const isHr = agentId === HR_AGENT;
+    const writer = this.config.writers[agentId];
     const session = this.startAgentSession({
       prompt: prompts,
       options: buildSessionOptions(
         this.workspaceRoot,
         this.agentEnvironment,
-        isHr
-          ? createHrToolApproval(this.events, tasks, agentId, this.workspaceRoot)
+        writer
+          ? createWriterToolApproval(this.events, tasks, agentId, this.workspaceRoot, writer)
           : createToolDenial(this.events, tasks, agentId),
         await this.findResumableSession(agentId),
         {
           agent: agentId,
-          instructions: isHr ? HR_INSTRUCTIONS : AGENT_INSTRUCTIONS,
+          instructions: writer ? buildWriterInstructions(writer) : AGENT_INSTRUCTIONS,
           settings: CALLED_ROLE_SETTINGS
         }
       )

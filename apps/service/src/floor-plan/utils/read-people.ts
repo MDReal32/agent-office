@@ -1,26 +1,31 @@
 import { join } from "node:path";
 
-import { AGENTS_DIRECTORY, PM_OCCUPANT, PM_PERSON_FILE } from "../const";
+import type { OfficeConfig } from "../../workspace/types/office-config";
 import type { People } from "../types/people";
 import { readPerson } from "./read-person";
 
 /**
  * The people the office's occupants are played as, by occupant id: each agent's from its agent file,
- * and PM's coordinator's from its role's README, since it has no agent file.
+ * and the coordinator's from its own person file when the workspace names one, since it may have no
+ * agent file.
  */
-export const readPeople = (workspaceRoot: string, agentNames: string[]) => {
+export const readPeople = (
+  workspaceRoot: string,
+  { agents, coordinator }: Pick<OfficeConfig, "agents" | "coordinator">,
+  agentNames: string[]
+) => {
   const people: People = {};
 
   for (const agentName of agentNames) {
-    const person = readPerson(join(workspaceRoot, AGENTS_DIRECTORY, `${agentName}.md`));
+    const person = readPerson(join(workspaceRoot, agents, `${agentName}.md`));
     if (person) {
       people[agentName] = person;
     }
   }
 
-  const pmPerson = readPerson(join(workspaceRoot, PM_PERSON_FILE));
-  if (pmPerson) {
-    people[PM_OCCUPANT.id] = pmPerson;
+  const coordinatorPerson = coordinator.person ? readPerson(join(workspaceRoot, coordinator.person)) : null;
+  if (coordinatorPerson) {
+    people[coordinator.agent] = coordinatorPerson;
   }
 
   return people;

@@ -86,7 +86,7 @@ describe("the office service", () => {
       expect(authorizeUrl.searchParams.get("code_challenge_method")).toBe("S256");
     });
 
-    it("lets a member of the example-org organization in, with a state that works once", async () => {
+    it("lets a member of the workspace's organization in, with a state that works once", async () => {
       const { state } = await startGithubSignIn();
 
       const response = await signIn("github/token", { code: "member-code", state }).expect(200);

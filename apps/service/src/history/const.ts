@@ -3,9 +3,9 @@ import type { ChatImageMediaType } from "@agent-office/api";
 export const OFFICE_HISTORY_DIRECTORY = Symbol("OFFICE_HISTORY_DIRECTORY");
 
 /**
- * Where the office keeps what must outlive a restart, under the workspace root. Git ignores it.
+ * Where the office keeps what must outlive a restart, inside its data folder.
  */
-export const HISTORY_DIRECTORY = ".claude/office/history";
+export const HISTORY_DIRECTORY = "history";
 
 export const CHAT_HISTORY_FILE = "chat.jsonl";
 

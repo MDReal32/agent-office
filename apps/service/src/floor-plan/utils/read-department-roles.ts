@@ -1,11 +1,14 @@
 import { join } from "node:path";
 
-import { DEPARTMENTS_DIRECTORY, ROLES_DIRECTORY, TARGETS_DIRECTORY } from "../const";
+import { ROLES_DIRECTORY, TARGETS_DIRECTORY } from "../const";
 import type { DepartmentRole } from "../types/department-role";
 import { listDirectories } from "./list-directories";
 
-export const readDepartmentRoles = (workspaceRoot: string) => {
-  const departmentsDirectory = join(workspaceRoot, DEPARTMENTS_DIRECTORY);
+/**
+ * `departmentsPath` is the workspace's departments folder, relative to its root.
+ */
+export const readDepartmentRoles = (workspaceRoot: string, departmentsPath: string) => {
+  const departmentsDirectory = join(workspaceRoot, departmentsPath);
 
   return listDirectories(departmentsDirectory).flatMap(department => {
     const rolesDirectory = join(departmentsDirectory, department, ROLES_DIRECTORY);

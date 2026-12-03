@@ -1,7 +1,7 @@
 import type { FloorPlan, Occupant } from "@agent-office/api";
 import { Injectable } from "@nestjs/common";
 
-import { FOUNDERS_ROOM, LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";
+import { FOUNDERS_ROOM, LOBBY_ROOM } from "./const";
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
 import type { Seating } from "./types/seating";
 
@@ -37,20 +37,22 @@ export class FloorPlanService {
 
   /**
    * A Claude Code session outside the office is the founders' assistant at work, so it gets a desk of
-   * its own in the management room, played by the assistant's person.
+   * its own in the coordinator's room, played by the assistant's person.
    */
   seatSession(deskId: string): Seating {
-    const seated = this.current().occupants.find(occupant => occupant.id === deskId);
+    const plan = this.current();
+    const seated = plan.occupants.find(occupant => occupant.id === deskId);
     if (seated) {
       return { occupant: seated, arrived: false };
     }
 
+    const coordinator = plan.occupants.find(occupant => occupant.id === plan.coordinator);
     return this.seatNew({
       id: deskId,
       kind: "agent",
-      roomId: MANAGEMENT_ROOM.id,
+      roomId: coordinator?.roomId ?? LOBBY_ROOM.id,
       department: null,
-      person: this.current().assistant
+      person: plan.assistant
     });
   }
 

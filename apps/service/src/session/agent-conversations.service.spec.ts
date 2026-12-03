@@ -13,9 +13,9 @@ import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { AgentConversationsService } from "./agent-conversations.service";
-import { HrQueue } from "./hr-queue";
 import { FakeAgentSession } from "./testing/fake-agent-session";
 import type { StartAgentSessionParams } from "./types/start-agent-session";
+import { WriterQueues } from "./writer-queues.service";
 
 const taskStarted = {
   uuid: "00000000-0000-0000-0000-000000000000",
@@ -26,6 +26,12 @@ const taskStarted = {
   description: "Check the ports",
   prompt: "Check the ports"
 } satisfies SDKTaskStartedMessage;
+
+const CONFIG = {
+  writers: {
+    "hr-policy": { paths: ["docs/departments"], programs: ["git"], commands: [], cleanCheckout: true }
+  }
+};
 
 const startService = (savedSessionId?: string, checkoutReasons: { current: string[] } = { current: [] }) => {
   const sessions: FakeAgentSession[] = [];
@@ -42,6 +48,7 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
   const floorPlan = new FloorPlanService();
   floorPlan.furnish(
     buildFloorPlan(
+      { coordinator: "pm-coordinator", rooms: {} },
       ["devops-engineer", "hr-policy"],
       [
         { department: "devops", role: "engineer", target: null },
@@ -54,17 +61,18 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
   const published: OfficeEvent[] = [];
   events.stream().subscribe(event => published.push(event));
   const tracker = new OfficeWorkTracker(events);
-  const hrQueue = new HrQueue(tracker, async () => checkoutReasons.current, events, floorPlan);
+  const writerQueues = new WriterQueues(CONFIG, tracker, async () => checkoutReasons.current, events, floorPlan);
   const service = new AgentConversationsService(
     start,
     "/workspace",
+    CONFIG,
     { PATH: "/bin" },
     floorPlan,
     events,
     history,
     async sessionId => sessionId === savedSessionId,
     new ChatImageStoreService(historyDirectory),
-    hrQueue
+    writerQueues
   );
   const startWork = (actorId: string) =>
     events.publish({ type: "work.started", actorId, taskId: "other-task", assignment: "Other work" });
@@ -79,7 +87,7 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
       sessionId: null
     });
 
-  return { service, sessions, history, published, hrQueue, startWork, finishWork };
+  return { service, sessions, history, published, startWork, finishWork };
 };
 
 describe("AgentConversationsService", () => {

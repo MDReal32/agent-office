@@ -9,10 +9,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
-import { PM_LEAD } from "./const";
 import { TaskRegistry } from "./task-registry";
 import { toOfficeEvents } from "./to-office-events";
 import type { MappingContext } from "./types/mapping-context";
+import type { SessionLead } from "./types/session-lead";
+
+const PM_LEAD: SessionLead = { actorId: "pm-coordinator", conversationId: null };
 
 const envelope = { uuid: "00000000-0000-0000-0000-000000000000", session_id: "session-1" } as const;
 
@@ -63,7 +65,12 @@ describe("toOfficeEvents", () => {
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
     floorPlan.furnish(
-      buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer", target: null }], {})
+      buildFloorPlan(
+        { coordinator: "pm-coordinator", rooms: {} },
+        ["architect-reviewer"],
+        [{ department: "architect", role: "reviewer", target: null }],
+        {}
+      )
     );
     context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });

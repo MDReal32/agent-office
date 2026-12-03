@@ -24,13 +24,14 @@ import { SendIcon } from "./SendIcon";
 
 interface ChatComposerProps {
   occupants: Occupant[];
+  coordinator: string;
   addressee: string | null;
   closed: boolean;
   onSend: (text: string, images: MessageImage[]) => Promise<void>;
   onFocus: () => void;
 }
 
-export const ChatComposer = ({ occupants, addressee, closed, onSend, onFocus }: ChatComposerProps) => {
+export const ChatComposer = ({ occupants, coordinator, addressee, closed, onSend, onFocus }: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -42,7 +43,7 @@ export const ChatComposer = ({ occupants, addressee, closed, onSend, onFocus }: 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mention = mentionDismissed || addressee !== null ? null : findActiveMention(draft, caret);
-  const candidates = mention ? listMentionCandidates(occupants, mention.query) : [];
+  const candidates = mention ? listMentionCandidates(occupants, coordinator, mention.query) : [];
 
   useLayoutEffect(() => {
     if (pendingCaret !== null) {

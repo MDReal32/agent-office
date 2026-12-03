@@ -44,7 +44,7 @@ export const SignInForm = ({ notice, onSignedIn }: SignInFormProps) => {
       <div className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-slate-900 p-6 shadow-xl">
         <h1 className="text-xl font-semibold">Agent office</h1>
         <p className="text-sm text-slate-400">
-          Sign in with your GitHub account. You need to be in the example-org organization.
+          Sign in with your GitHub account. You need to be in the GitHub organization the office lets in.
         </p>
         {(failure ?? notice) && <p className="text-sm text-red-400">{failure ?? notice}</p>}
         <button

@@ -1,6 +1,7 @@
 import type { FloorPlan } from "@agent-office/api";
 
 export const CAPTURED_FLOOR_PLAN: FloorPlan = {
+  coordinator: "pm-coordinator",
   assistant: null,
   present: [],
   rooms: [

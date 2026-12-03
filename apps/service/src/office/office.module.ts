@@ -16,12 +16,12 @@ import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { PlanLimitsService } from "../limits/plan-limits.service";
 import { AgentConversationsService } from "../session/agent-conversations.service";
-import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION, WORKSPACE_ROOT } from "../session/const";
-import { HrQueue } from "../session/hr-queue";
+import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION } from "../session/const";
 import { OfficeSessionService } from "../session/office-session.service";
 import { agentSessionExists } from "../session/utils/agent-session-exists";
 import { buildAgentEnvironment } from "../session/utils/build-agent-environment";
-import { findWorkspaceRoot } from "../workspace/find-workspace-root";
+import { WriterQueues } from "../session/writer-queues.service";
+import { OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../workspace/const";
 import { ChatService } from "./chat.service";
 import { FounderDesksService } from "./founder-desks.service";
 import { OfficeController } from "./office.controller";
@@ -30,7 +30,6 @@ import { OfficeController } from "./office.controller";
   controllers: [OfficeController, ActivityController],
   providers: [
     { provide: START_AGENT_SESSION, useValue: query },
-    { provide: WORKSPACE_ROOT, useFactory: () => findWorkspaceRoot(process.cwd()) },
     { provide: AGENT_ENVIRONMENT, useFactory: () => buildAgentEnvironment(process.env) },
     { provide: AGENT_SESSION_EXISTS, useValue: agentSessionExists },
     {
@@ -40,8 +39,8 @@ import { OfficeController } from "./office.controller";
     },
     {
       provide: OFFICE_HISTORY_DIRECTORY,
-      inject: [WORKSPACE_ROOT],
-      useFactory: (workspaceRoot: string) => join(workspaceRoot, HISTORY_DIRECTORY)
+      inject: [OFFICE_DATA_DIRECTORY],
+      useFactory: (dataDirectory: string) => join(dataDirectory, HISTORY_DIRECTORY)
     },
     OfficeHistoryService,
     ChatImageStoreService,
@@ -49,7 +48,7 @@ import { OfficeController } from "./office.controller";
     FloorPlanService,
     OfficeEventBus,
     OfficeWorkTracker,
-    HrQueue,
+    WriterQueues,
     OfficeSessionService,
     AgentConversationsService,
     ChatService,

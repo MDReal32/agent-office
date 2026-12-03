@@ -3,11 +3,19 @@ import { describe, expect, it } from "vitest";
 
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";
 import { FloorPlanService } from "./floor-plan.service";
+import type { FloorPlanLayout } from "./types/floor-plan-layout";
 import { buildFloorPlan } from "./utils/build-floor-plan";
+
+const LAYOUT: FloorPlanLayout = { coordinator: "pm-coordinator", rooms: { management: ["pm"], engineering: ["qa"] } };
+
+const ROLES = [
+  { department: "pm", role: "coordinator", target: null },
+  { department: "qa", role: "e2e", target: null }
+];
 
 const furnishedService = () => {
   const service = new FloorPlanService();
-  service.furnish(buildFloorPlan(["qa-e2e"], [{ department: "qa", role: "e2e", target: null }], {}));
+  service.furnish(buildFloorPlan(LAYOUT, ["qa-e2e"], ROLES, {}));
 
   return service;
 };
@@ -66,7 +74,7 @@ describe("FloorPlanService", () => {
     expect(service.current().occupants.map(({ id }) => id)).toContain("founder-octocat");
   });
 
-  it("seats a session at a desk of its own in management, played by the assistant", () => {
+  it("seats a session at a desk of its own in the coordinator's room, played by the assistant", () => {
     const assistant: Person = {
       name: "Nurlan",
       gender: "male",
@@ -81,7 +89,7 @@ describe("FloorPlanService", () => {
       }
     };
     const service = new FloorPlanService();
-    service.furnish(buildFloorPlan([], [], {}, assistant));
+    service.furnish(buildFloorPlan(LAYOUT, [], ROLES, {}, assistant));
 
     expect(service.seatSession("session-464ad7ab")).toEqual({
       occupant: { id: "session-464ad7ab", kind: "agent", roomId: "management", department: null, person: assistant },

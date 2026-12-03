@@ -1,3 +1,7 @@
-import { SHARED_ROOM_OF_DEPARTMENT } from "../const";
+import type { FloorPlanLayout } from "../types/floor-plan-layout";
 
-export const roomOfDepartment = (department: string) => SHARED_ROOM_OF_DEPARTMENT[department] ?? department;
+/**
+ * A department listed under a shared room sits there; any other department has a room of its own.
+ */
+export const roomOfDepartment = ({ rooms }: FloorPlanLayout, department: string) =>
+  Object.entries(rooms).find(([, departments]) => departments.includes(department))?.[0] ?? department;

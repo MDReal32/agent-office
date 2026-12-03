@@ -3,10 +3,9 @@ import { join } from "node:path";
 import { type MessageImage, OFFICE_EVENT } from "@agent-office/api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
-import { PM_LEAD } from "../events/const";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { TaskRegistry } from "../events/task-registry";
-import { ASSISTANT_PERSON_FILE } from "../floor-plan/const";
+import type { SessionLead } from "../events/types/session-lead";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { readDepartmentRoles } from "../floor-plan/utils/read-department-roles";
@@ -14,12 +13,15 @@ import { readPeople } from "../floor-plan/utils/read-people";
 import { readPerson } from "../floor-plan/utils/read-person";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
-import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, PM_ROLE, START_AGENT_SESSION, WORKSPACE_ROOT } from "./const";
+import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
+import type { OfficeConfig } from "../workspace/types/office-config";
+import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION } from "./const";
 import { PmSessionNotReadyException } from "./exceptions/pm-session-not-ready.exception";
 import { PromptQueue } from "./prompt-queue";
 import type { AgentSession } from "./types/agent-session";
 import type { AgentSessionExists } from "./types/agent-session-exists";
 import type { StartAgentSession } from "./types/start-agent-session";
+import { buildCoordinatorRole } from "./utils/build-coordinator-role";
 import { buildSessionOptions } from "./utils/build-session-options";
 import { createToolDenial } from "./utils/create-tool-denial";
 import { publishFounderMessage } from "./utils/publish-founder-message";
@@ -33,17 +35,21 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
   private readonly tasks = new TaskRegistry();
   private session: AgentSession | null = null;
   private pmSessionId: string | null = null;
+  private readonly lead: SessionLead;
 
   constructor(
     @Inject(START_AGENT_SESSION) private readonly startAgentSession: StartAgentSession,
     @Inject(WORKSPACE_ROOT) private readonly workspaceRoot: string,
+    @Inject(OFFICE_CONFIG) private readonly config: OfficeConfig,
     @Inject(AGENT_ENVIRONMENT) private readonly agentEnvironment: Record<string, string | undefined>,
     private readonly floorPlan: FloorPlanService,
     private readonly events: OfficeEventBus,
     private readonly history: OfficeHistoryService,
     @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
     private readonly images: ChatImageStoreService
-  ) {}
+  ) {
+    this.lead = { actorId: config.coordinator.agent, conversationId: null };
+  }
 
   async onApplicationBootstrap() {
     this.pmSessionId = await this.findResumableSession();
@@ -52,9 +58,9 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
       options: buildSessionOptions(
         this.workspaceRoot,
         this.agentEnvironment,
-        createToolDenial(this.events, this.tasks, PM_LEAD.actorId),
+        createToolDenial(this.events, this.tasks, this.lead.actorId),
         this.pmSessionId,
-        PM_ROLE
+        buildCoordinatorRole(this.workspaceRoot, this.config.coordinator)
       )
     });
     this.session = session;
@@ -64,10 +70,11 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     const agentNames = agents.map(({ name }) => name);
     this.floorPlan.furnish(
       buildFloorPlan(
+        { coordinator: this.config.coordinator.agent, rooms: this.config.rooms },
         agentNames,
-        readDepartmentRoles(this.workspaceRoot),
-        readPeople(this.workspaceRoot, agentNames),
-        readPerson(join(this.workspaceRoot, ASSISTANT_PERSON_FILE))
+        readDepartmentRoles(this.workspaceRoot, this.config.departments),
+        readPeople(this.workspaceRoot, this.config, agentNames),
+        this.config.assistant.person ? readPerson(join(this.workspaceRoot, this.config.assistant.person)) : null
       )
     );
   }
@@ -82,7 +89,7 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
       founderDeskId,
       text,
       images,
-      conversationId: PM_LEAD.conversationId
+      conversationId: this.lead.conversationId
     });
     this.prompts.push(toUserMessage(text, images));
   }
@@ -127,7 +134,7 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
 
   private async relay(session: AgentSession) {
     const context = {
-      lead: PM_LEAD,
+      lead: this.lead,
       tasks: this.tasks,
       seatAgent: (agentName: string) => this.floorPlan.seat(agentName)
     };

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { isHrCommandAllowed } from "./is-hr-command-allowed";
+import { isWriterCommandAllowed } from "./is-writer-command-allowed";
 
-describe("isHrCommandAllowed", () => {
+const WRITER = { programs: ["git", "gh"], commands: ["yarn nx run docs:check"] };
+
+describe("isWriterCommandAllowed", () => {
   it.each([
     "git status",
     "git fetch origin develop",
@@ -18,7 +20,7 @@ describe("isHrCommandAllowed", () => {
     "git commit -F - <<'EOF'\ndocs: x $(not run) `nor this` > nor that\nEOF",
     "gh pr create --body-file - <<EOF\nbody\nEOF\ngit status"
   ])("allows %j", command => {
-    expect(isHrCommandAllowed(command)).toBe(true);
+    expect(isWriterCommandAllowed(WRITER, command)).toBe(true);
   });
 
   it.each([
@@ -46,6 +48,10 @@ describe("isHrCommandAllowed", () => {
     "cat <<<word",
     "git commit -F - <<'EOF'\nbody\nEOF\nrm file"
   ])("denies %j", command => {
-    expect(isHrCommandAllowed(command)).toBe(false);
+    expect(isWriterCommandAllowed(WRITER, command)).toBe(false);
+  });
+
+  it("allows nothing to a writer without programs or commands", () => {
+    expect(isWriterCommandAllowed({ programs: [], commands: [] }, "git status")).toBe(false);
   });
 });

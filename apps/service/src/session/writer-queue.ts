@@ -1,57 +1,57 @@
 import { OFFICE_EVENT } from "@agent-office/api";
-import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import type { Subscription } from "rxjs";
 
-import { READ_CHECKOUT_STATE } from "../checkout/const";
 import type { ReadCheckoutState } from "../checkout/types/read-checkout-state";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { OfficeWorkTracker } from "../events/office-work-tracker.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
-import { HR_AGENT, HR_RECHECK_INTERVAL_MS } from "./const";
+import { WRITER_RECHECK_INTERVAL_MS } from "./const";
 import type { DeliverHeldMessage } from "./types/deliver-held-message";
-import type { HeldHrMessage } from "./types/held-hr-message";
-import type { QueuedHrMessage } from "./types/queued-hr-message";
+import type { HeldWriterMessage } from "./types/held-writer-message";
+import type { QueuedWriterMessage } from "./types/queued-writer-message";
 import { describeBusyActors } from "./utils/describe-busy-actors";
-import { describeHrWait } from "./utils/describe-hr-wait";
+import { describeWriterWait } from "./utils/describe-writer-wait";
 
 /**
- * HR changes the checkout everyone works in, so a request to it starts only when nothing else is
- * working and the checkout is clean and pushed. Until then the request is held, in order, and HR
- * says what it is waiting for. The queue looks again whenever someone starts or stops working, and
- * every `HR_RECHECK_INTERVAL_MS` while anything is held, since the checkout changes without an event.
+ * A writer with `clean-checkout` changes the checkout everyone works in, so a request to it starts
+ * only when nothing else is working and the checkout is clean and pushed. Until then the request is
+ * held, in order, and the writer says what it is waiting for. The queue looks again whenever someone
+ * starts or stops working, and every `WRITER_RECHECK_INTERVAL_MS` while anything is held, since the
+ * checkout changes without an event.
  */
-@Injectable()
-export class HrQueue implements OnModuleDestroy {
-  private readonly logger = new Logger(HrQueue.name);
-  private readonly held: QueuedHrMessage[] = [];
+export class WriterQueue {
+  private readonly logger = new Logger(WriterQueue.name);
+  private readonly held: QueuedWriterMessage[] = [];
   private readonly subscription: Subscription;
   private interval: NodeJS.Timeout | null = null;
   private running: Promise<void> | null = null;
   private rerun = false;
 
   constructor(
+    private readonly writerId: string,
     private readonly tracker: OfficeWorkTracker,
-    @Inject(READ_CHECKOUT_STATE) private readonly readCheckoutState: ReadCheckoutState,
+    private readonly readCheckoutState: ReadCheckoutState,
     private readonly events: OfficeEventBus,
     private readonly floorPlan: FloorPlanService
   ) {
     this.subscription = this.tracker.changes().subscribe(() => this.checkInBackground());
   }
 
-  onModuleDestroy() {
+  close() {
     this.subscription.unsubscribe();
     this.stopInterval();
   }
 
   isWorking() {
-    return this.tracker.isWorking(HR_AGENT);
+    return this.tracker.isWorking(this.writerId);
   }
 
   /**
    * Hands the message to `deliver` once the office is free, which is at once when it is, and after
    * the messages held before it otherwise.
    */
-  async submit(message: HeldHrMessage, deliver: DeliverHeldMessage) {
+  async submit(message: HeldWriterMessage, deliver: DeliverHeldMessage) {
     this.held.push({ message, deliver, announced: false });
     await this.check();
   }
@@ -77,7 +77,9 @@ export class HrQueue implements OnModuleDestroy {
   }
 
   private checkInBackground() {
-    this.check().catch(error => this.logger.error({ message: "HR's held requests could not be checked", error }));
+    this.check().catch(error =>
+      this.logger.error({ message: "a writer's held requests could not be checked", writerId: this.writerId, error })
+    );
   }
 
   private async checkOnce() {
@@ -113,7 +115,7 @@ export class HrQueue implements OnModuleDestroy {
   }
 
   private async findReasons() {
-    const busy = describeBusyActors(this.tracker.busyActors(HR_AGENT), this.floorPlan.current().occupants);
+    const busy = describeBusyActors(this.tracker.busyActors(this.writerId), this.floorPlan.current().occupants);
     try {
       return [...busy, ...(await this.readCheckoutState())];
     } catch (error) {
@@ -132,14 +134,14 @@ export class HrQueue implements OnModuleDestroy {
     }
     this.events.publish({
       type: OFFICE_EVENT.chatMessage,
-      actorId: HR_AGENT,
-      text: describeHrWait(reasons),
-      conversationId: HR_AGENT
+      actorId: this.writerId,
+      text: describeWriterWait(reasons),
+      conversationId: this.writerId
     });
   }
 
   private startInterval() {
-    this.interval ??= setInterval(() => this.checkInBackground(), HR_RECHECK_INTERVAL_MS);
+    this.interval ??= setInterval(() => this.checkInBackground(), WRITER_RECHECK_INTERVAL_MS);
   }
 
   private stopInterval() {

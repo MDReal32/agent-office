@@ -30,6 +30,16 @@ interface StartOptions {
   savedSessionExists?: boolean;
 }
 
+const CONFIG = {
+  departments: "departments",
+  agents: ".claude/agents",
+  coordinator: { agent: "pm-coordinator" },
+  assistant: {},
+  rooms: {},
+  signIn: { githubOrg: null },
+  writers: {}
+};
+
 const startService = async (replies: SDKMessage[] = [], options: StartOptions = {}) => {
   const fake = new FakeAgentSession(replies);
   const floorPlan = new FloorPlanService();
@@ -42,6 +52,7 @@ const startService = async (replies: SDKMessage[] = [], options: StartOptions = 
   const service = new OfficeSessionService(
     fake.start,
     "/workspace",
+    CONFIG,
     { PATH: "/bin" },
     floorPlan,
     events,

@@ -1,11 +1,12 @@
 import { FOUNDER_DESK_PREFIX } from "@agent-office/api";
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 
 import { ROOT_FOUNDER_DESK_ID } from "../floor-plan/const";
 import { GithubService } from "../github/github.service";
 import { buildGithubAuthorizeUrl } from "../github/utils/build-github-authorize-url";
+import { OFFICE_CONFIG } from "../workspace/const";
+import type { OfficeConfig } from "../workspace/types/office-config";
 import { AccessTokensService } from "./access-tokens.service";
-import { EXAMPLE_GITHUB_ORG } from "./const";
 import type { GithubTokenDto } from "./dto/github-token.dto";
 import type { PasswordSignInDto } from "./dto/password-sign-in.dto";
 import { GithubAccountRefusedException } from "./exceptions/github-account-refused.exception";
@@ -22,7 +23,8 @@ export class AuthService {
   constructor(
     private readonly accessTokens: AccessTokensService,
     private readonly githubSignIns: GithubSignInsService,
-    private readonly github: GithubService
+    private readonly github: GithubService,
+    @Inject(OFFICE_CONFIG) private readonly config: Pick<OfficeConfig, "signIn">
   ) {}
 
   /**
@@ -75,7 +77,7 @@ export class AuthService {
       throw new InvalidGithubSignInException();
     }
 
-    const isMember = await this.github.isActiveOrgMember(githubAccessToken, EXAMPLE_GITHUB_ORG);
+    const isMember = await this.github.isActiveOrgMember(githubAccessToken, app.githubOrg);
     if (!isMember) {
       throw new GithubAccountRefusedException();
     }
@@ -85,7 +87,7 @@ export class AuthService {
   }
 
   private findGithubApp() {
-    const app = findGithubApp();
+    const app = findGithubApp(this.config.signIn.githubOrg);
     if (!app) {
       throw new GithubSignInNotConfiguredException();
     }

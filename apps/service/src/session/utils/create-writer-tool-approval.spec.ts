@@ -5,13 +5,18 @@ import { describe, expect, it } from "vitest";
 import { OfficeEventBus } from "../../events/office-event-bus.service";
 import { TaskRegistry } from "../../events/task-registry";
 import { READ_ONLY_DENIAL } from "../const";
-import { createHrToolApproval } from "./create-hr-tool-approval";
+import { createWriterToolApproval } from "./create-writer-tool-approval";
 
 const setUp = () => {
   const events = new OfficeEventBus();
   const published: OfficeEvent[] = [];
   events.stream().subscribe(event => published.push(event));
-  const approve = createHrToolApproval(events, new TaskRegistry(), "hr-policy", "/workspace");
+  const approve = createWriterToolApproval(events, new TaskRegistry(), "hr-policy", "/workspace", {
+    paths: ["docs/departments", ".claude/agents"],
+    programs: ["git", "gh"],
+    commands: ["yarn nx run docs:check"],
+    cleanCheckout: true
+  });
   const options = {
     signal: new AbortController().signal,
     toolUseID: "tool-1",
@@ -21,8 +26,8 @@ const setUp = () => {
   return { approve, published, options };
 };
 
-describe("createHrToolApproval", () => {
-  it.each(["Edit", "Write", "MultiEdit", "NotebookEdit"])("lets HR %s a file it owns", async tool => {
+describe("createWriterToolApproval", () => {
+  it.each(["Edit", "Write", "MultiEdit", "NotebookEdit"])("lets the writer %s a file inside its paths", async tool => {
     const { approve, published, options } = setUp();
     const input = { file_path: "/workspace/docs/departments/hr/RULES.md" };
 
@@ -30,7 +35,7 @@ describe("createHrToolApproval", () => {
     expect(published).toEqual([]);
   });
 
-  it("denies a write outside the files HR owns, and says who asked", async () => {
+  it("denies a write outside the writer's paths, and says who asked", async () => {
     const { approve, published, options } = setUp();
 
     await expect(
@@ -54,7 +59,7 @@ describe("createHrToolApproval", () => {
     await expect(approve("Edit", { file_path: 7 }, options)).resolves.toMatchObject({ behavior: "deny" });
   });
 
-  it("lets HR run git, gh and the docs check", async () => {
+  it("lets the writer run its programs and commands", async () => {
     const { approve, options } = setUp();
     const input = { command: "git add -A && git commit -m 'docs: x'" };
 

@@ -6,19 +6,18 @@ import { env } from "../../env";
 import { hashSecret } from "./hash-secret";
 
 /**
- * The root account is the one account the office shares with the admin panel, read from the same
- * `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The passwords are compared as hashes of equal length, in
- * constant time.
+ * The root account is read from `OFFICE_ROOT_EMAIL` and `OFFICE_ROOT_PASSWORD`. The passwords are
+ * compared as hashes of equal length, in constant time.
  */
 export const matchesRootCredentials = ({ email, password }: PasswordSignIn) => {
-  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
+  if (!env.OFFICE_ROOT_EMAIL || !env.OFFICE_ROOT_PASSWORD) {
     return false;
   }
 
-  const isRootEmail = email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
+  const isRootEmail = email.toLowerCase() === env.OFFICE_ROOT_EMAIL.toLowerCase();
   const isRootPassword = timingSafeEqual(
     Buffer.from(hashSecret(password)),
-    Buffer.from(hashSecret(env.ADMIN_PASSWORD))
+    Buffer.from(hashSecret(env.OFFICE_ROOT_PASSWORD))
   );
   return isRootEmail && isRootPassword;
 };

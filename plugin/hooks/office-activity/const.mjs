@@ -2,7 +2,7 @@
  * Set in the environment of the office's own PM session, whose work the office already sees through
  * the Agent SDK, so the hook skips it instead of drawing it twice.
  */
-export const OFFICE_SESSION_MARKER = "EXAMPLE_OFFICE_SESSION";
+export const OFFICE_SESSION_MARKER = "AGENT_OFFICE_SESSION";
 
 export const DEFAULT_OFFICE_API_URL = "http://localhost:3510";
 

@@ -10,7 +10,7 @@ import { FounderDesksService } from "./founder-desks.service";
 
 const startService = () => {
   const floorPlan = new FloorPlanService();
-  floorPlan.furnish(buildFloorPlan([], [], {}));
+  floorPlan.furnish(buildFloorPlan({ coordinator: "pm-coordinator", rooms: {} }, [], [], {}));
   const events = new OfficeEventBus();
   const published: OfficeEvent[] = [];
   events.stream().subscribe(event => published.push(event));

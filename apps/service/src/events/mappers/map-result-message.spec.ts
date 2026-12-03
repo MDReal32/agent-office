@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { PM_LEAD } from "../const";
+import type { SessionLead } from "../types/session-lead";
 import { mapResultMessage } from "./map-result-message";
+
+const PM_LEAD: SessionLead = { actorId: "pm-coordinator", conversationId: null };
 
 const result = { total_cost_usd: 0.42, is_error: false, session_id: "agent-session-1" };
 

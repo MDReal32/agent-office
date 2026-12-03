@@ -86,6 +86,7 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       <div className={open ? "border-t border-white/10" : ""}>
         <ChatComposer
           occupants={occupants}
+          coordinator={office.coordinator}
           addressee={addressee}
           closed={agentId === null && office.sessionEnded !== null}
           onSend={send}

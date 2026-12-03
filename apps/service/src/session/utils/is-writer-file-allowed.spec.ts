@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { isHrFileAllowed } from "./is-hr-file-allowed";
+import { isWriterFileAllowed } from "./is-writer-file-allowed";
+
+const PATHS = [
+  "docs/departments",
+  ".claude/agents",
+  "docs/06-how-we-work",
+  "docs/templates",
+  "docs/handoffs/departments"
+];
 
 const ROOT = "/workspace";
 
-describe("isHrFileAllowed", () => {
+describe("isWriterFileAllowed", () => {
   it.each([
     "/workspace/docs/departments/hr/RULES.md",
     "docs/departments/qa/roles/e2e/RULES.md",
@@ -14,7 +22,7 @@ describe("isHrFileAllowed", () => {
     "/workspace/docs/handoffs/departments/departments/2026-11-30-hr-policy-x.md",
     "/workspace/docs/departments/../departments/hr/README.md"
   ])("allows %s", filePath => {
-    expect(isHrFileAllowed(ROOT, filePath)).toBe(true);
+    expect(isWriterFileAllowed(ROOT, PATHS, filePath)).toBe(true);
   });
 
   it.each([
@@ -30,7 +38,7 @@ describe("isHrFileAllowed", () => {
     "/workspace",
     ""
   ])("denies %s", filePath => {
-    expect(isHrFileAllowed(ROOT, filePath)).toBe(false);
+    expect(isWriterFileAllowed(ROOT, PATHS, filePath)).toBe(false);
   });
 
   describe.runIf(process.platform === "win32")("with Windows paths", () => {
@@ -41,7 +49,7 @@ describe("isHrFileAllowed", () => {
       "docs\\departments\\qa\\roles\\e2e\\RULES.md",
       "D:/workspace/.claude/agents/hr-policy.md"
     ])("allows %s", filePath => {
-      expect(isHrFileAllowed(WINDOWS_ROOT, filePath)).toBe(true);
+      expect(isWriterFileAllowed(WINDOWS_ROOT, PATHS, filePath)).toBe(true);
     });
 
     it.each([
@@ -49,7 +57,7 @@ describe("isHrFileAllowed", () => {
       "D:\\workspace\\docs\\departments\\..\\..\\.claude\\settings.json",
       "E:\\workspace\\docs\\departments\\hr\\RULES.md"
     ])("denies %s", filePath => {
-      expect(isHrFileAllowed(WINDOWS_ROOT, filePath)).toBe(false);
+      expect(isWriterFileAllowed(WINDOWS_ROOT, PATHS, filePath)).toBe(false);
     });
   });
 });

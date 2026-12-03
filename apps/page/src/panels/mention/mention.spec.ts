@@ -17,7 +17,7 @@ describe("mentions", () => {
   it("finds the @ word the caret is in, and nothing in an email address or plain text", () => {
     expect(findActiveMention("ask @dev", 8)).toEqual({ start: 4, query: "dev" });
     expect(findActiveMention("@", 1)).toEqual({ start: 0, query: "" });
-    expect(findActiveMention("root@example-org", 14)).toBeNull();
+    expect(findActiveMention("root@example", 14)).toBeNull();
     expect(findActiveMention("ask @dev now", 12)).toBeNull();
   });
 
@@ -28,7 +28,7 @@ describe("mentions", () => {
     });
   });
 
-  it("offers agents by id or person's name, never PM or a session's desk", () => {
+  it("offers agents by id or person's name, never the coordinator or a session's desk", () => {
     const occupants = [
       agent("pm-coordinator", "Aysel"),
       agent("devops-engineer", "Elvin"),
@@ -37,7 +37,10 @@ describe("mentions", () => {
       { ...agent("founder"), kind: "person" as const }
     ];
 
-    expect(listMentionCandidates(occupants, "").map(({ id }) => id)).toEqual(["devops-engineer", "Explore"]);
-    expect(listMentionCandidates(occupants, "elv").map(({ id }) => id)).toEqual(["devops-engineer"]);
+    expect(listMentionCandidates(occupants, "pm-coordinator", "").map(({ id }) => id)).toEqual([
+      "devops-engineer",
+      "Explore"
+    ]);
+    expect(listMentionCandidates(occupants, "pm-coordinator", "elv").map(({ id }) => id)).toEqual(["devops-engineer"]);
   });
 });

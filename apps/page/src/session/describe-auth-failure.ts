@@ -7,7 +7,7 @@ export const describeAuthFailure = (status: number, unauthorized: string) => {
     return unauthorized;
   }
   if (status === 403) {
-    return "Your GitHub account is not a member of the example-org GitHub organization.";
+    return "Your GitHub account is not a member of the GitHub organization the office lets in.";
   }
   if (status === 502) {
     return "GitHub did not answer. Try again in a moment.";

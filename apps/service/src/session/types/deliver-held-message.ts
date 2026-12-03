@@ -1,3 +1,3 @@
-import type { HeldHrMessage } from "./held-hr-message";
+import type { HeldWriterMessage } from "./held-writer-message";
 
-export type DeliverHeldMessage = (message: HeldHrMessage) => Promise<void>;
+export type DeliverHeldMessage = (message: HeldWriterMessage) => Promise<void>;

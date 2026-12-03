@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { FloorPlanService } from "../../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../../floor-plan/utils/build-floor-plan";
-import { PM_LEAD } from "../const";
 import { TaskRegistry } from "../task-registry";
 import type { AssistantReply } from "../types/assistant-reply";
 import type { MappingContext } from "../types/mapping-context";
+import type { SessionLead } from "../types/session-lead";
 import { mapAssistantMessage } from "./map-assistant-message";
+
+const PM_LEAD: SessionLead = { actorId: "pm-coordinator", conversationId: null };
 
 type ContentBlock = AssistantReply["message"]["content"][number];
 
@@ -23,7 +25,12 @@ describe("mapAssistantMessage", () => {
   beforeEach(() => {
     const floorPlan = new FloorPlanService();
     floorPlan.furnish(
-      buildFloorPlan(["architect-reviewer"], [{ department: "architect", role: "reviewer", target: null }], {})
+      buildFloorPlan(
+        { coordinator: "pm-coordinator", rooms: {} },
+        ["architect-reviewer"],
+        [{ department: "architect", role: "reviewer", target: null }],
+        {}
+      )
     );
     context = { lead: PM_LEAD, tasks: new TaskRegistry(), seatAgent: agentName => floorPlan.seat(agentName) };
   });
