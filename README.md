@@ -23,6 +23,16 @@ It is a standalone project. It knows nothing about any one repository: it is sta
 
 The office service is told where the workspace is (`OFFICE_WORKSPACE`), reads its `office.yml`, and starts every agent session with the workspace as its working directory, so Claude Code loads the workspace's own agents, instructions, rules and hooks. The workspace enables the office's Claude Code plugin, whose hook reports every session's prompts, tools and subagents back to the office service. The page talks only to the service. In development the page has its own Vite dev server on port 3000; built, the service serves the page itself, so the office runs as one process on port 3500.
 
+## Watching the office in a browser
+
+Claude Code can open the office page in Firefox through the Playwright MCP server that [`.mcp.json`](.mcp.json) registers for this repository, so you watch the window it drives. Set it up once on each machine:
+
+```bash
+yarn setup:browser
+```
+
+It installs the Firefox build that server drives, and creates its profile in `.playwright-mcp/firefox-profile`, which git ignores, with Bitwarden and vertical tabs whose sidebar holds Bitwarden. It writes those settings only into a new profile, so whatever you change in that Firefox afterwards is kept. Then start Claude Code here and allow the `playwright` server when it asks.
+
 ## Where to read next
 
 | Document                                            | What it holds                                                          |
