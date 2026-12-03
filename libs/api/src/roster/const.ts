@@ -7,3 +7,8 @@ export const ROSTER_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ROSTER_ROUTE = "roster";
 
 export const AGENT_MODELS = ["opus", "sonnet", "haiku"] as const;
+
+export const AGENT_DRAFT_AUTHOR = {
+  founder: "founder",
+  claude: "claude"
+} as const;

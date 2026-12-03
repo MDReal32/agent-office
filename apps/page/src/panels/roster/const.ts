@@ -3,6 +3,11 @@ import type { Person, RosterAgent } from "@agent-office/api";
 export const DOCK_OPEN_WIDTH_CLASS = "w-[min(26rem,calc(100vw-2rem))]";
 
 /**
+ * Wide enough for the agent form with Claude's chat beside it.
+ */
+export const DOCK_WIDE_WIDTH_CLASS = "w-[min(50rem,calc(100vw-2rem))]";
+
+/**
  * The card widens and grows down from its icon in the same time, and its contents fade in only once it
  * has room, but leave at once when it closes. Hidden, they take no clicks or focus.
  */

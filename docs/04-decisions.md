@@ -68,7 +68,7 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The office reads the workspace again when it changes it.** The floor plan is read from the agent files and `office.yml` when the office starts and whenever the page changes them, and every open page gets the new plan in a `floor-plan.changed` event, with no restart.
 
-**Claude drafts a new agent for a room.** The superadmin says in their own words what the agent should do, and the office asks Claude for a draft through the Agent SDK's structured output, with no tools, none of the workspace's settings and no saved session. The draft is never saved by itself: it opens in the agent form to be checked, changed and saved. This stands in for HR and the office's templates in [the product](05-product.md#agents) until they are built.
+**Claude shapes an agent in a chat.** The superadmin starts a new agent by saying what they want, not by picking a room: Claude drafts the whole agent, its room and department included, an existing one or a new one. The draft opens in the agent form, with a chat beside it where they ask Claude for changes, for a saved agent too; each answer fills the form again, and whatever they typed into the form goes to Claude with their next message. The office asks Claude through the Agent SDK's structured output, with no tools, none of the workspace's settings and no saved session, and nothing is saved until they save the form, which creates the new room or department first. This stands in for HR and the office's templates in [the product](05-product.md#agents) until they are built.
 
 ## 2026-12-03: each person pays with their own Claude credential
 

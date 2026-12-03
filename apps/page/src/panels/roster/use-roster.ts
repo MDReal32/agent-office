@@ -1,4 +1,4 @@
-import type { AgentDraftRequest, Roster, RosterAgent } from "@agent-office/api";
+import type { AgentDraftAnswer, AgentDraftRequest, Roster } from "@agent-office/api";
 import { useCallback, useEffect, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
@@ -38,8 +38,8 @@ export const useRoster = (keeper: OfficeSessionKeeper, open: boolean) => {
   const draftAgent = useCallback(
     async (request: AgentDraftRequest) => {
       const response = await requestRoster(keeper, "/agent-drafts", "POST", request);
-      const draft: RosterAgent = await response.json();
-      return draft;
+      const answer: AgentDraftAnswer = await response.json();
+      return answer;
     },
     [keeper]
   );

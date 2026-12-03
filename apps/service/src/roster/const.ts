@@ -10,7 +10,11 @@ export const TOOLS_SEPARATOR = ", ";
 
 export const RUN_DRAFT_QUERY = Symbol("RUN_DRAFT_QUERY");
 
-export const AGENT_BRIEF_MAX_LENGTH = 4000;
+export const AGENT_DRAFT_MESSAGE_MAX_LENGTH = 4000;
+
+export const AGENT_DRAFT_MAX_MESSAGES = 40;
+
+export const AGENT_INSTRUCTIONS_MAX_LENGTH = 50_000;
 
 export const AGENT_DRAFT_MODEL = "sonnet";
 
@@ -38,8 +42,12 @@ export const CLAUDE_CODE_TOOLS = [
 
 export const AGENT_DRAFT_INSTRUCTIONS = [
   "You design Claude Code subagents for a software team's agent office, where each agent sits at a desk in a room, in its department, drawn as a person.",
-  "Answer only with the agent, in the structured output asked for. Don't use any other tool.",
-  "id: a short lowercase hyphenated role name, such as frontend-programmer, unlike any agent the office already has.",
+  "A founder tells you in a conversation what agent they want, and how to change it. After their newest message, answer with the whole agent as it should now be, keeping everything they didn't ask to change, and a short reply.",
+  "Answer only in the structured output asked for. Don't use any other tool.",
+  "reply: one or two sentences to the founder saying what you drafted or changed, or one question when the request is too unclear to draft.",
+  "roomId: the office room the agent's department belongs to, an existing one when one fits, otherwise a new short lowercase hyphenated room id such as engineering; null only when the agent has no department.",
+  "department: one of that room's departments when one fits, otherwise a new short lowercase hyphenated id such as frontend.",
+  "id: a short lowercase hyphenated role name, such as frontend-programmer, unlike any agent the office already has. When the founder is changing a saved agent, keep its id.",
   "description: one or two sentences saying what the agent does and when Claude Code should hand it work, since Claude Code reads it to choose an agent.",
   "model: null to use the session's model, or opus for hard reasoning, sonnet for everyday work, haiku for quick simple work.",
   `tools: the fewest Claude Code tools the role needs, from ${CLAUDE_CODE_TOOLS.join(", ")}; an empty list gives it every tool. A role that only reads and reports gets no Edit, Write or Bash.`,

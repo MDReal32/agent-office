@@ -73,7 +73,7 @@ describe("editing the office's rooms and agents", () => {
 
   beforeEach(async () => {
     vi.stubGlobal("fetch", vi.fn(answerAsGithub));
-    draftAnswer = RESEARCHER;
+    draftAnswer = { reply: "Drafted Leyla.", roomId: "lab", agent: RESEARCHER };
     askedForDrafts = [];
     workspace = mkdtempSync(join(tmpdir(), "office-workspace-"));
     cpSync(TEST_WORKSPACE_ROOT, workspace, { recursive: true });
@@ -275,36 +275,45 @@ describe("editing the office's rooms and agents", () => {
       .expect(400);
   });
 
-  describe("drafting an agent with Claude", () => {
+  describe("shaping an agent with Claude", () => {
+    const ask = (text: string) => [{ author: "founder", text }];
     const draft = (body: object, token = superadmin) =>
       api().post(`${API}/roster/agent-drafts`).set("Authorization", token).send(body);
 
-    it("answers with Claude's draft in the department asked for, and saves nothing", async () => {
-      const response = await draft({ roomId: "lab", department: "research", brief: "Reads papers." }).expect(200);
+    it("answers with Claude's agent, its room and reply, and saves nothing", async () => {
+      const response = await draft({ messages: ask("I want a researcher."), current: null, editing: null }).expect(200);
 
-      expect(response.body).toEqual(RESEARCHER);
+      expect(response.body).toEqual({ reply: "Drafted Leyla.", roomId: "lab", agent: RESEARCHER });
       expect(existsSync(join(workspace, ".claude/agents/researcher.md"))).toBe(false);
-      expect(askedForDrafts[0]?.prompt).toContain("Draft a new agent for the lab room, in its research department.");
-      expect(askedForDrafts[0]?.prompt).toContain("Reads papers.");
+      expect(askedForDrafts[0]?.prompt).toContain("- management: pm, ba\n- lab: no departments yet");
+      expect(askedForDrafts[0]?.prompt).toContain("Founder: I want a researcher.");
       expect(askedForDrafts[0]?.prompt).toContain("- ba-assistant (Nigar, ba)");
       expect(askedForDrafts[0]?.options).toMatchObject({ tools: [], settingSources: [], persistSession: false });
     });
 
-    it("keeps the department asked for when Claude picks another", async () => {
-      draftAnswer = { ...RESEARCHER, department: "ba" };
+    it("keeps a department in the room that holds it, and a saved agent's id", async () => {
+      draftAnswer = { reply: "Done.", roomId: "lab", agent: { ...RESEARCHER, id: "renamed", department: "ba" } };
 
-      const response = await draft({ roomId: "lab", department: "research", brief: "Reads papers." }).expect(200);
+      const response = await draft({
+        messages: ask("Make it read only."),
+        current: { roomId: "management", agent: { ...RESEARCHER, id: "ba-assistant", description: "" } },
+        editing: "ba-assistant"
+      }).expect(200);
 
-      expect(response.body.department).toBe("research");
+      expect(response.body.roomId).toBe("management");
+      expect(response.body.agent.id).toBe("ba-assistant");
+      expect(askedForDrafts[0]?.prompt).toContain("changing the saved agent ba-assistant");
+      expect(askedForDrafts[0]?.prompt).not.toContain("- ba-assistant (Nigar, ba)");
     });
 
-    it("refuses a draft Claude got wrong, a room that isn't there, and anyone but the superadmin", async () => {
-      draftAnswer = { ...RESEARCHER, tools: "Read" };
+    it("refuses an answer Claude got wrong, a saved agent that isn't there, and anyone but the superadmin", async () => {
+      await draft({ messages: ask("Change it."), current: null, editing: "ghost" }).expect(404);
+      await draft({ messages: ask(" "), current: null, editing: null }).expect(400);
+      await draft({ messages: [{ author: "claude", text: "Hello." }], current: null, editing: null }).expect(400);
+      await draft({ messages: ask("I want a researcher."), current: null, editing: null }, member).expect(403);
 
-      await draft({ roomId: "lab", department: "research", brief: "Reads papers." }).expect(502);
-      await draft({ roomId: "attic", department: "research", brief: "Reads papers." }).expect(404);
-      await draft({ roomId: "lab", department: "research", brief: " " }).expect(400);
-      await draft({ roomId: "lab", department: "research", brief: "Reads papers." }, member).expect(403);
+      draftAnswer = { reply: "Done.", roomId: "lab", agent: { ...RESEARCHER, tools: "Read" } };
+      await draft({ messages: ask("I want a researcher."), current: null, editing: null }).expect(502);
     });
   });
 });

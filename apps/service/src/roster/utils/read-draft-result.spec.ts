@@ -4,14 +4,18 @@ import { AgentDraftFailedException } from "../exceptions/agent-draft-failed.exce
 import type { DraftQueryMessage } from "../types/draft-query-message";
 import { readDraftResult } from "./read-draft-result";
 
-const AGENT = {
-  id: "frontend-programmer",
-  description: "Builds the page.",
-  department: "frontend",
-  model: null,
-  tools: ["Read", "Edit"],
-  person: null,
-  instructions: "You are the office's frontend programmer."
+const ANSWER = {
+  reply: "I drafted a frontend programmer.",
+  roomId: "engineering",
+  agent: {
+    id: "frontend-programmer",
+    description: "Builds the page.",
+    department: "frontend",
+    model: null,
+    tools: ["Read", "Edit"],
+    person: null,
+    instructions: "You are the office's frontend programmer."
+  }
 };
 
 const answer = async function* (...messages: DraftQueryMessage[]) {
@@ -19,12 +23,12 @@ const answer = async function* (...messages: DraftQueryMessage[]) {
 };
 
 describe("readDraftResult", () => {
-  it("answers with the agent in the result's structured output", async () => {
+  it("answers with Claude's reply, room and agent from the result's structured output", async () => {
     const drafted = await readDraftResult(
-      answer({ type: "assistant" }, { type: "result", subtype: "success", structured_output: AGENT })
+      answer({ type: "assistant" }, { type: "result", subtype: "success", structured_output: ANSWER })
     );
 
-    expect(drafted).toEqual(AGENT);
+    expect(drafted).toEqual(ANSWER);
   });
 
   it("refuses a failed turn with its reason", async () => {
@@ -34,7 +38,7 @@ describe("readDraftResult", () => {
   });
 
   it("refuses an answer that isn't a valid agent", async () => {
-    const invalid = { ...AGENT, id: "Frontend Programmer" };
+    const invalid = { ...ANSWER, agent: { ...ANSWER.agent, id: "Frontend Programmer" } };
 
     await expect(
       readDraftResult(answer({ type: "result", subtype: "success", structured_output: invalid }))

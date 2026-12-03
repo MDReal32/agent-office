@@ -1,4 +1,4 @@
-import type { RosterAgent, RosterRoom } from "@agent-office/api";
+import type { AgentDraft, AgentDraftMessage, RosterAgent, RosterRoom } from "@agent-office/api";
 
 interface RoomEditing {
   kind: "room";
@@ -7,22 +7,13 @@ interface RoomEditing {
 
 interface AgentEditing {
   kind: "agent";
-  agent: RosterAgent | null;
-}
-
-interface AgentDrafting {
-  kind: "drafting";
-  room: RosterRoom;
-}
-
-interface DraftedAgentEditing {
-  kind: "drafted";
-  room: RosterRoom;
-  draft: RosterAgent;
+  existing: RosterAgent | null;
+  draft: AgentDraft;
+  messages: AgentDraftMessage[];
 }
 
 /**
- * The form that is open: a room or agent, null in it for a new one; a request to Claude for a new
- * agent in a room; or the agent Claude drafted, to be checked and saved.
+ * The form that is open: a room, null in it for a new one, or an agent with the conversation in which
+ * Claude shapes it, `existing` null for a new one.
  */
-export type RosterEditing = RoomEditing | AgentEditing | AgentDrafting | DraftedAgentEditing;
+export type RosterEditing = RoomEditing | AgentEditing;

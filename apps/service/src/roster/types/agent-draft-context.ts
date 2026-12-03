@@ -1,12 +1,14 @@
-import type { AgentDraftRequest, RosterAgent, RosterRoom } from "@agent-office/api";
+import type { RosterAgent, RosterRoom } from "@agent-office/api";
+
+import type { UnfinishedDraftRequest } from "./unfinished-draft-request";
 
 /**
- * What Claude is told when drafting an agent: the request, the room it is for, the agents already in
- * the office, and the workspace's own `CLAUDE.md`, null when it has none.
+ * What Claude is told when shaping an agent: the conversation and the agent so far, the office's rooms
+ * and its other agents, and the workspace's own `CLAUDE.md`, null when it has none.
  */
 export interface AgentDraftContext {
-  request: AgentDraftRequest;
-  room: RosterRoom;
+  request: UnfinishedDraftRequest;
+  rooms: RosterRoom[];
   agents: RosterAgent[];
   coordinator: string;
   projectNotes: string | null;

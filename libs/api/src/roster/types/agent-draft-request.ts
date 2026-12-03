@@ -1,9 +1,13 @@
+import type { AgentDraft } from "./agent-draft";
+import type { AgentDraftMessage } from "./agent-draft-message";
+
 /**
- * What the superadmin asks Claude for when drafting a new agent: the room it belongs to, the department
- * it sits in there, and in their own words what it should do.
+ * The conversation so far, ending with the person's newest message, and the agent as the form holds it
+ * now, null before the first draft. `editing` is the id of the saved agent being changed, null for a
+ * new one.
  */
 export interface AgentDraftRequest {
-  roomId: string;
-  department: string;
-  brief: string;
+  messages: AgentDraftMessage[];
+  current: AgentDraft | null;
+  editing: string | null;
 }

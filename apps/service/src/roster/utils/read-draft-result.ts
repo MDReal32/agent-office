@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 import { AgentDraftFailedException } from "../exceptions/agent-draft-failed.exception";
-import { rosterAgentSchema } from "../schema/roster-agent.schema";
+import { agentDraftAnswerSchema } from "../schema/agent-draft-answer.schema";
 import type { DraftQueryMessage } from "../types/draft-query-message";
 
 /**
- * The agent Claude drafted, from the query's result. A failed turn, or an answer that isn't a valid
- * agent, is refused with the reason.
+ * Claude's answer, from the query's result. A failed turn, or an answer that isn't a valid agent, is
+ * refused with the reason.
  */
 export const readDraftResult = async (messages: AsyncIterable<DraftQueryMessage>) => {
   for await (const message of messages) {
@@ -17,7 +17,7 @@ export const readDraftResult = async (messages: AsyncIterable<DraftQueryMessage>
       throw new AgentDraftFailedException(message.subtype ?? "the turn failed");
     }
 
-    const drafted = rosterAgentSchema.safeParse(message.structured_output);
+    const drafted = agentDraftAnswerSchema.safeParse(message.structured_output);
     if (!drafted.success) {
       throw new AgentDraftFailedException(z.prettifyError(drafted.error));
     }
