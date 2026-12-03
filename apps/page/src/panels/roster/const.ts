@@ -1,15 +1,16 @@
 import type { Person, RosterAgent } from "@agent-office/api";
 
+export const DOCK_OPEN_WIDTH_CLASS = "w-[min(26rem,calc(100vw-2rem))]";
+
 /**
- * The editor and its icon share the top right corner: the editor grows out of the icon when it opens and
- * shrinks back into it when it closes, and whichever is away is invisible so it takes no clicks.
+ * The card widens and grows down from its icon in the same time, and its contents fade in only once it
+ * has room, but leave at once when it closes. Hidden, they take no clicks or focus.
  */
-export const DOCK_SHOWN_CLASS = "visible scale-100 opacity-100";
+export const DOCK_SIZE_TRANSITION_CLASS = "duration-300 ease-out motion-reduce:transition-none";
 
-export const DOCK_AWAY_CLASS = "invisible scale-0 opacity-0";
+export const DOCK_CONTENT_SHOWN_CLASS = "visible opacity-100 delay-200 duration-200";
 
-export const DOCK_TRANSITION_CLASS =
-  "origin-top-right transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none";
+export const DOCK_CONTENT_HIDDEN_CLASS = "invisible opacity-0 duration-100";
 
 export const FIELD_CLASS =
   "w-full rounded-lg border border-white/10 bg-neutral-800 px-2 py-1 text-sm text-neutral-100 focus:border-sky-500 focus:outline-none";

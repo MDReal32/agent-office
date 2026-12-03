@@ -3,10 +3,8 @@ import { useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
-import { FLOATING_CARD_CLASS } from "../const";
 import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
-import { DOCK_AWAY_CLASS, DOCK_SHOWN_CLASS, DOCK_TRANSITION_CLASS } from "./const";
 import { listDepartments } from "./list-departments";
 import { RoomForm } from "./RoomForm";
 import { RoomList } from "./RoomList";
@@ -16,7 +14,6 @@ import { useRoster } from "./use-roster";
 interface RosterPanelProps {
   keeper: OfficeSessionKeeper;
   open: boolean;
-  onClose: () => void;
 }
 
 /**
@@ -24,7 +21,7 @@ interface RosterPanelProps {
  * to the workspace and shows on the floor plan at once. Closing it only hides it, so a form left open
  * keeps what was typed until it is saved or cancelled.
  */
-export const RosterPanel = ({ keeper, open, onClose }: RosterPanelProps) => {
+export const RosterPanel = ({ keeper, open }: RosterPanelProps) => {
   const { roster, loadError, change } = useRoster(keeper, open);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -50,17 +47,10 @@ export const RosterPanel = ({ keeper, open, onClose }: RosterPanelProps) => {
   };
 
   return (
-    <section
-      className={`${FLOATING_CARD_CLASS} ${DOCK_TRANSITION_CLASS} ${open ? DOCK_SHOWN_CLASS : DOCK_AWAY_CLASS} absolute top-0 right-0 flex max-h-[80vh] w-[min(26rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto p-4`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="font-semibold text-neutral-100">Rooms and agents</h2>
-          <p className="text-xs text-neutral-400">Saved to the workspace, shown on the floor plan at once.</p>
-        </div>
-        <button type="button" onClick={onClose} className="text-xs text-neutral-400 hover:text-neutral-100">
-          Close
-        </button>
+    <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-4">
+      <div className="pr-8">
+        <h2 className="font-semibold text-neutral-100">Rooms and agents</h2>
+        <p className="text-xs text-neutral-400">Saved to the workspace, shown on the floor plan at once.</p>
       </div>
       {loadError && <p className="text-sm text-red-400">{loadError}</p>}
       {removeError && <p className="text-sm text-red-400">{removeError}</p>}
@@ -92,6 +82,6 @@ export const RosterPanel = ({ keeper, open, onClose }: RosterPanelProps) => {
           />
         </>
       )}
-    </section>
+    </div>
   );
 };
