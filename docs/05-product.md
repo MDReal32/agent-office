@@ -70,6 +70,7 @@ Open before building:
 - Each agent's work live, and a replay of past sessions.
 - Search across all history.
 - Cost per agent and per task, with budgets that warn; the plan's limits are shown already.
+- A proper card for whoever is clicked on the floor plan. Today it is a raw list: a name, a line of room, kind and status, then the assignment as the founder typed it and the last tool's bare name. It is to show the person as drawn, their role and department, what they are doing now in plain words with its progress, their recent work and reports, their usage and cost, and actions: talk to them, or open their agent in the editor.
 
 ## GitHub
 
