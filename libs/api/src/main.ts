@@ -37,7 +37,7 @@ export { CHAT_IMAGE_MEDIA_TYPE, MAX_IMAGE_DATA_LENGTH, MAX_MESSAGE_IMAGES } from
 export type { ChatImageMediaType } from "./messages/types/chat-image-media-type";
 export type { MessageImage } from "./messages/types/message-image";
 export type { SendMessageResponse } from "./messages/types/send-message-response";
-export { AGENT_DRAFT_AUTHOR, AGENT_MODELS, ROSTER_ID_PATTERN, ROSTER_ROUTE } from "./roster/const";
+export { AGENT_DRAFT_AUTHOR, AGENT_MODELS, HR_AGENT_ID, ROSTER_ID_PATTERN, ROSTER_ROUTE } from "./roster/const";
 export type { AgentChanges } from "./roster/types/agent-changes";
 export type { AgentDraft } from "./roster/types/agent-draft";
 export type { AgentDraftAnswer } from "./roster/types/agent-draft-answer";

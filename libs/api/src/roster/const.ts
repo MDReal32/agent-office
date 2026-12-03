@@ -6,6 +6,11 @@ export const ROSTER_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const ROSTER_ROUTE = "roster";
 
+/**
+ * HR is built into the office: its agent can be changed, but never removed.
+ */
+export const HR_AGENT_ID = "hr";
+
 export const AGENT_MODELS = ["opus", "sonnet", "haiku"] as const;
 
 export const AGENT_DRAFT_AUTHOR = {

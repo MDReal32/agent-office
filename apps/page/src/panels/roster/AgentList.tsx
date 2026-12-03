@@ -1,4 +1,4 @@
-import type { RosterAgent } from "@agent-office/api";
+import { HR_AGENT_ID, type RosterAgent } from "@agent-office/api";
 import type { ReactNode } from "react";
 
 import { BUTTON_CLASS } from "./const";
@@ -34,7 +34,15 @@ export const AgentList = ({ agents, prompt, onAdd, onEdit, onRemove }: AgentList
             <button type="button" onClick={() => onEdit(agent)} className={BUTTON_CLASS}>
               Edit
             </button>
-            <button type="button" onClick={() => onRemove(agent)} className={BUTTON_CLASS}>
+            <button
+              type="button"
+              onClick={() => onRemove(agent)}
+              disabled={agent.id === HR_AGENT_ID}
+              title={
+                agent.id === HR_AGENT_ID ? "HR is built into the office: it can be changed, not removed" : undefined
+              }
+              className={`${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-40`}
+            >
               Remove
             </button>
           </div>

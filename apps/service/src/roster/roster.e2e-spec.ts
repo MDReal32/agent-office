@@ -223,6 +223,13 @@ describe("editing the office's rooms and agents", () => {
     await api().delete(`${API}/roster/agents/ba-assistant`).set("Authorization", superadmin).expect(404);
   });
 
+  it("keeps HR, which is built in: it can be changed but not removed", async () => {
+    cpSync(join(STARTING_AGENTS_DIRECTORY, "hr.md"), join(workspace, ".claude/agents/hr.md"));
+
+    await api().delete(`${API}/roster/agents/hr`).set("Authorization", superadmin).expect(409);
+    expect(existsSync(join(workspace, ".claude/agents/hr.md"))).toBe(true);
+  });
+
   it("refuses an agent that exists, takes the coordinator's name or an office desk's", async () => {
     const create = (agent: RosterAgent) =>
       api().post(`${API}/roster/agents`).set("Authorization", superadmin).send(agent);

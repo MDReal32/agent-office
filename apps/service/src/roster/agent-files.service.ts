@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import type { AgentChanges, RosterAgent } from "@agent-office/api";
+import { type AgentChanges, HR_AGENT_ID, type RosterAgent } from "@agent-office/api";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { AGENT_FILE_EXTENSION } from "../floor-plan/const";
@@ -9,6 +9,7 @@ import { FloorPlanLoaderService } from "../floor-plan/floor-plan-loader.service"
 import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
 import { RESERVED_AGENT_PREFIXES } from "./const";
+import { AgentBuiltInException } from "./exceptions/agent-built-in.exception";
 import { AgentExistsException } from "./exceptions/agent-exists.exception";
 import { AgentIdReservedException } from "./exceptions/agent-id-reserved.exception";
 import { AgentNotFoundException } from "./exceptions/agent-not-found.exception";
@@ -73,6 +74,10 @@ export class AgentFilesService {
   }
 
   remove(agentId: string) {
+    if (agentId === HR_AGENT_ID) {
+      throw new AgentBuiltInException(agentId);
+    }
+
     rmSync(this.find(agentId).path);
     this.floorPlanLoader.reload();
   }

@@ -1,3 +1,4 @@
+import { HR_AGENT_ID } from "@agent-office/api";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { AgentFilesService } from "../roster/agent-files.service";
@@ -7,7 +8,7 @@ import type { RunDraftQuery } from "../roster/types/run-draft-query";
 import { readStructuredResult } from "../roster/utils/read-structured-result";
 import { AGENT_ENVIRONMENT } from "../session/const";
 import { WORKSPACE_ROOT } from "../workspace/const";
-import { HIRE_DESCRIPTION_TASK, HIRE_DESCRIPTION_TIMEOUT_MS, HR_AGENT_ID } from "./const";
+import { HIRE_DESCRIPTION_TASK, HIRE_DESCRIPTION_TIMEOUT_MS } from "./const";
 import { HireFailedException } from "./exceptions/hire-failed.exception";
 import { hireDescriptionSchema } from "./schema/hire-description.schema";
 import type { HirePromptContext } from "./types/hire-prompt-context";

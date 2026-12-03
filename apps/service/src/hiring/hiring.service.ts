@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { type AgentDraft, OFFICE_EVENT } from "@agent-office/api";
+import { type AgentDraft, HR_AGENT_ID, OFFICE_EVENT } from "@agent-office/api";
 import { Inject, Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
@@ -12,7 +12,7 @@ import { OfficeRoomsService } from "../roster/office-rooms.service";
 import { formatAgentFile } from "../roster/utils/format-agent-file";
 import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
-import { HIRE_CHECK_INTERVAL_MS, HR_AGENT_ID, PULL_REQUEST_STATE, RUN_PROGRAM } from "./const";
+import { HIRE_CHECK_INTERVAL_MS, PULL_REQUEST_STATE, RUN_PROGRAM } from "./const";
 import { HirePendingException } from "./exceptions/hire-pending.exception";
 import { HireDescriberService } from "./hire-describer.service";
 import { HirePullRequestService } from "./hire-pull-request.service";
