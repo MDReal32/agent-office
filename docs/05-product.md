@@ -19,6 +19,7 @@ The office is run by people with roles, laid out like a company:
 - The first person to sign in gets the top role. It may be the wrong person, for example a CTO who signed in before the CEO was invited, so roles can be changed later, a person's own role included: that person becomes CTO once the CEO joins.
 - The CEO and the C-level roles invite people and give them roles: other C-level roles, developers and other members.
 - Each C-level role has its own subordinates: departments, their agents and the people in them.
+- Only the CEO creates a department and sets its head, or changes either. The CEO may ask HR to do it: HR proposes the department and its head in the editor, and nothing changes until the CEO saves it. Until roles exist, the superadmin stands in for the CEO.
 - A person may change another department's agent, for example let the frontend programmer use a new skill, but the change goes to that department's head for review, such as the CTO, before it takes effect.
 - Today's "founders" and their room become these people and their roles.
 

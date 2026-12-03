@@ -82,6 +82,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Saving a new agent opens a pull request instead of writing its file.** HR writes the branch name, commit message, pull request and announcement to the workspace's own rules; the office commits the agent's file and its room in a worktree of its own, branched from the remote's default branch, pushes it and opens the pull request with no further question, since saving was the founders' approval. The checkout is never touched: the agent is seated as being hired, with the pull request's link, until its file is in the workspace, and leaves if the pull request is closed unmerged. Until each agent has its own GitHub App, the push and the pull request use this machine's GitHub CLI login. Changing or removing a saved agent, and editing rooms, still write the workspace's files directly. HR running git herself lost because each command would need an approval the office can't ask for yet, and a model gets git wrong more often than the office does.
 
+## 2026-12-03: a department has a head, and only the CEO creates one
+
+**Departments stay, because each has a head.** Today a department only decides where its agents sit, which agents naming their room would also do; it is kept for what hangs on it in [the product](05-product.md#people-and-roles): its head, the head's review of changes to its agents, and later its rules. Only the CEO creates a department and sets or changes its head, by hand or by asking HR, who proposes it in the editor for the CEO to save. A department gets rules of its own, one markdown file, only once several of its agents must share them; until then an agent's rules live in its own file and the workspace's `CLAUDE.md` and rules. Recreating the source monorepo's folder per department lost because one agent per department doesn't need it, and making each room a department lost because a room holds several.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
