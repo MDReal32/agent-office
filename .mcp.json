@@ -2,7 +2,7 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.86", "--config", "tools/browser/firefox.json"]
+      "args": ["-y", "@playwright/mcp@0.0.86", "--config", ".playwright-mcp/firefox.json"]
     }
   }
 }

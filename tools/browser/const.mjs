@@ -4,7 +4,14 @@ export const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..");
 
 export const MCP_CONFIG_FILE = join(REPOSITORY_ROOT, ".mcp.json");
 
-export const PROFILE_DIRECTORY = join(REPOSITORY_ROOT, ".playwright-mcp", "firefox-profile");
+export const PLAYWRIGHT_DIRECTORY = join(REPOSITORY_ROOT, ".playwright-mcp");
+
+export const PROFILE_DIRECTORY = join(PLAYWRIGHT_DIRECTORY, "firefox-profile");
+
+/**
+ * Written by the setup with this machine's absolute profile path, which a committed file could not hold.
+ */
+export const BROWSER_CONFIG_FILE = join(PLAYWRIGHT_DIRECTORY, "firefox.json");
 
 export const BITWARDEN_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
 

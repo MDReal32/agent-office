@@ -31,7 +31,7 @@ Claude Code can open the office page in Firefox through the Playwright MCP serve
 yarn setup:browser
 ```
 
-It installs the Firefox build that server drives, and creates its profile in `.playwright-mcp/firefox-profile`, which git ignores, with Bitwarden and vertical tabs whose sidebar holds Bitwarden. It writes those settings only into a new profile, so whatever you change in that Firefox afterwards is kept. Then start Claude Code here and allow the `playwright` server when it asks.
+It installs the Firefox build that server drives, writes the server's config with this machine's absolute profile path to `.playwright-mcp/firefox.json`, and creates the profile in `.playwright-mcp/firefox-profile`, both of which git ignores, with Bitwarden and vertical tabs whose sidebar holds Bitwarden. It writes those settings only into a new profile, so whatever you change in that Firefox afterwards is kept. Then start Claude Code here and allow the `playwright` server when it asks.
 
 ## Where to read next
 
