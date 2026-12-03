@@ -43,6 +43,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@agent-office/plugin@workspace:plugin":
+  version: 0.0.0-use.local
+  resolution: "@agent-office/plugin@workspace:plugin"
+  languageName: unknown
+  linkType: soft
+
 "@agent-office/root@workspace:.":
   version: 0.0.0-use.local
   resolution: "@agent-office/root@workspace:."

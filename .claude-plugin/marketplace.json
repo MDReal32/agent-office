@@ -1,0 +1,16 @@
+{
+  "name": "agent-office",
+  "owner": {
+    "name": "Agent office"
+  },
+  "metadata": {
+    "description": "The agent office's Claude Code plugin."
+  },
+  "plugins": [
+    {
+      "name": "agent-office",
+      "source": "./plugin",
+      "description": "Reports every Claude Code session in the workspace to the agent office."
+    }
+  ]
+}

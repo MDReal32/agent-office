@@ -1,4 +1,10 @@
-import { ACTIVITY_PATH, DEFAULT_OFFICE_API_URL, OFFICE_SESSION_MARKER, POST_TIMEOUT_MS } from "./const.mjs";
+import {
+  ACTIVITY_PATH,
+  DEFAULT_OFFICE_API_URL,
+  OFFICE_API_URL_VARIABLE,
+  OFFICE_SESSION_MARKER,
+  POST_TIMEOUT_MS
+} from "./const.mjs";
 import { isOfficeUnreachable } from "./is-office-unreachable.mjs";
 import { pickActivity } from "./pick-activity.mjs";
 import { pickPromptImages } from "./pick-prompt-images.mjs";
@@ -16,7 +22,7 @@ if (!process.env[OFFICE_SESSION_MARKER]) {
     ...pickSaidText(hookInput),
     ...(await pickPromptImages(hookInput))
   };
-  const url = new URL(ACTIVITY_PATH, process.env.OFFICE_API_URL ?? DEFAULT_OFFICE_API_URL);
+  const url = new URL(ACTIVITY_PATH, process.env[OFFICE_API_URL_VARIABLE] ?? DEFAULT_OFFICE_API_URL);
 
   try {
     await fetch(url, {

@@ -1,8 +1,13 @@
 /**
- * Set in the environment of the office's own PM session, whose work the office already sees through
- * the Agent SDK, so the hook skips it instead of drawing it twice.
+ * Set in the environment of the office's own sessions, whose work the office already sees through
+ * the Agent SDK, so the hook skips them instead of drawing them twice.
  */
 export const OFFICE_SESSION_MARKER = "AGENT_OFFICE_SESSION";
+
+/**
+ * Where a workspace tells the hook the office service is, in its settings' `env`.
+ */
+export const OFFICE_API_URL_VARIABLE = "AGENT_OFFICE_API_URL";
 
 export const DEFAULT_OFFICE_API_URL = "http://localhost:3510";
 

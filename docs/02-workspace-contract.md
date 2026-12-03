@@ -4,15 +4,15 @@ This page is what a repository must provide to be an agent office workspace. Eve
 
 ## What the workspace holds
 
-| Path                                 | Fixed or configured        | What the office reads                                              |
-| ------------------------------------ | -------------------------- | ------------------------------------------------------------------ |
-| `.claude/office/office.yml`          | Fixed path                 | The settings below                                                 |
-| `.claude/agents/*.md`                | `agents`                   | Each agent's name and its `person` block (name, gender, look)      |
-| `<departments>/<dept>/roles/<role>/` | `departments`              | Which departments and roles exist, so each agent file finds a desk |
-| The coordinator's person file        | `coordinator.person`       | The coordinator's `person` block                                   |
-| The coordinator's instructions       | `coordinator.instructions` | Text the coordinator session starts with, after the office's own   |
-| The assistant's person file          | `assistant.person`         | The person drawn for every Claude Code session outside the office  |
-| `.claude/settings.json`              | Claude Code's own          | Enables the office plugin, so every session reports to the office  |
+| Path                                 | Fixed or configured        |
+| ------------------------------------ | -------------------------- |
+| `.claude/office/office.yml`          | Fixed path                 |
+| `.claude/agents/*.md`                | `agents`                   |
+| `<departments>/<dept>/roles/<role>/` | `departments`              |
+| The coordinator's person file        | `coordinator.person`       |
+| The coordinator's instructions       | `coordinator.instructions` |
+| The assistant's person file          | `assistant.person`         |
+| `.claude/settings.json`              | Claude Code's own          |
 
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
@@ -80,14 +80,39 @@ writers:
 
 ## The plugin
 
-The office ships its activity hook as a Claude Code plugin, and this repository doubles as the plugin's marketplace. A workspace enables it in its `.claude/settings.json`; the hook then runs on `PreToolUse`, `UserPromptSubmit`, `SubagentStop`, `Stop` and `StopFailure` in every session there, asynchronously, and posts each report to the office service's activity route. It gives up after two seconds when the office isn't running, so sessions never wait on it.
+The office ships its activity hook as a Claude Code plugin, `agent-office`, and this repository doubles as the plugin's marketplace: `.claude-plugin/marketplace.json` at its root lists the plugin, which lives in `plugin/`. Its hook runs on `PreToolUse`, `UserPromptSubmit`, `SubagentStop`, `Stop` and `StopFailure` in every session, in the background, and posts each report to the office service's activity route. It gives up after two seconds when the office isn't running, so sessions never wait on it.
+
+| Path                                | Holds                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------- |
+| `.claude-plugin/marketplace.json`   | The marketplace, named `agent-office`, with the plugin at `./plugin`         |
+| `plugin/.claude-plugin/plugin.json` | The plugin's manifest                                                        |
+| `plugin/hooks/hooks.json`           | The five hook entries, each running `node` on the hook through `${CLAUDE_PLUGIN_ROOT}` |
+| `plugin/hooks/office-activity/`     | The hook itself                                                              |
+
+A workspace enables it in its `.claude/settings.json`, which every session there reads once the folder is trusted:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "agent-office": {
+      "source": { "source": "github", "repo": "example-org/agent-office" }
+    }
+  },
+  "enabledPlugins": {
+    "agent-office@agent-office": true
+  },
+  "env": {
+    "AGENT_OFFICE_API_URL": "http://localhost:3510"
+  }
+}
+```
+
+A private repository is cloned with the git credentials of the machine the session runs on, over SSH when it works and otherwise HTTPS through git's credential helper, such as the one `gh auth setup-git` sets up. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
 
 | Setting                | Where                          | Holds                                                                  |
 | ---------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| `AGENT_OFFICE_API_URL` | The workspace's settings `env` | The office service's address; default `http://localhost:3500`          |
+| `AGENT_OFFICE_API_URL` | The workspace's settings `env` | The office service's address; default `http://localhost:3510`          |
 | `AGENT_OFFICE_SESSION` | Set by the office itself       | Marks the office's own sessions, so the hook doesn't report them twice |
-
-The exact plugin and marketplace file layout (`.claude-plugin/plugin.json`, the hooks file, `.claude-plugin/marketplace.json`, `extraKnownMarketplaces` and `enabledPlugins` in the workspace's settings) is to be checked against Claude Code's plugin documentation for the installed version before it is written, along with how a private GitHub repository is added as a marketplace.
 
 ## What stays out of the workspace
 
