@@ -20,6 +20,11 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingRoster, setEditingRoster] = useState(false);
+  const [rosterOpened, setRosterOpened] = useState(false);
+  const openRoster = () => {
+    setRosterOpened(true);
+    setEditingRoster(true);
+  };
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
@@ -38,10 +43,10 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
           status={status}
           office={office}
           limits={limits}
-          onEditOffice={keeper.superadmin ? () => setEditingRoster(true) : null}
+          onEditOffice={keeper.superadmin ? openRoster : null}
           onLeave={() => keeper.end(null)}
         />
-        {editingRoster && <RosterPanel keeper={keeper} onClose={() => setEditingRoster(false)} />}
+        {rosterOpened && <RosterPanel keeper={keeper} open={editingRoster} onClose={() => setEditingRoster(false)} />}
         {!editingRoster && selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
       </div>
       {office && (

@@ -6,10 +6,10 @@ import { requestRoster } from "../../connection/request-roster";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 
 /**
- * The workspace's rooms and agents, read again after each change the page sends. `change` rejects
- * with the office's reason when it refuses one.
+ * The workspace's rooms and agents, read again each time the editor opens and after each change the
+ * page sends. `change` rejects with the office's reason when it refuses one.
  */
-export const useRoster = (keeper: OfficeSessionKeeper) => {
+export const useRoster = (keeper: OfficeSessionKeeper, open: boolean) => {
   const [roster, setRoster] = useState<Roster | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -20,8 +20,12 @@ export const useRoster = (keeper: OfficeSessionKeeper) => {
   }, [keeper]);
 
   useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setLoadError(null);
     reload().catch(error => setLoadError(describeError(error)));
-  }, [reload]);
+  }, [reload, open]);
 
   const change = useCallback(
     async (path: string, method: string, body?: unknown) => {

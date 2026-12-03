@@ -14,15 +14,17 @@ import { useRoster } from "./use-roster";
 
 interface RosterPanelProps {
   keeper: OfficeSessionKeeper;
+  open: boolean;
   onClose: () => void;
 }
 
 /**
  * Where the superadmin adds, changes and removes the office's rooms and agents. Each change is written
- * to the workspace and shows on the floor plan at once.
+ * to the workspace and shows on the floor plan at once. Closing it only hides it, so a form left open
+ * keeps what was typed until it is saved or cancelled.
  */
-export const RosterPanel = ({ keeper, onClose }: RosterPanelProps) => {
-  const { roster, loadError, change } = useRoster(keeper);
+export const RosterPanel = ({ keeper, open, onClose }: RosterPanelProps) => {
+  const { roster, loadError, change } = useRoster(keeper, open);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -48,7 +50,7 @@ export const RosterPanel = ({ keeper, onClose }: RosterPanelProps) => {
 
   return (
     <section
-      className={`${FLOATING_CARD_CLASS} flex max-h-[80vh] w-full flex-col gap-4 overflow-y-auto p-4 sm:w-[26rem]`}
+      className={`${FLOATING_CARD_CLASS} ${open ? "flex" : "hidden"} max-h-[80vh] w-full flex-col gap-4 overflow-y-auto p-4 sm:w-[26rem]`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
