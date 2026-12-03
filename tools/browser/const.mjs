@@ -1,10 +1,15 @@
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..");
 
 export const MCP_CONFIG_FILE = join(REPOSITORY_ROOT, ".mcp.json");
 
-export const PLAYWRIGHT_DIRECTORY = join(REPOSITORY_ROOT, ".playwright-mcp");
+/**
+ * In the home folder, outside any checkout, so one profile serves every clone and no git command can
+ * remove it.
+ */
+export const PLAYWRIGHT_DIRECTORY = join(homedir(), ".playwright-mcp");
 
 export const PROFILE_DIRECTORY = join(PLAYWRIGHT_DIRECTORY, "firefox-profile");
 
