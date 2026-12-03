@@ -63,6 +63,10 @@ The office has its own `.env`; it never reads the workspace's.
 
 Which GitHub organization may enter is the workspace's to say, in `office.yml`, since it owns the repository.
 
+## Where it is going
+
+The office is becoming an app people install: its data moves into one SQLite database, `agent-office.db`; `agent-office setup` asks once for the workspace and the GitHub App; `agent-office` starts it and opens the browser, `agent-office --desktop` a Tauri window. The command carries its own Node. The steps are at the end of [the migration plan](03-migration-plan.md#after-the-move-an-app-people-install).
+
 ## Where it goes later
 
 Today the office runs on a founder's machine against their checkout. The plan is to run it behind the team's VPN on a server with a checkout of its own, which this design already allows: the workspace is just a path, so on a server it is a mounted checkout. Each agent is planned to write to GitHub through a GitHub App of its own, committing through GitHub's API so commits are signed under the agent's name; the office will hold those Apps' credentials, never a person's token or signing key.

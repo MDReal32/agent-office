@@ -40,6 +40,16 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **GitHub is the only sign-in, and the first person in is the superadmin.** The root account with its email and password is gone, and so is its desk: the founders' room starts empty and each person gets a desk when they first enter. The first person ever to sign in becomes the office's superadmin, kept in `OFFICE_DATA_DIR`. A prompt typed into a Claude Code session outside the office carries no sign-in, so it is said from that session's own desk. A password account lost because it is one more secret to set and share, and GitHub already decides who belongs to the organization. Letting anyone in on loopback when no GitHub App is set lost because the office should need the same sign-in wherever it runs. A small setup step in the page, for the GitHub host (for GitHub Enterprise), the App's client ID and secret and the rest sign-in needs, is planned so the App need not be set by hand.
 
+## 2026-12-03: an app people install
+
+**One SQLite database.** The office keeps everything it stores in `agent-office.db`, a SQLite database, through Node's built-in `node:sqlite`, instead of files in a data folder: the superadmin, the chat history, the saved session ids, the images and its own settings. A normal app keeps its data in one place that migrates with it. A folder of JSON files lost because it has no migrations and grows a format per file. `better-sqlite3` lost because it is a compiled add-on that needs prebuilt binaries or a C++ toolchain on every machine, and gains only Node 20, which ends in April 2026.
+
+**A setup command, then one command to start.** `agent-office setup` asks once, in the terminal, for the workspace, the GitHub host, the GitHub App's client ID and secret, and how the agents sign in to Claude, and keeps the answers in the database. `agent-office` then starts the office and opens it in the default browser, and `agent-office --desktop` opens it in a desktop app. `agent-office` is a placeholder name. A setup screen in the page lost because the office has nobody signed in to ask until GitHub sign-in already works.
+
+**It carries its own Node.** The `agent-office` command is a Node single executable application built with Node 26, so whoever runs it needs no Node of their own, and `node:sqlite` is always there. Node 18 could never run the office: Vite needs 20.19 and Vitest 22.12.
+
+**A Tauri desktop app.** The desktop app is a Tauri window that runs the same `agent-office` executable as its sidecar. Electron lost because it ships its own Chromium and Node with every app, while Tauri uses the system's web view and the office already brings its own Node in the sidecar.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
@@ -48,4 +58,6 @@ This page records what was decided on 2026-12-03, when the office was planned as
 - **The server.** Running the office behind the team's VPN with a checkout of its own: where, how it is deployed, and who may reach it.
 - **One GitHub App per agent.** How the office holds each agent's GitHub App credentials and commits through GitHub's API under that agent's name.
 - **The people's desks.** Whether the "founders" desks for the people who sign in become a configurable name and room in `office.yml`.
+- **The command's name.** `agent-office` is a placeholder.
+- **Signing and updates.** How the desktop app and the executable are signed for macOS and Windows, and how they update.
 - **The API contract.** Whether `@agent-office/api` ever gets published for clients outside this repository, or stays internal.

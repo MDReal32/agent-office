@@ -94,3 +94,36 @@ In the test workspace, on a branch of its own and following that repository's ow
 ## 10. Remove the office from the source monorepo
 
 Once step 9 passes, one pull request in the source monorepo, following its rules for branches, docs and records, removes what moved: the three projects and their lockfile entries, the hook and its five entries in `.claude/settings.json`, the two `.claude/launch.json` entries, the office lines in `.env.example`, the history folder's ignore line, and the docs pages about the office, keeping one short page that says the office is a separate project and how to enable it. The `office.yml` and coordinator instructions from step 9 land in the same pull request. Changes to that repository's real `.env` are a founder's to approve.
+
+## After the move: an app people install
+
+Once the office runs from this repository against the test workspace, it becomes an app people install and start with one command, instead of a checkout they configure by hand. `agent-office` is a placeholder for the command's name. Each step ends in something that can be checked, like the steps above.
+
+## 11. Keep the office's data in SQLite
+
+Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.db`, through Node's built-in `node:sqlite`. It holds the superadmin, the chat history, the coordinator's and each agent's saved Claude Code session id, the chat images as blobs, and the settings the setup step asks for. A schema version table and plain SQL migrations run at start. `OFFICE_DATA_DIR` goes away. On first start, any `data/` folder left from before is imported once, so the superadmin and the history carry over. Tests run against an in-memory database.
+
+## 12. Add the setup command
+
+`agent-office setup` runs once, in the terminal, before the office first starts, and again whenever a setting has to change. Each question shows the current answer as its default, so running it again changes only what is typed in. It:
+
+| Step | What it does                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------------------------------- |
+| 1    | Creates `agent-office.db`, or opens it and runs its migrations                                                       |
+| 2    | Adds `agent-office.db` to the `.gitignore` of the folder it is created in, when that folder is a git checkout        |
+| 3    | Asks for the workspace: the path of the checkout the agents work in, and checks it holds `.claude/office/office.yml` |
+| 4    | Asks for the GitHub host: `github.com`, or the address of a GitHub Enterprise Server                                 |
+| 5    | Says which callback URL and permission the GitHub App needs, then asks for its client ID and client secret           |
+| 6    | Checks the client ID and secret against that host                                                                    |
+| 7    | Asks how the agents sign in to Claude: this machine's Claude Code login, or a token from `claude setup-token`        |
+| 8    | Saves the answers in the database and says how to start the office                                                   |
+
+The GitHub organization stays in the workspace's `office.yml`, since the workspace decides who may enter. The settings `.env` holds today move into the database, so the office has no `.env` of its own once this step is done; an environment variable still overrides a setting, for a server deployment. The secrets are stored in the database as they are, and the database file is readable only by the user who created it.
+
+## 13. Add the `agent-office` command
+
+`agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser. `agent-office --desktop` opens it in the desktop app of step 14 instead. Without a finished setup it says so and points at `agent-office setup`. The command is the service built as a Node single executable application, so it carries its own Node and runs on a machine without Node installed; built with Node 26, it always has `node:sqlite`. Check Node's single executable application docs for the installed version before building it, along with how it embeds the page's files.
+
+## 14. Add the desktop app
+
+A Tauri app opens the office in a window of its own. It ships the `agent-office` executable as its sidecar, starts it when the window opens and stops it when the window closes, so the desktop app is the same office as the browser one. Check Tauri's docs for the installed version before writing it, in particular its sidecar and its bundling for macOS, Windows and Linux. Building it needs Rust, which only the people who build the app need, not the people who run it.

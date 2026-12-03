@@ -45,3 +45,7 @@ vite.config.*.timestamp*
 
 # Playwright MCP snapshots and screenshots
 .playwright-mcp/
+
+# The office's database
+agent-office.db
+agent-office.db-*
