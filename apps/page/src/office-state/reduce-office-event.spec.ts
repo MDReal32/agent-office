@@ -61,6 +61,35 @@ describe("reduceOfficeEvent", () => {
     expect(office.chat).toEqual(working.chat);
   });
 
+  it("keeps the newest agent an agent proposed, for the editor to open", () => {
+    const proposal = {
+      id: "proposal-1",
+      proposedBy: "hr",
+      note: "Check its tools.",
+      existing: null,
+      draft: {
+        roomId: "engineering",
+        agent: {
+          id: "e2e-tester",
+          description: "Writes the end-to-end specs.",
+          department: "qa",
+          model: null,
+          tools: [],
+          person: null,
+          instructions: ""
+        }
+      }
+    };
+
+    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.agentProposed,
+      proposal
+    });
+
+    expect(createOfficeState(CAPTURED_FLOOR_PLAN).agentProposal).toBeNull();
+    expect(office.agentProposal).toEqual(proposal);
+  });
+
   it("marks a turn in progress once the founder writes", () => {
     const office = replay(1);
 

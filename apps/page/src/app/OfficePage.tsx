@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { postOfficeMessage } from "../connection/post-office-message";
 import { useOfficeConnection } from "../connection/use-office-connection";
@@ -9,6 +9,7 @@ import { createChatImageLoader } from "../panels/images/create-chat-image-loader
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
 import { RosterDock } from "../panels/roster/RosterDock";
 import { StatusBar } from "../panels/StatusBar";
+import { formatPersonName } from "../scene/format-person-name";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
 
@@ -20,6 +21,15 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingRoster, setEditingRoster] = useState(false);
+  const proposal = office?.agentProposal ?? null;
+  const proposer = proposal ? office?.desks[proposal.proposedBy]?.occupant : undefined;
+  const proposalId = proposal?.id ?? null;
+
+  useEffect(() => {
+    if (proposalId && keeper.superadmin) {
+      setEditingRoster(true);
+    }
+  }, [proposalId, keeper]);
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
@@ -36,7 +46,15 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
         <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
         <div className="flex flex-col items-end gap-3 self-end sm:self-start">
-          {keeper.superadmin && <RosterDock keeper={keeper} open={editingRoster} onOpenChange={setEditingRoster} />}
+          {keeper.superadmin && (
+            <RosterDock
+              keeper={keeper}
+              open={editingRoster}
+              proposal={proposal}
+              proposerName={proposer ? formatPersonName(proposer) : null}
+              onOpenChange={setEditingRoster}
+            />
+          )}
           {!editingRoster && selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
         </div>
       </div>

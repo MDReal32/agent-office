@@ -1,5 +1,5 @@
-import type { RosterAgent, RosterRoom } from "@agent-office/api";
-import { useEffect, useState } from "react";
+import { AGENT_DRAFT_AUTHOR, type AgentProposal, type RosterAgent, type RosterRoom } from "@agent-office/api";
+import { useEffect, useRef, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
@@ -18,6 +18,8 @@ import { useRoster } from "./use-roster";
 interface RosterPanelProps {
   keeper: OfficeSessionKeeper;
   open: boolean;
+  proposal: AgentProposal | null;
+  proposerName: string | null;
   onWideChange: (wide: boolean) => void;
 }
 
@@ -25,16 +27,38 @@ interface RosterPanelProps {
  * Where the superadmin adds, changes and removes the office's rooms and agents. Each change is written
  * to the workspace and shows on the floor plan at once. Closing it only hides it, so a form left open
  * keeps what was typed until it is saved or cancelled. An agent's form widens the card for Claude's
- * chat beside it.
+ * chat beside it. An agent another agent proposes, such as HR's, opens in that form once, with the
+ * proposer's note.
  */
-export const RosterPanel = ({ keeper, open, onWideChange }: RosterPanelProps) => {
+export const RosterPanel = ({ keeper, open, proposal, proposerName, onWideChange }: RosterPanelProps) => {
   const { roster, loadError, change, draftAgent } = useRoster(keeper, open);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
+  const openedProposal = useRef<string | null>(null);
+
   useEffect(() => {
     onWideChange(editing?.kind === "agent");
   }, [editing, onWideChange]);
+
+  useEffect(() => {
+    if (!proposal || !roster || openedProposal.current === proposal.id) {
+      return;
+    }
+    openedProposal.current = proposal.id;
+    const proposer = proposerName ?? proposal.proposedBy;
+    setEditing({
+      kind: "agent",
+      existing: roster.agents.find(({ id }) => id === proposal.existing) ?? null,
+      draft: proposal.draft,
+      messages: [
+        {
+          author: AGENT_DRAFT_AUTHOR.claude,
+          text: `${proposer} proposed this agent${proposal.note ? `: ${proposal.note}` : "."} Check it, ask me for changes, then save it.`
+        }
+      ]
+    });
+  }, [proposal, proposerName, roster]);
 
   const saveRoom = async (room: RosterRoom) => {
     const existing = editing?.kind === "room" ? editing.room : null;

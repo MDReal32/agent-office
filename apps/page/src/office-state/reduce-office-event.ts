@@ -17,6 +17,8 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
     case OFFICE_EVENT.floorPlanChanged:
       return applyFloorPlan(state, event.floorPlan);
+    case OFFICE_EVENT.agentProposed:
+      return { ...state, agentProposal: event.proposal };
     case OFFICE_EVENT.presenceChanged:
       return updateDesk(state, event.actorId, { present: event.present });
     case OFFICE_EVENT.chatMessage: {

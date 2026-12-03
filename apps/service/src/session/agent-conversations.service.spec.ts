@@ -12,6 +12,7 @@ import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
+import { FAKE_OFFICE_TOOLS } from "../roster/testing/fake-office-tools";
 import { AgentConversationsService } from "./agent-conversations.service";
 import { FakeAgentSession } from "./testing/fake-agent-session";
 import type { StartAgentSessionParams } from "./types/start-agent-session";
@@ -71,7 +72,8 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
     history,
     async sessionId => sessionId === savedSessionId,
     new ChatImageStoreService(historyDirectory),
-    writerQueues
+    writerQueues,
+    FAKE_OFFICE_TOOLS
   );
   const startWork = (actorId: string) =>
     events.publish({ type: "work.started", actorId, taskId: "other-task", assignment: "Other work" });

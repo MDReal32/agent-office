@@ -7,6 +7,8 @@ import type { SessionLead } from "../events/types/session-lead";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
+import { OfficeToolsService } from "../roster/office-tools.service";
+import type { OfficeTools } from "../roster/types/office-tools";
 import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
 import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION } from "./const";
@@ -40,7 +42,8 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
     private readonly events: OfficeEventBus,
     private readonly history: OfficeHistoryService,
     @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
-    private readonly images: ChatImageStoreService
+    private readonly images: ChatImageStoreService,
+    @Inject(OfficeToolsService) private readonly officeTools: OfficeTools
   ) {
     this.lead = { actorId: config.coordinator.agent, conversationId: null };
   }
@@ -54,7 +57,8 @@ export class OfficeSessionService implements OnApplicationBootstrap, OnApplicati
         this.agentEnvironment,
         createToolDenial(this.events, this.tasks, this.lead.actorId),
         this.pmSessionId,
-        buildCoordinatorRole(this.workspaceRoot, this.config.coordinator)
+        buildCoordinatorRole(this.workspaceRoot, this.config.coordinator),
+        this.officeTools.createServer(this.lead.actorId)
       )
     });
     this.session = session;

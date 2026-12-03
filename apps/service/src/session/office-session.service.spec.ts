@@ -12,6 +12,8 @@ import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { CHAT_IMAGES_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
+import { OFFICE_TOOLS_SERVER, PROPOSE_AGENT_TOOL_NAME } from "../roster/const";
+import { FAKE_OFFICE_TOOLS } from "../roster/testing/fake-office-tools";
 import { OfficeSessionService } from "./office-session.service";
 import { FakeAgentSession } from "./testing/fake-agent-session";
 
@@ -63,7 +65,8 @@ const startService = async (replies: SDKMessage[] = [], options: StartOptions = 
     events,
     history,
     async () => options.savedSessionExists ?? false,
-    new ChatImageStoreService(historyDirectory)
+    new ChatImageStoreService(historyDirectory),
+    FAKE_OFFICE_TOOLS
   );
   await service.onApplicationBootstrap();
 
@@ -81,6 +84,13 @@ describe("OfficeSessionService", () => {
       permissionMode: "default",
       agentProgressSummaries: true
     });
+  });
+
+  it("gives the session the office's own tools, which need no approval", async () => {
+    const { fake } = await startService();
+
+    expect(fake.options?.mcpServers).toHaveProperty(OFFICE_TOOLS_SERVER);
+    expect(fake.options?.allowedTools).toContain(PROPOSE_AGENT_TOOL_NAME);
   });
 
   it("posts the founder's message to the chat, hands it to PM, and relays what PM's agents do", async () => {

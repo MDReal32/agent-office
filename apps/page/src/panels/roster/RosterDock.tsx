@@ -1,3 +1,4 @@
+import type { AgentProposal } from "@agent-office/api";
 import { useState } from "react";
 
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
@@ -15,10 +16,12 @@ import { RosterPanel } from "./RosterPanel";
 interface RosterDockProps {
   keeper: OfficeSessionKeeper;
   open: boolean;
+  proposal: AgentProposal | null;
+  proposerName: string | null;
   onOpenChange: (open: boolean) => void;
 }
 
-export const RosterDock = ({ keeper, open, onOpenChange }: RosterDockProps) => {
+export const RosterDock = ({ keeper, open, proposal, proposerName, onOpenChange }: RosterDockProps) => {
   const [wide, setWide] = useState(false);
   const openWidth = wide ? DOCK_WIDE_WIDTH_CLASS : DOCK_OPEN_WIDTH_CLASS;
 
@@ -42,7 +45,13 @@ export const RosterDock = ({ keeper, open, onOpenChange }: RosterDockProps) => {
         <div
           className={`${openWidth} min-h-0 transition-[opacity,visibility] ${open ? DOCK_CONTENT_SHOWN_CLASS : DOCK_CONTENT_HIDDEN_CLASS}`}
         >
-          <RosterPanel keeper={keeper} open={open} onWideChange={setWide} />
+          <RosterPanel
+            keeper={keeper}
+            open={open}
+            proposal={proposal}
+            proposerName={proposerName}
+            onWideChange={setWide}
+          />
         </div>
       </div>
     </section>

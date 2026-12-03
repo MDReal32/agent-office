@@ -10,6 +10,22 @@ export const TOOLS_SEPARATOR = ", ";
 
 export const RUN_DRAFT_QUERY = Symbol("RUN_DRAFT_QUERY");
 
+export const OFFICE_TOOLS_SERVER = "office";
+
+export const PROPOSE_AGENT_TOOL = "propose_agent";
+
+/**
+ * The name Claude Code gives the office's tool, which an agent file lists in its `tools` to use it.
+ */
+export const PROPOSE_AGENT_TOOL_NAME = `mcp__${OFFICE_TOOLS_SERVER}__${PROPOSE_AGENT_TOOL}`;
+
+export const PROPOSE_AGENT_DESCRIPTION = [
+  "Opens an agent in the founders' Rooms and agents editor on the office page, filled in, for them to check, change and save. Use it instead of pasting an agent into the chat.",
+  "Give the whole agent: a new one, or with `changing` set to a saved agent's id, that agent as it should be after the change.",
+  "`roomId` is the room its department belongs to, an existing one or a new one the founders create on save, null for an agent with no department.",
+  "`note` says in a sentence or two what to check before saving. Nothing is saved until a founder saves it."
+].join(" ");
+
 export const AGENT_DRAFT_MESSAGE_MAX_LENGTH = 4000;
 
 export const AGENT_DRAFT_MAX_MESSAGES = 40;

@@ -22,6 +22,7 @@ import { AgentDrafterService } from "../roster/agent-drafter.service";
 import { AgentFilesService } from "../roster/agent-files.service";
 import { RUN_DRAFT_QUERY } from "../roster/const";
 import { OfficeRoomsService } from "../roster/office-rooms.service";
+import { OfficeToolsService } from "../roster/office-tools.service";
 import { RosterController } from "../roster/roster.controller";
 import type { RunDraftQuery } from "../roster/types/run-draft-query";
 import { AgentConversationsService } from "../session/agent-conversations.service";
@@ -70,6 +71,7 @@ import { OfficeController } from "./office.controller";
     AgentFilesService,
     OfficeRoomsService,
     AgentDrafterService,
+    OfficeToolsService,
     SuperadminGuard
   ]
 })

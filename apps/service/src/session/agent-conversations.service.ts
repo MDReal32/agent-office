@@ -10,6 +10,8 @@ import type { SessionLead } from "../events/types/session-lead";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { OfficeHistoryService } from "../history/office-history.service";
+import { OfficeToolsService } from "../roster/office-tools.service";
+import type { OfficeTools } from "../roster/types/office-tools";
 import { OFFICE_CONFIG, WORKSPACE_ROOT } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
 import {
@@ -55,7 +57,8 @@ export class AgentConversationsService implements OnApplicationShutdown {
     private readonly history: OfficeHistoryService,
     @Inject(AGENT_SESSION_EXISTS) private readonly agentSessionExists: AgentSessionExists,
     private readonly images: ChatImageStoreService,
-    private readonly writerQueues: WriterQueues
+    private readonly writerQueues: WriterQueues,
+    @Inject(OfficeToolsService) private readonly officeTools: OfficeTools
   ) {}
 
   onApplicationShutdown() {
@@ -108,7 +111,8 @@ export class AgentConversationsService implements OnApplicationShutdown {
           agent: agentId,
           instructions: writer ? buildWriterInstructions(writer) : AGENT_INSTRUCTIONS,
           settings: CALLED_ROLE_SETTINGS
-        }
+        },
+        this.officeTools.createServer(agentId)
       )
     });
     const context: MappingContext = { lead, tasks, seatAgent: agentName => this.floorPlan.seat(agentName) };
