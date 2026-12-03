@@ -1,4 +1,4 @@
-import { MAX_IMAGE_DATA_LENGTH, MAX_PROMPT_IMAGES, PROMPT_IMAGE_MEDIA_TYPES } from "./const.mjs";
+import { MAX_IMAGE_DATA_LENGTH, MAX_PROMPT_IMAGES, PROMPT_IMAGE_MEDIA_TYPES } from "./const.js";
 
 /**
  * The images a prompt's transcript entry carries as base64, in the shape the office takes, leaving

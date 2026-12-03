@@ -5,9 +5,12 @@
 export const OFFICE_SESSION_MARKER = "AGENT_OFFICE_SESSION";
 
 /**
- * Where a workspace tells the hook the office service is, in its settings' `env`.
+ * The office service's address, which the office itself reads from the environment or the workspace's
+ * `.env`, so the hook finds it where the office was told to listen.
  */
-export const OFFICE_API_URL_VARIABLE = "AGENT_OFFICE_API_URL";
+export const OFFICE_API_URL_VARIABLE = "OFFICE_API_URL";
+
+export const WORKSPACE_ENV_FILE = ".env";
 
 export const DEFAULT_OFFICE_API_URL = "http://localhost:3500";
 

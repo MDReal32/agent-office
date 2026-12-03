@@ -40,13 +40,12 @@ The office runs inside its workspace, the way git runs inside a repository: `age
 
 ```bash
 yarn install                # in this repository, then
-cp .env.example .env        # and set the GitHub App's client ID and secret
 yarn nx run-many -t build
 cd <the workspace>
 yarn agent-office           # serves the page and the API on http://localhost:3500
 ```
 
-The command loads the office's own `.env` from this repository's root, never the workspace's. In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and the service in the workspace with `OFFICE_URL=http://localhost:3000 yarn agent-office`, so GitHub sends people back to the dev server.
+The command loads the `.env` of the workspace it runs in, where whoever runs the office sets its address, its page's address and the GitHub App, on whatever ports they choose; a variable already set in the environment wins over the file. In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and the service in the workspace with `OFFICE_URL=http://localhost:3000 yarn agent-office`, so GitHub sends people back to the dev server.
 
 In development the page runs on Vite's dev server at port 3000 and proxies the API to the service at port 3500. Built, the office is one process: the service serves the page's build, `apps/page/build`, as static files on its own port, 3500, next to the API under its prefix, and answers any other page route with the page's `index.html`. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host. The page calls the API by relative paths, so it works the same both ways.
 
@@ -61,7 +60,7 @@ The workspace needs `.claude/office/office.yml` and the office plugin enabled, a
 
 ## Environment
 
-The office has its own `.env`; it never reads the workspace's.
+The office reads its settings from the `.env` of the workspace it runs in, and the environment overrides them. `.env.example` lists them.
 
 | Variable                   | Holds                                                                            |
 | -------------------------- | -------------------------------------------------------------------------------- |

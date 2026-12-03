@@ -1,8 +1,8 @@
-import { TRANSCRIPT_TAIL_BYTES } from "./const.mjs";
-import { isFounderPrompt } from "./is-founder-prompt.mjs";
-import { parseTranscriptLine } from "./parse-transcript-line.mjs";
-import { readFileTail } from "./read-file-tail.mjs";
-import { textOfEntry } from "./text-of-entry.mjs";
+import { TRANSCRIPT_TAIL_BYTES } from "./const.js";
+import { isFounderPrompt } from "./is-founder-prompt.js";
+import { parseTranscriptLine } from "./parse-transcript-line.js";
+import { readFileTail } from "./read-file-tail.js";
+import { textOfEntry } from "./text-of-entry.js";
 
 /**
  * What the session last said to the founder in its current turn, read from the end of its

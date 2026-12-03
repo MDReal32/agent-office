@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "bin": {
-    "agent-office": "bin/agent-office.mjs"
+    "agent-office": "bin/agent-office.js"
   },
   "scripts": {
     "build": "vite build",

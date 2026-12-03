@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { MCP_CONFIG_FILE } from "./const.mjs";
+import { MCP_CONFIG_FILE } from "./const.js";
 
 /**
  * The pinned Playwright MCP package from `.mcp.json`, such as `@playwright/mcp@0.0.86`, so the

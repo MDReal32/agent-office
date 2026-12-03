@@ -54,6 +54,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The workspace is where the office is started.** `agent-office` finds its workspace the way git finds a repository: the nearest folder at or above the one it is started in that holds `.claude/office/office.yml`. `OFFICE_WORKSPACE` is gone. A workspace installs the office's packages and runs `yarn agent-office` in itself, so the office is a tool the workspace uses rather than a separate app pointed at it. A path in the office's settings lost because it ties one office checkout to one workspace and has to be kept right by hand. The office still reads only its own `.env`, until `agent-office setup` keeps its settings.
 
+## 2026-12-03: settings come from the workspace
+
+**The office reads the workspace's `.env`.** This replaces the office's own `.env` from "its own environment and data" above: since the office runs inside its workspace, whoever runs it sets its settings there, `OFFICE_API_URL`, `OFFICE_URL` and the GitHub App's, and the environment overrides them. The ports are theirs to choose; the office only defaults to 3500. The plugin's hook finds the office the same way, from `OFFICE_API_URL` in the environment or the workspace's `.env`, so one setting moves both, and `AGENT_OFFICE_API_URL` is gone. `agent-office setup` will keep these settings in the database later.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

@@ -1,9 +1,9 @@
-import { BROWSER_CONFIG_FILE, PROFILE_DIRECTORY } from "./const.mjs";
-import { installBitwarden } from "./install-bitwarden.mjs";
-import { installFirefox } from "./install-firefox.mjs";
-import { readMcpPackage } from "./read-mcp-package.mjs";
-import { writeBrowserConfig } from "./write-browser-config.mjs";
-import { writeInitialPrefs } from "./write-initial-prefs.mjs";
+import { BROWSER_CONFIG_FILE, PROFILE_DIRECTORY } from "./const.js";
+import { installBitwarden } from "./install-bitwarden.js";
+import { installFirefox } from "./install-firefox.js";
+import { readMcpPackage } from "./read-mcp-package.js";
+import { writeBrowserConfig } from "./write-browser-config.js";
+import { writeInitialPrefs } from "./write-initial-prefs.js";
 
 const say = line => process.stdout.write(`${line}\n`);
 

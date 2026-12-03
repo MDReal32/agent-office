@@ -1,5 +1,5 @@
-import { cutText } from "./cut-text.mjs";
-import { readLatestAssistantText } from "./read-latest-assistant-text.mjs";
+import { cutText } from "./cut-text.js";
+import { readLatestAssistantText } from "./read-latest-assistant-text.js";
 
 /**
  * Before a session's own tool call, what it last said to the founder, so the office can show it as

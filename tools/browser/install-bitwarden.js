@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { BITWARDEN_DOWNLOAD_URL, BITWARDEN_ID } from "./const.mjs";
+import { BITWARDEN_DOWNLOAD_URL, BITWARDEN_ID } from "./const.js";
 
 /**
  * Puts Mozilla's signed Bitwarden add-on in the profile, named by its id as Firefox expects, unless

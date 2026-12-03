@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { PROMPT_ENTRY_POLL_MS, PROMPT_ENTRY_WAIT_MS } from "./const.mjs";
-import { findPromptEntry } from "./find-prompt-entry.mjs";
-import { imagesOfEntry } from "./images-of-entry.mjs";
+import { PROMPT_ENTRY_POLL_MS, PROMPT_ENTRY_WAIT_MS } from "./const.js";
+import { findPromptEntry } from "./find-prompt-entry.js";
+import { imagesOfEntry } from "./images-of-entry.js";
 
 /**
  * The images the founder sent with a session's prompt, which the hook's input leaves out, read from

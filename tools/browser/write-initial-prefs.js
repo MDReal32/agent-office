@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { INITIAL_PREFS } from "./const.mjs";
+import { INITIAL_PREFS } from "./const.js";
 
 const toPrefLine = ([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`;
 

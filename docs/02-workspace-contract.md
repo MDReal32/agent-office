@@ -100,19 +100,16 @@ A workspace enables it in its `.claude/settings.json`, which every session there
   },
   "enabledPlugins": {
     "agent-office@agent-office": true
-  },
-  "env": {
-    "AGENT_OFFICE_API_URL": "http://localhost:3500"
   }
 }
 ```
 
 A private repository is cloned with the git credentials of the machine the session runs on, over SSH when it works and otherwise HTTPS through git's credential helper, such as the one `gh auth setup-git` sets up. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
 
-| Setting                | Where                          | Holds                                                                  |
-| ---------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| `AGENT_OFFICE_API_URL` | The workspace's settings `env` | The office service's address; default `http://localhost:3500`          |
-| `AGENT_OFFICE_SESSION` | Set by the office itself       | Marks the office's own sessions, so the hook doesn't report them twice |
+| Setting                | Where                    | Holds                                                                                                  |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `OFFICE_API_URL`       | The workspace's `.env`   | The office service's address, which the office and the hook both read; default `http://localhost:3500` |
+| `AGENT_OFFICE_SESSION` | Set by the office itself | Marks the office's own sessions, so the hook doesn't report them twice                                 |
 
 ## What stays out of the workspace
 

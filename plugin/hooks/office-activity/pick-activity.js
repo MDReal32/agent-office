@@ -1,5 +1,5 @@
-import { ACTIVITY_FIELDS, PLAN_INPUT_FIELDS, PLAN_TOOLS, TOOL_INPUT_FIELDS } from "./const.mjs";
-import { pickFields } from "./pick-fields.mjs";
+import { ACTIVITY_FIELDS, PLAN_INPUT_FIELDS, PLAN_TOOLS, TOOL_INPUT_FIELDS } from "./const.js";
+import { pickFields } from "./pick-fields.js";
 
 /**
  * Trims a hook's input to what the office draws, so a large tool input, such as a file being

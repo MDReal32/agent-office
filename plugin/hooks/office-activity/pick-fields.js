@@ -1,4 +1,4 @@
-import { cutText } from "./cut-text.mjs";
+import { cutText } from "./cut-text.js";
 
 /**
  * The named fields of `source` that are set, with long texts cut.

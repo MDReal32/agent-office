@@ -1,8 +1,8 @@
-import { TRANSCRIPT_TAIL_BYTES } from "./const.mjs";
-import { isFounderPrompt } from "./is-founder-prompt.mjs";
-import { parseTranscriptLine } from "./parse-transcript-line.mjs";
-import { promptTextOfEntry } from "./prompt-text-of-entry.mjs";
-import { readFileTail } from "./read-file-tail.mjs";
+import { TRANSCRIPT_TAIL_BYTES } from "./const.js";
+import { isFounderPrompt } from "./is-founder-prompt.js";
+import { parseTranscriptLine } from "./parse-transcript-line.js";
+import { promptTextOfEntry } from "./prompt-text-of-entry.js";
+import { readFileTail } from "./read-file-tail.js";
 
 /**
  * The transcript entry of the founder's latest prompt, when it is the prompt the hook was given:

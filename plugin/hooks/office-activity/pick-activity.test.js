@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { MAX_TEXT_LENGTH } from "./const.mjs";
-import { isOfficeUnreachable } from "./is-office-unreachable.mjs";
-import { pickActivity } from "./pick-activity.mjs";
-import { pickPromptImages } from "./pick-prompt-images.mjs";
-import { pickSaidText } from "./pick-said-text.mjs";
+import { MAX_TEXT_LENGTH } from "./const.js";
+import { isOfficeUnreachable } from "./is-office-unreachable.js";
+import { pickActivity } from "./pick-activity.js";
+import { pickPromptImages } from "./pick-prompt-images.js";
+import { pickSaidText } from "./pick-said-text.js";
 
 const COMMON = {
   session_id: "464ad7ab-6e26-41d1-9db0-4e95d76d6a2e",
