@@ -64,5 +64,12 @@ export const MIGRATIONS = [
     pull_request_number INTEGER NOT NULL,
     pull_request_url TEXT NOT NULL
   );
+  `,
+  `
+  CREATE TABLE access_tokens (
+    token_hash TEXT PRIMARY KEY,
+    founder_desk_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
   `
 ];

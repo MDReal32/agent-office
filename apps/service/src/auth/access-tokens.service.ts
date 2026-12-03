@@ -1,27 +1,28 @@
-import type { OfficeSession } from "@agent-office/api";
-import { Injectable } from "@nestjs/common";
+import type { DatabaseSync } from "node:sqlite";
 
+import type { OfficeSession } from "@agent-office/api";
+import { Inject, Injectable } from "@nestjs/common";
+
+import { DATABASE } from "../database/const";
 import { ACCESS_TOKEN_BYTES, ACCESS_TOKEN_TTL_MS } from "./const";
-import type { IssuedAccessToken } from "./types/issued-access-token";
+import { accessTokenRowSchema } from "./schema/access-token-row.schema";
 import { generateSecret } from "./utils/generate-secret";
 import { hashSecret } from "./utils/hash-secret";
 
 /**
- * The office keeps no accounts and no database, so its access tokens live in memory: restarting
- * the office service signs everyone out. Only each token's hash is kept, with the desk of the
- * founder it was issued to.
+ * The office's access tokens are kept in its database, so restarting the office signs nobody out.
+ * Only each token's hash is kept, with the desk of the founder it was issued to and when it expires.
  */
 @Injectable()
 export class AccessTokensService {
-  private readonly issuedByTokenHash = new Map<string, IssuedAccessToken>();
+  constructor(@Inject(DATABASE) private readonly database: DatabaseSync) {}
 
   issue(founderDeskId: string, superadmin: boolean) {
     this.forgetExpired();
     const accessToken = generateSecret(ACCESS_TOKEN_BYTES);
-    this.issuedByTokenHash.set(hashSecret(accessToken), {
-      expiresAt: Date.now() + ACCESS_TOKEN_TTL_MS,
-      founderDeskId
-    });
+    this.database
+      .prepare("INSERT INTO access_tokens (token_hash, founder_desk_id, expires_at) VALUES (?, ?, ?)")
+      .run(hashSecret(accessToken), founderDeskId, Date.now() + ACCESS_TOKEN_TTL_MS);
 
     const session: OfficeSession = { accessToken, expiresIn: ACCESS_TOKEN_TTL_MS / 1000, superadmin };
     return session;
@@ -32,16 +33,14 @@ export class AccessTokensService {
    * issued.
    */
   findFounderDeskId(accessToken: string) {
-    const issued = this.issuedByTokenHash.get(hashSecret(accessToken));
-    return issued && issued.expiresAt > Date.now() ? issued.founderDeskId : null;
+    const row = this.database
+      .prepare("SELECT founder_desk_id FROM access_tokens WHERE token_hash = ? AND expires_at > ?")
+      .get(hashSecret(accessToken), Date.now());
+
+    return row ? accessTokenRowSchema.parse(row).founder_desk_id : null;
   }
 
   private forgetExpired() {
-    const now = Date.now();
-    for (const [tokenHash, { expiresAt }] of this.issuedByTokenHash) {
-      if (expiresAt <= now) {
-        this.issuedByTokenHash.delete(tokenHash);
-      }
-    }
+    this.database.prepare("DELETE FROM access_tokens WHERE expires_at <= ?").run(Date.now());
   }
 }
