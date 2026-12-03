@@ -22,6 +22,16 @@ export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
           {desk.occupant.person && `${formatOccupantName(desk.occupant)}, `}
           {formatRoomName(desk.occupant.roomId)}, {desk.occupant.kind}, {STATUS_LABEL[desk.status]}
         </p>
+        {desk.occupant.hiring && (
+          <a
+            href={desk.occupant.hiring.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs text-sky-300 underline hover:text-sky-200"
+          >
+            Being hired in pull request #{desk.occupant.hiring.number}
+          </a>
+        )}
       </div>
       <button type="button" onClick={onClose} className="text-xs text-neutral-400 hover:text-neutral-100">
         Close

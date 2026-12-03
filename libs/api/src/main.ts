@@ -29,6 +29,7 @@ export type { HairStyle } from "./floor-plan/types/hair-style";
 export type { Occupant } from "./floor-plan/types/occupant";
 export type { Person } from "./floor-plan/types/person";
 export type { PersonLook } from "./floor-plan/types/person-look";
+export type { PullRequestLink } from "./floor-plan/types/pull-request-link";
 export type { Room } from "./floor-plan/types/room";
 export type { PlanLimitWindow } from "./limits/types/plan-limit-window";
 export type { PlanLimits } from "./limits/types/plan-limits";

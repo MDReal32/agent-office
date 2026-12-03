@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../app.module";
 import { configureOfficeApp } from "../configure-office-app";
 import { OfficeEventBus } from "../events/office-event-bus.service";
+import { RUN_PROGRAM } from "../hiring/const";
+import { FAKE_PULL_REQUEST_URL, fakePrograms } from "../hiring/testing/fake-programs";
+import type { ProgramCall } from "../hiring/testing/program-call";
 import { OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { START_AGENT_SESSION } from "../session/const";
 import { FakeAgentSession } from "../session/testing/fake-agent-session";
@@ -55,6 +58,7 @@ describe("editing the office's rooms and agents", () => {
   let member: string;
   let draftAnswer: unknown;
   let askedForDrafts: DraftQueryParams[];
+  let programCalls: ProgramCall[];
 
   const api = () => request(app.getHttpServer());
 
@@ -75,6 +79,7 @@ describe("editing the office's rooms and agents", () => {
     vi.stubGlobal("fetch", vi.fn(answerAsGithub));
     draftAnswer = { reply: "Drafted Leyla.", roomId: "lab", agent: RESEARCHER };
     askedForDrafts = [];
+    programCalls = [];
     workspace = mkdtempSync(join(tmpdir(), "office-workspace-"));
     cpSync(TEST_WORKSPACE_ROOT, workspace, { recursive: true });
     writeFileSync(
@@ -93,6 +98,8 @@ describe("editing the office's rooms and agents", () => {
       .useValue(answerDraftAsClaude(() => draftAnswer, askedForDrafts))
       .overrideProvider(OFFICE_DATA_DIRECTORY)
       .useValue(mkdtempSync(join(tmpdir(), "office-data-")))
+      .overrideProvider(RUN_PROGRAM)
+      .useValue(fakePrograms(workspace, programCalls))
       .compile();
 
     app = moduleRef.createNestApplication<NestExpressApplication>();
@@ -314,6 +321,67 @@ describe("editing the office's rooms and agents", () => {
 
       draftAnswer = { reply: "Done.", roomId: "lab", agent: { ...RESEARCHER, tools: "Read" } };
       await draft({ messages: ask("I want a researcher."), current: null, editing: null }).expect(502);
+    });
+  });
+
+  describe("hiring a new agent", () => {
+    const HIRE_DESCRIPTION = {
+      branch: "feat/agents/researcher",
+      commitMessage: "feat(agents): add the researcher",
+      title: "Add the researcher",
+      body: "Adds Leyla, who reads papers.",
+      announcement: "I'm hiring Leyla as the researcher."
+    };
+    const hire = (token = superadmin) =>
+      api().post(`${API}/roster/hires`).set("Authorization", token).send({ roomId: "lab", agent: RESEARCHER });
+    const worktreeOf = () => programCalls.find(({ args }) => args[1] === "add")?.args[4] ?? "";
+
+    beforeEach(() => {
+      draftAnswer = HIRE_DESCRIPTION;
+    });
+
+    it("has HR write the pull request, opens it into the default branch, and leaves the checkout alone", async () => {
+      const response = await hire().expect(201);
+
+      expect(response.body).toEqual({ number: 7, url: FAKE_PULL_REQUEST_URL });
+      expect(existsSync(join(workspace, ".claude/agents/researcher.md"))).toBe(false);
+      expect(readFileSync(join(worktreeOf(), ".claude/agents/researcher.md"), "utf8")).toContain("name: researcher");
+      expect(readFileSync(join(worktreeOf(), OFFICE_CONFIG_FILE), "utf8")).toContain("lab: [research]");
+      expect(askedForDrafts[0]?.options).toMatchObject({ agent: "hr", settingSources: ["project"] });
+      expect(programCalls.map(({ program, args }) => [program, ...args.slice(0, 2)])).toEqual(
+        expect.arrayContaining([
+          ["git", "commit", "-m"],
+          ["git", "push", "--set-upstream"],
+          ["gh", "pr", "create"]
+        ])
+      );
+      expect(programCalls.find(({ program }) => program === "gh")?.args).toEqual(
+        expect.arrayContaining(["--base", "main", "--head", HIRE_DESCRIPTION.branch])
+      );
+    });
+
+    it("seats the agent as being hired and has HR announce the pull request", async () => {
+      await hire().expect(201);
+
+      const researcher = (await readFloorPlan()).occupants.find(({ id }) => id === "researcher");
+      expect(researcher).toMatchObject({ roomId: "lab", hiring: { number: 7, url: FAKE_PULL_REQUEST_URL } });
+      expect(published).toContainEqual({
+        type: OFFICE_EVENT.chatMessage,
+        actorId: "hr",
+        text: `${HIRE_DESCRIPTION.announcement}\n\n${FAKE_PULL_REQUEST_URL}`,
+        conversationId: "hr"
+      });
+    });
+
+    it("refuses hiring an agent twice, an agent the workspace has, and anyone but the superadmin", async () => {
+      await hire(member).expect(403);
+      await hire().expect(201);
+      await hire().expect(409);
+      await api()
+        .post(`${API}/roster/hires`)
+        .set("Authorization", superadmin)
+        .send({ roomId: "management", agent: { ...RESEARCHER, id: "ba-assistant" } })
+        .expect(409);
     });
   });
 });

@@ -132,7 +132,13 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
             className={`${FIELD_CLASS} font-mono text-xs`}
           />
         </label>
-        <FormActions saving={saving} error={error} onCancel={onCancel} />
+        <FormActions
+          saving={saving}
+          error={error}
+          onCancel={onCancel}
+          submitLabel={existing ? "Save" : "Hire"}
+          savingLabel={existing ? "Saving…" : "HR is opening the pull request…"}
+        />
       </form>
     </div>
   );

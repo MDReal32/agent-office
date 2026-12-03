@@ -1,16 +1,17 @@
 import type { DeskState } from "../../office-state/types/desk-state";
 import { formatDeskCaption } from "../format-desk-caption";
 import { formatDeskTitle } from "../format-desk-title";
+import { formatHiringCaption } from "../format-hiring-caption";
 import { LABEL_COLOR } from "./const";
 import type { LabelLine } from "./types/label-line";
 
 /**
- * A desk label's lines, top to bottom: the small caption, the name, what the agent is doing while it
+ * A desk label's lines, top to bottom: the small caption, or the pull request an agent is hired in, the name, what the agent is doing while it
  * works, and the last tool it was refused.
  */
 export const deskLabelLines = (desk: DeskState) => {
   const lines: LabelLine[] = [];
-  const caption = formatDeskCaption(desk.occupant);
+  const caption = formatHiringCaption(desk.occupant) ?? formatDeskCaption(desk.occupant);
   if (caption) {
     lines.push({ text: caption, fontSize: 10, fontWeight: 600, color: LABEL_COLOR.caption, letterSpacing: 0.4 });
   }

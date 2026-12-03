@@ -14,6 +14,8 @@ import {
 } from "@nestjs/common";
 
 import { SuperadminGuard } from "../access/superadmin.guard";
+import { AgentHireDto } from "../hiring/dto/agent-hire.dto";
+import { HiringService } from "../hiring/hiring.service";
 import { OFFICE_CONFIG } from "../workspace/const";
 import type { OfficeConfig } from "../workspace/types/office-config";
 import { AgentDrafterService } from "./agent-drafter.service";
@@ -36,7 +38,8 @@ export class RosterController {
     @Inject(OFFICE_CONFIG) private readonly config: Pick<OfficeConfig, "coordinator">,
     private readonly agents: AgentFilesService,
     private readonly rooms: OfficeRoomsService,
-    private readonly drafter: AgentDrafterService
+    private readonly drafter: AgentDrafterService,
+    private readonly hiring: HiringService
   ) {}
 
   @Get()
@@ -57,6 +60,11 @@ export class RosterController {
   @HttpCode(HttpStatus.OK)
   draftAgent(@Body() request: AgentDraftRequestDto) {
     return this.drafter.draft(request);
+  }
+
+  @Post("hires")
+  hireAgent(@Body() draft: AgentHireDto) {
+    return this.hiring.hire(draft);
   }
 
   @Put("agents/:agentId")

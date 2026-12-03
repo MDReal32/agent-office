@@ -76,7 +76,11 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 ## 2026-12-03: HR is the office's starting agent
 
-**The office ships HR, and setup writes it into the workspace.** HR's agent file lives in this repository, in `apps/service/starting-agents`, and setup writes it into the workspace's agents folder, leaving an agent file of the same name that is already there as it is. From then on the copy is the workspace's own: it sits at a desk by its department like any other agent, and the page edits it like any other. HR reads but doesn't write yet; it hands its drafts to the founders, who save them from the page. A built-in HR the office runs from its own copy lost because Claude Code only knows agents from the workspace's files, and a team can't adapt an agent it can't edit.
+**The office ships HR, and setup writes it into the workspace.** HR's agent file lives in this repository, in `apps/service/starting-agents`, and setup writes it into the workspace's agents folder, leaving an agent file of the same name that is already there as it is. From then on the copy is the workspace's own: it sits at a desk by its department like any other agent, and the page edits it like any other. HR doesn't write files; it opens its drafts in the founders' editor with the office's `propose_agent` tool, and they save them from the page. A built-in HR the office runs from its own copy lost because Claude Code only knows agents from the workspace's files, and a team can't adapt an agent it can't edit.
+
+## 2026-12-03: a new agent is hired through a pull request
+
+**Saving a new agent opens a pull request instead of writing its file.** HR writes the branch name, commit message, pull request and announcement to the workspace's own rules; the office commits the agent's file and its room in a worktree of its own, branched from the remote's default branch, pushes it and opens the pull request with no further question, since saving was the founders' approval. The checkout is never touched: the agent is seated as being hired, with the pull request's link, until its file is in the workspace, and leaves if the pull request is closed unmerged. Until each agent has its own GitHub App, the push and the pull request use this machine's GitHub CLI login. Changing or removing a saved agent, and editing rooms, still write the workspace's files directly. HR running git herself lost because each command would need an approval the office can't ask for yet, and a model gets git wrong more often than the office does.
 
 ## Open questions
 

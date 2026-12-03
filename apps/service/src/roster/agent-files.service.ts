@@ -36,22 +36,30 @@ export class AgentFilesService {
   }
 
   create(agent: RosterAgent) {
-    if (
-      agent.id === this.config.coordinator.agent ||
-      RESERVED_AGENT_PREFIXES.some(prefix => agent.id.startsWith(prefix))
-    ) {
-      throw new AgentIdReservedException(agent.id);
-    }
+    this.checkNewId(agent.id);
     const path = join(this.agentsDirectory, `${agent.id}${AGENT_FILE_EXTENSION}`);
-    if (existsSync(path) || this.readAll().some(file => file.agent.id === agent.id)) {
-      throw new AgentExistsException(agent.id);
-    }
 
     mkdirSync(this.agentsDirectory, { recursive: true });
     writeAgentFile(path, agent);
     this.floorPlanLoader.reload();
 
     return agent;
+  }
+
+  /**
+   * Refuses an id kept for the office's own desks or the coordinator, or one an agent file has.
+   */
+  checkNewId(agentId: string) {
+    if (
+      agentId === this.config.coordinator.agent ||
+      RESERVED_AGENT_PREFIXES.some(prefix => agentId.startsWith(prefix))
+    ) {
+      throw new AgentIdReservedException(agentId);
+    }
+    const path = join(this.agentsDirectory, `${agentId}${AGENT_FILE_EXTENSION}`);
+    if (existsSync(path) || this.readAll().some(file => file.agent.id === agentId)) {
+      throw new AgentExistsException(agentId);
+    }
   }
 
   update(agentId: string, changes: AgentChanges) {

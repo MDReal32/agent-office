@@ -13,6 +13,12 @@ import { OfficeEventBus } from "../events/office-event-bus.service";
 import { OfficeWorkTracker } from "../events/office-work-tracker.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { FloorPlanLoaderService } from "../floor-plan/floor-plan-loader.service";
+import { RUN_PROGRAM } from "../hiring/const";
+import { HireDescriberService } from "../hiring/hire-describer.service";
+import { HirePullRequestService } from "../hiring/hire-pull-request.service";
+import { HireStoreService } from "../hiring/hire-store.service";
+import { HiringService } from "../hiring/hiring.service";
+import { runProgram } from "../hiring/utils/run-program";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { ChatRecorderService } from "../history/chat-recorder.service";
 import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
@@ -44,6 +50,7 @@ import { OfficeController } from "./office.controller";
     { provide: RUN_DRAFT_QUERY, useValue: query satisfies RunDraftQuery },
     { provide: AGENT_ENVIRONMENT, useFactory: () => buildAgentEnvironment(process.env) },
     { provide: AGENT_SESSION_EXISTS, useValue: agentSessionExists },
+    { provide: RUN_PROGRAM, useValue: runProgram },
     {
       provide: READ_CHECKOUT_STATE,
       inject: [WORKSPACE_ROOT],
@@ -72,6 +79,10 @@ import { OfficeController } from "./office.controller";
     OfficeRoomsService,
     AgentDrafterService,
     OfficeToolsService,
+    HireStoreService,
+    HireDescriberService,
+    HirePullRequestService,
+    HiringService,
     SuperadminGuard
   ]
 })
