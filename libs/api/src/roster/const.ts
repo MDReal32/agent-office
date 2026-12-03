@@ -1,0 +1,9 @@
+/**
+ * The ids of rooms, departments and agents edited from the page: lowercase words joined by hyphens, so
+ * each is also a safe file name and YAML key.
+ */
+export const ROSTER_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const ROSTER_ROUTE = "roster";
+
+export const AGENT_MODELS = ["opus", "sonnet", "haiku"] as const;

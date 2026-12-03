@@ -3,8 +3,10 @@ import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { Module } from "@nestjs/common";
 
+import { SuperadminGuard } from "../access/superadmin.guard";
 import { ActivityController } from "../activity/activity.controller";
 import { ActivityService } from "../activity/activity.service";
+import { AuthModule } from "../auth/auth.module";
 import { READ_CHECKOUT_STATE } from "../checkout/const";
 import { readCheckoutState } from "../checkout/utils/read-checkout-state";
 import { OfficeEventBus } from "../events/office-event-bus.service";
@@ -16,6 +18,9 @@ import { ChatRecorderService } from "../history/chat-recorder.service";
 import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { PlanLimitsService } from "../limits/plan-limits.service";
+import { AgentFilesService } from "../roster/agent-files.service";
+import { OfficeRoomsService } from "../roster/office-rooms.service";
+import { RosterController } from "../roster/roster.controller";
 import { AgentConversationsService } from "../session/agent-conversations.service";
 import { AGENT_ENVIRONMENT, AGENT_SESSION_EXISTS, START_AGENT_SESSION } from "../session/const";
 import { OfficeSessionService } from "../session/office-session.service";
@@ -28,7 +33,8 @@ import { FounderDesksService } from "./founder-desks.service";
 import { OfficeController } from "./office.controller";
 
 @Module({
-  controllers: [OfficeController, ActivityController],
+  imports: [AuthModule],
+  controllers: [OfficeController, ActivityController, RosterController],
   providers: [
     { provide: START_AGENT_SESSION, useValue: query },
     { provide: AGENT_ENVIRONMENT, useFactory: () => buildAgentEnvironment(process.env) },
@@ -56,7 +62,10 @@ import { OfficeController } from "./office.controller";
     ChatService,
     FounderDesksService,
     PlanLimitsService,
-    ActivityService
+    ActivityService,
+    AgentFilesService,
+    OfficeRoomsService,
+    SuperadminGuard
   ]
 })
 export class OfficeModule {}

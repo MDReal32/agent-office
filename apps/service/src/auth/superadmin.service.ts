@@ -23,11 +23,14 @@ export class SuperadminService {
    * Makes `login` the superadmin when there is none yet, and answers whether `login` is the superadmin.
    */
   claim(login: string) {
-    const superadmin = this.read() ?? this.create(login);
+    const superadmin = this.find() ?? this.create(login);
     return superadmin.toLowerCase() === login.toLowerCase();
   }
 
-  private read() {
+  /**
+   * The superadmin's GitHub login, or null before anyone has signed in.
+   */
+  find() {
     try {
       return superadminRecordSchema.parse(JSON.parse(readFileSync(this.file, "utf8"))).login;
     } catch (error) {
@@ -45,7 +48,7 @@ export class SuperadminService {
       return login;
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "EEXIST") {
-        return this.read() ?? login;
+        return this.find() ?? login;
       }
       throw error;
     }

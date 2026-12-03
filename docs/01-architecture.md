@@ -28,6 +28,7 @@ The service keeps the module layout it has today:
 | `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                      |
 | `events`                   | The event stream the page subscribes to                                                                                                                   |
 | `office`                   | Chat messages, founder desks, images                                                                                                                      |
+| `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files, from the page                                                                  |
 | `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
 | `history`                  | Keeps the chat and session history between restarts, in `OFFICE_DATA_DIR`                                                                                 |
 | `limits`                   | The subscription's usage limits                                                                                                                           |

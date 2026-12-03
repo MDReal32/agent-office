@@ -11,6 +11,6 @@ import { SuperadminService } from "./superadmin.service";
   imports: [GithubModule],
   controllers: [AuthController],
   providers: [AuthService, AccessTokensService, GithubSignInsService, SuperadminService],
-  exports: [AccessTokensService]
+  exports: [AccessTokensService, SuperadminService]
 })
 export class AuthModule {}

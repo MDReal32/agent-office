@@ -112,4 +112,4 @@ A private repository is cloned with the git credentials of the machine the sessi
 
 ## What stays out of the workspace
 
-The office keeps its chat and session history in `OFFICE_DATA_DIR`, never in the workspace. The office's `.env`, its secrets and its sign-in are its own. The office never writes to the workspace except through an agent the workspace lists under `writers`.
+The office keeps its chat and session history in `OFFICE_DATA_DIR`, never in the workspace. The office's `.env`, its secrets and its sign-in are its own. The office writes to the workspace in two ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files, and an agent the workspace lists under `writers`.
