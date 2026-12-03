@@ -1,5 +1,3 @@
-export const HIRES_FILE = "hires.json";
-
 export const RUN_PROGRAM = Symbol("RUN_PROGRAM");
 
 /**

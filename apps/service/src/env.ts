@@ -12,7 +12,6 @@ export const env = createEnv({
         message: "the office runs agents on this machine, so it may only listen on a loopback address"
       })
       .default(DEFAULT_AGENT_OFFICE_URL),
-    OFFICE_DATA_DIR: z.string().min(1).optional(),
     GITHUB_APP_CLIENT_ID: z.string().min(1).optional(),
     GITHUB_APP_CLIENT_SECRET: z.string().min(1).optional(),
     CLAUDE_CODE_OAUTH_TOKEN: z.string().min(1).optional()

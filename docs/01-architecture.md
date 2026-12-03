@@ -28,9 +28,10 @@ The service keeps the module layout it has today:
 | `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                      |
 | `events`                   | The event stream the page subscribes to                                                                                                                   |
 | `office`                   | Chat messages, founder desks, images                                                                                                                      |
-| `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files from the page, Claude's drafts of new agents, and the office's own agent tools   |
+| `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files from the page, Claude's drafts of new agents, and the office's own agent tools  |
 | `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
-| `history`                  | Keeps the chat and session history between restarts, in `OFFICE_DATA_DIR`                                                                                 |
+| `database`                 | The office's SQLite database, `agent-office.db` in the office's root: its schema migrations, and a one-time import of the old `data` folder               |
+| `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                    |
 | `limits`                   | The subscription's usage limits                                                                                                                           |
 | `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                      |
 
@@ -59,7 +60,6 @@ The office reads its settings from the `.env` of the workspace it runs in, and t
 
 | Variable                   | Holds                                                                                                                   |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `OFFICE_DATA_DIR`          | Where the office keeps its history; default `data`, read from this repo's root                                          |
 | `AGENT_OFFICE_URL`         | Where the office runs, serves the page and gets people back from GitHub; default `http://localhost:3500`, loopback only |
 | `GITHUB_APP_CLIENT_ID`     | The GitHub App for signing in; unset, nobody can sign in                                                                |
 | `GITHUB_APP_CLIENT_SECRET` | Its secret                                                                                                              |

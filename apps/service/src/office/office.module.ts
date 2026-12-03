@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { Module } from "@nestjs/common";
 
@@ -21,7 +19,6 @@ import { HiringService } from "../hiring/hiring.service";
 import { runProgram } from "../hiring/utils/run-program";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
 import { ChatRecorderService } from "../history/chat-recorder.service";
-import { HISTORY_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { PlanLimitsService } from "../limits/plan-limits.service";
 import { AgentDrafterService } from "../roster/agent-drafter.service";
@@ -37,7 +34,7 @@ import { OfficeSessionService } from "../session/office-session.service";
 import { agentSessionExists } from "../session/utils/agent-session-exists";
 import { buildAgentEnvironment } from "../session/utils/build-agent-environment";
 import { WriterQueues } from "../session/writer-queues.service";
-import { OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../workspace/const";
+import { WORKSPACE_ROOT } from "../workspace/const";
 import { ChatService } from "./chat.service";
 import { FounderDesksService } from "./founder-desks.service";
 import { OfficeController } from "./office.controller";
@@ -55,11 +52,6 @@ import { OfficeController } from "./office.controller";
       provide: READ_CHECKOUT_STATE,
       inject: [WORKSPACE_ROOT],
       useFactory: (workspaceRoot: string) => () => readCheckoutState(workspaceRoot)
-    },
-    {
-      provide: OFFICE_HISTORY_DIRECTORY,
-      inject: [OFFICE_DATA_DIRECTORY],
-      useFactory: (dataDirectory: string) => join(dataDirectory, HISTORY_DIRECTORY)
     },
     OfficeHistoryService,
     ChatImageStoreService,

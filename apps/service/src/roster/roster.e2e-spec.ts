@@ -10,16 +10,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "../app.module";
 import { configureOfficeApp } from "../configure-office-app";
+import { overrideDatabase } from "../database/testing/override-database";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { RUN_PROGRAM } from "../hiring/const";
 import { FAKE_PULL_REQUEST_URL, fakePrograms } from "../hiring/testing/fake-programs";
 import type { ProgramCall } from "../hiring/testing/program-call";
-import { OFFICE_HISTORY_DIRECTORY } from "../history/const";
 import { START_AGENT_SESSION } from "../session/const";
 import { FakeAgentSession } from "../session/testing/fake-agent-session";
 import { answerAsGithub } from "../testing/answer-as-github";
 import { STARTING_AGENTS_DIRECTORY, TEST_WORKSPACE_ROOT } from "../testing/const";
-import { OFFICE_CONFIG_FILE, OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../workspace/const";
+import { OFFICE_CONFIG_FILE, WORKSPACE_ROOT } from "../workspace/const";
 import { RUN_DRAFT_QUERY } from "./const";
 import { answerDraftAsClaude } from "./testing/answer-draft-as-claude";
 import type { DraftQueryParams } from "./types/draft-query-params";
@@ -87,17 +87,13 @@ describe("editing the office's rooms and agents", () => {
       `# The test workspace's office.\n${readWorkspaceFile(OFFICE_CONFIG_FILE)}`
     );
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    const moduleRef = await overrideDatabase(Test.createTestingModule({ imports: [AppModule] }))
       .overrideProvider(START_AGENT_SESSION)
       .useValue(new FakeAgentSession().start)
-      .overrideProvider(OFFICE_HISTORY_DIRECTORY)
-      .useValue(mkdtempSync(join(tmpdir(), "office-history-")))
       .overrideProvider(WORKSPACE_ROOT)
       .useValue(workspace)
       .overrideProvider(RUN_DRAFT_QUERY)
       .useValue(answerDraftAsClaude(() => draftAnswer, askedForDrafts))
-      .overrideProvider(OFFICE_DATA_DIRECTORY)
-      .useValue(mkdtempSync(join(tmpdir(), "office-data-")))
       .overrideProvider(RUN_PROGRAM)
       .useValue(fakePrograms(workspace, programCalls))
       .compile();

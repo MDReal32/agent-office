@@ -1,37 +1,39 @@
-import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import type { ChatMessageEvent } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
-import { CHAT_HISTORY_FILE, CHAT_HISTORY_LIMIT, PM_SESSION_FILE } from "./const";
+import { openTestDatabase } from "../database/testing/open-test-database";
+import { CHAT_HISTORY_LIMIT } from "./const";
 import { OfficeHistoryService } from "./office-history.service";
 
 const message = (text: string) =>
   ({ type: "chat.message", actorId: "founder", text, conversationId: null }) satisfies ChatMessageEvent;
 
 const createHistory = () => {
-  const directory = mkdtempSync(join(tmpdir(), "office-history-"));
-  return { directory, history: new OfficeHistoryService(join(directory, "history")) };
+  const database = openTestDatabase();
+  return { database, history: new OfficeHistoryService(database) };
 };
 
 describe("OfficeHistoryService", () => {
-  it("reads back the chat it wrote, in order, and nothing before anything was written", () => {
+  it("reads back the chat it wrote, in order, with its images, and nothing before anything was written", () => {
     const { history } = createHistory();
     expect(history.readChat()).toEqual([]);
 
     history.appendChat(message("Morning"));
-    history.appendChat({ ...message("Done"), actorId: "session-464ad7ab", conversationId: "session-464ad7ab" });
+    history.appendChat({
+      ...message("Done"),
+      actorId: "session-464ad7ab",
+      conversationId: "session-464ad7ab",
+      imageIds: ["a.png"]
+    });
 
     expect(history.readChat()).toEqual([
       message("Morning"),
-      { ...message("Done"), actorId: "session-464ad7ab", conversationId: "session-464ad7ab" }
+      { ...message("Done"), actorId: "session-464ad7ab", conversationId: "session-464ad7ab", imageIds: ["a.png"] }
     ]);
   });
 
-  it("keeps only the last messages, cutting the file down to them", () => {
-    const { directory, history } = createHistory();
+  it("keeps only the last messages, deleting the older ones", () => {
+    const { database, history } = createHistory();
     for (let index = 0; index <= CHAT_HISTORY_LIMIT; index++) {
       history.appendChat(message(`message ${index}`));
     }
@@ -40,29 +42,21 @@ describe("OfficeHistoryService", () => {
 
     expect(chat).toHaveLength(CHAT_HISTORY_LIMIT);
     expect(chat[0]?.text).toBe("message 1");
-    expect(
-      readFileSync(join(directory, "history", CHAT_HISTORY_FILE), "utf8")
-        .trim()
-        .split("\n")
-    ).toHaveLength(CHAT_HISTORY_LIMIT);
+    expect(database.prepare("SELECT COUNT(*) AS count FROM chat_messages").get()).toEqual({
+      count: CHAT_HISTORY_LIMIT
+    });
   });
 
-  it("leaves out a line that can't be read, such as one a crash cut short", () => {
-    const { directory, history } = createHistory();
-    history.appendChat(message("Morning"));
-    appendFileSync(join(directory, "history", CHAT_HISTORY_FILE), '{"type":"chat.mess');
-
-    expect(history.readChat()).toEqual([message("Morning")]);
-  });
-
-  it("keeps PM's session id, and forgets one it can't read", () => {
-    const { directory, history } = createHistory();
+  it("keeps PM's session id and each agent's, replacing them when they change", () => {
+    const { history } = createHistory();
     expect(history.readPmSessionId()).toBeNull();
+    expect(history.readAgentSessionId("hr")).toBeNull();
 
     history.writePmSessionId("pm-1");
-    expect(history.readPmSessionId()).toBe("pm-1");
+    history.writePmSessionId("pm-2");
+    history.writeAgentSessionId("hr", "hr-1");
 
-    writeFileSync(join(directory, "history", PM_SESSION_FILE), "{}");
-    expect(history.readPmSessionId()).toBeNull();
+    expect(history.readPmSessionId()).toBe("pm-2");
+    expect(history.readAgentSessionId("hr")).toBe("hr-1");
   });
 });

@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import type { OfficeEvent } from "@agent-office/api";
 import type { SDKTaskStartedMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it, vi } from "vitest";
 
+import { openTestDatabase } from "../database/testing/open-test-database";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { OfficeWorkTracker } from "../events/office-work-tracker.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
@@ -41,8 +38,8 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
     sessions.push(session);
     return session.start(params);
   };
-  const historyDirectory = mkdtempSync(join(tmpdir(), "office-history-"));
-  const history = new OfficeHistoryService(historyDirectory);
+  const database = openTestDatabase();
+  const history = new OfficeHistoryService(database);
   if (savedSessionId) {
     history.writeAgentSessionId("devops-engineer", savedSessionId);
   }
@@ -71,7 +68,7 @@ const startService = (savedSessionId?: string, checkoutReasons: { current: strin
     events,
     history,
     async sessionId => sessionId === savedSessionId,
-    new ChatImageStoreService(historyDirectory),
+    new ChatImageStoreService(database),
     writerQueues,
     FAKE_OFFICE_TOOLS
   );

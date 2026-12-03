@@ -9,11 +9,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AppModule } from "../app.module";
 import { configureOfficeApp } from "../configure-office-app";
-import { OFFICE_HISTORY_DIRECTORY } from "../history/const";
+import { overrideDatabase } from "../database/testing/override-database";
 import { START_AGENT_SESSION } from "../session/const";
 import { FakeAgentSession } from "../session/testing/fake-agent-session";
 import { TEST_WORKSPACE_ROOT } from "../testing/const";
-import { OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "../workspace/const";
+import { WORKSPACE_ROOT } from "../workspace/const";
 
 const PAGE_HTML = '<!doctype html><title>Agent office</title><div id="root"></div>';
 const PAGE_SCRIPT = "console.info('office');";
@@ -27,15 +27,11 @@ describe("the office service serving the page", () => {
     writeFileSync(join(pageDirectory, "index.html"), PAGE_HTML);
     writeFileSync(join(pageDirectory, "assets", "index.js"), PAGE_SCRIPT);
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    const moduleRef = await overrideDatabase(Test.createTestingModule({ imports: [AppModule] }))
       .overrideProvider(START_AGENT_SESSION)
       .useValue(new FakeAgentSession().start)
-      .overrideProvider(OFFICE_HISTORY_DIRECTORY)
-      .useValue(mkdtempSync(join(tmpdir(), "office-history-")))
       .overrideProvider(WORKSPACE_ROOT)
       .useValue(TEST_WORKSPACE_ROOT)
-      .overrideProvider(OFFICE_DATA_DIRECTORY)
-      .useValue(mkdtempSync(join(tmpdir(), "office-data-")))
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureOfficeApp(app, pageDirectory);

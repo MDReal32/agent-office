@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import type { ChatMessageEvent } from "@agent-office/api";
 import { firstValueFrom } from "rxjs";
 import { describe, expect, it } from "vitest";
 
+import { openTestDatabase } from "../database/testing/open-test-database";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { ChatRecorderService } from "./chat-recorder.service";
 import { OfficeHistoryService } from "./office-history.service";
@@ -27,7 +24,7 @@ const startRecorder = (history: OfficeHistoryService) => {
 
 describe("ChatRecorderService", () => {
   it("writes down chat messages and reports to PM, and brings them back on the next start", async () => {
-    const history = new OfficeHistoryService(mkdtempSync(join(tmpdir(), "office-history-")));
+    const history = new OfficeHistoryService(openTestDatabase());
     const first = startRecorder(history);
     first.events.publish(morning);
     first.events.publish({ type: "work.tool", actorId: "pm-coordinator", tool: "Read" });
@@ -64,7 +61,7 @@ describe("ChatRecorderService", () => {
   });
 
   it("restores nothing when there is no history", async () => {
-    const history = new OfficeHistoryService(mkdtempSync(join(tmpdir(), "office-history-")));
+    const history = new OfficeHistoryService(openTestDatabase());
     const { events } = startRecorder(history);
     events.publish(morning);
 

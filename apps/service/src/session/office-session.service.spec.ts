@@ -1,16 +1,12 @@
-import { existsSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import type { CanUseTool, SDKMessage, SDKTaskStartedMessage } from "@anthropic-ai/claude-agent-sdk";
 import { firstValueFrom, take, toArray } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
+import { openTestDatabase } from "../database/testing/open-test-database";
 import { OfficeEventBus } from "../events/office-event-bus.service";
 import { FloorPlanService } from "../floor-plan/floor-plan.service";
 import { buildFloorPlan } from "../floor-plan/utils/build-floor-plan";
 import { ChatImageStoreService } from "../history/chat-image-store.service";
-import { CHAT_IMAGES_DIRECTORY } from "../history/const";
 import { OfficeHistoryService } from "../history/office-history.service";
 import { OFFICE_TOOLS_SERVER, PROPOSE_AGENT_TOOL_NAME } from "../roster/const";
 import { FAKE_OFFICE_TOOLS } from "../roster/testing/fake-office-tools";
@@ -51,8 +47,9 @@ const startService = async (replies: SDKMessage[] = [], options: StartOptions = 
     ])
   );
   const events = new OfficeEventBus();
-  const historyDirectory = mkdtempSync(join(tmpdir(), "office-history-"));
-  const history = new OfficeHistoryService(historyDirectory);
+  const database = openTestDatabase();
+  const history = new OfficeHistoryService(database);
+  const images = new ChatImageStoreService(database);
   if (options.savedSessionId) {
     history.writePmSessionId(options.savedSessionId);
   }
@@ -65,12 +62,12 @@ const startService = async (replies: SDKMessage[] = [], options: StartOptions = 
     events,
     history,
     async () => options.savedSessionExists ?? false,
-    new ChatImageStoreService(historyDirectory),
+    images,
     FAKE_OFFICE_TOOLS
   );
   await service.onApplicationBootstrap();
 
-  return { fake, floorPlan, events, service, history, historyDirectory };
+  return { fake, floorPlan, events, service, history, images };
 };
 
 describe("OfficeSessionService", () => {
@@ -107,7 +104,7 @@ describe("OfficeSessionService", () => {
   });
 
   it("keeps the founder's images, names them in the chat, and hands them to PM before the text", async () => {
-    const { fake, events, service, historyDirectory } = await startService();
+    const { fake, events, service, images } = await startService();
     const published = firstValueFrom(events.stream());
     const image = { mediaType: "image/png" as const, data: Buffer.from("a picture").toString("base64") };
 
@@ -116,7 +113,7 @@ describe("OfficeSessionService", () => {
     const message = await published;
     const imageIds = message.type === "chat.message" ? (message.imageIds ?? []) : [];
     expect(imageIds).toEqual([expect.stringMatching(/^[0-9a-f]{64}\.png$/)]);
-    expect(existsSync(join(historyDirectory, CHAT_IMAGES_DIRECTORY, imageIds[0] ?? ""))).toBe(true);
+    expect(images.read(imageIds[0] ?? "").bytes.toString()).toBe("a picture");
     await vi.waitFor(() => expect(fake.prompts).toHaveLength(1));
     expect(fake.prompts[0]?.message.content).toEqual([
       { type: "image", source: { type: "base64", media_type: "image/png", data: image.data } },

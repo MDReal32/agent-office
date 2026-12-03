@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync } from "node:fs";
 import type { ClientRequest, Server } from "node:http";
 import { get as httpGet } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import type { FloorPlan } from "@agent-office/api";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -15,13 +12,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "./app.module";
 import { configureOfficeApp } from "./configure-office-app";
+import { overrideDatabase } from "./database/testing/override-database";
 import { OfficeEventBus } from "./events/office-event-bus.service";
-import { OFFICE_HISTORY_DIRECTORY } from "./history/const";
 import { START_AGENT_SESSION } from "./session/const";
 import { FakeAgentSession } from "./session/testing/fake-agent-session";
 import { answerAsGithub } from "./testing/answer-as-github";
 import { TEST_WORKSPACE_ROOT } from "./testing/const";
-import { OFFICE_DATA_DIRECTORY, WORKSPACE_ROOT } from "./workspace/const";
+import { WORKSPACE_ROOT } from "./workspace/const";
 
 const API = "/api/office/v1";
 
@@ -43,15 +40,11 @@ describe("the office service", () => {
     github.mockClear();
     vi.stubGlobal("fetch", github);
     fake = new FakeAgentSession();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    const moduleRef = await overrideDatabase(Test.createTestingModule({ imports: [AppModule] }))
       .overrideProvider(START_AGENT_SESSION)
       .useValue(fake.start)
-      .overrideProvider(OFFICE_HISTORY_DIRECTORY)
-      .useValue(mkdtempSync(join(tmpdir(), "office-history-")))
       .overrideProvider(WORKSPACE_ROOT)
       .useValue(TEST_WORKSPACE_ROOT)
-      .overrideProvider(OFFICE_DATA_DIRECTORY)
-      .useValue(mkdtempSync(join(tmpdir(), "office-data-")))
       .compile();
 
     app = moduleRef.createNestApplication<NestExpressApplication>();
