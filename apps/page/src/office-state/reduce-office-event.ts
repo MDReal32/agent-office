@@ -1,4 +1,4 @@
-import { FOUNDER_DESK_PREFIX, OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX, OFFICE_EVENT, type OfficeEvent } from "@agent-office/api";
 
 import { appendChatDraft } from "./append-chat-draft";
 import { appendChatEntry } from "./append-chat-entry";

@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
-const workspaceRoot = path.resolve(import.meta.dirname, "../../..");
+const workspaceRoot = path.resolve(import.meta.dirname, "../..");
 
 const OFFICE_API_PATH = "/api/office";
 

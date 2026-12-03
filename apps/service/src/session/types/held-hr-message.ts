@@ -1,4 +1,4 @@
-import type { MessageImage } from "@example-org/office-api";
+import type { MessageImage } from "@agent-office/api";
 
 export interface HeldHrMessage {
   text: string;

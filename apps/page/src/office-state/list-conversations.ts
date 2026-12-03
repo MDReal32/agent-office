@@ -1,4 +1,4 @@
-import { SESSION_DESK_PREFIX } from "@example-org/office-api";
+import { SESSION_DESK_PREFIX } from "@agent-office/api";
 
 import type { OfficeState } from "./types/office-state";
 

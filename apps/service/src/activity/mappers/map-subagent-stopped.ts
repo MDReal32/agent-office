@@ -1,5 +1,5 @@
-import type { WorkFinishedEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
+import type { WorkFinishedEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 
 import type { ACTIVITY_EVENT } from "../const";
 import type { Activity } from "../types/activity";

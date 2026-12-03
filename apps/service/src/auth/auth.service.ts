@@ -1,4 +1,4 @@
-import { FOUNDER_DESK_PREFIX } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX } from "@agent-office/api";
 import { Injectable } from "@nestjs/common";
 
 import { ROOT_FOUNDER_DESK_ID } from "../floor-plan/const";

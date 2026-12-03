@@ -1,4 +1,4 @@
-import type { Occupant, Room } from "@example-org/office-api";
+import type { Occupant, Room } from "@agent-office/api";
 
 import { HALL_WIDTH } from "../const";
 import type { FloorLayout } from "../types/floor-layout";

@@ -1,4 +1,4 @@
-import type { PlanItem } from "@example-org/office-api";
+import type { PlanItem } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
 import { applyPlanChange } from "./apply-plan-change";

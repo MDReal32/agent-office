@@ -1,4 +1,4 @@
-import type { WorkFinishedEvent } from "@example-org/office-api";
+import type { WorkFinishedEvent } from "@agent-office/api";
 
 import type { DeskStatus } from "./types/desk-status";
 

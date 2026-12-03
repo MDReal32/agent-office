@@ -1,4 +1,4 @@
-import type { PersonLook } from "@example-org/office-api";
+import type { PersonLook } from "@agent-office/api";
 
 import { CURL_ANGLES, CURLY_HAIR_CAP, HEAD_CENTER, SMOOTH_HAIR_CAP } from "./const";
 

@@ -1,6 +1,6 @@
+import type { WorkFinishedEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 import type { SDKTaskNotificationMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { WorkFinishedEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
 
 import type { MappingContext } from "../types/mapping-context";
 import { toWorkUsage } from "./to-work-usage";

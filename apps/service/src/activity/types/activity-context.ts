@@ -1,4 +1,4 @@
-import type { MessageImage, PlanItem } from "@example-org/office-api";
+import type { MessageImage, PlanItem } from "@agent-office/api";
 
 import type { Seating } from "../../floor-plan/types/seating";
 import type { SaidText } from "./said-text";

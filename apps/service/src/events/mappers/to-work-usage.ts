@@ -1,5 +1,5 @@
+import type { WorkUsage } from "@agent-office/api";
 import type { SDKTaskProgressMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { WorkUsage } from "@example-org/office-api";
 
 export const toWorkUsage = (usage: SDKTaskProgressMessage["usage"]) =>
   ({

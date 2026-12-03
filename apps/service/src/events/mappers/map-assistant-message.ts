@@ -1,4 +1,4 @@
-import type { OfficeEvent } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
 
 import type { AssistantReply } from "../types/assistant-reply";
 import type { MappingContext } from "../types/mapping-context";

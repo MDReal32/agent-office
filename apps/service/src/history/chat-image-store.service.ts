@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { MessageImage } from "@example-org/office-api";
+import type { MessageImage } from "@agent-office/api";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { CHAT_IMAGE_EXTENSION, CHAT_IMAGE_ID_PATTERN, CHAT_IMAGES_DIRECTORY, OFFICE_HISTORY_DIRECTORY } from "./const";

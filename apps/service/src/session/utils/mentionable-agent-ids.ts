@@ -1,4 +1,4 @@
-import { type FloorPlan, SESSION_DESK_PREFIX } from "@example-org/office-api";
+import { type FloorPlan, SESSION_DESK_PREFIX } from "@agent-office/api";
 
 import { PM_OCCUPANT } from "../../floor-plan/const";
 

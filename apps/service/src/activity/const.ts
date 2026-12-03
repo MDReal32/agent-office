@@ -1,4 +1,4 @@
-import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+import { OFFICE_EVENT, type OfficeEvent } from "@agent-office/api";
 
 /**
  * The hook in `.claude/hooks/office-activity` posts every session's activity here.

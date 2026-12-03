@@ -1,4 +1,4 @@
-import type { PlanLimits } from "@example-org/office-api";
+import type { PlanLimits } from "@agent-office/api";
 
 import type { AgentSession } from "../../session/types/agent-session";
 import { UNAVAILABLE_PLAN_LIMITS } from "../const";

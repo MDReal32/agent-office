@@ -1,4 +1,4 @@
-import { type Occupant, SESSION_DESK_PREFIX } from "@example-org/office-api";
+import { type Occupant, SESSION_DESK_PREFIX } from "@agent-office/api";
 
 import { formatPersonName } from "../../scene/format-person-name";
 import { MAX_MENTION_CANDIDATES, PM_COORDINATOR_ID } from "./const";

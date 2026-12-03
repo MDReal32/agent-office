@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { ChatMessageEvent } from "@example-org/office-api";
+import type { ChatMessageEvent } from "@agent-office/api";
 import { firstValueFrom } from "rxjs";
 import { describe, expect, it } from "vitest";
 

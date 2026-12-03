@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { type MessageImage, OFFICE_EVENT } from "@example-org/office-api";
+import { type MessageImage, OFFICE_EVENT } from "@agent-office/api";
 import { Inject, Injectable, Logger, type OnApplicationShutdown } from "@nestjs/common";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";

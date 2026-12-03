@@ -1,4 +1,4 @@
-import { OFFICE_EVENT } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@agent-office/api";
 import { Inject, Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import type { Subscription } from "rxjs";
 

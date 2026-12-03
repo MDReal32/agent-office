@@ -1,4 +1,4 @@
-import type { FloorPlan, OfficeEvent } from "@example-org/office-api";
+import type { FloorPlan, OfficeEvent } from "@agent-office/api";
 
 import type { ConnectionStatus } from "./connection-status";
 

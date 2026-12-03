@@ -1,4 +1,4 @@
-import { OFFICE_EVENT } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@agent-office/api";
 import { z } from "zod";
 
 export const chatRecordSchema = z.object({

@@ -1,4 +1,4 @@
-import type { OfficeSession } from "@example-org/office-api";
+import type { OfficeSession } from "@agent-office/api";
 import { Injectable } from "@nestjs/common";
 
 import { ACCESS_TOKEN_BYTES, ACCESS_TOKEN_TTL_MS } from "./const";

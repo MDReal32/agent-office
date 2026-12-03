@@ -1,4 +1,4 @@
-import type { PlanLimitWindow } from "@example-org/office-api";
+import type { PlanLimitWindow } from "@agent-office/api";
 
 import { LIMIT_BAR_CLASS, LIMIT_PERCENT_CLASS } from "./const";
 import { formatResetTime } from "./format-reset-time";

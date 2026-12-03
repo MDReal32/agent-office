@@ -1,4 +1,4 @@
-import { GITHUB_CALLBACK_PATH } from "@example-org/office-api";
+import { GITHUB_CALLBACK_PATH } from "@agent-office/api";
 
 import { env } from "../../env";
 

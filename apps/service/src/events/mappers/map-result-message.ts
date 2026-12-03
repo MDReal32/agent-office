@@ -1,5 +1,5 @@
-import type { TurnFinishedEvent, WorkFinishedEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
+import type { TurnFinishedEvent, WorkFinishedEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 
 import type { SessionLead } from "../types/session-lead";
 import type { TurnResult } from "../types/turn-result";

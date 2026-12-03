@@ -1,4 +1,4 @@
-import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+import { OFFICE_EVENT, type OfficeEvent } from "@agent-office/api";
 
 import { PM_OCCUPANT } from "../floor-plan/const";
 import type { SessionLead } from "./types/session-lead";

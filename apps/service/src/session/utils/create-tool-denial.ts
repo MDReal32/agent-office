@@ -1,5 +1,5 @@
+import { OFFICE_EVENT } from "@agent-office/api";
 import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
-import { OFFICE_EVENT } from "@example-org/office-api";
 
 import type { OfficeEventBus } from "../../events/office-event-bus.service";
 import type { TaskRegistry } from "../../events/task-registry";

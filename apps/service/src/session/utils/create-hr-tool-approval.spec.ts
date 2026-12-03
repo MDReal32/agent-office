@@ -1,5 +1,5 @@
+import type { OfficeEvent } from "@agent-office/api";
 import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
-import type { OfficeEvent } from "@example-org/office-api";
 import { describe, expect, it } from "vitest";
 
 import { OfficeEventBus } from "../../events/office-event-bus.service";

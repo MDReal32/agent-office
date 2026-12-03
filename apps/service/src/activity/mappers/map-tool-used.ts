@@ -1,5 +1,5 @@
-import type { OfficeEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 
 import { type ACTIVITY_EVENT, DEFAULT_SUBAGENT, HANDBACK_TOOL, SUBAGENT_TOOLS } from "../const";
 import type { Activity } from "../types/activity";

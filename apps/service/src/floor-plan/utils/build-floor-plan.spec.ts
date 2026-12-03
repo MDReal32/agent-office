@@ -1,4 +1,4 @@
-import type { Person } from "@example-org/office-api";
+import type { Person } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
 import { PM_OCCUPANT, ROOT_FOUNDER_OCCUPANT } from "../const";

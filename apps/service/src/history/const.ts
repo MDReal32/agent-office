@@ -1,4 +1,4 @@
-import type { ChatImageMediaType } from "@example-org/office-api";
+import type { ChatImageMediaType } from "@agent-office/api";
 
 export const OFFICE_HISTORY_DIRECTORY = Symbol("OFFICE_HISTORY_DIRECTORY");
 

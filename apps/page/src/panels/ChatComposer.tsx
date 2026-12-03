@@ -1,4 +1,4 @@
-import { CHAT_IMAGE_MEDIA_TYPE, MAX_MESSAGE_IMAGES, type MessageImage, type Occupant } from "@example-org/office-api";
+import { CHAT_IMAGE_MEDIA_TYPE, MAX_MESSAGE_IMAGES, type MessageImage, type Occupant } from "@agent-office/api";
 import {
   type ClipboardEvent,
   type DragEvent,

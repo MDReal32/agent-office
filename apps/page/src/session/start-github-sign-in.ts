@@ -1,4 +1,4 @@
-import { type GithubSignIn, OFFICE_AUTH_ROUTE } from "@example-org/office-api";
+import { type GithubSignIn, OFFICE_AUTH_ROUTE } from "@agent-office/api";
 
 import { GITHUB_STATE_KEY } from "./const";
 import { describeAuthFailure } from "./describe-auth-failure";

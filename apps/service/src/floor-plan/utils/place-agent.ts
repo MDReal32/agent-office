@@ -1,4 +1,4 @@
-import type { Occupant, Person } from "@example-org/office-api";
+import type { Occupant, Person } from "@agent-office/api";
 
 import { LOBBY_ROOM } from "../const";
 import type { DepartmentRole } from "../types/department-role";

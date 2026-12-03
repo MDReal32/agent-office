@@ -1,4 +1,4 @@
-import { GITHUB_CALLBACK_PATH } from "@example-org/office-api";
+import { GITHUB_CALLBACK_PATH } from "@agent-office/api";
 import { useEffect, useRef, useState } from "react";
 
 import { describeError } from "../connection/describe-error";

@@ -1,4 +1,4 @@
-import { GENDER, HAIR_STYLE } from "@example-org/office-api";
+import { GENDER, HAIR_STYLE } from "@agent-office/api";
 import { z } from "zod";
 
 import { HEX_COLOR } from "../const";

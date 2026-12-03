@@ -1,4 +1,4 @@
-import type { Room } from "@example-org/office-api";
+import type { Room } from "@agent-office/api";
 
 import { POD_DEPTH, POD_WIDTH, PODS_ACROSS, ROOM_PADDING, SEATS_PER_POD } from "../const";
 import type { RoomPlan } from "../types/room-plan";

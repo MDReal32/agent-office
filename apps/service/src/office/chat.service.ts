@@ -1,4 +1,4 @@
-import type { SendMessageResponse } from "@example-org/office-api";
+import type { SendMessageResponse } from "@agent-office/api";
 import { Injectable } from "@nestjs/common";
 
 import { FloorPlanService } from "../floor-plan/floor-plan.service";

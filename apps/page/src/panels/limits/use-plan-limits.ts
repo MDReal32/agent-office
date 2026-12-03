@@ -1,4 +1,4 @@
-import type { PlanLimits } from "@example-org/office-api";
+import type { PlanLimits } from "@agent-office/api";
 import { useEffect, useState } from "react";
 
 import { fetchPlanLimits } from "../../connection/fetch-plan-limits";

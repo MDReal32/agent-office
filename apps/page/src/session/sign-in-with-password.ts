@@ -1,4 +1,4 @@
-import { OFFICE_AUTH_ROUTE, type OfficeSession, type PasswordSignIn } from "@example-org/office-api";
+import { OFFICE_AUTH_ROUTE, type OfficeSession, type PasswordSignIn } from "@agent-office/api";
 
 import { describeAuthFailure } from "./describe-auth-failure";
 import { postOfficeAuth } from "./post-office-auth";

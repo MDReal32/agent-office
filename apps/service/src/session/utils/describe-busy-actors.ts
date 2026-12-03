@@ -1,4 +1,4 @@
-import type { Occupant } from "@example-org/office-api";
+import type { Occupant } from "@agent-office/api";
 
 /**
  * Names each working actor the way the office shows it, by the person at its desk with its id beside

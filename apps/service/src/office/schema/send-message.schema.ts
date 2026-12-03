@@ -1,4 +1,4 @@
-import { MAX_MESSAGE_IMAGES } from "@example-org/office-api";
+import { MAX_MESSAGE_IMAGES } from "@agent-office/api";
 import { z } from "zod";
 
 import { MAX_MESSAGE_LENGTH } from "../const";

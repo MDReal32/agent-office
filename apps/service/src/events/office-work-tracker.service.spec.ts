@@ -1,4 +1,4 @@
-import { OFFICE_EVENT } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@agent-office/api";
 import { describe, expect, it, vi } from "vitest";
 
 import { OfficeEventBus } from "./office-event-bus.service";

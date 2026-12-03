@@ -1,4 +1,4 @@
-import { FOUNDER_DESK_PREFIX, type Occupant, type Room } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX, type Occupant, type Room } from "@agent-office/api";
 
 export const DEPARTMENTS_DIRECTORY = "docs/departments";
 

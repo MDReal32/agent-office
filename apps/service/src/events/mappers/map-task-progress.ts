@@ -1,6 +1,6 @@
+import type { WorkProgressedEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 import type { SDKTaskProgressMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { WorkProgressedEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
 
 import type { MappingContext } from "../types/mapping-context";
 import { toWorkUsage } from "./to-work-usage";

@@ -1,4 +1,4 @@
-import type { Gender, PersonLook } from "@example-org/office-api";
+import type { Gender, PersonLook } from "@agent-office/api";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";

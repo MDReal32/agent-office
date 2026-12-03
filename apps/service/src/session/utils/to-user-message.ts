@@ -1,5 +1,5 @@
+import type { MessageImage } from "@agent-office/api";
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { MessageImage } from "@example-org/office-api";
 
 import { toImageBlock } from "./to-image-block";
 

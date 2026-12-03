@@ -1,4 +1,4 @@
-import type { PlanItemStatus } from "@example-org/office-api";
+import type { PlanItemStatus } from "@agent-office/api";
 
 import type { ConnectionPhase } from "../connection/types/connection-phase";
 import type { DeskStatus } from "../office-state/types/desk-status";

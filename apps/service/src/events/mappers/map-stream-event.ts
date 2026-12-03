@@ -1,5 +1,5 @@
+import { type ChatDeltaEvent, OFFICE_EVENT } from "@agent-office/api";
 import type { SDKPartialAssistantMessage } from "@anthropic-ai/claude-agent-sdk";
-import { type ChatDeltaEvent, OFFICE_EVENT } from "@example-org/office-api";
 
 import type { SessionLead } from "../types/session-lead";
 

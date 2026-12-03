@@ -1,4 +1,4 @@
-import type { PersonLook } from "@example-org/office-api";
+import type { PersonLook } from "@agent-office/api";
 
 export const RECEPTION_PALETTE = {
   counterFront: "#8a5a3b",

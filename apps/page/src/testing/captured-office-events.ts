@@ -1,4 +1,4 @@
-import type { OfficeEvent } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
 
 /**
  * The events of a live run of the office: PM starts one agent, whose write is refused.

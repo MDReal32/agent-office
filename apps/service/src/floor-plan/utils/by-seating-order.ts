@@ -1,4 +1,4 @@
-import type { Occupant } from "@example-org/office-api";
+import type { Occupant } from "@agent-office/api";
 
 import { SEATING_ORDER_OF_DEPARTMENT } from "../const";
 

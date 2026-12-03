@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { ChatMessageEvent } from "@example-org/office-api";
+import type { ChatMessageEvent } from "@agent-office/api";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import {

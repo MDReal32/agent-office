@@ -1,4 +1,4 @@
-import type { ChatMessageEvent } from "@example-org/office-api";
+import type { ChatMessageEvent } from "@agent-office/api";
 
 export interface ChatEntry extends Pick<ChatMessageEvent, "actorId" | "text" | "conversationId" | "imageIds"> {
   id: number;

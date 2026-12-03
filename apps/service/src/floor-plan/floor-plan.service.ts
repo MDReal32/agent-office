@@ -1,4 +1,4 @@
-import type { FloorPlan, Occupant } from "@example-org/office-api";
+import type { FloorPlan, Occupant } from "@agent-office/api";
 import { Injectable } from "@nestjs/common";
 
 import { FOUNDERS_ROOM, LOBBY_ROOM, MANAGEMENT_ROOM } from "./const";

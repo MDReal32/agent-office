@@ -1,4 +1,4 @@
-import type { OfficeEvent } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
 
 export interface EventsAction {
   kind: "events";

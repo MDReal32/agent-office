@@ -1,4 +1,4 @@
-import type { PlanUpdatedEvent } from "@example-org/office-api";
+import type { PlanUpdatedEvent } from "@agent-office/api";
 
 import type { OfficeState } from "./types/office-state";
 

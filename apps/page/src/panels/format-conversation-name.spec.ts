@@ -1,4 +1,4 @@
-import type { Occupant } from "@example-org/office-api";
+import type { Occupant } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
 import { createOfficeState } from "../office-state/create-office-state";

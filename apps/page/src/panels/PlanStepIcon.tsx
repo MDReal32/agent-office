@@ -1,4 +1,4 @@
-import type { PlanItemStatus } from "@example-org/office-api";
+import type { PlanItemStatus } from "@agent-office/api";
 
 import { CheckIcon } from "./CheckIcon";
 

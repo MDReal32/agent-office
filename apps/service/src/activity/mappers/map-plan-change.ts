@@ -1,4 +1,4 @@
-import { OFFICE_EVENT, type PlanItem, type PlanUpdatedEvent } from "@example-org/office-api";
+import { OFFICE_EVENT, type PlanItem, type PlanUpdatedEvent } from "@agent-office/api";
 
 import { type ACTIVITY_EVENT, PLAN_TOOL } from "../const";
 import type { Activity } from "../types/activity";

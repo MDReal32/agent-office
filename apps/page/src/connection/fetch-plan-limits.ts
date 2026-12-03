@@ -1,4 +1,4 @@
-import type { PlanLimits } from "@example-org/office-api";
+import type { PlanLimits } from "@agent-office/api";
 
 import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { assertResponseOk } from "./assert-response-ok";

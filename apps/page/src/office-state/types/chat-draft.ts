@@ -1,4 +1,4 @@
-import type { ChatDeltaEvent } from "@example-org/office-api";
+import type { ChatDeltaEvent } from "@agent-office/api";
 
 /**
  * A chat message still being written: the pieces streamed so far, until the whole message arrives.

@@ -1,4 +1,4 @@
-import { CHAT_IMAGE_MEDIA_TYPE, MAX_IMAGE_DATA_LENGTH } from "@example-org/office-api";
+import { CHAT_IMAGE_MEDIA_TYPE, MAX_IMAGE_DATA_LENGTH } from "@agent-office/api";
 import { z } from "zod";
 
 export const messageImageSchema = z.object({

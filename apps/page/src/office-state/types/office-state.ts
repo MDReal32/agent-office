@@ -1,4 +1,4 @@
-import type { Person, PlanItem, Room, SessionEndedEvent } from "@example-org/office-api";
+import type { Person, PlanItem, Room, SessionEndedEvent } from "@agent-office/api";
 
 import type { ChatDraft } from "./chat-draft";
 import type { ChatEntry } from "./chat-entry";

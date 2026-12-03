@@ -1,4 +1,4 @@
-import { GENDER } from "@example-org/office-api";
+import { GENDER } from "@agent-office/api";
 
 import { VISITOR_PARTS } from "./const";
 import { createDraw } from "./create-draw";

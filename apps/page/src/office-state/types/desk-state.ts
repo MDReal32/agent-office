@@ -1,4 +1,4 @@
-import type { Occupant, WorkUsage } from "@example-org/office-api";
+import type { Occupant, WorkUsage } from "@agent-office/api";
 
 import type { DeskStatus } from "./desk-status";
 

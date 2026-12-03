@@ -1,4 +1,4 @@
-import { OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+import { OFFICE_EVENT, type OfficeEvent } from "@agent-office/api";
 import { NEVER } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

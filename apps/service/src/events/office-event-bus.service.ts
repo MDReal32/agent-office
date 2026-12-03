@@ -1,4 +1,4 @@
-import type { OfficeEvent } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
 import { Injectable } from "@nestjs/common";
 import { merge, ReplaySubject, Subject } from "rxjs";
 

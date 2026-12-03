@@ -1,4 +1,4 @@
-import type { Person } from "@example-org/office-api";
+import type { Person } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
 import { FloorPlanNotReadyException } from "./exceptions/floor-plan-not-ready.exception";

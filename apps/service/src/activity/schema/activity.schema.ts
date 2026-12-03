@@ -1,4 +1,4 @@
-import { MAX_MESSAGE_IMAGES, PLAN_ITEM_STATUS } from "@example-org/office-api";
+import { MAX_MESSAGE_IMAGES, PLAN_ITEM_STATUS } from "@agent-office/api";
 import { z } from "zod";
 
 import { messageImageSchema } from "../../office/schema/message-image.schema";

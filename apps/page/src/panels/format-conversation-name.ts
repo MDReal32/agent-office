@@ -1,4 +1,4 @@
-import { SESSION_DESK_PREFIX } from "@example-org/office-api";
+import { SESSION_DESK_PREFIX } from "@agent-office/api";
 
 import { formatOccupantName } from "../scene/format-occupant-name";
 import { formatPersonName } from "../scene/format-person-name";

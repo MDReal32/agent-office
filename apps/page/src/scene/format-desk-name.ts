@@ -1,4 +1,4 @@
-import { FOUNDER_DESK_PREFIX, type Occupant, SESSION_DESK_PREFIX } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX, type Occupant, SESSION_DESK_PREFIX } from "@agent-office/api";
 
 import { addTarget } from "./add-target";
 import { ASSISTANT_ROLE } from "./const";

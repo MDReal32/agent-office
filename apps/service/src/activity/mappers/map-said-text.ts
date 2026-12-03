@@ -1,4 +1,4 @@
-import { type ChatMessageEvent, OFFICE_EVENT } from "@example-org/office-api";
+import { type ChatMessageEvent, OFFICE_EVENT } from "@agent-office/api";
 
 import type { ACTIVITY_EVENT } from "../const";
 import type { Activity } from "../types/activity";

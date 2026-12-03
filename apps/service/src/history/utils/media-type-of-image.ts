@@ -1,4 +1,4 @@
-import type { ChatImageMediaType } from "@example-org/office-api";
+import type { ChatImageMediaType } from "@agent-office/api";
 
 import { CHAT_IMAGE_EXTENSION } from "../const";
 

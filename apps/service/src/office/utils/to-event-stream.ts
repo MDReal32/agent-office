@@ -1,4 +1,4 @@
-import type { OfficeEvent } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
 import type { MessageEvent } from "@nestjs/common";
 import { interval, map, merge, type Observable } from "rxjs";
 

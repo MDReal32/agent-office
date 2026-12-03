@@ -1,4 +1,4 @@
-import type { Occupant } from "@example-org/office-api";
+import type { Occupant } from "@agent-office/api";
 
 import { formatDeskName } from "./format-desk-name";
 import { formatOccupantName } from "./format-occupant-name";

@@ -1,4 +1,4 @@
-import type { PlanLimitWindow } from "@example-org/office-api";
+import type { PlanLimitWindow } from "@agent-office/api";
 
 import type { UsageWindow } from "../types/usage-window";
 

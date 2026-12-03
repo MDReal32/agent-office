@@ -1,4 +1,4 @@
-import type { PlanItem } from "@example-org/office-api";
+import type { PlanItem } from "@agent-office/api";
 
 import { PLAN_STEP_STATUS_LABEL, PLAN_STEP_TEXT_CLASS } from "./const";
 import { PlanStepIcon } from "./PlanStepIcon";

@@ -1,4 +1,4 @@
-import { FOUNDER_DESK_PREFIX, SESSION_DESK_PREFIX } from "@example-org/office-api";
+import { FOUNDER_DESK_PREFIX, SESSION_DESK_PREFIX } from "@agent-office/api";
 
 import type { OfficeState } from "../office-state/types/office-state";
 import type { NamedOccupant } from "../scene/types/named-occupant";

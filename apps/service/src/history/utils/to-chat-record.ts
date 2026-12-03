@@ -1,4 +1,4 @@
-import { type ChatMessageEvent, OFFICE_EVENT, type OfficeEvent } from "@example-org/office-api";
+import { type ChatMessageEvent, OFFICE_EVENT, type OfficeEvent } from "@agent-office/api";
 
 /**
  * What of an event belongs in the chat's history: a chat message, or an agent's report to PM, which

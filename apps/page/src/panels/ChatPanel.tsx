@@ -1,4 +1,4 @@
-import { type MessageImage, SESSION_DESK_PREFIX, type SendMessageResponse } from "@example-org/office-api";
+import { type MessageImage, SESSION_DESK_PREFIX, type SendMessageResponse } from "@agent-office/api";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 
 import { latestConversationId } from "../office-state/latest-conversation-id";

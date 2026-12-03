@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
-import type { PasswordSignIn } from "@example-org/office-api";
+import type { PasswordSignIn } from "@agent-office/api";
 
 import { env } from "../../env";
 import { hashSecret } from "./hash-secret";

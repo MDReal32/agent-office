@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { FloorPlan } from "@example-org/office-api";
+import type { FloorPlan } from "@agent-office/api";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import { filter, firstValueFrom } from "rxjs";

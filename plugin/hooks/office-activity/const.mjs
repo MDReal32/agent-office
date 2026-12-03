@@ -59,13 +59,13 @@ export const PLAN_TOOLS = ["mcp__ccd_turn__update_plan", "TodoWrite"];
 export const PLAN_INPUT_FIELDS = ["items", "advance", "done", "start", "todos"];
 
 /**
- * The image types the office keeps, `CHAT_IMAGE_MEDIA_TYPE` in `@example-org/office-api`.
+ * The image types the office keeps, `CHAT_IMAGE_MEDIA_TYPE` in `@agent-office/api`.
  */
 export const PROMPT_IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 /**
  * The most images of one prompt the office keeps, and the longest base64 text of each, as
- * `MAX_MESSAGE_IMAGES` and `MAX_IMAGE_DATA_LENGTH` in `@example-org/office-api` allow.
+ * `MAX_MESSAGE_IMAGES` and `MAX_IMAGE_DATA_LENGTH` in `@agent-office/api` allow.
  */
 export const MAX_PROMPT_IMAGES = 4;
 

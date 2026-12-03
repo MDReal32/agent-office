@@ -1,4 +1,4 @@
-import type { PlanLimits } from "@example-org/office-api";
+import type { PlanLimits } from "@agent-office/api";
 import { Injectable, Logger } from "@nestjs/common";
 
 import { OfficeSessionService } from "../session/office-session.service";

@@ -1,3 +1,3 @@
-import type { OfficeSession } from "@example-org/office-api";
+import type { OfficeSession } from "@agent-office/api";
 
 export type StoredSession = Pick<OfficeSession, "accessToken">;

@@ -1,4 +1,4 @@
-import { type ChatMessageEvent, FOUNDER_DESK_PREFIX } from "@example-org/office-api";
+import { type ChatMessageEvent, FOUNDER_DESK_PREFIX } from "@agent-office/api";
 
 import type { SaidText } from "../types/said-text";
 

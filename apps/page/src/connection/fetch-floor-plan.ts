@@ -1,4 +1,4 @@
-import type { FloorPlan } from "@example-org/office-api";
+import type { FloorPlan } from "@agent-office/api";
 
 import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { assertResponseOk } from "./assert-response-ok";

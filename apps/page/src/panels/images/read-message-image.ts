@@ -1,4 +1,4 @@
-import { MAX_IMAGE_DATA_LENGTH, type MessageImage } from "@example-org/office-api";
+import { MAX_IMAGE_DATA_LENGTH, type MessageImage } from "@agent-office/api";
 
 import { ChatImageError } from "./chat-image-error";
 import { MAX_IMAGE_EDGE_PX } from "./const";

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { type MessageImage, OFFICE_EVENT } from "@example-org/office-api";
+import { type MessageImage, OFFICE_EVENT } from "@agent-office/api";
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 
 import { PM_LEAD } from "../events/const";

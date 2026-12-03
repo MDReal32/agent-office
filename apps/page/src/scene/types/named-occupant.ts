@@ -1,4 +1,4 @@
-import type { Occupant } from "@example-org/office-api";
+import type { Occupant } from "@agent-office/api";
 
 /**
  * What naming someone needs of an occupant, so a session's author can be named without a desk.

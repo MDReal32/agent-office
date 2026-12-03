@@ -1,4 +1,4 @@
-import type { Room } from "@example-org/office-api";
+import type { Room } from "@agent-office/api";
 
 import type { DeskLayout } from "./desk-layout";
 import type { FloorSpot } from "./floor-spot";

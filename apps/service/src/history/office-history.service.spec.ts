@@ -2,7 +2,7 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { ChatMessageEvent } from "@example-org/office-api";
+import type { ChatMessageEvent } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
 import { CHAT_HISTORY_FILE, CHAT_HISTORY_LIMIT, PM_SESSION_FILE } from "./const";

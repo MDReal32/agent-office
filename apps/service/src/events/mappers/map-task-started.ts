@@ -1,6 +1,6 @@
+import type { OfficeEvent, WorkStartedEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 import type { SDKTaskStartedMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { OfficeEvent, WorkStartedEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
 
 import type { MappingContext } from "../types/mapping-context";
 

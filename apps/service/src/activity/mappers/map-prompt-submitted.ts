@@ -1,5 +1,5 @@
-import type { ChatMessageEvent, PlanUpdatedEvent, WorkStartedEvent } from "@example-org/office-api";
-import { OFFICE_EVENT } from "@example-org/office-api";
+import type { ChatMessageEvent, PlanUpdatedEvent, WorkStartedEvent } from "@agent-office/api";
+import { OFFICE_EVENT } from "@agent-office/api";
 
 import { ROOT_FOUNDER_DESK_ID } from "../../floor-plan/const";
 import { type ACTIVITY_EVENT, INJECTED_PROMPT_PATTERN } from "../const";

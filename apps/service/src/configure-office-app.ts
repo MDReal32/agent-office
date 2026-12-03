@@ -1,8 +1,8 @@
-import { applyHttpHeaders } from "@example-org/nest-http-headers";
 import { VersioningType } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
 import { OFFICE_API_PREFIX } from "./const";
+import { applyHttpHeaders } from "./http-headers/apply-http-headers";
 import { REQUEST_BODY_LIMIT } from "./office/const";
 
 /**

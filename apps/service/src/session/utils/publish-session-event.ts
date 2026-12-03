@@ -1,4 +1,4 @@
-import type { OfficeEvent } from "@example-org/office-api";
+import type { OfficeEvent } from "@agent-office/api";
 
 import { LIVE_ONLY_EVENTS } from "../../events/const";
 import type { OfficeEventBus } from "../../events/office-event-bus.service";

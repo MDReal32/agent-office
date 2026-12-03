@@ -1,4 +1,4 @@
-import type { FloorPlan } from "@example-org/office-api";
+import type { FloorPlan } from "@agent-office/api";
 
 import { createDeskState } from "./create-desk-state";
 import type { OfficeState } from "./types/office-state";

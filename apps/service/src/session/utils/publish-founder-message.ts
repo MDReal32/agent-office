@@ -1,4 +1,4 @@
-import { OFFICE_EVENT } from "@example-org/office-api";
+import { OFFICE_EVENT } from "@agent-office/api";
 
 import type { OfficeEventBus } from "../../events/office-event-bus.service";
 import type { ChatImageStoreService } from "../../history/chat-image-store.service";

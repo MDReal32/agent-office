@@ -1,4 +1,4 @@
-import type { Gender, PersonLook } from "@example-org/office-api";
+import type { Gender, PersonLook } from "@agent-office/api";
 
 import { AVATAR_SIDES, SHOE_COLOR, TORSO_SCALE } from "./const";
 

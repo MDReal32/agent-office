@@ -1,4 +1,4 @@
-import type { MessageImage } from "@example-org/office-api";
+import type { MessageImage } from "@agent-office/api";
 
 /**
  * `founderDeskId` is the desk of the founder who wrote the message, such as `founder-root`.

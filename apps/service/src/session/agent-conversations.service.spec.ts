@@ -2,8 +2,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import type { OfficeEvent } from "@agent-office/api";
 import type { SDKTaskStartedMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { OfficeEvent } from "@example-org/office-api";
 import { describe, expect, it, vi } from "vitest";
 
 import { OfficeEventBus } from "../events/office-event-bus.service";
