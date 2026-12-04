@@ -98,7 +98,7 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 ## 2026-12-04: the office installs as an npm package
 
-**People install the office from its npm package, not as a single executable.** This replaces "it carries its own Node" from "an app people install" above, and the desktop app's sidecar with it: the desktop app starts the installed office instead. The Claude Agent SDK runs every agent session as a Claude Code process, using a Claude Code binary of its own, about 380 MB per platform, that npm installs with it as a dependency. A package brings it the way it brings any dependency, so a machine needs only Node 26. It is installed locally, not globally: people run `npx agent-office setup` in the workspace, setup adds the office as a dev dependency with the workspace's package manager, along with `agent-office` and `agent-office:setup` scripts, and `npx agent-office` then runs the version pinned there, the same for everyone who clones the workspace. A single executable lost: it would either carry that binary inside and unpack it on first run, making every download about 450 MB per platform, or require Claude Code installed apart from the office.
+**People install the office from its npm package, not as a single executable.** This replaces "it carries its own Node" from "an app people install" above, and the desktop app's sidecar with it: the desktop app starts the installed office instead. The Claude Agent SDK runs every agent session as a Claude Code process, using a Claude Code binary of its own, about 380 MB per platform, that npm installs with it as a dependency. A package brings it the way it brings any dependency, so a machine needs only Node 26. It is `@agent-office/cli`, providing the `agent-office` command, since the unscoped `agent-office` on npm is another project's. It is installed locally, not globally: people run `npx @agent-office/cli setup` in the workspace, setup adds the office as a dev dependency with the workspace's package manager, along with `agent-office` and `agent-office:setup` scripts, and `npx agent-office` then runs the version pinned there, the same for everyone who clones the workspace. A single executable lost: it would either carry that binary inside and unpack it on first run, making every download about 450 MB per platform, or require Claude Code installed apart from the office.
 
 ## Open questions
 
@@ -108,6 +108,6 @@ This page records what was decided on 2026-12-03, when the office was planned as
 - **The server.** Running the office behind the team's VPN with a checkout of its own: where, how it is deployed, and who may reach it.
 - **One GitHub App per agent.** How the office holds each agent's GitHub App credentials and commits through GitHub's API under that agent's name.
 - **The people's desks.** Whether the "founders" desks for the people who sign in become a configurable name and room in `office.yml`.
-- **The command's name.** `agent-office` is a placeholder.
+- **The command's name.** `agent-office` is a placeholder for the command; the package is `@agent-office/cli`.
 - **Signing and updates.** How the desktop app and the executable are signed for macOS and Windows, and how they update.
 - **The API contract.** Whether `@agent-office/api` ever gets published for clients outside this repository, or stays internal.

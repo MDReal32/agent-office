@@ -1,11 +1,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { PACKAGE_NAME, SERVER_BIN_PATH, SERVER_MANIFEST_FILE } from "./const.js";
+import { COMMAND_NAME, PACKAGE_NAME, SERVER_BIN_PATH, SERVER_MANIFEST_FILE } from "./const.js";
 
 /**
  * The package's `package.json`, made from the server's: its version, license and runtime
- * dependencies, under the command's name. Answers the version.
+ * dependencies, providing the `agent-office` command. A scoped package is private on npm unless it
+ * says otherwise, hence its public access.
  */
 export const writePackageManifest = packageDirectory => {
   const server = JSON.parse(readFileSync(SERVER_MANIFEST_FILE, "utf8"));
@@ -15,11 +16,10 @@ export const writePackageManifest = packageDirectory => {
     description: "Runs Claude Code agents in your repository and draws them working in a 3D office.",
     license: server.license,
     type: "module",
-    bin: { [PACKAGE_NAME]: SERVER_BIN_PATH },
+    bin: { [COMMAND_NAME]: SERVER_BIN_PATH },
     engines: { node: ">=26" },
-    dependencies: server.dependencies
+    dependencies: server.dependencies,
+    publishConfig: { access: "public" }
   };
   writeFileSync(join(packageDirectory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-
-  return manifest.version;
 };

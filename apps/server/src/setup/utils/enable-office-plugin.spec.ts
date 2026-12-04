@@ -8,7 +8,7 @@ import { enableOfficePlugin } from "./enable-office-plugin";
 
 const DIRECTORY_SOURCE = { source: "directory" as const, path: "/opt/agent-office" };
 
-const npmSource = (version: string) => ({ source: "npm" as const, package: "agent-office", version });
+const npmSource = (version: string) => ({ source: "npm" as const, package: "@agent-office/cli", version });
 
 const createWorkspace = (settings?: object) => {
   const workspace = mkdtempSync(join(tmpdir(), "office-plugin-"));

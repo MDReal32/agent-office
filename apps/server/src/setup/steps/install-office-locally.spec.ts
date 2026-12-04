@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createScriptedPrompter } from "../testing/create-scripted-prompter";
 import { installOfficeLocally } from "./install-office-locally";
 
-const OFFICE_PACKAGE = { name: "agent-office", version: "1.2.3" };
+const OFFICE_PACKAGE = { name: "@agent-office/cli", version: "1.2.3" };
 
 const createCheckout = () => {
   const workspace = mkdtempSync(join(tmpdir(), "office-install-"));
@@ -34,13 +34,13 @@ describe("installOfficeLocally", () => {
     const workspace = createCheckout();
     writeFileSync(
       join(workspace, "package.json"),
-      JSON.stringify({ name: "app", devDependencies: { "agent-office": "1.0.0" } })
+      JSON.stringify({ name: "app", devDependencies: { "@agent-office/cli": "1.0.0" } })
     );
     const { prompter, said } = createScriptedPrompter([]);
 
     await installOfficeLocally(prompter, workspace, OFFICE_PACKAGE, {});
 
-    expect(said).toContain("Kept the workspace's agent-office 1.0.0");
+    expect(said).toContain("Kept the workspace's @agent-office/cli 1.0.0");
     expect(readManifest(workspace).scripts).toEqual({
       "agent-office": "agent-office",
       "agent-office:setup": "agent-office setup"

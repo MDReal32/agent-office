@@ -96,7 +96,7 @@ The office's npm package holds the same files, so it is a marketplace too. A wor
 {
   "extraKnownMarketplaces": {
     "agent-office": {
-      "source": { "source": "npm", "package": "agent-office", "version": "1.0.0" }
+      "source": { "source": "npm", "package": "@agent-office/cli", "version": "1.0.0" }
     }
   },
   "enabledPlugins": {

@@ -3,13 +3,16 @@ import { join } from "node:path";
 export const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..");
 
 /**
- * `npx agent-office` runs the package named like its command, so the package carries that name.
+ * The office's package, under the project's own npm scope, since the unscoped name belongs to
+ * another project. It provides the `agent-office` command.
  */
-export const PACKAGE_NAME = "agent-office";
+export const PACKAGE_NAME = "@agent-office/cli";
+
+export const COMMAND_NAME = "agent-office";
 
 export const OUTPUT_DIRECTORY = join(REPOSITORY_ROOT, "dist");
 
-export const PACKAGE_DIRECTORY = join(OUTPUT_DIRECTORY, PACKAGE_NAME);
+export const PACKAGE_DIRECTORY = join(OUTPUT_DIRECTORY, "cli");
 
 export const SERVER_MANIFEST_FILE = join(REPOSITORY_ROOT, "apps/server/package.json");
 

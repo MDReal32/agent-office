@@ -70,9 +70,10 @@ export const PLUGIN_MARKETPLACE = "agent-office";
 export const PLUGIN_ID = "agent-office@agent-office";
 
 /**
- * The office's package: `npx agent-office` runs it, and setup installs it into the workspace.
+ * The office's package, which provides the `agent-office` command: setup runs from it and installs it
+ * into the workspace.
  */
-export const OFFICE_PACKAGE_NAME = "agent-office";
+export const OFFICE_PACKAGE_NAME = "@agent-office/cli";
 
 /**
  * Installs another package than the one setup runs from, such as a packed file, instead of the same
