@@ -11,6 +11,8 @@ use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
 use crate::office::founder_desks_service::FounderDesksService;
+use crate::roster::agent_files_service::AgentFilesService;
+use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::settings::office_settings::OfficeSettings;
 use crate::workspace::office_config::OfficeConfig;
 
@@ -24,6 +26,7 @@ pub struct OfficeState {
     pub database: OfficeDatabase,
     pub access_tokens: Arc<AccessTokensService>,
     pub activity: Arc<ActivityService>,
+    pub agent_files: Arc<AgentFilesService>,
     pub superadmin: Arc<SuperadminService>,
     pub auth: Arc<AuthService>,
     pub events: Arc<OfficeEventBus>,
@@ -31,4 +34,5 @@ pub struct OfficeState {
     pub founder_desks: Arc<FounderDesksService>,
     pub history: OfficeHistoryService,
     pub images: ChatImageStoreService,
+    pub rooms: Arc<OfficeRoomsService>,
 }

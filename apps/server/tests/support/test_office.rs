@@ -3,11 +3,13 @@ use std::sync::{Arc, Mutex};
 
 use agent_office::app::build_office_router::build_office_router;
 use agent_office::app::build_office_state::build_office_state;
+use agent_office::app::office_state::OfficeState;
 use agent_office::app::office_state_sources::OfficeStateSources;
 use agent_office::app::start_office_tasks::start_office_tasks;
 use agent_office::database::migrate_database::migrate_database;
 use agent_office::database::office_database::OfficeDatabase;
 use agent_office::database::open_office_database::open_office_database;
+use agent_office::events::office_event_bus::OfficeEventBus;
 use agent_office::github::build_github_endpoints::build_github_endpoints;
 use agent_office::github::constants::GITHUB_COM_HOST;
 use agent_office::github::github_endpoints::GithubEndpoints;
@@ -34,6 +36,7 @@ use super::office_response::OfficeResponse;
 #[derive(Debug, Clone)]
 pub struct TestOffice {
     router: Router,
+    state: OfficeState,
 }
 
 impl TestOffice {
@@ -41,16 +44,43 @@ impl TestOffice {
         let mut connection = Connection::open_in_memory().unwrap();
         migrate_database(&mut connection).unwrap();
 
-        Self::start_with(Arc::new(Mutex::new(connection)), github, None)
+        Self::start_with(
+            PathBuf::from(TEST_WORKSPACE),
+            Arc::new(Mutex::new(connection)),
+            github,
+            None,
+        )
+    }
+
+    /// The office over another workspace, such as a copy a test may change.
+    pub fn start_in_workspace(workspace_root: &Path, github: GithubEndpoints) -> Self {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate_database(&mut connection).unwrap();
+
+        Self::start_with(
+            workspace_root.to_path_buf(),
+            Arc::new(Mutex::new(connection)),
+            github,
+            None,
+        )
     }
 
     /// The office over a database file, as it runs, so a test can start it again over the same file.
     pub fn start_over_file(database_file: &Path, github: GithubEndpoints) -> Self {
-        Self::start_with(open_office_database(database_file).unwrap(), github, None)
+        Self::start_with(
+            PathBuf::from(TEST_WORKSPACE),
+            open_office_database(database_file).unwrap(),
+            github,
+            None,
+        )
     }
 
-    pub fn start_with(database: OfficeDatabase, github: GithubEndpoints, page: Option<PageSource>) -> Self {
-        let workspace_root = PathBuf::from(TEST_WORKSPACE);
+    pub fn start_with(
+        workspace_root: PathBuf,
+        database: OfficeDatabase,
+        github: GithubEndpoints,
+        page: Option<PageSource>,
+    ) -> Self {
         let environment = Environment::from([
             ("AGENT_OFFICE_GITHUB_CLIENT_ID".to_owned(), "Iv1.test-app".to_owned()),
             (
@@ -70,8 +100,33 @@ impl TestOffice {
         start_office_tasks(&state).unwrap();
 
         Self {
-            router: build_office_router(state, page),
+            router: build_office_router(state.clone(), page),
+            state,
         }
+    }
+
+    pub fn events(&self) -> Arc<OfficeEventBus> {
+        self.state.events.clone()
+    }
+
+    /// A request with a sign-in and, when given, a JSON body.
+    pub async fn request(
+        &self,
+        method: Method,
+        path: &str,
+        authorization: &str,
+        body: Option<&Value>,
+    ) -> OfficeResponse {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::HOST, OFFICE_HOST)
+            .header(header::AUTHORIZATION, authorization)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(body.map_or_else(Body::empty, |body| Body::from(body.to_string())))
+            .unwrap();
+
+        self.send(request).await
     }
 
     pub async fn send_raw(&self, request: Request<Body>) -> Response {
@@ -94,6 +149,7 @@ impl TestOffice {
         migrate_database(&mut connection).unwrap();
 
         Self::start_with(
+            PathBuf::from(TEST_WORKSPACE),
             Arc::new(Mutex::new(connection)),
             build_github_endpoints(GITHUB_COM_HOST),
             Some(PageSource::Directory(page_directory)),

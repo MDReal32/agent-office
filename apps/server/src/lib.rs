@@ -19,6 +19,7 @@ pub mod launch;
 pub mod messages;
 pub mod office;
 pub mod page;
+pub mod roster;
 pub mod settings;
 pub mod validation;
 pub mod workspace;

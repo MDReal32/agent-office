@@ -1,32 +1,17 @@
 use std::path::Path;
 
-use super::constants::AGENT_FILE_EXTENSION;
 use super::floor_plan_error::FloorPlanError;
+use super::list_agent_files::list_agent_files;
 use super::read_workspace_agent::read_workspace_agent;
 use super::workspace_agent::WorkspaceAgent;
 
 /// The agents defined in the workspace's agents folder, in the order of their file names, or none
 /// when the folder isn't there.
 pub fn read_workspace_agents(agents_directory: &Path) -> Result<Vec<WorkspaceAgent>, FloorPlanError> {
-    if !agents_directory.exists() {
-        return Ok(Vec::new());
-    }
-    let read_error = |source| FloorPlanError::Read {
+    let agent_files = list_agent_files(agents_directory).map_err(|source| FloorPlanError::Read {
         path: agents_directory.to_path_buf(),
         source,
-    };
-    let mut agent_files = Vec::new();
-    for entry in std::fs::read_dir(agents_directory).map_err(read_error)? {
-        let entry = entry.map_err(read_error)?;
-        let path = entry.path();
-        let is_agent_file = path
-            .extension()
-            .is_some_and(|extension| extension == AGENT_FILE_EXTENSION);
-        if is_agent_file && entry.file_type().map_err(read_error)?.is_file() {
-            agent_files.push(path);
-        }
-    }
-    agent_files.sort();
+    })?;
 
     agent_files.iter().map(|path| read_workspace_agent(path)).collect()
 }

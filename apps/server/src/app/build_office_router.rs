@@ -11,6 +11,7 @@ use crate::http_headers::apply_http_headers::apply_http_headers;
 use crate::office::office_controller::office_controller;
 use crate::page::page_source::PageSource;
 use crate::page::serve_page::serve_page;
+use crate::roster::roster_controller::roster_controller;
 
 /// The largest request body the office reads, room for a message's images as base64.
 const REQUEST_BODY_LIMIT: usize = 25 * 1024 * 1024;
@@ -22,7 +23,8 @@ pub fn build_office_router(state: OfficeState, page: Option<PageSource>) -> Rout
     let api = Router::new()
         .merge(auth_controller())
         .merge(office_controller())
-        .merge(activity_controller());
+        .merge(activity_controller())
+        .merge(roster_controller());
 
     Router::new()
         .nest(OFFICE_API_PREFIX, api)

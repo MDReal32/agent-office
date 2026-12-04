@@ -1,0 +1,88 @@
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::routing::{get, post, put};
+use axum::{Json, Router};
+
+use super::agent_changes::AgentChanges;
+use super::roster::Roster;
+use super::roster_agent::RosterAgent;
+use super::roster_room::RosterRoom;
+use crate::access::superadmin_desk_id::SuperadminDeskId;
+use crate::app::office_state::OfficeState;
+use crate::exceptions::http_exception::HttpException;
+use crate::validation::valid_json::ValidJson;
+
+/// The superadmin edits the workspace's rooms and agents from the page, under `/v1/roster`.
+pub fn roster_controller() -> Router<OfficeState> {
+    Router::new()
+        .route("/v1/roster", get(roster))
+        .route("/v1/roster/agents", post(create_agent))
+        .route("/v1/roster/agents/{agent_id}", put(update_agent).delete(remove_agent))
+        .route("/v1/roster/rooms", post(create_room))
+        .route("/v1/roster/rooms/{room_id}", put(update_room).delete(remove_room))
+}
+
+async fn roster(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+) -> Result<Json<Roster>, HttpException> {
+    Ok(Json(Roster {
+        rooms: state.rooms.list()?,
+        agents: state.agent_files.list()?,
+        coordinator: state.config.coordinator.agent.clone(),
+    }))
+}
+
+async fn create_agent(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    ValidJson(agent): ValidJson<RosterAgent>,
+) -> Result<(StatusCode, Json<RosterAgent>), HttpException> {
+    Ok((StatusCode::CREATED, Json(state.agent_files.create(agent)?)))
+}
+
+async fn update_agent(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    Path(agent_id): Path<String>,
+    ValidJson(changes): ValidJson<AgentChanges>,
+) -> Result<Json<RosterAgent>, HttpException> {
+    Ok(Json(state.agent_files.update(&agent_id, changes)?))
+}
+
+async fn remove_agent(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    Path(agent_id): Path<String>,
+) -> Result<StatusCode, HttpException> {
+    state.agent_files.remove(&agent_id)?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn create_room(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    ValidJson(room): ValidJson<RosterRoom>,
+) -> Result<(StatusCode, Json<RosterRoom>), HttpException> {
+    Ok((StatusCode::CREATED, Json(state.rooms.create(room)?)))
+}
+
+async fn update_room(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    Path(room_id): Path<String>,
+    ValidJson(room): ValidJson<RosterRoom>,
+) -> Result<Json<RosterRoom>, HttpException> {
+    Ok(Json(state.rooms.update(&room_id, room)?))
+}
+
+async fn remove_room(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    Path(room_id): Path<String>,
+) -> Result<StatusCode, HttpException> {
+    state.rooms.remove(&room_id)?;
+
+    Ok(StatusCode::NO_CONTENT)
+}
