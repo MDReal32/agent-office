@@ -13,7 +13,7 @@ This page is what a repository must provide to be an agent office workspace. Eve
 | The assistant's person file    | `assistant.person`         |
 | `.claude/settings.json`        | Claude Code's own          |
 
-`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, and the plugin's entries in `.claude/settings.json`. The coordinator needs no agent file of its own, and its person and instructions files are optional.
+`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, and the plugin's entries in `.claude/settings.json`, whose marketplace is the office's npm package at the office's version, or the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
@@ -90,13 +90,13 @@ The office ships its activity hook as a Claude Code plugin, `agent-office`, and 
 | `plugin/hooks/hooks.json`           | The five hook entries, each running `node` on the hook through `${CLAUDE_PLUGIN_ROOT}` |
 | `plugin/hooks/office-activity/`     | The hook itself                                                                        |
 
-A workspace enables it in its `.claude/settings.json`, which every session there reads once the folder is trusted:
+The office's npm package holds the same files, so it is a marketplace too. A workspace enables the plugin in its `.claude/settings.json`, which every session there reads once the folder is trusted; setup writes it, with the package at the office's version, so every machine that clones the workspace fetches the same plugin:
 
 ```json
 {
   "extraKnownMarketplaces": {
     "agent-office": {
-      "source": { "source": "github", "repo": "example-org/agent-office" }
+      "source": { "source": "npm", "package": "agent-office", "version": "1.0.0" }
     }
   },
   "enabledPlugins": {
@@ -105,7 +105,7 @@ A workspace enables it in its `.claude/settings.json`, which every session there
 }
 ```
 
-A private repository is cloned with the git credentials of the machine the session runs on, over SSH when it works and otherwise HTTPS through git's credential helper, such as the one `gh auth setup-git` sets up. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
+A marketplace in a git repository works as well, `{ "source": "github", "repo": "example-org/agent-office" }`; a private repository is cloned with the git credentials of the machine the session runs on, over SSH when it works and otherwise HTTPS through git's credential helper, such as the one `gh auth setup-git` sets up. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
 
 | Setting                | Where                                       | Holds                                                                                                                                                                                     |
 | ---------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

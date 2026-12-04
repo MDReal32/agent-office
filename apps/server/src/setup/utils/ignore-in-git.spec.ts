@@ -5,7 +5,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ignoreDatabaseInGit } from "./ignore-database-in-git";
+import { DATABASE_IGNORE_LINES } from "../const";
+import { ignoreInGit } from "./ignore-in-git";
+
+const ignoreDatabaseInGit = (checkout: string) => ignoreInGit(checkout, "agent-office.db", DATABASE_IGNORE_LINES);
 
 const createCheckout = (gitignore?: string) => {
   const directory = mkdtempSync(join(tmpdir(), "office-setup-"));
@@ -17,7 +20,7 @@ const createCheckout = (gitignore?: string) => {
   return directory;
 };
 
-describe("ignoreDatabaseInGit", () => {
+describe("ignoreInGit", () => {
   it("adds the database after a blank line, once", async () => {
     const checkout = createCheckout("node_modules");
 

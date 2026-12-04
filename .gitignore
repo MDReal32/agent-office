@@ -8,6 +8,7 @@ node_modules/
 
 # Builds and caches
 **/build
+/dist
 coverage
 *.tsbuildinfo
 vite.config.*.timestamp*

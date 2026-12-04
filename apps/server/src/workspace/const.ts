@@ -8,6 +8,7 @@ export const OFFICE_CONFIG = Symbol("OFFICE_CONFIG");
 export const OFFICE_CONFIG_FILE = ".claude/office/office.yml";
 
 /**
- * The office's own repository is an Nx workspace, so its root is the folder holding this file.
+ * The office's root holds the marketplace of its Claude Code plugin, in a checkout of its repository
+ * and in its installed package alike, so the folder holding this file is the root.
  */
-export const OFFICE_ROOT_MARKER = "nx.json";
+export const OFFICE_ROOT_MARKER = ".claude-plugin/marketplace.json";

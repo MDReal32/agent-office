@@ -1,0 +1,35 @@
+import { join } from "node:path";
+
+export const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..");
+
+/**
+ * `npx agent-office` runs the package named like its command, so the package carries that name.
+ */
+export const PACKAGE_NAME = "agent-office";
+
+export const OUTPUT_DIRECTORY = join(REPOSITORY_ROOT, "dist");
+
+export const PACKAGE_DIRECTORY = join(OUTPUT_DIRECTORY, PACKAGE_NAME);
+
+export const SERVER_MANIFEST_FILE = join(REPOSITORY_ROOT, "apps/server/package.json");
+
+/**
+ * What the package holds, at the same paths as in this repository, so the office finds its files
+ * the same way in both: its root is the folder holding the plugin's marketplace.
+ */
+export const PACKAGE_CONTENTS = [
+  "apps/server/bin",
+  "apps/server/build",
+  "apps/server/starting-agents",
+  "apps/client/build",
+  "plugin/.claude-plugin",
+  "plugin/hooks",
+  ".claude-plugin/marketplace.json"
+];
+
+/**
+ * Files inside those paths that only this repository needs.
+ */
+export const LEFT_OUT_FILE = /\.test\.js$/;
+
+export const SERVER_BIN_PATH = "apps/server/bin/agent-office.js";

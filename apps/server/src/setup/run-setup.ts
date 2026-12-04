@@ -6,24 +6,29 @@ import { readSavedSettings } from "../settings/utils/read-saved-settings";
 import { resolveOfficeSettings } from "../settings/utils/resolve-office-settings";
 import { saveSettings } from "../settings/utils/save-settings";
 import { loadOfficeConfig } from "../workspace/utils/load-office-config";
-import { CLAUDE_SETTINGS_FILE, START_COMMAND } from "./const";
+import { CLAUDE_SETTINGS_FILE, DATABASE_IGNORE_LINES } from "./const";
 import { askClaudeCredential } from "./steps/ask-claude-credential";
 import { askGithubApp } from "./steps/ask-github-app";
 import { askGithubHost } from "./steps/ask-github-host";
 import { askGithubOrg } from "./steps/ask-github-org";
 import { askOfficeUrl } from "./steps/ask-office-url";
+import { installOfficeLocally } from "./steps/install-office-locally";
 import { locateWorkspace } from "./steps/locate-workspace";
 import type { SetupContext } from "./types/setup-context";
 import { enableOfficePlugin } from "./utils/enable-office-plugin";
+import { findMarketplaceSource } from "./utils/find-marketplace-source";
 import { findSettingOverrides } from "./utils/find-setting-overrides";
-import { ignoreDatabaseInGit } from "./utils/ignore-database-in-git";
+import { findStartCommand } from "./utils/find-start-command";
+import { ignoreInGit } from "./utils/ignore-in-git";
+import { readOfficePackage } from "./utils/read-office-package";
 import { writeGithubOrg } from "./utils/write-github-org";
 import { writeStartingAgents } from "./utils/write-starting-agents";
 
 /**
  * `agent-office setup`: finds the workspace, or creates one with the owner's agreement, opens its
  * database, asks for each setting with the saved answer as its default, writes the starting agents,
- * enables the office's plugin and saves the answers, which it checks first.
+ * enables the office's plugin, saves the answers, which it checks first, and installs the office into
+ * the workspace when it runs from the office's package.
  */
 export const runSetup = async ({ prompter, startDirectory, officeRoot, environment }: SetupContext) => {
   const workspaceRoot = await locateWorkspace(prompter, startDirectory);
@@ -33,7 +38,7 @@ export const runSetup = async ({ prompter, startDirectory, officeRoot, environme
   const database = openOfficeDatabase(join(workspaceRoot, DATABASE_FILE_NAME), null);
   try {
     prompter.say(`Database: ${join(workspaceRoot, DATABASE_FILE_NAME)}, readable by you only`);
-    if (await ignoreDatabaseInGit(workspaceRoot)) {
+    if (await ignoreInGit(workspaceRoot, DATABASE_FILE_NAME, DATABASE_IGNORE_LINES)) {
       prompter.say(`Added ${DATABASE_FILE_NAME} to the workspace's .gitignore`);
     }
 
@@ -56,17 +61,19 @@ export const runSetup = async ({ prompter, startDirectory, officeRoot, environme
       prompter.say(written ? `Wrote ${fileName} to ${config.agents}` : `Kept the workspace's own ${fileName}`);
     }
 
-    if (enableOfficePlugin(workspaceRoot, officeRoot)) {
+    const officePackage = readOfficePackage(officeRoot);
+    if (enableOfficePlugin(workspaceRoot, findMarketplaceSource(officePackage, officeRoot))) {
       prompter.say(`Enabled the office's plugin in ${CLAUDE_SETTINGS_FILE}`);
     }
 
     saveSettings(database, settings);
     prompter.say("Saved the settings.");
+    await installOfficeLocally(prompter, workspaceRoot, officePackage, environment);
     for (const variable of findSettingOverrides(environment)) {
       prompter.say(`Note: ${variable} is set in the environment and overrides the saved setting.`);
     }
 
-    prompter.say(`\nStart the office with \`${START_COMMAND}\` in the workspace.`);
+    prompter.say(`\nStart the office with \`${findStartCommand(officePackage)}\` in the workspace.`);
   } finally {
     database.close();
   }

@@ -4,7 +4,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [swc.vite()],
   resolve: {
-    external: true
+    external: true,
+    noExternal: ["@agent-office/api"]
   },
   build: {
     ssr: true,
