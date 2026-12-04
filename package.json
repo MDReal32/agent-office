@@ -14,7 +14,9 @@
     "check:fix": "biome check --write .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "setup:browser": "node tools/browser/setup-browser.js"
+    "setup:browser": "node tools/browser/setup-browser.js",
+    "link:command": "cd apps/server && npm link",
+    "unlink:command": "npm uninstall --global @agent-office/server"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

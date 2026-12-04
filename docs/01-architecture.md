@@ -41,15 +41,18 @@ Agent sessions sign in to Claude with a person's subscription, not an API key, s
 
 ## Running it
 
-The office runs inside its workspace, the way git runs inside a repository: `agent-office`, the command the service package provides, is started in the workspace and finds the nearest `.claude/office/office.yml` from the folder it is started in. No setting names the workspace. A workspace installs the office's packages and runs the command:
+The office runs inside its workspace, the way git runs inside a repository: `agent-office`, the command the server package provides, is started in the workspace and finds the nearest `.claude/office/office.yml` from the folder it is started in. No setting names the workspace. Build this repository and link the command onto the PATH once, then run it in the workspace:
 
 ```bash
 yarn install                # in this repository, then
 yarn nx run-many -t build
+yarn link:command           # once: puts agent-office on the PATH; yarn unlink:command removes it
 cd <the workspace>
-yarn agent-office setup     # once, and again to change a setting
-yarn agent-office           # serves the page and the API on http://localhost:3500
+agent-office setup          # once, and again to change a setting
+agent-office                # serves the page and the API on http://localhost:3500
 ```
+
+The link points at this checkout, so a new build is picked up without linking again. It goes into the global folder of the Node that runs `npm`, so the command is there while that Node is the active one. A workspace that installs the office's packages can also run it as `yarn agent-office`.
 
 The office runs at one address, `http://localhost:3500` unless setup saved another: it listens there, serves the page's build, `apps/client/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
 
