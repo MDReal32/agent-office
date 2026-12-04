@@ -11,7 +11,7 @@ const [command] = process.argv.slice(2);
 if (command === SETUP_COMMAND) {
   await import("../build/agent-office.setup.js");
 } else if (command === undefined) {
-  await import("../build/agent-office.service.js");
+  await import("../build/agent-office.server.js");
 } else {
   process.stderr.write(
     `Unknown command "${command}". Run \`agent-office\` to start the office, or \`agent-office setup\`.\n`

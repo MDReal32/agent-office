@@ -17,9 +17,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@agent-office/page@workspace:apps/page":
+"@agent-office/client@workspace:apps/client":
   version: 0.0.0-use.local
-  resolution: "@agent-office/page@workspace:apps/page"
+  resolution: "@agent-office/client@workspace:apps/client"
   dependencies:
     "@agent-office/api": "workspace:^"
     "@react-three/drei": "npm:^10.7.9"
@@ -63,9 +63,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@agent-office/service@workspace:apps/service":
+"@agent-office/server@workspace:apps/server":
   version: 0.0.0-use.local
-  resolution: "@agent-office/service@workspace:apps/service"
+  resolution: "@agent-office/server@workspace:apps/server"
   dependencies:
     "@agent-office/api": "workspace:^"
     "@anthropic-ai/claude-agent-sdk": "npm:0.3.334"

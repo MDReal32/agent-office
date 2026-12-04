@@ -8,12 +8,12 @@ The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Bio
 
 | Path           | Package                 | Moved from                      | What it is                                                                         |
 | -------------- | ----------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| `apps/service` | `@agent-office/service` | `apps/server/office`            | The NestJS service: runs the agent sessions and serves the office's API            |
-| `apps/page`    | `@agent-office/page`    | `apps/client/office`            | The React page with the three.js office, the chat and the desk panels              |
+| `apps/server`  | `@agent-office/server`  | `apps/server/office`            | The NestJS service: runs the agent sessions and serves the office's API            |
+| `apps/client`  | `@agent-office/client`  | `apps/client/office`            | The React page with the three.js office, the chat and the desk panels              |
 | `libs/api`     | `@agent-office/api`     | `libs/office-api`               | The HTTP contract both share: auth, events, floor plan, limits, messages, activity |
 | `plugin/`      | `agent-office` plugin   | `.claude/hooks/office-activity` | The Claude Code plugin a workspace enables; its hook reports sessions              |
 
-`apps/service/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), is copied into the service, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
+`apps/server/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), is copied into the service, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
 
 ## The service
 
@@ -51,9 +51,9 @@ yarn agent-office setup     # once, and again to change a setting
 yarn agent-office           # serves the page and the API on http://localhost:3500
 ```
 
-The office runs at one address, `http://localhost:3500` unless setup saved another: it listens there, serves the page's build, `apps/page/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
+The office runs at one address, `http://localhost:3500` unless setup saved another: it listens there, serves the page's build, `apps/client/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
 
-In development the page's dev server runs here with `yarn nx run @agent-office/page:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`, from the environment or this repository's `.env`, or the default address. The page calls the API by relative paths, so it works the same both ways.
+In development the page's dev server runs here with `yarn nx run @agent-office/client:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`, from the environment or this repository's `.env`, or the default address. The page calls the API by relative paths, so it works the same both ways.
 
 The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start outside a workspace, or when its `office.yml` is invalid, naming what is wrong.
 

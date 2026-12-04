@@ -1,5 +1,5 @@
 {
-  "name": "@agent-office/service",
+  "name": "@agent-office/server",
   "version": "0.0.0-dev.0",
   "private": true,
   "license": "UNLICENSED",
@@ -10,7 +10,7 @@
   "scripts": {
     "build": "vite build",
     "lint": "biome check .",
-    "start": "node build/agent-office.service.js",
+    "start": "node build/agent-office.server.js",
     "start:debug": "vite-node --inspect src/main.ts",
     "start:dev": "vite-node src/main.ts",
     "test": "vitest run --project unit",

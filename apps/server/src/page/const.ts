@@ -1,7 +1,7 @@
 /**
  * Where the page's build lands, relative to the office's root.
  */
-export const PAGE_BUILD_PATH = "apps/page/build";
+export const PAGE_BUILD_PATH = "apps/client/build";
 
 export const PAGE_ENTRY_FILE = "index.html";
 

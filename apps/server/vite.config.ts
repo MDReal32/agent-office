@@ -11,7 +11,7 @@ export default defineConfig({
     outDir: "build",
     lib: {
       entry: {
-        "agent-office.service": "src/main.ts",
+        "agent-office.server": "src/main.ts",
         "agent-office.setup": "src/setup/main.ts"
       },
       formats: ["es"]

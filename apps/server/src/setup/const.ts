@@ -1,7 +1,7 @@
 /**
  * The agents the office ships, relative to the office's root, which setup writes into the workspace.
  */
-export const STARTING_AGENTS_PATH = "apps/service/starting-agents";
+export const STARTING_AGENTS_PATH = "apps/server/starting-agents";
 
 /**
  * A sign-in code GitHub never issued: answering it tells a known client ID and secret, which GitHub

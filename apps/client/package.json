@@ -1,5 +1,5 @@
 {
-  "name": "@agent-office/page",
+  "name": "@agent-office/client",
   "version": "0.0.0-dev.0",
   "private": true,
   "type": "module",

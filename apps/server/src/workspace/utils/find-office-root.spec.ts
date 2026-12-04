@@ -20,7 +20,7 @@ describe("findOfficeRoot", () => {
 
   it("walks up from an app folder to the folder holding nx.json", () => {
     writeFileSync(join(sandbox, "nx.json"), "{}");
-    const appDirectory = join(sandbox, "apps", "service", "src");
+    const appDirectory = join(sandbox, "apps", "server", "src");
     mkdirSync(appDirectory, { recursive: true });
 
     expect(findOfficeRoot(appDirectory)).toBe(sandbox);
