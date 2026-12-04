@@ -1,5 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,13 +18,28 @@ import { openDatabase } from "../database/utils/open-database";
 import { readSavedSettings } from "../settings/utils/read-saved-settings";
 import { TEST_WORKSPACE_ROOT } from "../testing/const";
 import { findOfficeRoot } from "../workspace/utils/find-office-root";
+import { loadOfficeConfig } from "../workspace/utils/load-office-config";
 import { runSetup } from "./run-setup";
 import { answerGithubCheck } from "./testing/answer-github-check";
 import { createScriptedPrompter } from "./testing/create-scripted-prompter";
 
 const OFFICE_ROOT = findOfficeRoot(import.meta.dirname);
 
-const FIRST_ANSWERS = ["http://localhost:4100", "", "Iv1.wrong", "wrong", "Iv1.right", "right-secret", "token", "tok"];
+const FIRST_ANSWERS = [
+  "http://localhost:4100",
+  "",
+  "",
+  "Iv1.wrong",
+  "wrong",
+  "Iv1.right",
+  "right-secret",
+  "token",
+  "tok"
+];
+
+const FRESH_ANSWERS = ["", "", "", "new-org", "Iv1.right", "right-secret", ""];
+
+const createFolder = () => realpathSync(mkdtempSync(join(tmpdir(), "office-setup-")));
 
 const createWorkspace = () => {
   const workspace = mkdtempSync(join(tmpdir(), "office-setup-"));
@@ -98,7 +122,7 @@ describe("runSetup", () => {
     await setUp(workspace, FIRST_ANSWERS).run;
     const saved = readSaved(workspace);
 
-    const { run, said } = setUp(workspace, ["", "", "", "", "", ""], { AGENT_OFFICE_URL: "http://localhost:4200" });
+    const { run, said } = setUp(workspace, ["", "", "", "", "", "", ""], { AGENT_OFFICE_URL: "http://localhost:4200" });
     await run;
 
     expect(readSaved(workspace)).toEqual(saved);
@@ -106,10 +130,54 @@ describe("runSetup", () => {
     expect(said).toContain("Note: AGENT_OFFICE_URL is set in the environment and overrides the saved setting.");
   });
 
-  it("refuses to run outside a workspace, saving nothing", async () => {
-    const outside = mkdtempSync(join(tmpdir(), "office-setup-"));
+  it("creates an office at the root of the git checkout it runs in, when there is none", async () => {
+    const repository = createFolder();
+    execFileSync("git", ["init", "--quiet"], { cwd: repository });
+    const subfolder = join(repository, "packages/app");
+    mkdirSync(subfolder, { recursive: true });
 
-    await expect(setUp(outside, []).run).rejects.toThrow(/no workspace/);
-    expect(existsSync(join(outside, "agent-office.db"))).toBe(false);
+    const { run, said, remaining } = setUp(subfolder, FRESH_ANSWERS);
+    await run;
+
+    expect(remaining).toEqual([]);
+    expect(said).toContain(`No office here yet. Setup would make ${repository} its workspace.`);
+    expect(loadOfficeConfig(repository)).toMatchObject({
+      coordinator: { agent: "coordinator" },
+      signIn: { githubOrg: "new-org" }
+    });
+    expect(existsSync(join(repository, "agent-office.db"))).toBe(true);
+    expect(existsSync(join(repository, ".claude/agents/hr.md"))).toBe(true);
+    expect(JSON.parse(readFileSync(join(repository, ".claude/settings.json"), "utf8"))).toEqual({
+      extraKnownMarketplaces: { "agent-office": { source: { source: "directory", path: OFFICE_ROOT } } },
+      enabledPlugins: { "agent-office@agent-office": true }
+    });
+  });
+
+  it("creates it at the root of a Node monorepo outside git", async () => {
+    const monorepo = createFolder();
+    writeFileSync(join(monorepo, "package.json"), JSON.stringify({ workspaces: ["packages/*"] }));
+    const subfolder = join(monorepo, "packages/app");
+    mkdirSync(subfolder, { recursive: true });
+
+    await setUp(subfolder, FRESH_ANSWERS).run;
+
+    expect(existsSync(join(monorepo, ".claude/office/office.yml"))).toBe(true);
+    expect(existsSync(join(subfolder, ".claude"))).toBe(false);
+  });
+
+  it("creates it in the folder it runs in outside git and monorepos", async () => {
+    const folder = createFolder();
+
+    await setUp(folder, FRESH_ANSWERS).run;
+
+    expect(existsSync(join(folder, ".claude/office/office.yml"))).toBe(true);
+  });
+
+  it("writes nothing when the owner doesn't want an office there", async () => {
+    const folder = createFolder();
+
+    await expect(setUp(folder, ["no"]).run).rejects.toThrow("Setup stopped. Nothing was saved.");
+    expect(existsSync(join(folder, ".claude"))).toBe(false);
+    expect(existsSync(join(folder, "agent-office.db"))).toBe(false);
   });
 });

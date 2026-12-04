@@ -19,7 +19,7 @@ export const askGithubApp = async (
   prompter.say(`\nThe office signs people in with a GitHub App on ${place.host}. In the App's settings:`);
   prompter.say(`  - Callback URL: ${new URL(GITHUB_CALLBACK_PATH, place.officeUrl).href}`);
   prompter.say('  - Permission: Organization, "Members", read-only');
-  prompter.say(`  - Installed on: ${place.githubOrg ?? "the organization office.yml names under sign-in, github-org"}`);
+  prompter.say(`  - Installed on: ${place.githubOrg}`);
 
   while (true) {
     const githubClientId = await prompter.ask("Client ID", saved.githubClientId);
