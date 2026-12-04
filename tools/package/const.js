@@ -1,5 +1,7 @@
 import { join } from "node:path";
 
+// TODO: pack the Rust executable per platform instead of the Nest build, in step 14 group 5 of the migration plan.
+
 export const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..");
 
 /**

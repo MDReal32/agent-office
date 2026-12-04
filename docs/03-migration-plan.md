@@ -149,7 +149,7 @@ The office's package is `@agent-office/cli`, which provides the `agent-office` c
 
 ## 14. Rewrite the server in Rust
 
-The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, so the office runs as one native executable without Node. The Rust server is built in `apps/server-rust` beside the Nest one, module by module, each answering the same API the page and the hook call, with its tests carried over: the Vitest specs become Rust unit tests, and the e2e tests become tests that send requests to the axum router. Nx knows the crate through the `@monodon/rust` plugin, which finds it in the root Cargo workspace and names the project after its Cargo package, `agent-office`; its `project.json` runs the plugin's build, check, Clippy, test and run executors, with Cargo's output in `dist/target`, and `cargo fmt --check` before Clippy, so `yarn nx run-many -t build lint test` covers it. Check each crate's installed version and docs before using it.
+The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, so the office runs as one native executable without Node. The Rust server replaced the Nest one in `apps/server` after the second group below; the groups after it are ported there from the Nest code at commit `c7da562`, the last one that holds it, read with `git show c7da562:apps/server/src/<path>`. Each module answers the same API the page and the hook call, with its tests carried over: the Vitest specs become Rust unit tests, and the e2e tests become tests that send requests to the axum router. Nx knows the crate through the `@monodon/rust` plugin, which finds it in the root Cargo workspace and names the project after its Cargo package, `agent-office`; its `project.json` runs the plugin's build, check, Clippy, test and run executors, with Cargo's output in `dist/target`, and `cargo fmt --check` before Clippy, so `yarn nx run-many -t build lint test` covers it. Check each crate's installed version and docs before using it.
 
 | Order | Modules                                                   | What it takes                                                                                        |
 | ----- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -160,7 +160,7 @@ The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, s
 | 5     | Setup and launch                                          | Setup's questions in ratatui, the local install, the browser, Claude Code's download                 |
 | 6     | The hook                                                  | `agent-office hook`, replacing the Node hook in the plugin                                           |
 
-Once the Rust server passes every test and runs the test workspace, the Nest server is removed, `apps/server-rust` becomes `apps/server`, and `yarn pack:office` packs the executable per platform.
+Until the last group is in, the office doesn't run end to end: the page signs in, but the rooms, the agents and setup come back group by group. Group 5 brings back `yarn pack:office`, packing the executable per platform, and the test workspace runs the office again once every group passes its tests.
 
 ## 15. Add the desktop app
 

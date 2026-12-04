@@ -1,6 +1,6 @@
 # Agent office
 
-This repository is the agent office: a NestJS service and a React and three.js page that run Claude Code agents in a separate repository, the **workspace**, and draw them working in a 3D office. Start with [README.md](README.md), then the docs in order.
+This repository is the agent office: a Rust service and a React and three.js page that run Claude Code agents in a separate repository, the **workspace**, and draw them working in a 3D office. Start with [README.md](README.md), then the docs in order.
 
 ## Where things stand
 

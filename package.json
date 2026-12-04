@@ -14,10 +14,7 @@
     "check:fix": "biome check --write .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "link:command": "cd apps/server && npm link",
-    "pack:office": "nx run-many -t build -p @agent-office/server @agent-office/client && node tools/package/pack-office.js",
-    "setup:browser": "node tools/browser/setup-browser.js",
-    "unlink:command": "npm uninstall --global @agent-office/server"
+    "setup:browser": "node tools/browser/setup-browser.js"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

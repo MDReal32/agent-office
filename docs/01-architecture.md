@@ -4,16 +4,16 @@ This page describes the agent office as it will stand in this repository once [t
 
 ## Packages
 
-The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Biome for linting and formatting, Vitest for tests, Vite for builds.
+The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Biome for linting and formatting, Vitest for tests, Vite for builds. The server is a Rust crate in a root Cargo workspace, which Nx runs through `@monodon/rust`: Cargo builds and tests it, Clippy lints it and rustfmt formats it.
 
 | Path           | Package                 | Moved from                      | What it is                                                                         |
 | -------------- | ----------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| `apps/server`  | `@agent-office/server`  | `apps/server/office`            | The NestJS service: runs the agent sessions and serves the office's API            |
+| `apps/server`  | `agent-office` crate    | `apps/server/office`            | The Rust service on axum: runs the agent sessions and serves the API and the page  |
 | `apps/client`  | `@agent-office/client`  | `apps/client/office`            | The React page with the three.js office, the chat and the desk panels              |
 | `libs/api`     | `@agent-office/api`     | `libs/office-api`               | The HTTP contract both share: auth, events, floor plan, limits, messages, activity |
 | `plugin/`      | `agent-office` plugin   | `.claude/hooks/office-activity` | The Claude Code plugin a workspace enables; its hook reports sessions              |
 
-`apps/server/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), is copied into the service, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
+`apps/server/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), lives in the service's own `http_headers` module, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
 
 ## The service
 
