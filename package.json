@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@monodon/rust": "3.0.0",
     "@nx/vite": "^23.3.3",
     "@swc-node/register": "~1.11.1",
     "@swc/core": "^1.16.22",
