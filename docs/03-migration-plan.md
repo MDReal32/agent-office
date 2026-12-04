@@ -123,6 +123,24 @@ Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.d
 
 The GitHub organization stays in the workspace's `office.yml`, since the workspace decides who may enter. The settings `.env` holds today move into the database, so the office has no `.env` of its own once this step is done, and it no longer reads the workspace's; an environment variable under the office's own `AGENT_OFFICE_` prefix still overrides a setting, for a server deployment. The secrets are stored in the database as they are, and the database file is readable only by the user who created it.
 
+### Later: a modern terminal look for setup
+
+Setup works, but its questions are plain lines read with Node's `readline`, which look dated. The plan, not started, is to draw them with Clack (`@clack/prompts`), the framed step-by-step look of many current command-line tools. Check its installed version's types before writing it.
+
+| Part             | Today                                                     | With Clack                                                                                     |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| The run          | Lines printed one after another                           | A frame that opens with `agent-office setup` and closes with how to start the office           |
+| A question       | `Office address [http://localhost:3500]:`, its hint above | The question with its hint dimmed below it, and the saved answer filled in, ready to edit      |
+| A wrong answer   | A message, then the question again                        | The message under the field, which stays open                                                  |
+| A secret         | Typed unseen, with `[saved]` as its hint                  | Masked as it is typed, with "Enter keeps the saved one"                                        |
+| A choice         | A numbered list, answered with a number                   | A list chosen with the arrow keys                                                              |
+| The GitHub App   | The callback URL, permission and organization as lines    | A note box headed "GitHub App" holding the three                                               |
+| Checking the App | "Checking them with github.com…", then a line             | A spinner that ends as accepted or refused                                                     |
+| Files written    | Plain lines                                               | Success lines, and a warning for an `AGENT_OFFICE_` variable that overrides a setting          |
+| Stopping         | Ctrl+C ends the reader                                    | Ctrl+C or Escape at any question stops setup with "Setup stopped", in the frame's closing line |
+
+The steps already talk to the terminal only through a `Prompter`, so the change replaces the hand-written reader in `setup/utils` with one Clack prompter and gives the `Prompter` the calls above: a beginning and an end, info, success and warning lines, a note, a spinner, and an answer check on each question. Tests keep using a scripted prompter. The owner's own questions about the setup command are to be collected here before it starts.
+
 ## 13. Add the `agent-office` command
 
 `agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser. `agent-office --desktop` opens it in the desktop app of step 14 instead. Without a finished setup it says so and points at `agent-office setup`. The command is the service built as a Node single executable application, so it carries its own Node and runs on a machine without Node installed; built with Node 26, it always has `node:sqlite`. Check Node's single executable application docs for the installed version before building it, along with how it embeds the page's files.
