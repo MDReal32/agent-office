@@ -1,0 +1,16 @@
+//! The agent office: a server that runs Claude Code agents in a workspace and serves the page that
+//! draws them working in a 3D office, laid out like the NestJS server it replaces, one module per
+//! Nest module.
+
+pub mod access;
+pub mod app;
+pub mod cli;
+pub mod constants;
+pub mod database;
+pub mod exceptions;
+pub mod github;
+pub mod http_headers;
+pub mod launch;
+pub mod page;
+pub mod settings;
+pub mod workspace;

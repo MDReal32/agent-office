@@ -1,0 +1,40 @@
+use tokio::net::TcpListener;
+
+use super::check_setup_finished::check_setup_finished;
+use super::launch_error::LaunchError;
+use super::listen_address::listen_address;
+use super::open_in_browser::open_in_browser;
+use super::open_office_state::open_office_state;
+use super::wait_for_shutdown::wait_for_shutdown;
+use crate::app::build_office_router::build_office_router;
+use crate::page::find_page_source::find_page_source;
+use crate::settings::environment::Environment;
+use crate::workspace::find_workspace_root::find_workspace_root;
+
+/// Starts the office in the workspace it runs in, once setup has finished there, on the address the
+/// settings give, and opens it in the default browser when `open_browser` says so.
+pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
+    let environment: Environment = std::env::vars().collect();
+    let current_directory = std::env::current_dir().map_err(LaunchError::CurrentDirectory)?;
+    let workspace_root = find_workspace_root(&current_directory)?;
+    check_setup_finished(&workspace_root, &environment)?;
+    let state = open_office_state(&workspace_root, &environment)?;
+    let office_url = state.settings.office_url.clone();
+    let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());
+    let listener = TcpListener::bind(&address)
+        .await
+        .map_err(|source| LaunchError::Listen {
+            address: address.clone(),
+            source,
+        })?;
+
+    tracing::info!(office_url, "the office is open");
+    if open_browser {
+        open_in_browser(&office_url);
+    }
+
+    axum::serve(listener, build_office_router(state, find_page_source()))
+        .with_graceful_shutdown(wait_for_shutdown())
+        .await
+        .map_err(|source| LaunchError::Listen { address, source })
+}

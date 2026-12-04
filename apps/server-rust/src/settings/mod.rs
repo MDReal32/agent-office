@@ -1,0 +1,15 @@
+//! The settings `agent-office setup` saved in the database, read once at start, with any
+//! `AGENT_OFFICE_` environment variable overriding its setting.
+
+pub mod apply_setting_overrides;
+pub mod claude_credential;
+pub mod constants;
+pub mod environment;
+pub mod is_bare_host;
+pub mod office_settings;
+pub mod read_saved_settings;
+pub mod resolve_office_settings;
+pub mod save_settings;
+pub mod saved_settings;
+pub mod setting_key;
+pub mod settings_error;

@@ -1,0 +1,25 @@
+use std::path::PathBuf;
+
+use crate::database::database_error::DatabaseError;
+use crate::settings::settings_error::SettingsError;
+use crate::workspace::workspace_error::WorkspaceError;
+
+/// Why the office refuses to start, each said in one line to the person who started it.
+#[derive(Debug, thiserror::Error)]
+pub enum LaunchError {
+    #[error(transparent)]
+    Workspace(#[from] WorkspaceError),
+    #[error(transparent)]
+    Settings(#[from] SettingsError),
+    #[error(transparent)]
+    Database(#[from] DatabaseError),
+    #[error(
+        "the office isn't set up in {} yet: nobody could sign in to it. Run `agent-office setup` there first.",
+        .0.display()
+    )]
+    SetupUnfinished(PathBuf),
+    #[error("the office can't listen on {address}: {source}")]
+    Listen { address: String, source: std::io::Error },
+    #[error("couldn't find the folder the office was started in: {0}")]
+    CurrentDirectory(std::io::Error),
+}

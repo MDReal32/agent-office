@@ -1,0 +1,56 @@
+use super::is_program_name::is_program_name;
+use super::office_config::OfficeConfig;
+use super::require_filled::require_filled as check_filled;
+use super::require_workspace_path::require_workspace_path as check_path;
+
+/// Checks what serde can't, and names the first wrong field the way `office.yml` writes it, such as
+/// `writers.hr-policy.paths`.
+pub fn validate_office_config(config: &OfficeConfig) -> Result<(), String> {
+    check_path("agents", &config.agents)?;
+    check_filled("coordinator.agent", &config.coordinator.agent)?;
+    for (field, value) in [
+        ("coordinator.department", &config.coordinator.department),
+        ("coordinator.model", &config.coordinator.model),
+    ] {
+        if let Some(value) = value {
+            check_filled(field, value)?;
+        }
+    }
+    for (field, value) in [
+        ("coordinator.person", &config.coordinator.person),
+        ("coordinator.instructions", &config.coordinator.instructions),
+        ("assistant.person", &config.assistant.person),
+    ] {
+        if let Some(value) = value {
+            check_path(field, value)?;
+        }
+    }
+    if let Some(org) = &config.sign_in.github_org {
+        check_filled("sign-in.github-org", org)?;
+    }
+    for (room, departments) in &config.rooms {
+        check_filled("rooms", room)?;
+        for (index, department) in departments.iter().enumerate() {
+            check_filled(&format!("rooms.{room}.{index}"), department)?;
+        }
+    }
+    for (name, writer) in &config.writers {
+        check_filled("writers", name)?;
+        if writer.paths.is_empty() {
+            return Err(format!("writers.{name}.paths: must name at least one path"));
+        }
+        for (index, path) in writer.paths.iter().enumerate() {
+            check_path(&format!("writers.{name}.paths.{index}"), path)?;
+        }
+        for (index, program) in writer.programs.iter().enumerate() {
+            if !is_program_name(program) {
+                return Err(format!("writers.{name}.programs.{index}: must be a program's name"));
+            }
+        }
+        for (index, command) in writer.commands.iter().enumerate() {
+            check_filled(&format!("writers.{name}.commands.{index}"), command)?;
+        }
+    }
+
+    Ok(())
+}

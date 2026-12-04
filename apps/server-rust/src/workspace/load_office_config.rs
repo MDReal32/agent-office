@@ -1,0 +1,212 @@
+use std::path::Path;
+
+use super::constants::OFFICE_CONFIG_FILE;
+use super::describe_config_error::describe_config_error;
+use super::office_config::OfficeConfig;
+use super::validate_office_config::validate_office_config;
+use super::workspace_error::WorkspaceError;
+
+/// Reads the workspace's `office.yml`, and refuses one that is missing or wrong, naming the first
+/// wrong field.
+pub fn load_office_config(workspace_root: &Path) -> Result<OfficeConfig, WorkspaceError> {
+    let config_file = workspace_root.join(OFFICE_CONFIG_FILE);
+    let invalid = |problem: String| WorkspaceError::ConfigInvalid {
+        config_file: config_file.clone(),
+        problem,
+    };
+    let Ok(text) = std::fs::read_to_string(&config_file) else {
+        return Err(WorkspaceError::ConfigNotFound(config_file));
+    };
+    let document: serde_norway::Value =
+        serde_norway::from_str(&text).map_err(|_| invalid("it is not valid YAML".to_owned()))?;
+    let config: OfficeConfig = serde_path_to_error::deserialize(document).map_err(|error| {
+        invalid(describe_config_error(
+            &error.path().to_string(),
+            &error.inner().to_string(),
+        ))
+    })?;
+    validate_office_config(&config).map_err(invalid)?;
+
+    Ok(config)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::fs;
+
+    use super::load_office_config;
+    use crate::workspace::assistant_config::AssistantConfig;
+    use crate::workspace::constants::OFFICE_CONFIG_FILE;
+    use crate::workspace::coordinator_config::CoordinatorConfig;
+    use crate::workspace::office_config::OfficeConfig;
+    use crate::workspace::sign_in_config::SignInConfig;
+    use crate::workspace::workspace_error::WorkspaceError;
+    use crate::workspace::writer_config::WriterConfig;
+
+    const FULL_CONFIG: &str = "
+agents: .claude/agents
+coordinator:
+  agent: pm-coordinator
+  department: pm
+  model: opus
+  person: .claude/office/coordinator.md
+  instructions: .claude/office/coordinator-instructions.md
+assistant:
+  person: .claude/office/assistant.md
+rooms:
+  management: [pm, ba]
+  lab: []
+sign-in:
+  github-org: example-org
+writers:
+  hr-policy:
+    paths: [.claude/agents]
+    programs: [git, gh]
+    commands: [yarn nx run docs:check]
+    clean-checkout: true
+";
+
+    fn workspace_with(text: &str) -> tempfile::TempDir {
+        let workspace = tempfile::tempdir().unwrap();
+        let config = workspace.path().join(OFFICE_CONFIG_FILE);
+        fs::create_dir_all(config.parent().unwrap()).unwrap();
+        fs::write(config, text).unwrap();
+        workspace
+    }
+
+    fn problem_of(text: &str) -> String {
+        let workspace = workspace_with(text);
+        match load_office_config(workspace.path()).unwrap_err() {
+            WorkspaceError::ConfigInvalid { problem, .. } => problem,
+            other => panic!("expected an invalid config, got {other}"),
+        }
+    }
+
+    fn strings(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+
+    #[test]
+    fn reads_every_setting() {
+        let workspace = workspace_with(FULL_CONFIG);
+
+        assert_eq!(
+            load_office_config(workspace.path()).unwrap(),
+            OfficeConfig {
+                agents: ".claude/agents".to_owned(),
+                coordinator: CoordinatorConfig {
+                    agent: "pm-coordinator".to_owned(),
+                    department: Some("pm".to_owned()),
+                    model: Some("opus".to_owned()),
+                    person: Some(".claude/office/coordinator.md".to_owned()),
+                    instructions: Some(".claude/office/coordinator-instructions.md".to_owned()),
+                },
+                assistant: AssistantConfig {
+                    person: Some(".claude/office/assistant.md".to_owned()),
+                },
+                rooms: BTreeMap::from([
+                    ("lab".to_owned(), vec![]),
+                    ("management".to_owned(), strings(&["pm", "ba"])),
+                ]),
+                sign_in: SignInConfig {
+                    github_org: Some("example-org".to_owned()),
+                },
+                writers: BTreeMap::from([(
+                    "hr-policy".to_owned(),
+                    WriterConfig {
+                        paths: strings(&[".claude/agents"]),
+                        programs: strings(&["git", "gh"]),
+                        commands: strings(&["yarn nx run docs:check"]),
+                        clean_checkout: true,
+                    },
+                )]),
+            }
+        );
+    }
+
+    #[test]
+    fn fills_in_what_a_minimal_config_leaves_out() {
+        let workspace = workspace_with("coordinator:\n  agent: pm-coordinator\n");
+
+        let config = load_office_config(workspace.path()).unwrap();
+
+        assert_eq!(config.agents, ".claude/agents");
+        assert_eq!(config.assistant, AssistantConfig::default());
+        assert!(config.rooms.is_empty());
+        assert_eq!(config.sign_in.github_org, None);
+        assert!(config.writers.is_empty());
+    }
+
+    #[test]
+    fn gives_a_writer_no_programs_or_commands_and_no_wait_unless_it_names_them() {
+        let workspace =
+            workspace_with("coordinator:\n  agent: pm-coordinator\nwriters:\n  hr-policy:\n    paths: [docs]\n");
+
+        let writer = &load_office_config(workspace.path()).unwrap().writers["hr-policy"];
+
+        assert_eq!(
+            writer,
+            &WriterConfig {
+                paths: strings(&["docs"]),
+                programs: vec![],
+                commands: vec![],
+                clean_checkout: false,
+            }
+        );
+    }
+
+    #[test]
+    fn refuses_a_workspace_without_the_config_file() {
+        let workspace = tempfile::tempdir().unwrap();
+
+        assert!(matches!(
+            load_office_config(workspace.path()).unwrap_err(),
+            WorkspaceError::ConfigNotFound(_)
+        ));
+    }
+
+    #[test]
+    fn refuses_a_file_that_is_not_yaml() {
+        assert_eq!(problem_of("agents: [docs\n"), "it is not valid YAML");
+    }
+
+    #[test]
+    fn names_the_first_wrong_field() {
+        let cases = [
+            ("agents: .claude/agents\n", "coordinator: is required"),
+            (
+                "agents: ../elsewhere\ncoordinator:\n  agent: pm-coordinator\n",
+                "agents: must be a path inside the workspace",
+            ),
+            (
+                "agents: /etc\ncoordinator:\n  agent: pm-coordinator\n",
+                "agents: must be a path inside the workspace",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwriters:\n  hr-policy:\n    programs: [git]\n",
+                "writers.hr-policy.paths: is required",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwriters:\n  hr-policy:\n    paths: [docs]\n    programs: [git push]\n",
+                "writers.hr-policy.programs.0: must be a program's name",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nroom: {}\n",
+                "room: is not a setting the office reads",
+            ),
+            (
+                "departments: docs\ncoordinator:\n  agent: pm-coordinator\n",
+                "departments: is not a setting the office reads",
+            ),
+        ];
+
+        for (text, expected) in cases {
+            let problem = problem_of(text);
+            assert!(
+                problem.starts_with(expected),
+                "{problem:?} should start with {expected:?}"
+            );
+        }
+    }
+}

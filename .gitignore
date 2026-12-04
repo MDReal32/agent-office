@@ -9,6 +9,7 @@ node_modules/
 # Builds and caches
 **/build
 /dist
+/apps/server-rust/target
 coverage
 *.tsbuildinfo
 vite.config.*.timestamp*
