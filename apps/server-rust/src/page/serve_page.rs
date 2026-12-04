@@ -5,8 +5,8 @@ use axum::response::{IntoResponse, Response};
 use super::constants::{PAGE_CACHE_CONTROL, PAGE_ENTRY_FILE};
 use super::is_page_request::is_page_request;
 use super::page_source::PageSource;
-use crate::access::is_loopback_hostname::is_loopback_hostname;
-use crate::access::read_hostname::read_hostname;
+use crate::access::exceptions::foreign_host::foreign_host;
+use crate::access::is_loopback_request::is_loopback_request;
 use crate::exceptions::http_exception::HttpException;
 
 /// Answers every request no route took. A read outside the API gets the page's file, or `index.html`
@@ -21,12 +21,8 @@ pub async fn serve_page(page: Option<PageSource>, request: Request) -> Response 
         return not_found();
     };
 
-    let host = request
-        .headers()
-        .get(header::HOST)
-        .and_then(|value| value.to_str().ok());
-    if !read_hostname(host).is_some_and(|hostname| is_loopback_hostname(&hostname)) {
-        return HttpException::new(StatusCode::FORBIDDEN, "the office answers only on a loopback host").into_response();
+    if !is_loopback_request(request.headers()) {
+        return foreign_host().into_response();
     }
 
     let Some(file) = page.read(&path).or_else(|| page.read(PAGE_ENTRY_FILE)) else {

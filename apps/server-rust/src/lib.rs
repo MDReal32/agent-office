@@ -4,6 +4,7 @@
 
 pub mod access;
 pub mod app;
+pub mod auth;
 pub mod cli;
 pub mod constants;
 pub mod database;
@@ -13,4 +14,5 @@ pub mod http_headers;
 pub mod launch;
 pub mod page;
 pub mod settings;
+pub mod validation;
 pub mod workspace;

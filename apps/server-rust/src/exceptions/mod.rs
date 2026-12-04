@@ -2,3 +2,4 @@
 
 pub mod http_exception;
 pub mod http_exception_body;
+pub mod internal_server_error;

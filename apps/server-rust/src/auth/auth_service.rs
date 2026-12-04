@@ -1,0 +1,84 @@
+use std::sync::Arc;
+
+use super::access_tokens_service::AccessTokensService;
+use super::build_code_challenge::build_code_challenge;
+use super::constants::FOUNDER_DESK_PREFIX;
+use super::exceptions::github_account_refused::github_account_refused;
+use super::exceptions::github_sign_in_not_configured::github_sign_in_not_configured;
+use super::exceptions::invalid_github_sign_in::invalid_github_sign_in;
+use super::github_sign_in_start::GithubSignInStart;
+use super::github_sign_ins_service::GithubSignInsService;
+use super::github_token_dto::GithubTokenDto;
+use super::office_session::OfficeSession;
+use super::superadmin_service::SuperadminService;
+use crate::exceptions::http_exception::HttpException;
+use crate::exceptions::internal_server_error::internal_server_error;
+use crate::github::github_app::GithubApp;
+use crate::github::github_authorize_request::GithubAuthorizeRequest;
+use crate::github::github_code_exchange::GithubCodeExchange;
+use crate::github::github_service::GithubService;
+
+/// Signing in with the workspace's GitHub App, then issuing the office's own access token.
+#[derive(Debug)]
+pub struct AuthService {
+    pub access_tokens: Arc<AccessTokensService>,
+    pub github_sign_ins: Arc<GithubSignInsService>,
+    pub github: Arc<GithubService>,
+    pub superadmin: Arc<SuperadminService>,
+    pub github_app: Option<GithubApp>,
+}
+
+impl AuthService {
+    /// The code verifier stays on the server: only its challenge goes to GitHub, and the page gets
+    /// back the state alone, to check against the one GitHub returns.
+    pub fn start_github_sign_in(&self) -> Result<GithubSignInStart, HttpException> {
+        let app = self.github_app()?;
+        let (state, code_verifier) = self.github_sign_ins.open().map_err(internal_server_error)?;
+        let url = self.github.build_authorize_url(&GithubAuthorizeRequest {
+            client_id: &app.client_id,
+            redirect_uri: &app.redirect_uri,
+            state: &state,
+            code_challenge: &build_code_challenge(&code_verifier),
+        })?;
+
+        Ok(GithubSignInStart { url, state })
+    }
+
+    /// The GitHub access token is used for these reads only and never stored: the founder's
+    /// membership of the organization, then their login, which names their desk. The first person
+    /// ever to sign in becomes the office's superadmin.
+    pub async fn finish_github_sign_in(&self, dto: &GithubTokenDto) -> Result<OfficeSession, HttpException> {
+        let app = self.github_app()?;
+        let code_verifier = self
+            .github_sign_ins
+            .consume(&dto.state)
+            .ok_or_else(invalid_github_sign_in)?;
+        let github_access_token = self
+            .github
+            .exchange_code(&GithubCodeExchange {
+                client_id: &app.client_id,
+                client_secret: &app.client_secret,
+                code: &dto.code,
+                redirect_uri: &app.redirect_uri,
+                code_verifier: &code_verifier,
+            })
+            .await?
+            .ok_or_else(invalid_github_sign_in)?;
+        if !self
+            .github
+            .is_active_org_member(&github_access_token, &app.github_org)
+            .await?
+        {
+            return Err(github_account_refused());
+        }
+        let user = self.github.find_user(&github_access_token).await?;
+        let superadmin = self.superadmin.claim(&user.login)?;
+
+        self.access_tokens
+            .issue(&format!("{FOUNDER_DESK_PREFIX}{}", user.login), superadmin)
+    }
+
+    fn github_app(&self) -> Result<&GithubApp, HttpException> {
+        self.github_app.as_ref().ok_or_else(github_sign_in_not_configured)
+    }
+}

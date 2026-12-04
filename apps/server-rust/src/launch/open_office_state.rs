@@ -1,11 +1,14 @@
 use std::path::Path;
-use std::sync::{Arc, PoisonError};
+use std::sync::PoisonError;
 
 use super::launch_error::LaunchError;
+use crate::app::build_office_state::build_office_state;
 use crate::app::office_state::OfficeState;
+use crate::app::office_state_sources::OfficeStateSources;
 use crate::database::constants::DATABASE_FILE_NAME;
 use crate::database::database_error::DatabaseError;
 use crate::database::open_office_database::open_office_database;
+use crate::github::github_service::GithubService;
 use crate::settings::environment::Environment;
 use crate::settings::read_saved_settings::read_saved_settings;
 use crate::settings::resolve_office_settings::resolve_office_settings;
@@ -22,10 +25,13 @@ pub fn open_office_state(workspace_root: &Path, environment: &Environment) -> Re
     };
     let settings = resolve_office_settings(&saved, environment)?;
 
-    Ok(OfficeState {
-        workspace_root: Arc::new(workspace_root.to_path_buf()),
-        config: Arc::new(config),
-        settings: Arc::new(settings),
+    let github = GithubService::new(&settings.github_host).map_err(LaunchError::GithubClient)?;
+
+    Ok(build_office_state(OfficeStateSources {
+        workspace_root: workspace_root.to_path_buf(),
+        config,
+        settings,
         database,
-    })
+        github,
+    }))
 }

@@ -20,6 +20,8 @@ pub enum LaunchError {
     SetupUnfinished(PathBuf),
     #[error("the office can't listen on {address}: {source}")]
     Listen { address: String, source: std::io::Error },
+    #[error("the office can't make requests to GitHub: {0}")]
+    GithubClient(reqwest::Error),
     #[error("couldn't find the folder the office was started in: {0}")]
     CurrentDirectory(std::io::Error),
 }
