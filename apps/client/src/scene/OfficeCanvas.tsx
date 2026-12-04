@@ -14,6 +14,7 @@ import { DeskStation } from "./DeskStation";
 import { FacilityBlock } from "./FacilityBlock";
 import { layoutFloorPlan } from "./layout/layout-floor-plan";
 import { RoomBlock } from "./RoomBlock";
+import { ShadowRefresh } from "./ShadowRefresh";
 
 interface OfficeCanvasProps {
   office: OfficeState;
@@ -51,6 +52,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
         <fog attach="fog" args={[PALETTE.sky, shadowReach * 2, shadowReach * 5]} />
         <CameraFit width={buildingWidth} depth={buildingDepth} />
         <AnimationTicker running={anyoneWorking} />
+        <ShadowRefresh />
         <hemisphereLight args={[PALETTE.sky, CITY_PALETTE.sidewalk, 1.1]} />
         <directionalLight
           position={[shadowReach * 0.4, shadowReach * 0.9, shadowReach * 0.5]}
