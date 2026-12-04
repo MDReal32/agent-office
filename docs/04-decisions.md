@@ -90,6 +90,12 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **`agent-office setup` saves the settings, and the office reads nothing else.** This replaces "settings come from the workspace" above. Setup asks for the office's address, the GitHub host, the GitHub App's client ID and secret, which it checks with GitHub first, and the agents' Claude sign-in, and saves them in `agent-office.db`. The office no longer loads the workspace's `.env`: that file is the workspace's own, and a workspace with a GitHub App or a Claude token of its own would collide with the office's under the same names. For a server deployment an environment variable overrides a saved setting, but only under the office's own prefix, such as `AGENT_OFFICE_GITHUB_CLIENT_ID`. The plugin's hook reads the saved address from the database. Reading both the `.env` and the database lost because two places for one setting drift apart.
 
+## 2026-12-04: setup builds the office, and its files stay in `.claude/office`
+
+**`agent-office setup` starts a workspace from nothing.** Run where no `office.yml` exists, it offers to make the workspace at the root of the git checkout it runs in, else of the Node monorepo, else in the folder itself, writes a starting `office.yml` naming the GitHub organization, and enables the office's plugin in the workspace's checked-in `.claude/settings.json`. A workspace no longer has to be prepared by hand.
+
+**The office's workspace files stay in `.claude/office`.** `office.yml` sits there with the coordinator's and the assistant's files it points at, beside Claude Code's own `.claude/agents` and settings, since the office lives only through Claude Code sessions. A root `agent-office.yml` lost: easier to spot, but it would split the config from the files it names and add to a root that belongs to the workspace's own project, and setup now writes the file, so nobody has to find where it goes.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
