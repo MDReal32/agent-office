@@ -96,6 +96,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The office's workspace files stay in `.claude/office`.** `office.yml` sits there with the coordinator's and the assistant's files it points at, beside Claude Code's own `.claude/agents` and settings, since the office lives only through Claude Code sessions. A root `agent-office.yml` lost: easier to spot, but it would split the config from the files it names and add to a root that belongs to the workspace's own project, and setup now writes the file, so nobody has to find where it goes.
 
+## 2026-12-04: the office installs as an npm package
+
+**People install the office from its npm package, not as a single executable.** This replaces "it carries its own Node" from "an app people install" above, and the desktop app's sidecar with it: the desktop app starts the installed office instead. The Claude Agent SDK runs every agent session as a Claude Code process, using a Claude Code binary of its own, about 380 MB per platform, that npm installs with it as a dependency. A package brings it the way it brings any dependency, so a machine needs only Node 26. A single executable lost: it would either carry that binary inside and unpack it on first run, making every download about 450 MB per platform, or require Claude Code installed apart from the office.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
