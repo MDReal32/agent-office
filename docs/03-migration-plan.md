@@ -125,9 +125,9 @@ The GitHub organization stays in the workspace's `office.yml`, since the workspa
 
 ### Later: a modern terminal look for setup
 
-Setup works, but its questions are plain lines read with Node's `readline`, which look dated. The plan, not started, is to draw them with Clack (`@clack/prompts`), the framed step-by-step look of many current command-line tools. Check its installed version's types before writing it.
+Setup works, but its questions are plain lines read with Node's `readline`, which look dated. The plan, not started, is to draw them with ratatui when setup moves to Rust in step 14; it replaced Clack (`@clack/prompts`), the first choice. The table says what each part becomes.
 
-| Part             | Today                                                     | With Clack                                                                                     |
+| Part             | Today                                                     | Drawn anew                                                                                     |
 | ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | The run          | Lines printed one after another                           | A frame that opens with `agent-office setup` and closes with how to start the office           |
 | A question       | `Office address [http://localhost:3500]:`, its hint above | The question with its hint dimmed below it, and the saved answer filled in, ready to edit      |
@@ -143,10 +143,25 @@ The steps already talk to the terminal only through a `Prompter`, so the change 
 
 ## 13. Add the `agent-office` command
 
-`agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser; `--no-open` leaves the browser alone. Without a finished setup, outside a workspace or with an invalid `office.yml`, it says what is missing in one line and points at `agent-office setup`. `agent-office --desktop` opens it in the desktop app of step 14 instead.
+`agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser; `--no-open` leaves the browser alone. Without a finished setup, outside a workspace or with an invalid `office.yml`, it says what is missing in one line and points at `agent-office setup`. `agent-office --desktop` opens it in the desktop app of step 15 instead.
 
 The office's package is `@agent-office/cli`, which provides the `agent-office` command; the unscoped name `agent-office` on npm belongs to another project. People start in their workspace with `npm create agent-office`, or `yarn create`, `pnpm create` or `bun create` with the same name: npm's convention runs the small `create-agent-office` package, which depends on `@agent-office/cli` at its own version and runs its `agent-office setup`; `npx @agent-office/cli setup` does the same. Setup installs the office there as a dev dependency, with the workspace's own package manager, npm, Yarn, pnpm or Bun, told by its lockfile or `packageManager`, creating a `package.json` when the workspace has none. It also adds two scripts there, `agent-office` running `agent-office` and `agent-office:setup` running `agent-office setup`, leaving a script of the same name the workspace already has as it is. From then on `npx agent-office`, or the scripts through the package manager, such as `yarn agent-office`, run that local copy, pinned in the workspace, so everyone who clones it runs the same version. Installing it globally still works, but nothing needs it. The package manager brings the office's dependencies like any package's, the Claude Agent SDK and the Claude Code binary it runs among them, so a machine needs Node 26 and nothing else. The package holds the built service and page, the starting agents and the plugin, and is checked by packing it, running setup from the packed file in an empty folder, and starting the office from the copy setup installed there. Publishing it under the `@agent-office` scope needs the npm organization of that name.
 
-## 14. Add the desktop app
+## 14. Rewrite the server in Rust
+
+The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, so the office runs as one native executable without Node. The Rust server is built in `apps/server-rust` beside the Nest one, module by module, each answering the same API the page and the hook call, with its tests carried over: the Vitest specs become Rust unit tests, and the e2e tests become tests that send requests to the axum router. Nx runs Cargo for its build, lint (Clippy), format check and test targets, so `yarn nx run-many -t build lint test` covers it. Check each crate's installed version and docs before using it.
+
+| Order | Modules                                                   | What it takes                                                                                        |
+| ----- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1     | The command, workspace, database, settings, page, headers | clap, the same SQLite schema and migrations through rusqlite, serving the built page and its headers |
+| 2     | Access, auth, GitHub                                      | Signing in with the GitHub App, the access tokens, the organization check                            |
+| 3     | Floor plan, roster, history, limits, events, activity     | The office's state, the event stream and the hook's reports                                          |
+| 4     | The Claude Code client, then sessions and hiring          | The stream-json protocol, against the binary of the pinned version, then the agents on top of it     |
+| 5     | Setup and launch                                          | Setup's questions in ratatui, the local install, the browser, Claude Code's download                 |
+| 6     | The hook                                                  | `agent-office hook`, replacing the Node hook in the plugin                                           |
+
+Once the Rust server passes every test and runs the test workspace, the Nest server is removed, `apps/server-rust` becomes `apps/server`, and `yarn pack:office` packs the executable per platform.
+
+## 15. Add the desktop app
 
 A Tauri app opens the office in a window of its own. It starts the installed office when the window opens and stops it when the window closes, so the desktop app is the same office as the browser one. Check Tauri's docs for the installed version before writing it, in particular its sidecar and its bundling for macOS, Windows and Linux. Building it needs Rust, which only the people who build the app need, not the people who run it.
