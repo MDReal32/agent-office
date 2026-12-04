@@ -63,7 +63,8 @@ impl TestOffice {
             workspace_root,
             database,
             github: GithubService::with_endpoints(github).unwrap(),
-        });
+        })
+        .unwrap();
 
         Self {
             router: build_office_router(state, page),

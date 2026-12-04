@@ -5,6 +5,9 @@ use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::superadmin_service::SuperadminService;
 use crate::database::office_database::OfficeDatabase;
+use crate::events::office_event_bus::OfficeEventBus;
+use crate::floor_plan::floor_plan_service::FloorPlanService;
+use crate::office::founder_desks_service::FounderDesksService;
 use crate::settings::office_settings::OfficeSettings;
 use crate::workspace::office_config::OfficeConfig;
 
@@ -19,4 +22,7 @@ pub struct OfficeState {
     pub access_tokens: Arc<AccessTokensService>,
     pub superadmin: Arc<SuperadminService>,
     pub auth: Arc<AuthService>,
+    pub events: Arc<OfficeEventBus>,
+    pub floor_plan: Arc<FloorPlanService>,
+    pub founder_desks: Arc<FounderDesksService>,
 }

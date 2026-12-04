@@ -33,5 +33,5 @@ pub fn open_office_state(workspace_root: &Path, environment: &Environment) -> Re
         settings,
         database,
         github,
-    }))
+    })?)
 }

@@ -32,7 +32,7 @@ pub fn load_office_config(workspace_root: &Path) -> Result<OfficeConfig, Workspa
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
+    use indexmap::IndexMap;
     use std::fs;
 
     use super::load_office_config;
@@ -105,14 +105,14 @@ writers:
                 assistant: AssistantConfig {
                     person: Some(".claude/office/assistant.md".to_owned()),
                 },
-                rooms: BTreeMap::from([
-                    ("lab".to_owned(), vec![]),
+                rooms: IndexMap::from([
                     ("management".to_owned(), strings(&["pm", "ba"])),
+                    ("lab".to_owned(), vec![]),
                 ]),
                 sign_in: SignInConfig {
                     github_org: Some("example-org".to_owned()),
                 },
-                writers: BTreeMap::from([(
+                writers: IndexMap::from([(
                     "hr-policy".to_owned(),
                     WriterConfig {
                         paths: strings(&[".claude/agents"]),
@@ -123,6 +123,15 @@ writers:
                 )]),
             }
         );
+    }
+
+    #[test]
+    fn keeps_the_rooms_in_the_order_the_file_lists_them() {
+        let workspace = workspace_with(FULL_CONFIG);
+
+        let config = load_office_config(workspace.path()).unwrap();
+
+        assert_eq!(config.rooms.keys().collect::<Vec<_>>(), ["management", "lab"]);
     }
 
     #[test]

@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use indexmap::IndexMap;
 use serde::Deserialize;
 
 use super::assistant_config::AssistantConfig;
@@ -8,7 +7,8 @@ use super::default_agents_path::default_agents_path;
 use super::sign_in_config::SignInConfig;
 use super::writer_config::WriterConfig;
 
-/// How a workspace describes itself to the office, as `office.yml` writes it.
+/// How a workspace describes itself to the office, as `office.yml` writes it, its rooms and writers
+/// in the file's order.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OfficeConfig {
@@ -18,9 +18,9 @@ pub struct OfficeConfig {
     #[serde(default)]
     pub assistant: AssistantConfig,
     #[serde(default)]
-    pub rooms: BTreeMap<String, Vec<String>>,
+    pub rooms: IndexMap<String, Vec<String>>,
     #[serde(default, rename = "sign-in")]
     pub sign_in: SignInConfig,
     #[serde(default)]
-    pub writers: BTreeMap<String, WriterConfig>,
+    pub writers: IndexMap<String, WriterConfig>,
 }

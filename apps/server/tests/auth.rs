@@ -128,7 +128,7 @@ async fn lets_a_member_of_the_workspace_organization_in_with_a_state_that_works_
     let floor_plan = office
         .get(&format!("{API}/floor-plan"), Some(&bearer(&response.body)))
         .await;
-    assert_ne!(floor_plan.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(floor_plan.status, StatusCode::OK);
     let calls = github.calls();
     let exchange = calls[0].body.clone().unwrap();
     assert_eq!(exchange["code"], "member-code");
@@ -231,8 +231,10 @@ async fn keeps_everyone_signed_in_and_the_superadmin_across_a_restart() {
 
     let restarted = TestOffice::start_over_file(&database_file, github.endpoints());
 
-    let response = restarted.get(&format!("{API}/roster"), Some(&bearer(&session))).await;
-    assert_ne!(response.status, StatusCode::UNAUTHORIZED);
+    let response = restarted
+        .get(&format!("{API}/floor-plan"), Some(&bearer(&session)))
+        .await;
+    assert_eq!(response.status, StatusCode::OK);
     assert_eq!(session["superadmin"], true);
     assert_eq!(restarted.sign_in("second-member-code").await["superadmin"], false);
 }
