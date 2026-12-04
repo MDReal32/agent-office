@@ -1,20 +1,24 @@
-use axum::extract::State;
+use axum::extract::{Path, State};
+use axum::http::header;
+use axum::response::IntoResponse;
 use axum::response::Sse;
 use axum::response::sse::{Event, KeepAlive};
 use axum::routing::get;
 use axum::{Json, Router};
 
 use super::build_event_stream::build_event_stream;
-use super::constants::{HEARTBEAT_EVENT, STREAM_HEARTBEAT};
+use super::constants::{CHAT_IMAGE_CACHE_CONTROL, HEARTBEAT_EVENT, STREAM_HEARTBEAT};
 use crate::access::founder_desk_id::FounderDeskId;
 use crate::app::office_state::OfficeState;
+use crate::exceptions::http_exception::HttpException;
 use crate::floor_plan::floor_plan::FloorPlan;
 
-/// `GET /v1/floor-plan` and `GET /v1/events`.
+/// `GET /v1/floor-plan`, `GET /v1/events` and `GET /v1/images/{image_id}`.
 pub fn office_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/floor-plan", get(current_floor_plan))
         .route("/v1/events", get(stream_events))
+        .route("/v1/images/{image_id}", get(chat_image))
 }
 
 async fn current_floor_plan(State(state): State<OfficeState>) -> Json<FloorPlan> {
@@ -34,4 +38,19 @@ async fn stream_events(
             .interval(STREAM_HEARTBEAT)
             .event(Event::default().event(HEARTBEAT_EVENT).data("")),
     )
+}
+
+async fn chat_image(
+    State(state): State<OfficeState>,
+    Path(image_id): Path<String>,
+) -> Result<impl IntoResponse, HttpException> {
+    let image = state.images.read(&image_id)?;
+
+    Ok((
+        [
+            (header::CONTENT_TYPE, image.media_type.as_str()),
+            (header::CACHE_CONTROL, CHAT_IMAGE_CACHE_CONTROL),
+        ],
+        image.bytes,
+    ))
 }

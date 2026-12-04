@@ -169,3 +169,39 @@ async fn brings_a_session_conversation_back_after_a_restart() {
         })
     );
 }
+
+#[tokio::test]
+async fn serves_an_image_sent_with_a_prompt_by_its_hash_and_nothing_else() {
+    let github = FakeGithub::start().await;
+    let (office, authorization) = signed_in_office(&github).await;
+    report(
+        &office,
+        json!({
+            "hook_event_name": "UserPromptSubmit", "session_id": SESSION_ID, "prompt": "Here it is",
+            "prompt_images": [{ "mediaType": "image/png", "data": "c2NyZWVu" }]
+        }),
+    )
+    .await;
+    let image_id = "5a07a45c8f6cd4b80b2b2d6f5ba9a3c3f8f4c2c41e7d70c3c7e98e5ef5e2b67a.png";
+    let hash = sha256_hex(b"screen");
+
+    let image = office
+        .get(&format!("{API}/images/{hash}.png"), Some(&authorization))
+        .await;
+    let missing = office
+        .get(&format!("{API}/images/{image_id}"), Some(&authorization))
+        .await;
+    let not_a_hash = office
+        .get(&format!("{API}/images/screen.png"), Some(&authorization))
+        .await;
+
+    assert_eq!((image.status, image.text.as_str()), (StatusCode::OK, "screen"));
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+    assert_eq!(not_a_hash.status, StatusCode::NOT_FOUND);
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::Digest;
+
+    hex::encode(sha2::Sha256::digest(bytes))
+}

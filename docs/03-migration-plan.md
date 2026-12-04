@@ -155,8 +155,8 @@ The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, s
 | ----- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | 1     | The command, workspace, database, settings, page, headers | clap, the same SQLite schema and migrations through rusqlite, serving the built page and its headers |
 | 2     | Access, auth, GitHub                                      | Signing in with the GitHub App, the access tokens, the organization check                            |
-| 3     | Floor plan, roster, history, limits, events, activity     | The office's state, the event stream and the hook's reports                                          |
-| 4     | The Claude Code client, then sessions and hiring          | The stream-json protocol, against the binary of the pinned version, then the agents on top of it     |
+| 3     | Floor plan, roster, history, events, activity             | The office's state, the event stream and the hook's reports                                          |
+| 4     | The Claude Code client, then sessions, limits and hiring  | The stream-json protocol, against the binary of the pinned version, then the agents on top of it     |
 | 5     | Setup and launch                                          | Setup's questions in ratatui, the local install, the browser, Claude Code's download                 |
 | 6     | The hook                                                  | `agent-office hook`, replacing the Node hook in the plugin                                           |
 
