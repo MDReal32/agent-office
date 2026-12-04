@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use crate::app::office_state_error::OfficeStateError;
 use crate::database::database_error::DatabaseError;
-use crate::floor_plan::floor_plan_error::FloorPlanError;
 use crate::settings::settings_error::SettingsError;
 use crate::workspace::workspace_error::WorkspaceError;
 
@@ -15,7 +15,7 @@ pub enum LaunchError {
     #[error(transparent)]
     Database(#[from] DatabaseError),
     #[error(transparent)]
-    FloorPlan(#[from] FloorPlanError),
+    OfficeState(#[from] OfficeStateError),
     #[error(
         "the office isn't set up in {} yet: nobody could sign in to it. Run `agent-office setup` there first.",
         .0.display()

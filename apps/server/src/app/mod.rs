@@ -4,4 +4,6 @@
 pub mod build_office_router;
 pub mod build_office_state;
 pub mod office_state;
+pub mod office_state_error;
 pub mod office_state_sources;
+pub mod start_office_tasks;

@@ -4,6 +4,7 @@ use axum::middleware;
 
 use super::office_state::OfficeState;
 use crate::access::check_office_access::check_office_access;
+use crate::activity::activity_controller::activity_controller;
 use crate::auth::auth_controller::auth_controller;
 use crate::constants::OFFICE_API_PREFIX;
 use crate::http_headers::apply_http_headers::apply_http_headers;
@@ -18,7 +19,10 @@ const REQUEST_BODY_LIMIT: usize = 25 * 1024 * 1024;
 /// one, and the headers on every response. The routes come in module by module as they move from
 /// the Nest server.
 pub fn build_office_router(state: OfficeState, page: Option<PageSource>) -> Router {
-    let api = Router::new().merge(auth_controller()).merge(office_controller());
+    let api = Router::new()
+        .merge(auth_controller())
+        .merge(office_controller())
+        .merge(activity_controller());
 
     Router::new()
         .nest(OFFICE_API_PREFIX, api)

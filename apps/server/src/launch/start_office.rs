@@ -7,6 +7,7 @@ use super::open_in_browser::open_in_browser;
 use super::open_office_state::open_office_state;
 use super::wait_for_shutdown::wait_for_shutdown;
 use crate::app::build_office_router::build_office_router;
+use crate::app::start_office_tasks::start_office_tasks;
 use crate::page::find_page_source::find_page_source;
 use crate::settings::environment::Environment;
 use crate::workspace::find_workspace_root::find_workspace_root;
@@ -19,6 +20,7 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
     let workspace_root = find_workspace_root(&current_directory)?;
     check_setup_finished(&workspace_root, &environment)?;
     let state = open_office_state(&workspace_root, &environment)?;
+    start_office_tasks(&state)?;
     let office_url = state.settings.office_url.clone();
     let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());
     let listener = TcpListener::bind(&address)

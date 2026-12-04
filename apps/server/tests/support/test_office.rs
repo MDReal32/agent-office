@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use agent_office::app::build_office_router::build_office_router;
 use agent_office::app::build_office_state::build_office_state;
 use agent_office::app::office_state_sources::OfficeStateSources;
+use agent_office::app::start_office_tasks::start_office_tasks;
 use agent_office::database::migrate_database::migrate_database;
 use agent_office::database::office_database::OfficeDatabase;
 use agent_office::database::open_office_database::open_office_database;
@@ -65,6 +66,8 @@ impl TestOffice {
             github: GithubService::with_endpoints(github).unwrap(),
         })
         .unwrap();
+
+        start_office_tasks(&state).unwrap();
 
         Self {
             router: build_office_router(state, page),

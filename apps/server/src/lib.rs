@@ -3,6 +3,7 @@
 //! Nest module.
 
 pub mod access;
+pub mod activity;
 pub mod app;
 pub mod auth;
 pub mod cli;
@@ -12,8 +13,10 @@ pub mod events;
 pub mod exceptions;
 pub mod floor_plan;
 pub mod github;
+pub mod history;
 pub mod http_headers;
 pub mod launch;
+pub mod messages;
 pub mod office;
 pub mod page;
 pub mod settings;

@@ -2,8 +2,7 @@ mod support;
 
 use agent_office::auth::build_code_challenge::build_code_challenge;
 use agent_office::github::github_endpoints::GithubEndpoints;
-use axum::body::Body;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::StatusCode;
 use serde_json::json;
 use support::constants::{API, FOREIGN_HOST, OFFICE_HOST};
 use support::fake_github::FakeGithub;
@@ -237,42 +236,4 @@ async fn keeps_everyone_signed_in_and_the_superadmin_across_a_restart() {
     assert_eq!(response.status, StatusCode::OK);
     assert_eq!(session["superadmin"], true);
     assert_eq!(restarted.sign_in("second-member-code").await["superadmin"], false);
-}
-
-fn activity_request(host: &str, content_type: &str, origin: Option<&str>) -> Request<Body> {
-    let mut request = Request::builder()
-        .method(Method::POST)
-        .uri(format!("{API}/activity"))
-        .header(header::HOST, host)
-        .header(header::CONTENT_TYPE, content_type);
-    if let Some(origin) = origin {
-        request = request.header(header::ORIGIN, origin);
-    }
-
-    request.body(Body::from("{}")).unwrap()
-}
-
-#[tokio::test]
-async fn takes_activity_without_a_sign_in_but_only_as_json_from_outside_a_browser() {
-    let (office, _github) = start_office().await;
-
-    let from_hook = office
-        .send(activity_request(OFFICE_HOST, "application/json", None))
-        .await;
-    let from_page = office
-        .send(activity_request(
-            OFFICE_HOST,
-            "application/json",
-            Some("http://attacker.example"),
-        ))
-        .await;
-    let as_text = office.send(activity_request(OFFICE_HOST, "text/plain", None)).await;
-    let foreign = office
-        .send(activity_request(FOREIGN_HOST, "application/json", None))
-        .await;
-
-    assert_ne!(from_hook.status, StatusCode::UNAUTHORIZED);
-    assert_eq!(from_page.status, StatusCode::FORBIDDEN);
-    assert_eq!(as_text.status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
-    assert_eq!(foreign.status, StatusCode::FORBIDDEN);
 }

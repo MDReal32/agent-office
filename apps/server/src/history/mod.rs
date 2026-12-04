@@ -1,0 +1,11 @@
+//! What a restart would otherwise lose: the chat and its images, and the ids of the Claude Code
+//! sessions the office resumes.
+
+pub mod chat_image;
+pub mod chat_image_store_service;
+pub mod constants;
+pub mod exceptions;
+pub mod media_type_of_image;
+pub mod office_history_service;
+pub mod start_chat_recorder;
+pub mod to_chat_record;

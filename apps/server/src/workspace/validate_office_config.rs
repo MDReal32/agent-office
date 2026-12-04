@@ -1,7 +1,7 @@
 use super::is_program_name::is_program_name;
 use super::office_config::OfficeConfig;
-use super::require_filled::require_filled as check_filled;
 use super::require_workspace_path::require_workspace_path as check_path;
+use crate::validation::require_filled::require_filled as check_filled;
 
 /// Checks what serde can't, and names the first wrong field the way `office.yml` writes it, such as
 /// `writers.hr-policy.paths`.
