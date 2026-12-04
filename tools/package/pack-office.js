@@ -1,18 +1,17 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
 
-import { OUTPUT_DIRECTORY, PACKAGE_DIRECTORY } from "./const.js";
+import { OUTPUT_DIRECTORY, PACKAGE_DIRECTORY, WRAPPER_DIRECTORY } from "./const.js";
 import { copyPackageContents } from "./copy-package-contents.js";
+import { packDirectory } from "./pack-directory.js";
 import { writePackageManifest } from "./write-package-manifest.js";
+import { writeWrapperPackage } from "./write-wrapper-package.js";
 
 rmSync(OUTPUT_DIRECTORY, { recursive: true, force: true });
 mkdirSync(PACKAGE_DIRECTORY, { recursive: true });
 copyPackageContents(PACKAGE_DIRECTORY);
 writePackageManifest(PACKAGE_DIRECTORY);
-const packedFile = execFileSync("npm", ["pack", "--silent", "--pack-destination", OUTPUT_DIRECTORY], {
-  cwd: PACKAGE_DIRECTORY,
-  encoding: "utf8"
-}).trim();
+writeWrapperPackage(WRAPPER_DIRECTORY);
 
-process.stdout.write(`Packed ${join(OUTPUT_DIRECTORY, packedFile)}\n`);
+for (const packageDirectory of [PACKAGE_DIRECTORY, WRAPPER_DIRECTORY]) {
+  process.stdout.write(`Packed ${packDirectory(packageDirectory)}\n`);
+}

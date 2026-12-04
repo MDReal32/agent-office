@@ -36,3 +36,14 @@ export const PACKAGE_CONTENTS = [
 export const LEFT_OUT_FILE = /\.test\.js$/;
 
 export const SERVER_BIN_PATH = "apps/server/bin/agent-office.js";
+
+/**
+ * The unscoped package people start with, `npm create agent-office`, which runs the office's setup.
+ */
+export const WRAPPER_NAME = "create-agent-office";
+
+export const WRAPPER_DIRECTORY = join(OUTPUT_DIRECTORY, WRAPPER_NAME);
+
+export const WRAPPER_SOURCE_DIRECTORY = join(import.meta.dirname, "wrapper");
+
+export const WRAPPER_BIN_PATH = "bin/create-agent-office.js";
