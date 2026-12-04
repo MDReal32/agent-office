@@ -196,3 +196,9 @@ export const PALETTE = {
 export const CAMERA_ELEVATION = (52 * Math.PI) / 180;
 
 export const CAMERA_MARGIN = 1.08;
+
+/**
+ * The canvas draws only when something changes. While an agent at a desk works, its bob is drawn at
+ * this rate instead of on every display refresh.
+ */
+export const ANIMATION_FRAME_INTERVAL_MS = 1000 / 30;

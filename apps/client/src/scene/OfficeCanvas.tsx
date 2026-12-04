@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { useMemo } from "react";
 
 import type { OfficeState } from "../office-state/types/office-state";
+import { AnimationTicker } from "./AnimationTicker";
 import { HallLights } from "./building/HallLights";
 import { OfficeBuilding } from "./building/OfficeBuilding";
 import { CameraFit } from "./CameraFit";
@@ -23,21 +24,33 @@ interface OfficeCanvasProps {
 /**
  * Draws the office from its state alone and reports clicks, so the renderer can be replaced without
  * touching the connection or the panels. Desk labels and room signs are drawn inside the scene, so
- * they shrink with distance, hide behind walls and never spill over the side panel.
+ * they shrink with distance, hide behind walls and never spill over the side panel. The canvas draws
+ * only when something changes, so an idle office costs the GPU nothing.
  */
 export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps) => {
   const occupants = useMemo(() => Object.values(office.desks).map(({ occupant }) => occupant), [office.desks]);
   const floor = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
+  const anyoneWorking = useMemo(
+    () => Object.values(office.desks).some(desk => desk.present && desk.status === "working"),
+    [office.desks]
+  );
   const buildingWidth = floor.width + 2 * BUILDING_MARGIN;
   const buildingDepth = floor.depth + 2 * BUILDING_MARGIN;
   const shadowReach = Math.max(buildingWidth, buildingDepth);
 
   return (
     <div className="h-full w-full">
-      <Canvas shadows="percentage" dpr={[1, 2]} camera={{ fov: 45 }} onPointerMissed={() => onSelect(null)}>
+      <Canvas
+        frameloop="demand"
+        shadows="percentage"
+        dpr={[1, 2]}
+        camera={{ fov: 45 }}
+        onPointerMissed={() => onSelect(null)}
+      >
         <color attach="background" args={[PALETTE.sky]} />
         <fog attach="fog" args={[PALETTE.sky, shadowReach * 2, shadowReach * 5]} />
         <CameraFit width={buildingWidth} depth={buildingDepth} />
+        <AnimationTicker running={anyoneWorking} />
         <hemisphereLight args={[PALETTE.sky, CITY_PALETTE.sidewalk, 1.1]} />
         <directionalLight
           position={[shadowReach * 0.4, shadowReach * 0.9, shadowReach * 0.5]}

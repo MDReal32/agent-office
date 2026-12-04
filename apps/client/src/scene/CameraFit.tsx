@@ -16,6 +16,7 @@ interface CameraFitProps {
  */
 export const CameraFit = ({ width, depth }: CameraFitProps) => {
   const camera = useThree(state => state.camera);
+  const invalidate = useThree(state => state.invalidate);
   const aspect = useThree(state => state.size.width / state.size.height);
 
   useEffect(() => {
@@ -26,7 +27,8 @@ export const CameraFit = ({ width, depth }: CameraFitProps) => {
     const distance = fitCameraDistance(width, depth, camera.fov, aspect);
     camera.position.set(0, Math.sin(CAMERA_ELEVATION) * distance, Math.cos(CAMERA_ELEVATION) * distance);
     camera.lookAt(0, 0, 0);
-  }, [camera, aspect, width, depth]);
+    invalidate();
+  }, [camera, aspect, width, depth, invalidate]);
 
   return null;
 };
