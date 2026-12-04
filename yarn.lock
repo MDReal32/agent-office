@@ -63,12 +63,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@agent-office/server-rust@workspace:apps/server-rust":
-  version: 0.0.0-use.local
-  resolution: "@agent-office/server-rust@workspace:apps/server-rust"
-  languageName: unknown
-  linkType: soft
-
 "@agent-office/server@workspace:apps/server":
   version: 0.0.0-use.local
   resolution: "@agent-office/server@workspace:apps/server"

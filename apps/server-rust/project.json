@@ -1,0 +1,30 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@agent-office/server-rust",
+  "projectType": "application",
+  "sourceRoot": "apps/server-rust/src",
+  "implicitDependencies": ["@agent-office/client"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": { "command": "cargo build --release --locked", "cwd": "{projectRoot}" },
+      "outputs": ["{projectRoot}/target/release/agent-office"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "cargo check --all-targets --locked", "cwd": "{projectRoot}" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": ["cargo clippy --all-targets --locked -- --deny warnings", "cargo fmt --check"],
+        "parallel": false,
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "cargo test --locked", "cwd": "{projectRoot}" }
+    }
+  }
+}
