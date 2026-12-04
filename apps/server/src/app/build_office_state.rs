@@ -15,9 +15,15 @@ use crate::floor_plan::load_floor_plan::load_floor_plan;
 use crate::github::find_github_app::find_github_app;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
+use crate::office::chat_service::ChatService;
 use crate::office::founder_desks_service::FounderDesksService;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
+use crate::session::agent_conversations_service::AgentConversationsService;
+use crate::session::build_agent_environment::build_agent_environment;
+use crate::session::build_coordinator_role::build_coordinator_role;
+use crate::session::office_session_service::OfficeSessionService;
+use crate::session::session_tools::SessionTools;
 
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
 /// the floor plan read from the workspace and the chat from the database.
@@ -45,6 +51,25 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         images.clone(),
         &history.read_chat()?,
     ));
+    let session_tools = SessionTools {
+        workspace_root: workspace_root.clone(),
+        agent_environment: Arc::new(build_agent_environment(&sources.environment, &sources.settings)),
+        claude: sources.claude,
+        floor_plan: floor_plan.clone(),
+        events: events.clone(),
+        history: history.clone(),
+        images: images.clone(),
+    };
+    let pm = Arc::new(OfficeSessionService::new(
+        session_tools.clone(),
+        build_coordinator_role(&workspace_root, &sources.config.coordinator)?,
+        sources.config.coordinator.agent.clone(),
+    ));
+    let chat = Arc::new(ChatService {
+        floor_plan: floor_plan.clone(),
+        pm: pm.clone(),
+        agents: Arc::new(AgentConversationsService::new(session_tools)),
+    });
     let access_tokens = Arc::new(AccessTokensService::new(sources.database.clone()));
     let superadmin = Arc::new(SuperadminService::new(sources.database.clone()));
     let auth = Arc::new(AuthService {
@@ -65,11 +90,13 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         agent_files,
         superadmin,
         auth,
+        chat,
         events,
         floor_plan,
         founder_desks,
         history,
         images,
+        pm,
         rooms,
     })
 }

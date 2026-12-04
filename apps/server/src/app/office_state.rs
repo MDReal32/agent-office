@@ -10,9 +10,11 @@ use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
+use crate::office::chat_service::ChatService;
 use crate::office::founder_desks_service::FounderDesksService;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
+use crate::session::office_session_service::OfficeSessionService;
 use crate::settings::office_settings::OfficeSettings;
 use crate::workspace::office_config::OfficeConfig;
 
@@ -29,10 +31,12 @@ pub struct OfficeState {
     pub agent_files: Arc<AgentFilesService>,
     pub superadmin: Arc<SuperadminService>,
     pub auth: Arc<AuthService>,
+    pub chat: Arc<ChatService>,
     pub events: Arc<OfficeEventBus>,
     pub floor_plan: Arc<FloorPlanService>,
     pub founder_desks: Arc<FounderDesksService>,
     pub history: OfficeHistoryService,
     pub images: ChatImageStoreService,
+    pub pm: Arc<OfficeSessionService>,
     pub rooms: Arc<OfficeRoomsService>,
 }

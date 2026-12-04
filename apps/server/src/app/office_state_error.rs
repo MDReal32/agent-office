@@ -1,5 +1,6 @@
 use crate::database::database_error::DatabaseError;
 use crate::floor_plan::floor_plan_error::FloorPlanError;
+use crate::session::session_error::SessionError;
 
 /// Why the office can't build what its routes share.
 #[derive(Debug, thiserror::Error)]
@@ -8,6 +9,8 @@ pub enum OfficeStateError {
     FloorPlan(#[from] FloorPlanError),
     #[error(transparent)]
     Database(#[from] DatabaseError),
+    #[error(transparent)]
+    Session(#[from] SessionError),
 }
 
 impl From<rusqlite::Error> for OfficeStateError {

@@ -1,23 +1,28 @@
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::response::Sse;
 use axum::response::sse::{Event, KeepAlive};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 
 use super::build_event_stream::build_event_stream;
 use super::constants::{CHAT_IMAGE_CACHE_CONTROL, HEARTBEAT_EVENT, STREAM_HEARTBEAT};
+use super::send_message::SendMessage;
+use super::send_message_response::SendMessageResponse;
 use crate::access::founder_desk_id::FounderDeskId;
 use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
 use crate::floor_plan::floor_plan::FloorPlan;
+use crate::validation::valid_json::ValidJson;
 
 /// `GET /v1/floor-plan`, `GET /v1/events` and `GET /v1/images/{image_id}`.
 pub fn office_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/floor-plan", get(current_floor_plan))
         .route("/v1/events", get(stream_events))
+        .route("/v1/messages", post(send_message))
         .route("/v1/images/{image_id}", get(chat_image))
 }
 
@@ -38,6 +43,14 @@ async fn stream_events(
             .interval(STREAM_HEARTBEAT)
             .event(Event::default().event(HEARTBEAT_EVENT).data("")),
     )
+}
+
+async fn send_message(
+    State(state): State<OfficeState>,
+    FounderDeskId(founder_desk_id): FounderDeskId,
+    ValidJson(message): ValidJson<SendMessage>,
+) -> Result<(StatusCode, Json<SendMessageResponse>), HttpException> {
+    Ok((StatusCode::ACCEPTED, Json(state.chat.send(&founder_desk_id, &message)?)))
 }
 
 async fn chat_image(

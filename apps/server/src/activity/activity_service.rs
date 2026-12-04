@@ -1,7 +1,5 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
-use axum::http::StatusCode;
-
 use super::activity_context::ActivityContext;
 use super::activity_memory::ActivityMemory;
 use super::hook_activity::HookActivity;
@@ -13,6 +11,7 @@ use crate::events::office_event_bus::OfficeEventBus;
 use crate::exceptions::http_exception::HttpException;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
+use crate::history::save_message_image::save_message_image;
 use crate::messages::message_image::MessageImage;
 
 /// Shows the work of every Claude Code session in the workspace, not only the office's own: what the
@@ -48,12 +47,7 @@ impl ActivityService {
 
     pub fn record(&self, activity: &HookActivity) -> Result<(), HttpException> {
         let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
-        let save_image = |image: &MessageImage| {
-            let bytes = image
-                .decode()
-                .ok_or_else(|| HttpException::new(StatusCode::BAD_REQUEST, "an image's data must be base64"))?;
-            self.images.save(image.media_type, &bytes)
-        };
+        let save_image = |image: &MessageImage| save_message_image(&self.images, image);
         let mut context = ActivityContext {
             seat_agent: &|agent_name| self.floor_plan.seat(agent_name),
             seat_session: &|desk_id| self.floor_plan.seat_session(desk_id),

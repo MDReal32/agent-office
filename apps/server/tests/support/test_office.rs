@@ -29,6 +29,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use super::constants::{API, OFFICE_HOST, TEST_WORKSPACE};
+use super::fake_claude::FakeClaude;
 use super::office_response::OfficeResponse;
 
 /// The office over the test workspace, signing people in with the given GitHub, as a router the
@@ -37,6 +38,7 @@ use super::office_response::OfficeResponse;
 pub struct TestOffice {
     router: Router,
     state: OfficeState,
+    pub claude: FakeClaude,
 }
 
 impl TestOffice {
@@ -88,12 +90,15 @@ impl TestOffice {
                 "test-app-secret".to_owned(),
             ),
         ]);
+        let claude = FakeClaude::default();
         let state = build_office_state(OfficeStateSources {
             config: load_office_config(&workspace_root).unwrap(),
             settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
             workspace_root,
             database,
             github: GithubService::with_endpoints(github).unwrap(),
+            environment,
+            claude: claude.starter(),
         })
         .unwrap();
 
@@ -102,6 +107,7 @@ impl TestOffice {
         Self {
             router: build_office_router(state.clone(), page),
             state,
+            claude,
         }
     }
 
