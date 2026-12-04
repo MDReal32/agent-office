@@ -32,6 +32,7 @@ The service keeps the module layout it has today:
 | `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
 | `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root: its schema migrations, and a one-time import of the old `data` folder            |
 | `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                      |
+| `launch`                   | `agent-office` itself: refuses to start before setup has finished, starts the service and opens the office in the browser                                 |
 | `setup`                    | `agent-office setup`, the terminal questions that save those settings, create a missing `office.yml`, enable the plugin and write the starting agents     |
 | `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                    |
 | `limits`                   | The subscription's usage limits                                                                                                                           |
@@ -49,8 +50,10 @@ yarn nx run-many -t build
 yarn link:command           # once: puts agent-office on the PATH; yarn unlink:command removes it
 cd <the workspace>
 agent-office setup          # once, and again to change a setting
-agent-office                # serves the page and the API on http://localhost:3500
+agent-office                # serves the page and the API on http://localhost:3500 and opens it in the browser
 ```
+
+`agent-office` starts only once setup has finished in the workspace, with a GitHub App saved or given by `AGENT_OFFICE_` variables and the GitHub organization in `office.yml`; otherwise, and outside a workspace or with an invalid `office.yml`, it says what is missing in one line and exits. Once it listens it opens the office in the default browser; `agent-office --no-open` leaves the browser alone, for a server or a restart.
 
 The link points at this checkout, so a new build is picked up without linking again. It goes into the global folder of the Node that runs `npm`, so the command is there while that Node is the active one. A workspace that installs the office's packages can also run it as `yarn agent-office`.
 
