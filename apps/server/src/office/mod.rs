@@ -12,3 +12,4 @@ pub mod founder_desks_state;
 pub mod office_controller;
 pub mod send_message;
 pub mod send_message_response;
+pub mod wait_until_closing;

@@ -5,6 +5,7 @@ use super::launch_error::LaunchError;
 use super::listen_address::listen_address;
 use super::open_in_browser::open_in_browser;
 use super::open_office_state::open_office_state;
+use super::serve_office::serve_office;
 use super::wait_for_shutdown::wait_for_shutdown;
 use crate::app::build_office_router::build_office_router;
 use crate::app::start_office_tasks::start_office_tasks;
@@ -35,8 +36,13 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
         open_in_browser(&office_url);
     }
 
-    axum::serve(listener, build_office_router(state, find_page_source()))
-        .with_graceful_shutdown(wait_for_shutdown())
-        .await
-        .map_err(|source| LaunchError::Listen { address, source })
+    let events = state.events.clone();
+    serve_office(
+        listener,
+        build_office_router(state, find_page_source()),
+        events,
+        wait_for_shutdown(),
+    )
+    .await
+    .map_err(|source| LaunchError::Listen { address, source })
 }

@@ -124,6 +124,10 @@ impl TestOffice {
         }
     }
 
+    pub fn router(&self) -> Router {
+        self.router.clone()
+    }
+
     pub fn events(&self) -> Arc<OfficeEventBus> {
         self.state.events.clone()
     }

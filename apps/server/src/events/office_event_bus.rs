@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 
 use super::constants::{EVENT_REPLAY_LIMIT, LIVE_EVENT_CAPACITY};
 use super::office_event::OfficeEvent;
@@ -17,6 +17,7 @@ use super::office_work_tracker::OfficeWorkTracker;
 pub struct OfficeEventBus {
     replay: Mutex<VecDeque<OfficeEvent>>,
     sender: broadcast::Sender<OfficeEvent>,
+    closing: watch::Sender<bool>,
     work: Arc<OfficeWorkTracker>,
 }
 
@@ -25,6 +26,7 @@ impl Default for OfficeEventBus {
         Self {
             replay: Mutex::new(VecDeque::new()),
             sender: broadcast::Sender::new(LIVE_EVENT_CAPACITY),
+            closing: watch::Sender::new(false),
             work: Arc::default(),
         }
     }
@@ -55,7 +57,14 @@ impl OfficeEventBus {
         OfficeEventSubscription {
             replay: replay.iter().cloned().collect(),
             receiver: self.sender.subscribe(),
+            closing: self.closing.subscribe(),
         }
+    }
+
+    /// Ends every page's event stream, which otherwise stays open for as long as the page does and
+    /// keeps a stopping office running.
+    pub fn close(&self) {
+        self.closing.send_replace(true);
     }
 
     /// With no page connected there is nobody to send to, and the replay keeps what a later page
