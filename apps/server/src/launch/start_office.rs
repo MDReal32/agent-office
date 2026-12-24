@@ -11,13 +11,13 @@ use super::wait_for_shutdown::wait_for_shutdown;
 use crate::app::build_office_router::build_office_router;
 use crate::app::start_office_tasks::start_office_tasks;
 use crate::page::find_page_source::find_page_source;
-use crate::settings::environment::Environment;
+use crate::settings::read_environment::read_environment;
 use crate::workspace::find_workspace_root::find_workspace_root;
 
 /// Starts the office in the workspace it runs in, once setup has finished there, on the address the
 /// settings give, and opens it in the default browser when `open_browser` says so.
 pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
-    let environment: Environment = std::env::vars().collect();
+    let environment = read_environment();
     let current_directory = std::env::current_dir().map_err(LaunchError::CurrentDirectory)?;
     let workspace_root = find_workspace_root(&current_directory)?;
     check_setup_finished(&workspace_root, &environment)?;

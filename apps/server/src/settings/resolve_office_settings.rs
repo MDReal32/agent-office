@@ -1,15 +1,13 @@
-use url::Url;
-
 use super::apply_setting_overrides::apply_setting_overrides;
+use super::check_github_host::check_github_host;
+use super::check_office_url::check_office_url;
 use super::claude_credential::ClaudeCredential;
 use super::constants::{DEFAULT_GITHUB_HOST, DEFAULT_OFFICE_URL};
 use super::environment::Environment;
-use super::is_bare_host::is_bare_host;
 use super::office_settings::OfficeSettings;
 use super::saved_settings::SavedSettings;
 use super::setting_key::SettingKey;
 use super::settings_error::SettingsError;
-use crate::access::is_loopback_hostname::is_loopback_hostname;
 
 /// The saved settings with the environment's overrides, checked and with the defaults filled in. It
 /// names every wrong setting, not only the first.
@@ -22,26 +20,17 @@ pub fn resolve_office_settings(
     let mut issues = Vec::new();
     let mut refuse = |key: SettingKey, message: &str| issues.push(format!("✖ {message}\n  → at {}", key.field()));
 
-    let office_url = value(SettingKey::OfficeUrl).unwrap_or(DEFAULT_OFFICE_URL).to_owned();
-    match Url::parse(&office_url) {
-        Err(_) => refuse(SettingKey::OfficeUrl, "Invalid URL"),
-        Ok(url) if !url.host_str().is_some_and(is_loopback_hostname) => refuse(
-            SettingKey::OfficeUrl,
-            "the office runs agents on this machine, so it may only listen on a loopback address",
-        ),
-        Ok(_) => {}
-    }
+    let office_url =
+        check_office_url(value(SettingKey::OfficeUrl).unwrap_or(DEFAULT_OFFICE_URL)).unwrap_or_else(|message| {
+            refuse(SettingKey::OfficeUrl, message);
+            String::new()
+        });
 
-    let github_host = value(SettingKey::GithubHost)
-        .unwrap_or(DEFAULT_GITHUB_HOST)
-        .trim()
-        .to_lowercase();
-    if !is_bare_host(&github_host) {
-        refuse(
-            SettingKey::GithubHost,
-            "give the host alone, such as github.com or github.example.com, without https:// or a path",
-        );
-    }
+    let github_host =
+        check_github_host(value(SettingKey::GithubHost).unwrap_or(DEFAULT_GITHUB_HOST)).unwrap_or_else(|message| {
+            refuse(SettingKey::GithubHost, message);
+            String::new()
+        });
 
     let mut filled = |key: SettingKey| {
         let found = value(key).map(str::to_owned);

@@ -1,0 +1,58 @@
+use super::constants::CLAUDE_SETTINGS_FILE;
+use super::enable_office_plugin::enable_office_plugin;
+use super::find_setting_overrides::find_setting_overrides;
+use super::office_source::OfficeSource;
+use super::prompter::Prompter;
+use super::setup_context::SetupContext;
+use super::setup_error::SetupError;
+use super::steps::ask_settings::ask_settings;
+use super::steps::install_office_locally::install_office_locally;
+use super::steps::locate_workspace::locate_workspace;
+use super::steps::save_answers::save_answers;
+use super::tone::Tone;
+use super::write_starting_agents::write_starting_agents;
+use crate::launch::read_workspace_settings::read_workspace_settings;
+use crate::workspace::load_office_config::load_office_config;
+
+const CHECKOUT_START_COMMAND: &str = "agent-office start";
+
+/// `agent-office setup`: finds the workspace, or makes one with the owner's agreement, and asks for
+/// each setting with the saved answer filled in. Only once everything is answered and checked does it
+/// write anything: the settings, the starting agents, the office's plugin, and the office itself as a
+/// dev dependency when it runs from its npm package. Answers how to start the office.
+pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> Result<String, SetupError> {
+    let workspace = locate_workspace(prompter, &context.start_directory).await?;
+    let saved = read_workspace_settings(&workspace.root)?;
+    let answers = ask_settings(prompter, context, &saved, workspace.github_org.as_deref()).await?;
+    save_answers(prompter, &workspace, &answers).await?;
+
+    let agents_path = load_office_config(&workspace.root)?.agents;
+    for (file_name, is_written) in write_starting_agents(&workspace.root.join(&agents_path))? {
+        if is_written {
+            prompter.say(Tone::Success, &format!("Wrote {file_name} to {agents_path}"))?;
+        } else {
+            prompter.say(Tone::Info, &format!("Kept the workspace's own {file_name}"))?;
+        }
+    }
+    if enable_office_plugin(&workspace.root, &context.office_source)? {
+        let said = format!("Enabled the office's plugin in {CLAUDE_SETTINGS_FILE}");
+        prompter.say(Tone::Success, &said)?;
+    }
+
+    let start_command = match context.office_source {
+        OfficeSource::Package => install_office_locally(prompter, &workspace.root, &context.environment).await?,
+        OfficeSource::Checkout(_) => {
+            prompter.say(
+                Tone::Info,
+                "The office runs from a checkout of its repository, so it isn't installed into the workspace.",
+            )?;
+            CHECKOUT_START_COMMAND.to_owned()
+        }
+    };
+    for variable in find_setting_overrides(&context.environment) {
+        let said = format!("{variable} is set in the environment and overrides the saved setting.");
+        prompter.say(Tone::Warning, &said)?;
+    }
+
+    Ok(format!("Start the office with `{start_command}` in the workspace."))
+}

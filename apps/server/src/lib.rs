@@ -28,5 +28,6 @@ pub mod programs;
 pub mod roster;
 pub mod session;
 pub mod settings;
+pub mod setup;
 pub mod validation;
 pub mod workspace;

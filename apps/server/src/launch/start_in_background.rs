@@ -13,7 +13,7 @@ use super::open_in_browser::open_in_browser;
 use super::read_log_tail::read_log_tail;
 use super::read_office_process_id::read_office_process_id;
 use super::read_workspace_settings::read_workspace_settings;
-use crate::settings::environment::Environment;
+use crate::settings::read_environment::read_environment;
 use crate::settings::resolve_office_settings::resolve_office_settings;
 use crate::workspace::find_workspace_root::find_workspace_root;
 
@@ -21,7 +21,7 @@ use crate::workspace::find_workspace_root::find_workspace_root;
 /// it running, so neither a terminal nor the package manager that ran the script stays behind for it.
 /// An office that already runs in the workspace is only opened. Answers what to tell the person.
 pub async fn start_in_background(open_browser: bool) -> Result<String, LaunchError> {
-    let environment: Environment = std::env::vars().collect();
+    let environment = read_environment();
     let current_directory = std::env::current_dir().map_err(LaunchError::CurrentDirectory)?;
     let workspace_root = find_workspace_root(&current_directory)?;
     check_setup_finished(&workspace_root, &environment)?;

@@ -11,5 +11,7 @@ pub mod fake_programs;
 pub mod occupant;
 pub mod office_response;
 pub mod roster_office;
+pub mod scripted_prompter;
 pub mod serve_as_github;
+pub mod serve_github_check;
 pub mod test_office;

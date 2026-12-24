@@ -1,17 +1,27 @@
+use std::error::Error;
 use std::process::ExitCode;
 
 use super::cli_args::CliArgs;
 use super::cli_command::CliCommand;
+use super::start_logging::start_logging;
 use crate::launch::start_in_background::start_in_background;
 use crate::launch::start_office::start_office;
 use crate::launch::stop_office::stop_office;
+use crate::setup::setup_in_terminal::setup_in_terminal;
 
 /// Runs the command and prints what it answers, or says why it refused.
 pub async fn run_command(args: CliArgs) -> ExitCode {
     let answered = match args.command {
-        Some(CliCommand::Start { no_open }) => start_in_background(!no_open).await.map(Some),
+        Some(CliCommand::Setup) => return end_setup().await,
+        Some(CliCommand::Start { no_open }) => {
+            start_logging();
+            start_in_background(!no_open).await.map(Some)
+        }
         Some(CliCommand::Stop) => stop_office().await.map(Some),
-        None => start_office(!args.no_open).await.map(|()| None),
+        None => {
+            start_logging();
+            start_office(!args.no_open).await.map(|()| None)
+        }
     };
 
     match answered {
@@ -21,9 +31,19 @@ pub async fn run_command(args: CliArgs) -> ExitCode {
             }
             ExitCode::SUCCESS
         }
-        Err(error) => {
-            eprintln!("{error}");
-            ExitCode::FAILURE
-        }
+        Err(error) => refuse(&error),
     }
+}
+
+async fn end_setup() -> ExitCode {
+    match setup_in_terminal().await {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(error) => refuse(&error),
+    }
+}
+
+fn refuse(error: &dyn Error) -> ExitCode {
+    eprintln!("{error}");
+    ExitCode::FAILURE
 }

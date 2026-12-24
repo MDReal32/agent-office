@@ -1,0 +1,16 @@
+//! Setup's questions drawn in the terminal with ratatui, each in a few lines under what was asked
+//! before it.
+
+pub mod apply_key;
+pub mod constants;
+pub mod field_view;
+pub mod field_window;
+pub mod inline_screen;
+pub mod key_outcome;
+pub mod note_lines;
+pub mod paint;
+pub mod print_line;
+pub mod question_lines;
+pub mod terminal_prompter;
+pub mod text_field;
+pub mod wrap_text;
