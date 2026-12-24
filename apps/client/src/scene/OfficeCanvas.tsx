@@ -44,7 +44,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
       <Canvas
         frameloop="demand"
         shadows="percentage"
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{ fov: 45 }}
         onPointerMissed={() => onSelect(null)}
       >
@@ -59,7 +59,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
           intensity={2.2}
           color="#fff4e0"
           castShadow
-          shadow-mapSize={[4096, 4096]}
+          shadow-mapSize={[2048, 2048]}
           shadow-bias={-0.0004}
           shadow-camera-left={-shadowReach}
           shadow-camera-right={shadowReach}
