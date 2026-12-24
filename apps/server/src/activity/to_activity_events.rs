@@ -1,9 +1,11 @@
 use super::activity_context::ActivityContext;
 use super::hook_activity::HookActivity;
 use super::map_prompt_submitted::map_prompt_submitted;
+use super::map_session_ended::map_session_ended;
 use super::map_subagent_stopped::map_subagent_stopped;
 use super::map_tool_used::map_tool_used;
 use super::map_turn_ended::map_turn_ended;
+use super::map_turn_interrupted::map_turn_interrupted;
 use crate::events::office_event::OfficeEvent;
 use crate::exceptions::http_exception::HttpException;
 
@@ -22,5 +24,7 @@ pub fn to_activity_events(
             context,
         ),
         HookActivity::TurnFailed(source) => map_turn_ended(source, None, context),
+        HookActivity::TurnInterrupted(source) => map_turn_interrupted(&source.session_id, context.memory),
+        HookActivity::SessionEnded(source) => map_session_ended(&source.session_id, context.memory),
     })
 }

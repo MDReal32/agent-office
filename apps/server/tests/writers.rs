@@ -2,6 +2,7 @@ mod support;
 
 use std::time::Duration;
 
+use agent_office::activity::hook_activity::HookActivity;
 use agent_office::claude::tool_use_decision::ToolUseDecision;
 use agent_office::claude::tool_use_request::ToolUseRequest;
 use agent_office::events::office_event::OfficeEvent;
@@ -57,6 +58,12 @@ impl WriterOffice {
         });
     }
 
+    /// Reports what a session outside the office did, as its hook does.
+    fn report(&self, activity: Value) {
+        let activity: HookActivity = serde_json::from_value(activity).unwrap();
+        self.chat.office.state.activity.record(&activity).unwrap();
+    }
+
     /// How many sessions the writer has been started in.
     fn writer_sessions(&self) -> usize {
         self.chat
@@ -105,6 +112,12 @@ async fn settle() {
     }
 }
 
+fn outside_tool_use(session_id: &str) -> Value {
+    json!({
+        "hook_event_name": "PreToolUse", "session_id": session_id, "tool_name": "Bash", "tool_use_id": "toolu_1"
+    })
+}
+
 fn waiting_for(reasons: &str) -> String {
     format!("I will start once nothing else is working and the checkout is clean and pushed. Waiting for: {reasons}.")
 }
@@ -138,6 +151,36 @@ async fn holds_a_request_while_another_actor_works_and_says_once_what_it_waits_f
     let said = office.said();
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("(ba-assistant) is working."), "{said:?}");
+}
+
+#[tokio::test]
+async fn starts_a_request_once_a_session_outside_the_office_is_interrupted_or_closed() {
+    for event in ["Interrupt", "SessionEnd"] {
+        let office = WriterOffice::start().await;
+        office.report(outside_tool_use("s1"));
+        office.ask("Add a legal role").await;
+        assert_eq!(office.writer_sessions(), 0, "{event}");
+
+        office.report(json!({ "hook_event_name": event, "session_id": "s1" }));
+        settle().await;
+
+        assert_eq!(office.writer_sessions(), 1, "{event}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn starts_a_request_once_a_session_outside_the_office_has_been_silent_for_long() {
+    let office = WriterOffice::start().await;
+    office.report(outside_tool_use("s1"));
+    office.ask("Add a legal role").await;
+
+    tokio::time::sleep(Duration::from_mins(10)).await;
+    office.report(outside_tool_use("s1"));
+    tokio::time::sleep(Duration::from_mins(10)).await;
+    assert_eq!(office.writer_sessions(), 0);
+    tokio::time::sleep(Duration::from_mins(10)).await;
+
+    assert_eq!(office.writer_sessions(), 1);
 }
 
 #[tokio::test]

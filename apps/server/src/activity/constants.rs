@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 /// The tools a session starts a subagent with: `Agent`, and `Task` in Claude Code versions before it.
 pub const SUBAGENT_TOOLS: [&str; 2] = ["Agent", "Task"];
 
@@ -24,6 +26,12 @@ pub const SESSION_DESK_ID_LENGTH: usize = 8;
 
 /// The longest text the hook may report, in UTF-16 code units as the page counts them.
 pub const MAX_ACTIVITY_TEXT_LENGTH: usize = 20_000;
+
+/// How long a session with work under way may report nothing before the office takes it as gone, longer
+/// than the ten minutes Claude Code lets a command run.
+pub const SESSION_SILENCE_LIMIT: Duration = Duration::from_mins(15);
+
+pub const SILENT_SESSIONS_CHECK_INTERVAL: Duration = Duration::from_mins(1);
 
 /// The start of a message another Claude Code session sent into this one.
 pub const SESSION_MESSAGE_PREFIX: &str = "Another Claude session sent a message:";

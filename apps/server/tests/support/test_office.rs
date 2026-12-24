@@ -39,7 +39,7 @@ use super::office_response::OfficeResponse;
 #[derive(Debug, Clone)]
 pub struct TestOffice {
     router: Router,
-    state: OfficeState,
+    pub state: OfficeState,
     pub claude: FakeClaude,
     pub programs: FakePrograms,
     _claude_config: Arc<TempDir>,

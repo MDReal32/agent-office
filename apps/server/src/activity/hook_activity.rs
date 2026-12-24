@@ -27,6 +27,22 @@ pub enum HookActivity {
     TurnStopped(TurnStopped),
     #[serde(rename = "StopFailure")]
     TurnFailed(ActivitySource),
+    #[serde(rename = "Interrupt")]
+    TurnInterrupted(ActivitySource),
+    #[serde(rename = "SessionEnd")]
+    SessionEnded(ActivitySource),
+}
+
+impl HookActivity {
+    pub fn session_id(&self) -> &str {
+        match self {
+            Self::PromptSubmitted(prompt) => &prompt.source.session_id,
+            Self::ToolUsed(tool) => &tool.source.session_id,
+            Self::SubagentStopped(stopped) => &stopped.session_id,
+            Self::TurnStopped(turn) => &turn.source.session_id,
+            Self::TurnFailed(source) | Self::TurnInterrupted(source) | Self::SessionEnded(source) => &source.session_id,
+        }
+    }
 }
 
 impl Validate for HookActivity {
@@ -60,7 +76,9 @@ impl Validate for HookActivity {
                 check_source(&turn.source)?;
                 check_activity_text("last_assistant_message", turn.last_assistant_message.as_deref())
             }
-            Self::TurnFailed(source) => check_source(source),
+            Self::TurnFailed(source) | Self::TurnInterrupted(source) | Self::SessionEnded(source) => {
+                check_source(source)
+            }
         }
     }
 }

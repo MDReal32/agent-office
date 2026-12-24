@@ -1,5 +1,5 @@
 {
-  "description": "Reports each session's prompts, tools, subagents and turn ends to the agent office that is open in its workspace, in the background.",
+  "description": "Reports each session's prompts, tools, subagents, turn ends and its own end to the agent office that is open in its workspace.",
   "hooks": {
     "PreToolUse": [
       {
@@ -58,6 +58,28 @@
             "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
             "shell": "bash",
             "async": true
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash"
           }
         ]
       }

@@ -2,8 +2,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use super::activity_context::ActivityContext;
 use super::activity_memory::ActivityMemory;
+use super::constants::SESSION_SILENCE_LIMIT;
 use super::hook_activity::HookActivity;
 use super::is_kept_activity_event::is_kept_activity_event;
+use super::map_session_ended::map_session_ended;
+use super::note_session_work::note_session_work;
 use super::remember_said_texts::remember_said_texts;
 use super::to_activity_events::to_activity_events;
 use crate::events::chat_message_event::ChatMessageEvent;
@@ -54,7 +57,9 @@ impl ActivityService {
             save_image: &save_image,
             memory: &mut memory,
         };
-        for event in to_activity_events(activity, &mut context)? {
+        let events = to_activity_events(activity, &mut context)?;
+        note_session_work(activity.session_id(), &events, &mut memory.work);
+        for event in events {
             if is_kept_activity_event(&event) {
                 self.events.publish(event);
             } else {
@@ -63,5 +68,21 @@ impl ActivityService {
         }
 
         Ok(())
+    }
+
+    /// Ends the work of every session that has reported nothing for `SESSION_SILENCE_LIMIT`.
+    pub fn end_silent_sessions(&self) {
+        let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
+        let silent: Vec<String> = memory
+            .work
+            .iter()
+            .filter(|(_, session)| session.heard_at.elapsed() >= SESSION_SILENCE_LIMIT)
+            .map(|(session_id, _)| session_id.clone())
+            .collect();
+        for session_id in silent {
+            for event in map_session_ended(&session_id, &mut memory) {
+                self.events.publish_live(event);
+            }
+        }
     }
 }
