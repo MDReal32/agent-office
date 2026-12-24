@@ -2,7 +2,8 @@ mod support;
 
 use agent_office::auth::build_code_challenge::build_code_challenge;
 use agent_office::github::github_endpoints::GithubEndpoints;
-use axum::http::StatusCode;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
 use serde_json::json;
 use support::constants::{API, FOREIGN_HOST, OFFICE_HOST};
 use support::fake_github::FakeGithub;
@@ -205,6 +206,29 @@ async fn refuses_signing_in_for_a_host_that_is_not_loopback() {
         .await;
 
     assert_eq!(response.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn starts_a_sign_in_for_its_own_page_and_not_for_one_of_another_site() {
+    let (office, _github) = start_office().await;
+    let start_from = |origin: &'static str| {
+        Request::post(format!("{API}/auth/github/sign-ins"))
+            .header(header::HOST, OFFICE_HOST)
+            .header(header::ORIGIN, origin)
+            .header(header::CONTENT_TYPE, "text/plain")
+            .body(Body::empty())
+            .unwrap()
+    };
+
+    assert_eq!(
+        office.send(start_from("http://evil.example")).await.status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(office.send(start_from("null")).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        office.send(start_from("http://localhost:3000")).await.status,
+        StatusCode::CREATED
+    );
 }
 
 #[tokio::test]

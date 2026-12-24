@@ -4,8 +4,10 @@ use axum::http::{Method, header};
 use super::check_activity_access::check_activity_access;
 use super::constants::{ACTIVITY_PATH, AUTH_PATH_PREFIX};
 use super::exceptions::foreign_host::foreign_host;
+use super::exceptions::foreign_origin::foreign_origin;
 use super::exceptions::sign_in_required::sign_in_required;
 use super::founder_desk_id::FounderDeskId;
+use super::has_foreign_origin::has_foreign_origin;
 use super::is_loopback_request::is_loopback_request;
 use super::read_bearer_token::read_bearer_token;
 use crate::app::office_state::OfficeState;
@@ -24,6 +26,9 @@ pub fn authorize_api_request(
     }
     if !is_loopback_request(request.headers()) {
         return Err(foreign_host());
+    }
+    if has_foreign_origin(request.headers()) {
+        return Err(foreign_origin());
     }
     if is_post && api_path.starts_with(AUTH_PATH_PREFIX) {
         return Ok(None);
