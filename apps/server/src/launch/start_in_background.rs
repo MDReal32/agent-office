@@ -2,6 +2,7 @@ use std::fs::File;
 
 use tokio::time::{Instant, sleep};
 
+use super::bring_claude_code::bring_claude_code;
 use super::build_background_command::build_background_command;
 use super::check_setup_finished::check_setup_finished;
 use super::constants::{LAUNCH_POLL, LOG_FILE_NAME, START_TIMEOUT};
@@ -32,6 +33,7 @@ pub async fn start_in_background(open_browser: bool) -> Result<String, LaunchErr
         }
         return Ok(format!("The office is already open at {office_url}"));
     };
+    bring_claude_code().await?;
     let log_file = create_run_directory(&workspace_root)
         .map_err(LaunchError::RunDirectory)?
         .join(LOG_FILE_NAME);

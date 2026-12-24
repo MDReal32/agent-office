@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
 use super::launch_error::LaunchError;
@@ -6,7 +6,6 @@ use crate::app::build_office_state::build_office_state;
 use crate::app::office_state::OfficeState;
 use crate::app::office_state_sources::OfficeStateSources;
 use crate::claude::claude_process_starter::claude_process_starter;
-use crate::claude::find_claude_executable::find_claude_executable;
 use crate::database::constants::DATABASE_FILE_NAME;
 use crate::database::database_error::DatabaseError;
 use crate::database::open_office_database::open_office_database;
@@ -19,9 +18,13 @@ use crate::settings::resolve_office_settings::resolve_office_settings;
 use crate::workspace::load_office_config::load_office_config;
 
 /// Reads what the routes share: the workspace's `office.yml`, its database, opened and migrated, and
-/// the settings saved there with the environment's overrides, and the Claude Code it runs the
+/// the settings saved there with the environment's overrides, with the Claude Code it runs the
 /// agents with.
-pub fn open_office_state(workspace_root: &Path, environment: &Environment) -> Result<OfficeState, LaunchError> {
+pub fn open_office_state(
+    workspace_root: &Path,
+    environment: &Environment,
+    claude_executable: PathBuf,
+) -> Result<OfficeState, LaunchError> {
     let config = load_office_config(workspace_root)?;
     let database = open_office_database(&workspace_root.join(DATABASE_FILE_NAME))?;
     let saved = {
@@ -31,7 +34,6 @@ pub fn open_office_state(workspace_root: &Path, environment: &Environment) -> Re
     let settings = resolve_office_settings(&saved, environment)?;
 
     let github = GithubService::new(&settings.github_host).map_err(LaunchError::GithubClient)?;
-    let claude_executable = find_claude_executable(environment).map_err(LaunchError::Claude)?;
 
     Ok(build_office_state(OfficeStateSources {
         workspace_root: workspace_root.to_path_buf(),

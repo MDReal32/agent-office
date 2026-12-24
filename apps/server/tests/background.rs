@@ -1,19 +1,32 @@
 mod support;
 
 use std::net::{TcpListener, TcpStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use agent_office::claude::find_claude_executable::find_claude_executable;
 use support::copy_test_workspace::copy_test_workspace;
 
 fn free_port() -> u16 {
     TcpListener::bind("localhost:0").unwrap().local_addr().unwrap().port()
 }
 
+/// Keeps a stand-in for Claude Code in a home inside the workspace, so no office here downloads it.
+fn home_with_claude_code(workspace: &Path) -> PathBuf {
+    let home = workspace.join("home");
+    let executable = find_claude_executable(&home);
+    std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+    std::fs::write(executable, "").unwrap();
+
+    home
+}
+
 fn agent_office(workspace: &Path, port: u16, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_agent-office"))
         .args(args)
         .current_dir(workspace)
+        .env("HOME", home_with_claude_code(workspace))
+        .env("USERPROFILE", workspace.join("home"))
         .env("AGENT_OFFICE_URL", format!("http://localhost:{port}"))
         .env("AGENT_OFFICE_GITHUB_CLIENT_ID", "Iv1.test-app")
         .env("AGENT_OFFICE_GITHUB_CLIENT_SECRET", "test-app-secret")

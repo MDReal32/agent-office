@@ -2,6 +2,14 @@ use std::time::Duration;
 
 pub const CLAUDE_EXECUTABLE: &str = "claude";
 
+/// The Claude Code whose stream-json protocol the office is made for and tested against.
+pub const CLAUDE_CODE_VERSION: &str = "2.1.353";
+
+pub const CLAUDE_CODE_RELEASES_URL: &str = "https://downloads.claude.ai/claude-code-releases";
+
+/// The folder of the office's Claude Code versions, inside its folder in the person's home.
+pub const CLAUDE_CODE_DIRECTORY: &str = "claude";
+
 pub const STREAM_JSON: &str = "stream-json";
 
 /// Has Claude Code send every tool-use request that needs a person's OK back over stdin and stdout.

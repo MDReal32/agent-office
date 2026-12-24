@@ -12,6 +12,4 @@ pub enum ClaudeError {
     Closed,
     #[error("Claude Code refused the request: {0}")]
     Refused(String),
-    #[error("Claude Code's executable was not found on the PATH")]
-    NotFound,
 }

@@ -1,3 +1,4 @@
+use super::bring_claude_code::bring_claude_code;
 use super::check_setup_finished::check_setup_finished;
 use super::launch_error::LaunchError;
 use super::listen_address::listen_address;
@@ -23,7 +24,8 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
     let lock = OfficeLock::take(&workspace_root)
         .map_err(LaunchError::RunDirectory)?
         .ok_or_else(|| LaunchError::AlreadyRunning(workspace_root.clone()))?;
-    let state = open_office_state(&workspace_root, &environment)?;
+    let claude_executable = bring_claude_code().await?;
+    let state = open_office_state(&workspace_root, &environment, claude_executable)?;
     start_office_tasks(&state)?;
     let office_url = state.settings.office_url.clone();
     let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());

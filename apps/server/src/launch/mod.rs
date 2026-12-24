@@ -1,6 +1,7 @@
 //! `agent-office`: starts the office in the workspace it runs in, once setup has finished there, and
 //! opens it in the default browser.
 
+pub mod bring_claude_code;
 pub mod build_background_command;
 pub mod check_setup_finished;
 pub mod constants;

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::app::office_state_error::OfficeStateError;
-use crate::claude::claude_error::ClaudeError;
+use crate::claude::claude_download_error::ClaudeDownloadError;
 use crate::database::database_error::DatabaseError;
 use crate::settings::settings_error::SettingsError;
 use crate::workspace::workspace_error::WorkspaceError;
@@ -27,7 +27,7 @@ pub enum LaunchError {
     #[error("the office can't make requests to GitHub: {0}")]
     GithubClient(reqwest::Error),
     #[error("the office can't run its agents: {0}")]
-    Claude(ClaudeError),
+    Claude(#[from] ClaudeDownloadError),
     #[error(
         "an office is already running in {}. Stop it with `agent-office stop` there first.",
         .0.display()

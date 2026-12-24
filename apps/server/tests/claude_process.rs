@@ -5,12 +5,12 @@ use std::time::Duration;
 use agent_office::claude::claude_host::ClaudeHost;
 use agent_office::claude::claude_process_starter::claude_process_starter;
 use agent_office::claude::claude_session_options::ClaudeSessionOptions;
-use agent_office::claude::find_claude_executable::find_claude_executable;
 use agent_office::claude::messages::claude_message::ClaudeMessage;
 use agent_office::claude::messages::content_block::ContentBlock;
 use agent_office::claude::tool_use_decision::ToolUseDecision;
 use agent_office::claude::tool_use_request::ToolUseRequest;
 use agent_office::claude::user_message::user_message;
+use agent_office::launch::bring_claude_code::bring_claude_code;
 use futures_util::future::BoxFuture;
 
 #[derive(Default)]
@@ -30,7 +30,7 @@ impl ClaudeHost for DenyingHost {
     }
 }
 
-/// Talks to the Claude Code on the PATH with the machine's own login, so it runs only when asked:
+/// Talks to the office's own Claude Code, downloaded when it is missing, with the machine's own login, so it runs only when asked:
 /// `cargo test --test claude_process -- --ignored`.
 #[tokio::test]
 #[ignore = "runs the real Claude Code and spends a little of the machine's Claude usage"]
@@ -38,7 +38,7 @@ async fn drives_claude_code_and_answers_its_tool_use_requests() {
     let environment: HashMap<String, String> = std::env::vars().filter(|(name, _)| name != "CLAUDECODE").collect();
     let workspace = tempfile::tempdir().unwrap();
     let host = Arc::new(DenyingHost::default());
-    let starter = claude_process_starter(find_claude_executable(&environment).unwrap());
+    let starter = claude_process_starter(bring_claude_code().await.unwrap());
     let options = ClaudeSessionOptions {
         cwd: workspace.path().to_path_buf(),
         environment,
