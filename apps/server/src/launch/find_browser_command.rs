@@ -1,18 +1,18 @@
-use super::browser_command::BrowserCommand;
+use super::system_command::SystemCommand;
 
 /// How each system opens an address in its default browser. Windows' `start` takes its first quoted
 /// argument as a window title, hence the empty one.
-pub fn find_browser_command(platform: &str, url: &str) -> BrowserCommand {
+pub fn find_browser_command(platform: &str, url: &str) -> SystemCommand {
     match platform {
-        "macos" => BrowserCommand {
+        "macos" => SystemCommand {
             command: "open",
             args: vec![url.to_owned()],
         },
-        "windows" => BrowserCommand {
+        "windows" => SystemCommand {
             command: "cmd",
             args: vec!["/c".to_owned(), "start".to_owned(), "\"\"".to_owned(), url.to_owned()],
         },
-        _ => BrowserCommand {
+        _ => SystemCommand {
             command: "xdg-open",
             args: vec![url.to_owned()],
         },

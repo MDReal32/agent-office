@@ -1,8 +1,8 @@
-use tokio::net::TcpListener;
-
 use super::check_setup_finished::check_setup_finished;
 use super::launch_error::LaunchError;
 use super::listen_address::listen_address;
+use super::office_listener::OfficeListener;
+use super::office_lock::OfficeLock;
 use super::open_in_browser::open_in_browser;
 use super::open_office_state::open_office_state;
 use super::serve_office::serve_office;
@@ -20,17 +20,21 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
     let current_directory = std::env::current_dir().map_err(LaunchError::CurrentDirectory)?;
     let workspace_root = find_workspace_root(&current_directory)?;
     check_setup_finished(&workspace_root, &environment)?;
+    let lock = OfficeLock::take(&workspace_root)
+        .map_err(LaunchError::RunDirectory)?
+        .ok_or_else(|| LaunchError::AlreadyRunning(workspace_root.clone()))?;
     let state = open_office_state(&workspace_root, &environment)?;
     start_office_tasks(&state)?;
     let office_url = state.settings.office_url.clone();
     let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());
-    let listener = TcpListener::bind(&address)
+    let listener = OfficeListener::bind(&address)
         .await
         .map_err(|source| LaunchError::Listen {
             address: address.clone(),
             source,
         })?;
 
+    lock.announce().map_err(LaunchError::RunDirectory)?;
     tracing::info!(office_url, "the office is open");
     if open_browser {
         open_in_browser(&office_url);

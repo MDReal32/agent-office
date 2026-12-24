@@ -1,9 +1,15 @@
 use clap::Parser;
 
-/// `agent-office` starts the office in the workspace it runs in and opens it in the browser.
+use super::cli_command::CliCommand;
+
+/// `agent-office` runs the office in the workspace it is started in, until Ctrl+C, and opens it in the
+/// browser.
 #[derive(Debug, Parser)]
 #[command(name = "agent-office", version, about)]
 pub struct CliArgs {
+    #[command(subcommand)]
+    pub command: Option<CliCommand>,
+
     /// Starts the office without opening it in the browser, for a server or a restart.
     #[arg(long)]
     pub no_open: bool,

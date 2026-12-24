@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use axum::Router;
-use tokio::net::TcpListener;
+use axum::serve::Listener;
 use tokio::sync::oneshot;
 
 use super::constants::SHUTDOWN_GRACE;
@@ -10,7 +10,7 @@ use crate::events::office_event_bus::OfficeEventBus;
 /// Serves the office until `stopped` resolves, then ends the pages' event streams and gives the other
 /// requests `SHUTDOWN_GRACE` to finish, so a stopped office never stays behind working unseen.
 pub async fn serve_office(
-    listener: TcpListener,
+    listener: impl Listener<Addr: std::fmt::Debug>,
     router: Router,
     events: Arc<OfficeEventBus>,
     stopped: impl Future<Output = ()> + Send + 'static,

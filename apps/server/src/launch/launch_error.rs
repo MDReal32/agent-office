@@ -28,6 +28,21 @@ pub enum LaunchError {
     GithubClient(reqwest::Error),
     #[error("the office can't run its agents: {0}")]
     Claude(ClaudeError),
+    #[error(
+        "an office is already running in {}. Stop it with `agent-office stop` there first.",
+        .0.display()
+    )]
+    AlreadyRunning(PathBuf),
+    #[error("the office can't use its folder `.claude/office/run`: {0}")]
+    RunDirectory(std::io::Error),
+    #[error("couldn't run the office in the background: {0}")]
+    Background(std::io::Error),
+    #[error("the office didn't open:\n{printed}")]
+    NeverOpened { printed: String },
+    #[error("the office is still starting. Try again in a moment.")]
+    StillStarting,
+    #[error("the office didn't stop. Its process is {process_id}.")]
+    NeverStopped { process_id: u32 },
     #[error("couldn't find the folder the office was started in: {0}")]
     CurrentDirectory(std::io::Error),
 }

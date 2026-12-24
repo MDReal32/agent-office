@@ -1,15 +1,24 @@
 //! `agent-office`: starts the office in the workspace it runs in, once setup has finished there, and
 //! opens it in the default browser.
 
-pub mod browser_command;
+pub mod build_background_command;
 pub mod check_setup_finished;
 pub mod constants;
+pub mod create_run_directory;
 pub mod find_browser_command;
+pub mod find_stop_command;
 pub mod launch_error;
 pub mod listen_address;
+pub mod office_listener;
+pub mod office_lock;
 pub mod open_in_browser;
 pub mod open_office_state;
+pub mod read_log_tail;
+pub mod read_office_process_id;
 pub mod read_workspace_settings;
 pub mod serve_office;
+pub mod start_in_background;
 pub mod start_office;
+pub mod stop_office;
+pub mod system_command;
 pub mod wait_for_shutdown;
