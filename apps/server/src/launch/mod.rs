@@ -4,6 +4,7 @@
 pub mod bring_claude_code;
 pub mod build_background_command;
 pub mod check_setup_finished;
+pub mod clear_announcement;
 pub mod constants;
 pub mod create_run_directory;
 pub mod find_browser_command;

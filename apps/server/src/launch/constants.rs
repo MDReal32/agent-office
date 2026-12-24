@@ -10,6 +10,10 @@ pub const LOCK_FILE_NAME: &str = "lock";
 
 pub const PROCESS_ID_FILE_NAME: &str = "pid";
 
+/// What the plugin's hook reads to find the open office: the office's address and its executable, a
+/// line each. It is there only while the office is, so sessions without an office start no program.
+pub const HOOK_TARGET_FILE_NAME: &str = "hook";
+
 pub const LOG_FILE_NAME: &str = "office.log";
 
 /// How long `agent-office start` waits for the office to open, and `agent-office stop` for it to end.

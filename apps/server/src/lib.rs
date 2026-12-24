@@ -17,6 +17,7 @@ pub mod floor_plan;
 pub mod github;
 pub mod hiring;
 pub mod history;
+pub mod hook;
 pub mod http_headers;
 pub mod launch;
 pub mod limits;

@@ -4,6 +4,7 @@ use std::process::ExitCode;
 use super::cli_args::CliArgs;
 use super::cli_command::CliCommand;
 use super::start_logging::start_logging;
+use crate::hook::report_activity::report_activity;
 use crate::launch::start_in_background::start_in_background;
 use crate::launch::start_office::start_office;
 use crate::launch::stop_office::stop_office;
@@ -13,6 +14,12 @@ use crate::setup::setup_in_terminal::setup_in_terminal;
 pub async fn run_command(args: CliArgs) -> ExitCode {
     let answered = match args.command {
         Some(CliCommand::Setup) => return end_setup().await,
+        Some(CliCommand::Hook { office_url }) => {
+            return match report_activity(&office_url).await {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => refuse(&error),
+            };
+        }
         Some(CliCommand::Start { no_open }) => {
             start_logging();
             start_in_background(!no_open).await.map(Some)

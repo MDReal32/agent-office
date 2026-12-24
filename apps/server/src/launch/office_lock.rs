@@ -1,7 +1,8 @@
 use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
 
-use super::constants::{LOCK_FILE_NAME, PROCESS_ID_FILE_NAME};
+use super::clear_announcement::clear_announcement;
+use super::constants::{HOOK_TARGET_FILE_NAME, LOCK_FILE_NAME, PROCESS_ID_FILE_NAME};
 use super::create_run_directory::create_run_directory;
 
 /// Held by the one office that runs in a workspace, for as long as its process lives: the system
@@ -10,7 +11,7 @@ use super::create_run_directory::create_run_directory;
 #[derive(Debug)]
 pub struct OfficeLock {
     _file: File,
-    process_id_file: PathBuf,
+    directory: PathBuf,
 }
 
 impl OfficeLock {
@@ -27,41 +28,61 @@ impl OfficeLock {
             Err(TryLockError::WouldBlock) => return Ok(None),
             Err(TryLockError::Error(error)) => return Err(error),
         }
-        let process_id_file = directory.join(PROCESS_ID_FILE_NAME);
-        if process_id_file.exists() {
-            std::fs::remove_file(&process_id_file)?;
-        }
+        clear_announcement(&directory)?;
 
-        Ok(Some(Self {
-            _file: file,
-            process_id_file,
-        }))
+        Ok(Some(Self { _file: file, directory }))
     }
 
-    /// Writes down which process the office is, which says it is open.
-    pub fn announce(&self) -> std::io::Result<()> {
-        std::fs::write(&self.process_id_file, std::process::id().to_string())
+    /// Writes down where the plugin's hook reports to, then which process the office is, which says it
+    /// is open.
+    pub fn announce(&self, office_url: &str) -> std::io::Result<()> {
+        let executable = std::env::current_exe()?;
+        std::fs::write(
+            self.directory.join(HOOK_TARGET_FILE_NAME),
+            format!("{office_url}\n{}\n", executable.display()),
+        )?;
+
+        std::fs::write(
+            self.directory.join(PROCESS_ID_FILE_NAME),
+            std::process::id().to_string(),
+        )
+    }
+}
+
+impl Drop for OfficeLock {
+    fn drop(&mut self) {
+        if let Err(error) = clear_announcement(&self.directory) {
+            tracing::warn!(%error, "couldn't clear the closed office's files");
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::OfficeLock;
+    use crate::launch::constants::{HOOK_TARGET_FILE_NAME, RUN_DIRECTORY};
     use crate::launch::read_office_process_id::read_office_process_id;
 
     #[test]
     fn lets_one_office_run_in_a_workspace_and_the_next_one_after_it_ended() {
         let workspace = tempfile::tempdir().unwrap();
         let first = OfficeLock::take(workspace.path()).unwrap().unwrap();
-        first.announce().unwrap();
+        first.announce("http://localhost:4100").unwrap();
 
         assert!(OfficeLock::take(workspace.path()).unwrap().is_none());
         assert_eq!(read_office_process_id(workspace.path()), Some(std::process::id()));
+        let hook_target = workspace.path().join(RUN_DIRECTORY).join(HOOK_TARGET_FILE_NAME);
+        let executable = std::env::current_exe().unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&hook_target).unwrap(),
+            format!("http://localhost:4100\n{}\n", executable.display())
+        );
 
         drop(first);
 
-        assert!(OfficeLock::take(workspace.path()).unwrap().is_some());
         assert_eq!(read_office_process_id(workspace.path()), None);
+        assert!(!hook_target.exists());
+        assert!(OfficeLock::take(workspace.path()).unwrap().is_some());
     }
 
     #[test]

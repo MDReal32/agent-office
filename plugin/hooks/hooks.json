@@ -1,5 +1,5 @@
 {
-  "description": "Reports each session's prompts, tools, subagents and turn ends to the agent office service, in the background.",
+  "description": "Reports each session's prompts, tools, subagents and turn ends to the agent office that is open in its workspace, in the background.",
   "hooks": {
     "PreToolUse": [
       {
@@ -7,8 +7,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/office-activity/main.js"],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash",
             "async": true
           }
         ]
@@ -19,8 +19,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/office-activity/main.js"],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash",
             "async": true
           }
         ]
@@ -31,8 +31,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/office-activity/main.js"],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash",
             "async": true
           }
         ]
@@ -43,8 +43,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/office-activity/main.js"],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash",
             "async": true
           }
         ]
@@ -55,8 +55,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/office-activity/main.js"],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/hooks/report-activity.sh\"",
+            "shell": "bash",
             "async": true
           }
         ]

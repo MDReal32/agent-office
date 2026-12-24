@@ -36,7 +36,7 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
             source,
         })?;
 
-    lock.announce().map_err(LaunchError::RunDirectory)?;
+    lock.announce(&office_url).map_err(LaunchError::RunDirectory)?;
     tracing::info!(office_url, "the office is open");
     if open_browser {
         open_in_browser(&office_url);

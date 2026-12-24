@@ -13,4 +13,7 @@ pub enum CliCommand {
     },
     /// Stops the office that runs in this workspace.
     Stop,
+    /// Reports a Claude Code hook's event to an open office. The office's plugin runs it.
+    #[command(hide = true)]
+    Hook { office_url: String },
 }

@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+pub mod activity_receiver;
 pub mod agents;
 pub mod chat_office;
 pub mod constants;

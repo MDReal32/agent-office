@@ -12,8 +12,8 @@ use crate::messages::constants::MAX_MESSAGE_IMAGES;
 use crate::validation::require_filled::require_filled;
 use crate::validation::validate::Validate;
 
-/// The fields of a Claude Code hook's input the office reads, as the plugin's `office-activity` hook
-/// trims them, told apart by `hook_event_name`. Anything else in the input is dropped.
+/// The fields of a Claude Code hook's input the office reads, as `agent-office hook` trims them, told
+/// apart by `hook_event_name`. Anything else in the input is dropped.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "hook_event_name")]
 pub enum HookActivity {
