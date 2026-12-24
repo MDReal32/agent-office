@@ -1,10 +1,10 @@
 # Product
 
-This page is what the agent office is becoming once [the migration](03-migration-plan.md) is done: a product a company installs to run its own office of Claude Code agents. It lists the features agreed on 2026-12-03, grouped by area, and the questions still open. Each area becomes steps in a plan of its own before it is built; nothing here is built yet unless it says so.
+This page is what the agent office is becoming next: a product a company installs to run its own office of Claude Code agents. It lists the features agreed on 2026-12-03, grouped by area, and the questions still open. Each area becomes steps in a plan of its own before it is built; nothing here is built yet unless it says so.
 
 ## The app
 
-The office is a command-line tool. `agent-office` starts it and opens it in the default browser, and `agent-office --desktop` opens it in a desktop app instead, whichever the person prefers. `agent-office setup` configures it once. The app keeps everything in one SQLite database, as the end of [the migration plan](03-migration-plan.md#after-the-move-an-app-people-install) describes. It is to be containerizable, built into an image that runs on a server; that, and codespaces in place of an IDE, are to be planned separately later.
+The office is a command-line tool. `agent-office` starts it and opens it in the default browser, and `agent-office --desktop` is to open it in a desktop app instead, whichever the person prefers. `agent-office setup` configures it once. The app keeps everything in one SQLite database, as the end of [the migration plan](03-migration-plan.md#after-the-move-an-app-people-install) describes. It is to be containerizable, built into an image that runs on a server; that, and codespaces in place of an IDE, are to be planned separately later.
 
 ## People and roles
 

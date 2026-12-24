@@ -13,7 +13,7 @@ This page is what a repository must provide to be an agent office workspace. Eve
 | The assistant's person file    | `assistant.person`         |
 | `.claude/settings.json`        | Claude Code's own          |
 
-`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, and the plugin's entries in `.claude/settings.json`, whose marketplace is the office's npm package at the office's version, or the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
+`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
@@ -33,11 +33,13 @@ person:
 ---
 ```
 
-The office reads the agent files and `office.yml` when it starts and again whenever it changes them itself, so a change made from the page shows at once, on every open page.
+The office reads the agent files and `office.yml` when it starts and again whenever it changes them itself, so a change made from the page shows at once, on every open page. A change made by hand shows at the next start or with the next change from the page.
+
+Two agent files with the same name are refused, naming both, since the name is what an agent is addressed by. When a file can't be read, a change from the page is refused with that file's name and writes nothing; it works again once the file is mended. Saving an agent from the page writes its frontmatter anew, so its quotes may change and its comments are lost; saving it with nothing changed leaves the file alone. `office.yml` is edited in place and keeps both.
 
 ## `office.yml`
 
-The schema, with example values. The service validates it with zod at start and names the first wrong field. Every path is relative to the workspace's root and may not lead out of it. Only `coordinator.agent` is required; the comments say what the others default to.
+The schema, with example values. The service checks it at start and names what is wrong. Every path is relative to the workspace's root and may not lead out of it. Only `coordinator.agent` is required; the comments say what the others default to.
 
 ```yaml
 # Where the agent files live; default .claude/agents
@@ -77,26 +79,47 @@ writers:
     clean-checkout: true
 ```
 
-`writers` replaces the writer rules that are hardcoded in the service today (the HR role's writable directories, its allowed programs and its queue). An agent listed there may use the file tools inside its `paths`, run its `programs` with any arguments and its `commands` exactly as written; with `clean-checkout: true`, a request to it waits until no other agent or session is working and the checkout is clean, pushed and on a branch with an upstream. Narrower checks on those programs, such as which git and `gh` subcommands an agent may run, belong to the workspace's own hooks, not to the office.
+An agent listed under `writers` may use the file tools inside its `paths`, run its `programs` with any arguments and its `commands` exactly as written; with `clean-checkout: true`, a request to it waits until no other agent or session is working and the checkout is clean, pushed and on a branch with an upstream. Listing a program trusts the agent with everything that program can do, and `git` or a shell can run any other, so list only what the agent needs. Narrower checks on those programs, such as which git and `gh` subcommands an agent may run, belong to the workspace's own hooks, not to the office.
 
 ## The plugin
 
-The office ships its activity hook as a Claude Code plugin, `agent-office`, and this repository doubles as the plugin's marketplace: `.claude-plugin/marketplace.json` at its root lists the plugin, which lives in `plugin/`. Its hook runs on `PreToolUse`, `UserPromptSubmit`, `SubagentStop`, `Stop` and `StopFailure` in every session, in the background, and posts each report to the office service's activity route. It gives up after two seconds when the office isn't running, so sessions never wait on it.
+The office ships its activity hook as a Claude Code plugin, `agent-office`. It reports every session in the workspace to the open office: its prompts, tools and subagents, and when a turn or the session ends.
 
-| Path                                | Holds                                                                                  |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| `.claude-plugin/marketplace.json`   | The marketplace, named `agent-office`, with the plugin at `./plugin`                   |
-| `plugin/.claude-plugin/plugin.json` | The plugin's manifest                                                                  |
-| `plugin/hooks/hooks.json`           | The five hook entries, each running `node` on the hook through `${CLAUDE_PLUGIN_ROOT}` |
-| `plugin/hooks/office-activity/`     | The hook itself                                                                        |
+| Event                              | What the office does with it                                            |
+| ---------------------------------- | ----------------------------------------------------------------------- |
+| `UserPromptSubmit`                 | Seats the session, shows the prompt and starts its work                 |
+| `PreToolUse`                       | Shows the tool, a subagent's start, and what the agent said before it   |
+| `SubagentStop`                     | Ends the subagent's work                                                |
+| `Stop`, `StopFailure`, `Interrupt` | Ends the turn                                                           |
+| `SessionEnd`                       | Ends the session's work and clears its desk; its words stay in the chat |
 
-The office's npm package holds the same files, so it is a marketplace too. A workspace enables the plugin in its `.claude/settings.json`, which every session there reads once the folder is trusted; setup writes it, with the package at the office's version, so every machine that clones the workspace fetches the same plugin:
+`Interrupt` needs Claude Code 2.1.335. A session that ends without saying so, such as one that was killed, counts as working until it has been silent for 15 minutes; until then a writer with `clean-checkout` waits for it.
+
+The hook costs a session next to nothing. It is a few lines of shell that look for `.claude/office/run/hook` in the workspace, or in the main checkout when the session runs in a worktree, and stop there when no office is open. With one open they run the office's own executable, `agent-office hook`, which posts the event and gives up after two seconds, in the background for every event but `Interrupt` and `SessionEnd`.
+
+| Path                                | Holds                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| `.claude-plugin/marketplace.json`   | This repository as a marketplace, with the plugin at `./plugin`                 |
+| `plugin/.claude-plugin/plugin.json` | The plugin's manifest                                                           |
+| `plugin/hooks/hooks.json`           | The seven hook entries, each running the script through `${CLAUDE_PLUGIN_ROOT}` |
+| `plugin/hooks/report-activity.sh`   | The script                                                                      |
+
+A workspace enables the plugin in its `.claude/settings.json`. Setup writes it, with the plugin at the office's version, and moves it to the new version when a newer office's setup runs:
 
 ```json
 {
   "extraKnownMarketplaces": {
     "agent-office": {
-      "source": { "source": "npm", "package": "@agent-office/cli", "version": "1.0.0" }
+      "source": {
+        "source": "settings",
+        "name": "agent-office",
+        "plugins": [
+          {
+            "name": "agent-office",
+            "source": { "source": "npm", "package": "@agent-office/plugin", "version": "0.1.0" }
+          }
+        ]
+      }
     }
   },
   "enabledPlugins": {
@@ -105,13 +128,16 @@ The office's npm package holds the same files, so it is a marketplace too. A wor
 }
 ```
 
-A marketplace in a git repository works as well, `{ "source": "github", "repo": "example-org/agent-office" }`; a private repository is cloned with the git credentials of the machine the session runs on, over SSH when it works and otherwise HTTPS through git's credential helper, such as the one `gh auth setup-git` sets up. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
+Claude Code reads this once the folder is trusted, but each person still installs the plugin once in the workspace:
 
-| Setting                | Where                                       | Holds                                                                                                                                                                                     |
-| ---------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENT_OFFICE_URL`     | The environment, else the office's database | Where the office runs, which the office and the hook both read; default `http://localhost:3500`. The hook reads the address setup saved from `agent-office.db`, with Node's `node:sqlite` |
-| `AGENT_OFFICE_SESSION` | Set by the office itself                    | Marks the office's own sessions, so the hook doesn't report them twice                                                                                                                    |
+```bash
+claude plugin install agent-office@agent-office --scope project
+```
+
+Claude Code also has a marketplace source of the type `npm`, which fails to load in 2.1.353, so the marketplace is written out in the settings instead. A checkout works as `{ "source": "directory", "path": "<path to this repository>" }`, on the machine that has it. For working on the plugin itself, `claude --plugin-dir <path to this repository>/plugin` loads it for one session without installing it, and `claude plugin validate .` and `claude plugin validate plugin` check the marketplace and the plugin.
+
+The office marks its own sessions with `AGENT_OFFICE_SESSION`, so the hook doesn't report them twice.
 
 ## What stays out of the workspace
 
-The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. The office's settings, its secrets and its sign-in are its own, in that database; it never reads the workspace's `.env`. The office writes to the workspace in two ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files, and an agent the workspace lists under `writers`.
+The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. What a running office keeps in `.claude/office/run` is ignored too. The office's settings, its secrets and its sign-in are its own, in that database; it never reads the workspace's `.env`. The office writes to the workspace in two ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files, and an agent the workspace lists under `writers`.

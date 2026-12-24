@@ -1,69 +1,108 @@
 # Architecture
 
-This page describes the agent office as it will stand in this repository once [the migration](03-migration-plan.md) is done: its packages, how it runs against a workspace, and what it is configured with. The behaviour itself is unchanged from the office as it runs today; what changes is where it lives and that nothing about one workspace is written into its code.
+This page describes the agent office: its packages, how it runs in a workspace, how it is released, and what it is configured with. [The migration plan](03-migration-plan.md) says how the code got here and what is still to come.
 
 ## Packages
 
 The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Biome for linting and formatting, Vitest for tests, Vite for builds. The server is a Rust crate in a root Cargo workspace, which Nx runs through `@monodon/rust`: Cargo builds and tests it, Clippy lints it and rustfmt formats it.
 
-| Path           | Package                 | Moved from                      | What it is                                                                         |
-| -------------- | ----------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| `apps/server`  | `agent-office` crate    | `apps/server/office`            | The Rust service on axum: runs the agent sessions and serves the API and the page  |
-| `apps/client`  | `@agent-office/client`  | `apps/client/office`            | The React page with the three.js office, the chat and the desk panels              |
-| `libs/api`     | `@agent-office/api`     | `libs/office-api`               | The HTTP contract both share: auth, events, floor plan, limits, messages, activity |
-| `plugin/`      | `agent-office` plugin   | `.claude/hooks/office-activity` | The Claude Code plugin a workspace enables; its hook reports sessions              |
+| Path          | Package                | Moved from                      | What it is                                                                         |
+| ------------- | ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| `apps/server` | `agent-office` crate   | `apps/server/office`            | The Rust service on axum: runs the agent sessions and serves the API and the page  |
+| `apps/client` | `@agent-office/client` | `apps/client/office`            | The React page with the three.js office, the chat and the desk panels              |
+| `libs/api`    | `@agent-office/api`    | `libs/office-api`               | The HTTP contract both share: auth, events, floor plan, limits, messages, activity |
+| `plugin/`     | `agent-office` plugin  | `.claude/hooks/office-activity` | The Claude Code plugin a workspace enables; its hook reports sessions              |
 
 `apps/server/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), lives in the service's own `http_headers` module, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
 
 ## The service
 
-The service keeps the module layout it has today:
+The service has a module for each of its concerns:
 
-| Module                     | Does                                                                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                    |
-| `floor-plan`               | Builds the rooms and desks from `office.yml`'s rooms and the agent files' departments, and again whenever the office changes them                         |
-| `session`                  | Runs the coordinator and directly addressed agents through the Claude Agent SDK, with the workspace as `cwd`; the tool-approval gate and the writer queue |
-| `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                           |
-| `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                      |
-| `events`                   | The event stream the page subscribes to                                                                                                                   |
-| `office`                   | Chat messages, founder desks, images                                                                                                                      |
-| `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files from the page, Claude's drafts of new agents, and the office's own agent tools  |
-| `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                         |
-| `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root: its schema migrations, and a one-time import of the old `data` folder            |
-| `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                      |
-| `launch`                   | `agent-office` itself: refuses to start before setup has finished, starts the service and opens the office in the browser                                 |
-| `setup`                    | `agent-office setup`, the terminal questions that save those settings, create a missing `office.yml`, enable the plugin and write the starting agents     |
-| `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                    |
-| `limits`                   | The subscription's usage limits                                                                                                                           |
-| `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                      |
+| Module                     | Does                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                     |
+| `floor_plan`               | Builds the rooms and desks from `office.yml`'s rooms and the agent files' departments, and again whenever the office changes them                          |
+| `session`                  | Runs the coordinator and directly addressed agents as Claude Code processes, with the workspace as `cwd`; the tool-approval gate and the writer queue      |
+| `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                            |
+| `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                       |
+| `events`                   | The event stream the page subscribes to                                                                                                                    |
+| `office`                   | Chat messages, founder desks, images                                                                                                                       |
+| `roster`                   | The superadmin's editing of the rooms in `office.yml` and the agent files from the page, Claude's drafts of new agents, and the office's own agent tools   |
+| `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                          |
+| `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root, and its schema migrations                                                         |
+| `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                       |
+| `launch`                   | `agent-office` itself: refuses to start before setup has finished, holds the workspace's lock, serves the office, starts it in the background and stops it |
+| `setup`                    | `agent-office setup`, the terminal questions that save those settings, create a missing `office.yml`, enable the plugin and write the starting agents      |
+| `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                     |
+| `limits`                   | The subscription's usage limits                                                                                                                            |
+| `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                       |
+| `claude`                   | The client for Claude Code: downloads the pinned version, starts its processes and speaks their stream-json protocol                                       |
+| `mcp`                      | The tools the office gives its agents, served to Claude Code over that same protocol                                                                       |
+| `hook`                     | `agent-office hook`, which the plugin runs: reads a session's event and reports it to the open office                                                      |
+| `http_headers`, `page`     | The security headers on every answer, and the page's build, held in the executable                                                                         |
 
 Agent sessions sign in to Claude with a person's subscription, not an API key, so their use counts against that subscription: with the token setup saved, when it chose one, and otherwise with the Claude Code login of the machine the office runs on. The office drops a `CLAUDE_CODE_OAUTH_TOKEN` left in its environment, so the agents never sign in with one setup didn't choose.
 
+### Claude Code
+
+The office runs Claude Code itself, not an SDK. Each release of the office pins one version of it; the first time an agent is needed the office downloads that version for the machine, about 340 MB, checks it against the release manifest's SHA-256 and keeps it in `~/.agent-office`, once per machine. The page says so while it downloads.
+
+A Claude Code process runs only while it has something to do. The coordinator's and each agent's process ends after two minutes without work, and the next message resumes the same conversation in a new one, so an office nobody talks to is one small native process. The plan's limits come from a running session; when none runs the office starts Claude Code for about a second to ask, at most every ten minutes and only while a page is open.
+
 ## Running it
 
-The office runs inside its workspace, the way git runs inside a repository: `agent-office`, the command the server package provides, is started in the workspace and finds the nearest `.claude/office/office.yml` from the folder it is started in. No setting names the workspace. Build this repository and link the command onto the PATH once, then run it in the workspace:
+The office runs inside its workspace, the way git runs inside a repository: `agent-office` is started in the workspace and finds the nearest `.claude/office/office.yml` from the folder it is started in. No setting names the workspace.
 
-```bash
-yarn install                # in this repository, then
-yarn nx run-many -t build
-yarn link:command           # once: puts agent-office on the PATH; yarn unlink:command removes it
-cd <the workspace>
-agent-office setup          # once, and again to change a setting
-agent-office                # serves the page and the API on http://localhost:3500 and opens it in the browser
-```
+| Command              | What it does                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `agent-office setup` | Asks for the office's settings and prepares the workspace; run it again to change them              |
+| `agent-office`       | Serves the office in the terminal, logging there, until Ctrl+C                                      |
+| `agent-office start` | Starts it in the background, waits until it is open, and ends; when it already runs, opens the page |
+| `agent-office stop`  | Stops the office that runs in this workspace                                                        |
 
-`agent-office` starts only once setup has finished in the workspace, with a GitHub App saved or given by `AGENT_OFFICE_` variables and the GitHub organization in `office.yml`; otherwise, and outside a workspace or with an invalid `office.yml`, it says what is missing in one line and exits. Once it listens it opens the office in the default browser; `agent-office --no-open` leaves the browser alone, for a server or a restart.
+The office opens in the default browser; `--no-open` leaves the browser alone, for a server or a restart. It starts only once setup has finished, with a GitHub App saved or given by `AGENT_OFFICE_` variables and the GitHub organization in `office.yml`; otherwise, and outside a workspace or with an invalid `office.yml`, it says what is missing in one line and exits.
 
-The office ships as the npm package `@agent-office/cli`, which provides the `agent-office` command. `yarn pack:office` builds it into `dist/agent-office-cli-<version>.tgz`, next to `dist/create-agent-office-<version>.tgz`, the wrapper `npm create agent-office` runs, which depends on the CLI at the same version and runs its setup. The CLI's package holds the built server and client, the starting agents, the plugin and its marketplace, at the same paths as in this repository, since the office finds its root as the folder holding `.claude-plugin/marketplace.json`. The shared `@agent-office/api` is bundled into the server's build, so the package depends only on published packages, the Claude Agent SDK and its Claude Code binary among them. In a workspace, `npm create agent-office` or `npx @agent-office/cli setup` installs it as a dev dependency with the workspace's package manager, adds the `agent-office` and `agent-office:setup` scripts and ignores `node_modules`; `AGENT_OFFICE_PACKAGE` installs another package instead, such as a packed file. Run from a checkout, as below, setup installs nothing.
+In a workspace the package manager runs it: setup adds the scripts `agent-office` (`agent-office start`), `agent-office:stop` and `agent-office:setup`, so `yarn agent-office` opens the office and leaves no package manager or Node process behind.
 
-The link points at this checkout, so a new build is picked up without linking again. It goes into the global folder of the Node that runs `npm`, so the command is there while that Node is the active one. A workspace that installs the office's packages can also run it as `yarn agent-office`.
+While it runs, the office keeps three files in the workspace's `.claude/office/run`, which git ignores: `lock`, held so a workspace has one office however often it is started, `pid`, which `stop` reads, and `hook`, which tells the plugin's hook where the office is. An office in the background logs to `office.log` there, emptied at each start.
 
-The office runs at one address, `http://localhost:3500` unless setup saved another: it listens there, serves the page's build, `apps/client/build`, there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API, but like the API they answer only a loopback host.
+The office runs at one address, `http://localhost:3500` unless setup saved another. It is plain HTTP on this machine only: the office listens on both loopback addresses, `127.0.0.1` and `::1`, since `localhost` may mean either, and answers only requests for a loopback host. It serves the page there next to the API under its prefix, and answers any other page route with the page's `index.html`. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API.
+
+A content policy lets the page load from and send to the office alone, so nothing an agent writes in the chat can make it call another address: a linked image is shown as a link and never loaded.
+
+### From a checkout
 
 In development the page's dev server runs here with `yarn nx run @agent-office/client:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`, from the environment or this repository's `.env`, or the default address. The page calls the API by relative paths, so it works the same both ways.
 
-The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes. The service refuses to start outside a workspace, or when its `office.yml` is invalid, naming what is wrong.
+To run a checkout's office in a workspace, pack it and start its executable there. Setup run this way installs nothing in the workspace and points its plugin at the checkout:
+
+```bash
+yarn install
+yarn pack:office
+cd <the workspace>
+<this repository>/dist/npm/cli-darwin-arm64/bin/agent-office setup
+<this repository>/dist/npm/cli-darwin-arm64/bin/agent-office
+```
+
+## Releasing it
+
+The office ships as npm packages, all at the version in `apps/server/Cargo.toml`. `yarn pack:office` builds them into `dist/npm`, a folder and a `.tgz` each:
+
+| Package                        | Holds                                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `@agent-office/cli`            | The `agent-office` command: finds the machine's executable and becomes it, so no Node process stays             |
+| `@agent-office/cli-<platform>` | The executable for one platform, with the page, the starting agents and the hook inside; an optional dependency |
+| `@agent-office/plugin`         | The Claude Code plugin                                                                                          |
+| `create-agent-office`          | What `npm create agent-office` runs: the CLI's setup                                                            |
+
+`yarn release` packs them and publishes each to npm after the ones it depends on. It first checks that somebody is signed in to npm, and skips a package already published at that version, so a release that stopped halfway is finished by running it again; `yarn release --dry-run` publishes nothing. The packages need the npm organization `agent-office`.
+
+A release holds the platforms whose Rust targets are installed on the machine that packs it; macOS on arm64 and x64, Linux on arm64 and x64, and Windows on x64 are known. Building for another system also needs a C cross compiler for the bundled SQLite. A machine whose platform isn't in the release is told so by the command.
+
+In a workspace, `npm create agent-office` or `npx @agent-office/cli setup` installs `@agent-office/cli` as a dev dependency with the workspace's package manager, adds the scripts and ignores `node_modules`; `AGENT_OFFICE_PACKAGE` installs another package instead, such as a packed file. No package has an install script.
+
+The workspace needs `.claude/office/office.yml` and the office plugin enabled, as [the workspace contract](02-workspace-contract.md) describes.
 
 ## Settings
 
@@ -81,7 +120,7 @@ Which GitHub organization may enter is the workspace's to say, in `office.yml`, 
 
 ## Where it is going
 
-The office is becoming an app people install: its data moves into one SQLite database, `agent-office.db`; `agent-office setup` asks once for the workspace and the GitHub App; `agent-office` starts it and opens the browser, `agent-office --desktop` a Tauri window. The command carries its own Node. The steps are at the end of [the migration plan](03-migration-plan.md#after-the-move-an-app-people-install).
+The office is an app people install; what is still to come is a desktop window, `agent-office --desktop`, the last step of [the migration plan](03-migration-plan.md#15-add-the-desktop-app).
 
 ## Where it goes later
 

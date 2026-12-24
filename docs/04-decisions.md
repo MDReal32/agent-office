@@ -112,14 +112,22 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Setup draws its questions with ratatui.** It is the Rust library Nx draws its terminal with, on crossterm, and replaces the plan to use Clack; clap reads the command's arguments.
 
+## 2026-12-24: the plugin is a package of its own
+
+**The plugin is released with the office, at the office's version.** This answers the open question about the plugin's versions. Setup writes the version into the workspace's settings and moves it when a newer office's setup runs, so the hook always fits the office it reports to. It is `@agent-office/plugin` rather than a folder in `@agent-office/cli`, because Claude Code downloads a plugin's whole package and the hook is a few lines of shell. The marketplace is written out in the workspace's settings, since Claude Code fails to load a marketplace of the type `npm`. Following a repository's default branch lost because the hook could then change under an office that doesn't know it yet.
+
+## 2026-12-24: the office keeps nothing running that has no work
+
+**An idle office is one small process.** A Claude Code process takes about 60 MB while it waits and 160 MB while it answers, and the office runs all day beside the work it is for. So the coordinator's and each agent's process ends after two minutes without work and is resumed by the next message, which costs that message the second or so Claude Code takes to start. The office itself runs in the background without the package manager that started it. Keeping every session open lost because it spends memory on agents nobody is talking to; ending each one right after its answer lost because a conversation would then pay the start on every message.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.
-- **The plugin's versions.** Whether the plugin is versioned and released on its own, or always follows the repository's default branch.
 - **Where tasks live.** Which tracker holds this project's tasks, and whether it keeps a work record (job notes and handoffs) the way the source monorepo does.
 - **The server.** Running the office behind the team's VPN with a checkout of its own: where, how it is deployed, and who may reach it.
 - **One GitHub App per agent.** How the office holds each agent's GitHub App credentials and commits through GitHub's API under that agent's name.
 - **The people's desks.** Whether the "founders" desks for the people who sign in become a configurable name and room in `office.yml`.
+- **The licence.** The packages are public on npm but marked `UNLICENSED`, which gives nobody the right to use them.
 - **The command's name.** `agent-office` is a placeholder for the command; the package is `@agent-office/cli`.
 - **Signing and updates.** How the desktop app and the executable are signed for macOS and Windows, and how they update.
 - **The API contract.** Whether `@agent-office/api` ever gets published for clients outside this repository, or stays internal.

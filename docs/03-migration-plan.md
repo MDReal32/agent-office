@@ -101,7 +101,7 @@ Once the office runs from this repository against the test workspace, it becomes
 
 ## 11. Keep the office's data in SQLite
 
-Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.db`, through Node's built-in `node:sqlite`. It holds the superadmin, the chat history, the coordinator's and each agent's saved Claude Code session id, the chat images as blobs, and the settings the setup step asks for. A schema version table and plain SQL migrations run at start. `OFFICE_DATA_DIR` goes away. On first start, any `data/` folder left from before is imported once, so the superadmin and the history carry over. Tests run against an in-memory database.
+Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.db`, through Node's built-in `node:sqlite`. It holds the superadmin, the chat history, the coordinator's and each agent's saved Claude Code session id, the chat images as blobs, and the settings the setup step asks for. A schema version table and plain SQL migrations run at start. `OFFICE_DATA_DIR` goes away. On first start, any `data/` folder left from before is imported once, so the superadmin and the history carry over. The Rust server of step 14 has no such import: the only folder there was had been imported by then. Tests run against an in-memory database.
 
 ## 12. Add the setup command
 
@@ -118,34 +118,20 @@ Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.d
 | 7    | Checks the client ID and secret against that host                                                                                                                                                                                                                                      |
 | 8    | Asks for the owner's own Claude credential: this machine's Claude Code login, or a token from `claude setup-token`. It pays only for the owner's own work; everyone else adds their own after signing in, as [the product](05-product.md#each-persons-own-claude-credential) describes |
 | 9    | Writes the office's starting agents, HR for now, into the workspace's agents folder, leaving an agent file that is already there as it is                                                                                                                                              |
-| 10   | Enables the office's plugin in the workspace's `.claude/settings.json`, with this checkout as its marketplace, unless the workspace already lists them                                                                                                                                 |
+| 10   | Enables the office's plugin in the workspace's `.claude/settings.json`, from its npm package at the office's version, or from this checkout when setup runs from it                                                                                                                    |
 | 11   | Saves the answers in the database and says how to start the office                                                                                                                                                                                                                     |
 
 The GitHub organization stays in the workspace's `office.yml`, since the workspace decides who may enter. The settings `.env` holds today move into the database, so the office has no `.env` of its own once this step is done, and it no longer reads the workspace's; an environment variable under the office's own `AGENT_OFFICE_` prefix still overrides a setting, for a server deployment. The secrets are stored in the database as they are, and the database file is readable only by the user who created it.
 
-### Later: a modern terminal look for setup
-
-Setup works, but its questions are plain lines read with Node's `readline`, which look dated. The plan, not started, is to draw them with ratatui when setup moves to Rust in step 14; it replaced Clack (`@clack/prompts`), the first choice. The table says what each part becomes.
-
-| Part             | Today                                                     | Drawn anew                                                                                     |
-| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| The run          | Lines printed one after another                           | A frame that opens with `agent-office setup` and closes with how to start the office           |
-| A question       | `Office address [http://localhost:3500]:`, its hint above | The question with its hint dimmed below it, and the saved answer filled in, ready to edit      |
-| A wrong answer   | A message, then the question again                        | The message under the field, which stays open                                                  |
-| A secret         | Typed unseen, with `[saved]` as its hint                  | Masked as it is typed, with "Enter keeps the saved one"                                        |
-| A choice         | A numbered list, answered with a number                   | A list chosen with the arrow keys                                                              |
-| The GitHub App   | The callback URL, permission and organization as lines    | A note box headed "GitHub App" holding the three                                               |
-| Checking the App | "Checking them with github.com…", then a line             | A spinner that ends as accepted or refused                                                     |
-| Files written    | Plain lines                                               | Success lines, and a warning for an `AGENT_OFFICE_` variable that overrides a setting          |
-| Stopping         | Ctrl+C ends the reader                                    | Ctrl+C or Escape at any question stops setup with "Setup stopped", in the frame's closing line |
-
-The steps already talk to the terminal only through a `Prompter`, so the change replaces the hand-written reader in `setup/utils` with one Clack prompter and gives the `Prompter` the calls above: a beginning and an end, info, success and warning lines, a note, a spinner, and an answer check on each question. Tests keep using a scripted prompter. The owner's own questions about the setup command are to be collected here before it starts.
+Setup draws its questions with ratatui, in a frame that opens with `agent-office setup` and closes with how to start the office. A question shows its hint below it and the saved answer filled in, ready to edit; a wrong answer says so under the field, which stays open; a secret is masked; a choice is a list for the arrow keys. Ctrl+C or Escape at any question stops setup.
 
 ## 13. Add the `agent-office` command
 
-`agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser; `--no-open` leaves the browser alone. Without a finished setup, outside a workspace or with an invalid `office.yml`, it says what is missing in one line and points at `agent-office setup`. `agent-office --desktop` opens it in the desktop app of step 15 instead.
+`agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser; `--no-open` leaves the browser alone. `agent-office start` does the same in the background and `agent-office stop` ends it, so no terminal or package manager stays open for it. Without a finished setup, outside a workspace or with an invalid `office.yml`, it says what is missing in one line and points at `agent-office setup`. `agent-office --desktop` is to open it in the desktop app of step 15 instead.
 
-The office's package is `@agent-office/cli`, which provides the `agent-office` command; the unscoped name `agent-office` on npm belongs to another project. People start in their workspace with `npm create agent-office`, or `yarn create`, `pnpm create` or `bun create` with the same name: npm's convention runs the small `create-agent-office` package, which depends on `@agent-office/cli` at its own version and runs its `agent-office setup`; `npx @agent-office/cli setup` does the same. Setup installs the office there as a dev dependency, with the workspace's own package manager, npm, Yarn, pnpm or Bun, told by its lockfile or `packageManager`, creating a `package.json` when the workspace has none. It also adds two scripts there, `agent-office` running `agent-office` and `agent-office:setup` running `agent-office setup`, leaving a script of the same name the workspace already has as it is. From then on `npx agent-office`, or the scripts through the package manager, such as `yarn agent-office`, run that local copy, pinned in the workspace, so everyone who clones it runs the same version. Installing it globally still works, but nothing needs it. The package manager brings the office's dependencies like any package's, the Claude Agent SDK and the Claude Code binary it runs among them, so a machine needs Node 26 and nothing else. The package holds the built service and page, the starting agents and the plugin, and is checked by packing it, running setup from the packed file in an empty folder, and starting the office from the copy setup installed there. Publishing it under the `@agent-office` scope needs the npm organization of that name.
+The office's package is `@agent-office/cli`, which provides the `agent-office` command; the unscoped name `agent-office` on npm belongs to another project. People start in their workspace with `npm create agent-office`, or `yarn create`, `pnpm create` or `bun create` with the same name: npm's convention runs the small `create-agent-office` package, which depends on `@agent-office/cli` at its own version and runs its `agent-office setup`; `npx @agent-office/cli setup` does the same. Setup installs the office there as a dev dependency, with the workspace's own package manager, npm, Yarn, pnpm or Bun, told by its lockfile or `packageManager`, creating a `package.json` when the workspace has none. It also adds the scripts `agent-office`, `agent-office:stop` and `agent-office:setup`, leaving a script of the same name the workspace already has as it is. Everyone who clones the workspace then runs the same version. [The architecture](01-architecture.md#releasing-it) lists the packages and says how to release them.
+
+**Still to do:** the first release. It needs the npm organization `agent-office` and an executable for each platform; until then the packages are installed from the files `yarn pack:office` writes.
 
 ## 14. Rewrite the server in Rust
 
@@ -160,7 +146,13 @@ The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, s
 | 5     | Setup and launch                                          | Setup's questions in ratatui, the local install, the browser, Claude Code's download                 |
 | 6     | The hook                                                  | `agent-office hook`, replacing the Node hook in the plugin                                           |
 
-Until the last group is in, the office doesn't run end to end: the page signs in, but the rooms, the agents and setup come back group by group. Group 5 brings back `yarn pack:office`, packing the executable per platform, and the test workspace runs the office again once every group passes its tests.
+All six groups are in, and `yarn pack:office` packs the executable per platform. Three things differ from the Nest server on purpose:
+
+- A Claude Code process ends after two minutes without work and is resumed by the next message, where the Nest server kept each one open.
+- The hook is a few lines of shell that start the executable only while an office is open, where the Node hook started a Node process for every tool call.
+- The one-time import of the old `data/` folder is gone, as step 11 says.
+
+**Still to do:** the test workspace runs the office from its packages on a branch of its own, which can be merged only once the packages are on npm.
 
 ## 15. Add the desktop app
 
