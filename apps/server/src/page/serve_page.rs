@@ -4,6 +4,7 @@ use axum::response::{IntoResponse, Response};
 
 use super::constants::{PAGE_CACHE_CONTROL, PAGE_ENTRY_FILE};
 use super::is_page_request::is_page_request;
+use super::names_a_file::names_a_file;
 use super::page_source::PageSource;
 use crate::access::exceptions::foreign_host::foreign_host;
 use crate::access::is_loopback_request::is_loopback_request;
@@ -12,7 +13,8 @@ use crate::exceptions::http_exception::HttpException;
 /// Answers every request no route took. A read outside the API gets the page's file, or `index.html`
 /// for a path that is no file, such as the GitHub callback, so the page's own routes load the page.
 /// The page needs no sign-in but answers only a loopback host, like the API, so a site that rebinds
-/// its own domain to this machine can't load it. Anything else gets Nest's 404.
+/// its own domain to this machine can't load it. Anything else, and a file the page
+/// doesn't have, gets Nest's 404.
 pub async fn serve_page(page: Option<PageSource>, request: Request) -> Response {
     let method = request.method().clone();
     let path = request.uri().path().to_owned();
@@ -25,7 +27,8 @@ pub async fn serve_page(page: Option<PageSource>, request: Request) -> Response 
         return foreign_host().into_response();
     }
 
-    let Some(file) = page.read(&path).or_else(|| page.read(PAGE_ENTRY_FILE)) else {
+    let entry = || (!names_a_file(&path)).then(|| page.read(PAGE_ENTRY_FILE)).flatten();
+    let Some(file) = page.read(&path).or_else(entry) else {
         return not_found();
     };
 

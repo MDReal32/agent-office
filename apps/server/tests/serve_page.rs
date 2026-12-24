@@ -59,12 +59,15 @@ async fn refuses_the_page_for_a_host_that_is_not_loopback() {
 }
 
 #[tokio::test]
-async fn refuses_a_path_that_leads_out_of_the_page() {
+async fn answers_404_for_a_file_the_page_does_not_have_or_one_outside_it() {
     let (office, _page) = start_office();
 
-    let response = office.get("/../Cargo.toml", None).await;
+    for path in ["/assets/nope.js", "/favicon.ico", "/../Cargo.toml"] {
+        let response = office.get(path, None).await;
 
-    assert_eq!((response.status, response.text.as_str()), (StatusCode::OK, PAGE_HTML));
+        assert_eq!(response.status, StatusCode::NOT_FOUND, "{path}");
+        assert_eq!(response.body["message"], format!("Cannot GET {path}"));
+    }
 }
 
 #[tokio::test]
