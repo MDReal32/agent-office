@@ -22,7 +22,7 @@ describe("figureOfOccupant", () => {
   });
 
   it("draws one of Claude Code's own agents as its own visitor", () => {
-    expect(figureOfOccupant(occupantOf("Explore"))).toEqual(BUILT_IN_VISITORS.Explore);
+    expect(figureOfOccupant(occupantOf("Explore"))).toEqual(BUILT_IN_VISITORS.get("Explore"));
   });
 
   it("draws any other agent without a person as a visitor of its own", () => {

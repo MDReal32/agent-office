@@ -6,10 +6,10 @@ import type { OfficeState } from "./types/office-state";
  * seated draws nothing instead of inventing a desk.
  */
 export const updateDesk = (state: OfficeState, occupantId: string, change: Partial<DeskState>) => {
-  const desk = state.desks[occupantId];
+  const desk = state.desks.get(occupantId);
   if (!desk) {
     return state;
   }
 
-  return { ...state, desks: { ...state.desks, [occupantId]: { ...desk, ...change } } };
+  return { ...state, desks: new Map(state.desks).set(occupantId, { ...desk, ...change }) };
 };

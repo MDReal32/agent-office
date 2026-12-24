@@ -13,7 +13,7 @@ interface ChatStatusProps {
  */
 export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
   if (conversationId !== null) {
-    const desk = office.desks[conversationId];
+    const desk = office.desks.get(conversationId);
     return desk?.status === "working" ? <WorkingNote>{formatPersonName(desk.occupant)} is working…</WorkingNote> : null;
   }
 

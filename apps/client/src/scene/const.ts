@@ -6,14 +6,14 @@ import type { FacilityKind } from "./types/facility-kind";
 /**
  * Room ids whose name is not the id with its first letter capitalized.
  */
-export const ROOM_NAME: Partial<Record<string, string>> = {
-  ba: "BA",
-  devops: "DevOps",
-  hr: "HR",
-  pm: "PM",
-  po: "PO",
-  qa: "QA"
-};
+export const ROOM_NAME: ReadonlyMap<string, string> = new Map([
+  ["ba", "BA"],
+  ["devops", "DevOps"],
+  ["hr", "HR"],
+  ["pm", "PM"],
+  ["po", "PO"],
+  ["qa", "QA"]
+]);
 
 /**
  * A pod is up to four desks pushed together, two pairs facing each other with their monitors back to

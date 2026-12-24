@@ -7,7 +7,7 @@ const PLUGIN_AGENTS = Array.from({ length: 40 }, (_, index) => `plugin-agent-${i
 
 describe("visitorFigure", () => {
   it("gives each of Claude Code's own agents a figure no other of them shares", () => {
-    const figures = Object.keys(BUILT_IN_VISITORS).map(name => JSON.stringify(visitorFigure(name)));
+    const figures = [...BUILT_IN_VISITORS.keys()].map(name => JSON.stringify(visitorFigure(name)));
 
     expect(new Set(figures).size).toBe(figures.length);
   });
@@ -30,6 +30,10 @@ describe("visitorFigure", () => {
 
     expect(new Set(figures).size).toBe(PLUGIN_AGENTS.length);
     expect(new Set(tops).size).toBe(VISITOR_PARTS.tops.length);
+  });
+
+  it.each(["constructor", "__proto__", "toString"])("draws an agent called %s like any other", name => {
+    expect(VISITOR_PARTS.skins).toContain(visitorFigure(name).look.skin);
   });
 
   it("gives only men a beard", () => {

@@ -19,7 +19,7 @@ export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
   const lastId = entries.at(-1)?.id;
   const draftLength = drafts.reduce((length, draft) => length + draft.text.length, 0);
   const stuckToEnd = useRef(true);
-  const plan = office.plans[conversationId ?? office.coordinator];
+  const plan = office.plans.get(conversationId ?? office.coordinator);
   const planShape = plan?.map(({ status }) => status).join(",") ?? "";
 
   useEffect(() => {

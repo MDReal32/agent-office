@@ -9,7 +9,7 @@ import type { NamedOccupant } from "../scene/types/named-occupant";
  * the assistant.
  */
 export const findChatAuthor = (office: OfficeState, actorId: string): NamedOccupant | undefined => {
-  const desk = office.desks[actorId];
+  const desk = office.desks.get(actorId);
   if (desk) {
     return desk.occupant;
   }

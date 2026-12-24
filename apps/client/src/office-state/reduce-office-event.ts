@@ -15,9 +15,10 @@ import { updateDesk } from "./update-desk";
 export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
   switch (event.type) {
     case OFFICE_EVENT.occupantArrived:
-      return { ...state, desks: { ...state.desks, [event.occupant.id]: createDeskState(event.occupant) } };
+      return { ...state, desks: new Map(state.desks).set(event.occupant.id, createDeskState(event.occupant)) };
     case OFFICE_EVENT.occupantLeft: {
-      const { [event.actorId]: _left, ...desks } = state.desks;
+      const desks = new Map(state.desks);
+      desks.delete(event.actorId);
       return { ...state, desks };
     }
     case OFFICE_EVENT.floorPlanChanged:
@@ -55,8 +56,8 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       return updateDesk(state, event.actorId, { status: "working", tool: event.tool });
     case OFFICE_EVENT.workProgressed:
       return updateDesk(state, event.actorId, {
-        progress: event.summary ?? state.desks[event.actorId]?.progress ?? null,
-        tool: event.tool ?? state.desks[event.actorId]?.tool ?? null,
+        progress: event.summary ?? state.desks.get(event.actorId)?.progress ?? null,
+        tool: event.tool ?? state.desks.get(event.actorId)?.tool ?? null,
         usage: event.usage
       });
     case OFFICE_EVENT.workFinished: {
@@ -65,9 +66,9 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
         status: FINISHED_DESK_STATUS[event.status],
         tool: null,
         summary,
-        usage: event.usage ?? state.desks[event.actorId]?.usage ?? null
+        usage: event.usage ?? state.desks.get(event.actorId)?.usage ?? null
       });
-      if (!state.desks[event.actorId] || !summary.trim() || event.sessionId !== null) {
+      if (!state.desks.get(event.actorId) || !summary.trim() || event.sessionId !== null) {
         return finished;
       }
 

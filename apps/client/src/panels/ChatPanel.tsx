@@ -38,7 +38,7 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
     pickedConversation !== undefined && conversations.includes(pickedConversation)
       ? pickedConversation
       : latestConversationId(office.chat);
-  const occupants = Object.values(office.desks).map(({ occupant }) => occupant);
+  const occupants = [...office.desks.values()].map(({ occupant }) => occupant);
   const agentId = conversationId !== null && !conversationId.startsWith(SESSION_DESK_PREFIX) ? conversationId : null;
   const addressee = agentId === null ? null : formatChatAuthor(agentId, findChatAuthor(office, agentId)).name;
 

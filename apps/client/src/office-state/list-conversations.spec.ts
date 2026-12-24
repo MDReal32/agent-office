@@ -15,23 +15,23 @@ const entry = (id: number, conversationId: string | null): ChatEntry => ({
 
 describe("listConversations", () => {
   it("lists PM's conversation alone before anything is said", () => {
-    expect(listConversations({ chat: [], desks: {} })).toEqual([null]);
+    expect(listConversations({ chat: [], desks: new Map() })).toEqual([null]);
     expect(latestConversationId([])).toBeNull();
   });
 
   it("lists every session once, in the order it first spoke, after PM's", () => {
     const chat = [entry(0, "session-b"), entry(1, null), entry(2, "session-a"), entry(3, "session-b")];
 
-    expect(listConversations({ chat, desks: {} })).toEqual([null, "session-b", "session-a"]);
+    expect(listConversations({ chat, desks: new Map() })).toEqual([null, "session-b", "session-a"]);
     expect(latestConversationId(chat)).toBe("session-b");
   });
 
   it("lists a session at a desk that has said nothing yet, after those that have", () => {
-    const desk = createOfficeState(CAPTURED_FLOOR_PLAN).desks["pm-coordinator"];
+    const desk = createOfficeState(CAPTURED_FLOOR_PLAN).desks.get("pm-coordinator");
     if (!desk) {
       throw new Error("no PM desk in the captured floor plan");
     }
-    const desks = { "session-c": { ...desk, occupant: { ...desk.occupant, id: "session-c" } } };
+    const desks = new Map([["session-c", { ...desk, occupant: { ...desk.occupant, id: "session-c" } }]]);
 
     expect(listConversations({ chat: [entry(0, "session-a")], desks })).toEqual([null, "session-a", "session-c"]);
   });

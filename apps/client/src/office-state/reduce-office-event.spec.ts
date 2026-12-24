@@ -16,28 +16,28 @@ describe("reduceOfficeEvent", () => {
   it("gives every occupant of the floor plan an idle desk", () => {
     const office = createOfficeState(CAPTURED_FLOOR_PLAN);
 
-    expect(Object.keys(office.desks)).toHaveLength(CAPTURED_FLOOR_PLAN.occupants.length);
-    expect(Object.values(office.desks).every(desk => desk.status === "idle")).toBe(true);
+    expect([...office.desks.keys()]).toHaveLength(CAPTURED_FLOOR_PLAN.occupants.length);
+    expect([...office.desks.values()].every(desk => desk.status === "idle")).toBe(true);
   });
 
   it("keeps a founder's desk empty until they are present, and empties it again when they leave", () => {
     const office = createOfficeState(CAPTURED_FLOOR_PLAN);
-    expect(office.desks["founder-root"]?.present).toBe(false);
-    expect(office.desks["pm-coordinator"]?.present).toBe(true);
+    expect(office.desks.get("founder-root")?.present).toBe(false);
+    expect(office.desks.get("pm-coordinator")?.present).toBe(true);
 
     const present = reduceOfficeEvent(office, {
       type: OFFICE_EVENT.presenceChanged,
       actorId: "founder-root",
       present: true
     });
-    expect(present.desks["founder-root"]?.present).toBe(true);
+    expect(present.desks.get("founder-root")?.present).toBe(true);
 
     const away = reduceOfficeEvent(present, {
       type: OFFICE_EVENT.presenceChanged,
       actorId: "founder-root",
       present: false
     });
-    expect(away.desks["founder-root"]).toMatchObject({ present: false, occupant: { id: "founder-root" } });
+    expect(away.desks.get("founder-root")).toMatchObject({ present: false, occupant: { id: "founder-root" } });
   });
 
   it("moves the desks to a changed floor plan, keeping what each still-seated desk shows", () => {
@@ -56,9 +56,9 @@ describe("reduceOfficeEvent", () => {
     });
 
     expect(office.rooms[0]).toEqual({ id: "lab", kind: "department" });
-    expect(office.desks["architect-gate"]).toBeUndefined();
-    expect(office.desks["general-purpose"]).toMatchObject({ status: "working", occupant: { roomId: "lab" } });
-    expect(office.desks["founder-root"]?.present).toBe(false);
+    expect(office.desks.get("architect-gate")).toBeUndefined();
+    expect(office.desks.get("general-purpose")).toMatchObject({ status: "working", occupant: { roomId: "lab" } });
+    expect(office.desks.get("founder-root")?.present).toBe(false);
     expect(office.chat).toEqual(working.chat);
   });
 
@@ -102,7 +102,7 @@ describe("reduceOfficeEvent", () => {
 
   it("shows the agent PM started at work, with its assignment and tool", () => {
     const office = replay(indexAfter(OFFICE_EVENT.workStarted) + 1);
-    const desk = office.desks["general-purpose"];
+    const desk = office.desks.get("general-purpose");
 
     expect(desk?.status).toBe("working");
     expect(desk?.assignment).toContain("smoke test");
@@ -113,17 +113,17 @@ describe("reduceOfficeEvent", () => {
   it("keeps the refused tool at the desk of the agent that asked", () => {
     const office = replay(indexAfter(OFFICE_EVENT.permissionDenied));
 
-    expect(office.desks["general-purpose"]?.refusedTool).toBe("Write");
+    expect(office.desks.get("general-purpose")?.refusedTool).toBe("Write");
   });
 
   it("ends the run with the agent's report, PM idle and the session's cost", () => {
     const office = replay(CAPTURED_OFFICE_EVENTS.length);
-    const agent = office.desks["general-purpose"];
+    const agent = office.desks.get("general-purpose");
 
     expect(agent?.status).toBe("done");
     expect(agent?.tool).toBeNull();
     expect(agent?.summary).toContain("write: refused");
-    expect(office.desks["pm-coordinator"]?.status).toBe("idle");
+    expect(office.desks.get("pm-coordinator")?.status).toBe("idle");
     expect(office.chat.map(entry => entry.actorId)).toEqual([
       "founder-root",
       "pm-coordinator",
@@ -163,7 +163,7 @@ describe("reduceOfficeEvent", () => {
     });
 
     expect(office.chat).toEqual([]);
-    expect(office.desks.Explore?.summary).toBe("Found the floor plan service");
+    expect(office.desks.get("Explore")?.summary).toBe("Found the floor plan service");
   });
 
   it("keeps a session's conversation apart from PM's, without starting PM's turn", () => {
@@ -228,10 +228,10 @@ describe("reduceOfficeEvent", () => {
       items
     });
 
-    expect(planned.plans).toEqual({ "session-464ad7ab": items });
+    expect(planned.plans).toEqual(new Map([["session-464ad7ab", items]]));
     expect(
       reduceOfficeEvent(planned, { type: OFFICE_EVENT.planUpdated, actorId: "session-464ad7ab", items: [] }).plans
-    ).toEqual({});
+    ).toEqual(new Map());
   });
 
   it("keeps a finished report out of the chat when it is empty", () => {
@@ -254,7 +254,19 @@ describe("reduceOfficeEvent", () => {
       occupant: { id: "plugin-helper", kind: "agent", roomId: "lobby", department: null, person: null }
     });
 
-    expect(office.desks["plugin-helper"]?.status).toBe("idle");
+    expect(office.desks.get("plugin-helper")?.status).toBe("idle");
+  });
+
+  it.each(["constructor", "__proto__", "toString"])("knows nobody called %s until they have a desk", name => {
+    const empty = createOfficeState(CAPTURED_FLOOR_PLAN);
+    const arrived = reduceOfficeEvent(empty, {
+      type: OFFICE_EVENT.occupantArrived,
+      occupant: { id: name, kind: "agent", roomId: "lobby", department: null, person: null }
+    });
+
+    expect(reduceOfficeEvent(empty, { type: OFFICE_EVENT.workTool, actorId: name, tool: "Bash" })).toBe(empty);
+    expect(arrived.desks.get(name)).toMatchObject({ status: "idle", occupant: { id: name } });
+    expect(reduceOfficeEvent(arrived, { type: OFFICE_EVENT.occupantLeft, actorId: name }).desks).toEqual(empty.desks);
   });
 
   it("clears the desk of someone who left", () => {
@@ -263,8 +275,8 @@ describe("reduceOfficeEvent", () => {
       actorId: "general-purpose"
     });
 
-    expect(office.desks["general-purpose"]).toBeUndefined();
-    expect(Object.keys(office.desks)).toHaveLength(CAPTURED_FLOOR_PLAN.occupants.length - 1);
+    expect(office.desks.get("general-purpose")).toBeUndefined();
+    expect([...office.desks.keys()]).toHaveLength(CAPTURED_FLOOR_PLAN.occupants.length - 1);
   });
 
   it("ignores events about someone the floor plan never seated", () => {
@@ -279,7 +291,7 @@ describe("reduceOfficeEvent", () => {
 
     expect(stopped.pmStopped).toBe(true);
     expect(stopped.turnInProgress).toBe(false);
-    expect(stopped.desks[coordinator]?.status).toBe("failed");
+    expect(stopped.desks.get(coordinator)?.status).toBe("failed");
 
     const written = reduceOfficeEvent(stopped, {
       type: OFFICE_EVENT.chatMessage,

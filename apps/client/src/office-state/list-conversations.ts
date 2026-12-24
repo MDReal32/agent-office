@@ -11,6 +11,6 @@ export const listConversations = ({ chat, desks }: Pick<OfficeState, "chat" | "d
   null,
   ...new Set([
     ...chat.flatMap(({ conversationId }) => (conversationId === null ? [] : [conversationId])),
-    ...Object.keys(desks).filter(id => id.startsWith(SESSION_DESK_PREFIX))
+    ...[...desks.keys()].filter(id => id.startsWith(SESSION_DESK_PREFIX))
   ])
 ];

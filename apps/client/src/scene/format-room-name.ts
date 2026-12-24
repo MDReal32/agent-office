@@ -5,7 +5,7 @@ import { ROOM_NAME } from "./const";
  * `PM`.
  */
 export const formatRoomName = (roomId: string) => {
-  const named = ROOM_NAME[roomId];
+  const named = ROOM_NAME.get(roomId);
   if (named) {
     return named;
   }

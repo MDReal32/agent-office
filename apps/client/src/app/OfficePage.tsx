@@ -4,6 +4,7 @@ import { postOfficeMessage } from "../connection/post-office-message";
 import { useOfficeConnection } from "../connection/use-office-connection";
 import { ChatPanel } from "../panels/ChatPanel";
 import { DeskPanel } from "../panels/DeskPanel";
+import { DeskPicker } from "../panels/DeskPicker";
 import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
 import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
@@ -25,7 +26,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const [editingRoster, setEditingRoster] = useState(false);
   const { waiting, finish } = useWaitingProposals(office?.agentProposals ?? NO_PROPOSALS);
   const proposal = waiting[0] ?? null;
-  const proposer = proposal ? office?.desks[proposal.proposedBy]?.occupant : undefined;
+  const proposer = proposal ? office?.desks.get(proposal.proposedBy)?.occupant : undefined;
   const newestProposalId = waiting.at(-1)?.id ?? null;
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       setEditingRoster(true);
     }
   }, [newestProposalId, keeper]);
-  const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
+  const selectedDesk = selectedId ? office?.desks.get(selectedId) : undefined;
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
@@ -48,6 +49,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3">
         <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
+        {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
         <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">
           {keeper.superadmin && (
             <RosterDock

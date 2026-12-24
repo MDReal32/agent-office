@@ -6,80 +6,98 @@ import type { VisitorFigure } from "./types/visitor-figure";
  * Claude Code's own agents, which come to the lobby most often, each drawn as one fixed figure so
  * they are told apart at a glance.
  */
-export const BUILT_IN_VISITORS: Partial<Record<string, VisitorFigure>> = {
-  claude: {
-    gender: "female",
-    look: {
-      skin: "#e0ac84",
-      hair: "long",
-      hairColor: "#8a4b2a",
-      top: "#c2410c",
-      bottom: "#44403c",
-      glasses: false,
-      beard: false
+export const BUILT_IN_VISITORS: ReadonlyMap<string, VisitorFigure> = new Map<string, VisitorFigure>([
+  [
+    "claude",
+    {
+      gender: "female",
+      look: {
+        skin: "#e0ac84",
+        hair: "long",
+        hairColor: "#8a4b2a",
+        top: "#c2410c",
+        bottom: "#44403c",
+        glasses: false,
+        beard: false
+      }
     }
-  },
-  Explore: {
-    gender: "male",
-    look: {
-      skin: "#c98e64",
-      hair: "short",
-      hairColor: "#2b1a12",
-      top: "#65a30d",
-      bottom: "#57534e",
-      glasses: false,
-      beard: true
+  ],
+  [
+    "Explore",
+    {
+      gender: "male",
+      look: {
+        skin: "#c98e64",
+        hair: "short",
+        hairColor: "#2b1a12",
+        top: "#65a30d",
+        bottom: "#57534e",
+        glasses: false,
+        beard: true
+      }
     }
-  },
-  "general-purpose": {
-    gender: "male",
-    look: {
-      skin: "#f1c7a5",
-      hair: "curly",
-      hairColor: "#a8743f",
-      top: "#0284c7",
-      bottom: "#1e293b",
-      glasses: false,
-      beard: false
+  ],
+  [
+    "general-purpose",
+    {
+      gender: "male",
+      look: {
+        skin: "#f1c7a5",
+        hair: "curly",
+        hairColor: "#a8743f",
+        top: "#0284c7",
+        bottom: "#1e293b",
+        glasses: false,
+        beard: false
+      }
     }
-  },
-  Plan: {
-    gender: "female",
-    look: {
-      skin: "#a86f4c",
-      hair: "ponytail",
-      hairColor: "#1c1410",
-      top: "#9333ea",
-      bottom: "#27272a",
-      glasses: true,
-      beard: false
+  ],
+  [
+    "Plan",
+    {
+      gender: "female",
+      look: {
+        skin: "#a86f4c",
+        hair: "ponytail",
+        hairColor: "#1c1410",
+        top: "#9333ea",
+        bottom: "#27272a",
+        glasses: true,
+        beard: false
+      }
     }
-  },
-  "claude-code-guide": {
-    gender: "male",
-    look: {
-      skin: "#d39a72",
-      hair: "bald",
-      hairColor: "#1c1410",
-      top: "#0d9488",
-      bottom: "#334155",
-      glasses: true,
-      beard: true
+  ],
+  [
+    "claude-code-guide",
+    {
+      gender: "male",
+      look: {
+        skin: "#d39a72",
+        hair: "bald",
+        hairColor: "#1c1410",
+        top: "#0d9488",
+        bottom: "#334155",
+        glasses: true,
+        beard: true
+      }
     }
-  },
-  "statusline-setup": {
-    gender: "female",
-    look: {
-      skin: "#8d5a3b",
-      hair: "bun",
-      hairColor: "#1c1410",
-      top: "#e11d48",
-      bottom: "#3f3f46",
-      glasses: false,
-      beard: false
+  ],
+  [
+    "statusline-setup",
+    {
+      gender: "female",
+      look: {
+        skin: "#8d5a3b",
+        hair: "bun",
+        hairColor: "#1c1410",
+        top: "#e11d48",
+        bottom: "#3f3f46",
+        glasses: false,
+        beard: false
+      }
     }
-  }
-};
+  ]
+]);
 
 /**
  * The parts any other visitor, such as a plugin's agent, is put together from. Its name picks one of

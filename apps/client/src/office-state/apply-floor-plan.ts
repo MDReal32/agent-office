@@ -12,9 +12,9 @@ export const applyFloorPlan = (state: OfficeState, floorPlan: FloorPlan) => ({
   rooms: floorPlan.rooms,
   coordinator: floorPlan.coordinator,
   assistant: floorPlan.assistant,
-  desks: Object.fromEntries(
+  desks: new Map(
     floorPlan.occupants.map(occupant => {
-      const desk = state.desks[occupant.id];
+      const desk = state.desks.get(occupant.id);
       const present = occupant.kind === "agent" || floorPlan.present.includes(occupant.id);
 
       return [occupant.id, desk ? { ...desk, occupant, present } : createDeskState(occupant, present)];

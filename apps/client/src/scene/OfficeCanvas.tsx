@@ -29,10 +29,10 @@ interface OfficeCanvasProps {
  * only when something changes, so an idle office costs the GPU nothing.
  */
 export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps) => {
-  const occupants = useMemo(() => Object.values(office.desks).map(({ occupant }) => occupant), [office.desks]);
+  const occupants = useMemo(() => [...office.desks.values()].map(({ occupant }) => occupant), [office.desks]);
   const floor = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
   const anyoneWorking = useMemo(
-    () => Object.values(office.desks).some(desk => desk.present && desk.status === "working"),
+    () => [...office.desks.values()].some(desk => desk.present && desk.status === "working"),
     [office.desks]
   );
   const buildingWidth = floor.width + 2 * BUILDING_MARGIN;
@@ -78,7 +78,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
         ))}
         {floor.rooms.flatMap(({ desks }) =>
           desks.flatMap(deskLayout => {
-            const desk = office.desks[deskLayout.occupantId];
+            const desk = office.desks.get(deskLayout.occupantId);
             return desk
               ? [
                   <DeskStation
