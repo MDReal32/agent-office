@@ -1,30 +1,24 @@
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-  PACKAGE_NAME,
-  SERVER_MANIFEST_FILE,
-  WRAPPER_BIN_PATH,
-  WRAPPER_NAME,
-  WRAPPER_SOURCE_DIRECTORY
-} from "./const.js";
+import { CLI_PACKAGE_NAME, PACKAGES_DIRECTORY, WRAPPER_PACKAGE_NAME } from "./constants.js";
+import { writeManifest } from "./write-manifest.js";
 
 /**
- * The `create-agent-office` package: its command and a `package.json` that depends on the office's
- * package at the same version.
+ * The `create-agent-office` package: its command, and the office's package at the same version.
  */
-export const writeWrapperPackage = wrapperDirectory => {
-  const { version, license } = JSON.parse(readFileSync(SERVER_MANIFEST_FILE, "utf8"));
-  cpSync(WRAPPER_SOURCE_DIRECTORY, wrapperDirectory, { recursive: true });
-  const manifest = {
-    name: WRAPPER_NAME,
+export const writeWrapperPackage = version => {
+  const directory = join(PACKAGES_DIRECTORY, WRAPPER_PACKAGE_NAME);
+  cpSync(join(import.meta.dirname, WRAPPER_PACKAGE_NAME), directory, { recursive: true });
+  writeManifest(directory, {
+    name: WRAPPER_PACKAGE_NAME,
     version,
     description: "Sets up the agent office in your repository: npm create agent-office.",
-    license,
     type: "module",
-    bin: { [WRAPPER_NAME]: WRAPPER_BIN_PATH },
-    engines: { node: ">=26" },
-    dependencies: { [PACKAGE_NAME]: version }
-  };
-  writeFileSync(join(wrapperDirectory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+    bin: { [WRAPPER_PACKAGE_NAME]: "bin/create-agent-office.js" },
+    engines: { node: ">=20" },
+    dependencies: { [CLI_PACKAGE_NAME]: version }
+  });
+
+  return directory;
 };

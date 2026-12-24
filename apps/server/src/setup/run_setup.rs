@@ -1,4 +1,4 @@
-use super::constants::CLAUDE_SETTINGS_FILE;
+use super::constants::{CLAUDE_SETTINGS_FILE, PLUGIN_INSTALL_COMMAND};
 use super::enable_office_plugin::enable_office_plugin;
 use super::find_setting_overrides::find_setting_overrides;
 use super::office_source::OfficeSource;
@@ -37,6 +37,10 @@ pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> 
     if enable_office_plugin(&workspace.root, &context.office_source)? {
         let said = format!("Enabled the office's plugin in {CLAUDE_SETTINGS_FILE}");
         prompter.say(Tone::Success, &said)?;
+        let said = format!(
+            "To see your own Claude Code sessions in the office, run `{PLUGIN_INSTALL_COMMAND}` in the workspace once. Everyone who works there does so on their own machine."
+        );
+        prompter.say(Tone::Info, &said)?;
     }
 
     let start_command = match context.office_source {

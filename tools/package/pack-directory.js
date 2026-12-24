@@ -1,16 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-import { OUTPUT_DIRECTORY } from "./const.js";
+import { PACKAGES_DIRECTORY } from "./constants.js";
 
 /**
- * Packs a package's folder into the output folder and answers the packed file's path.
+ * Packs a package's folder and answers its name, its version and the packed file's path.
  */
 export const packDirectory = packageDirectory => {
-  const packedFile = execFileSync("npm", ["pack", "--silent", "--pack-destination", OUTPUT_DIRECTORY], {
+  const output = execFileSync("npm", ["pack", "--json", "--pack-destination", PACKAGES_DIRECTORY], {
     cwd: packageDirectory,
     encoding: "utf8"
-  }).trim();
+  });
+  const [{ name, version, filename }] = JSON.parse(output);
 
-  return join(OUTPUT_DIRECTORY, packedFile);
+  return { name, version, file: join(PACKAGES_DIRECTORY, filename) };
 };

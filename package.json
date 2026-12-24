@@ -14,6 +14,8 @@
     "check:fix": "biome check --write .",
     "format": "biome format --write .",
     "format:check": "biome format .",
+    "pack:office": "nx run @agent-office/client:build && node tools/package/pack.js",
+    "release": "nx run @agent-office/client:build && node tools/package/release.js",
     "setup:browser": "node tools/browser/setup-browser.js"
   },
   "devDependencies": {

@@ -1,19 +1,32 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 
-import { OUTPUT_DIRECTORY, PACKAGE_DIRECTORY, WRAPPER_DIRECTORY } from "./const.js";
-import { copyPackageContents } from "./copy-package-contents.js";
+import { buildExecutable } from "./build-executable.js";
+import { PACKAGES_DIRECTORY } from "./constants.js";
+import { findBuildablePlatforms } from "./find-buildable-platforms.js";
 import { packDirectory } from "./pack-directory.js";
-import { removePreviousPacks } from "./remove-previous-packs.js";
-import { writePackageManifest } from "./write-package-manifest.js";
+import { readOfficeVersion } from "./read-office-version.js";
+import { writeCliPackage } from "./write-cli-package.js";
+import { writePlatformPackage } from "./write-platform-package.js";
+import { writePluginPackage } from "./write-plugin-package.js";
 import { writeWrapperPackage } from "./write-wrapper-package.js";
 
-mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
-removePreviousPacks();
-mkdirSync(PACKAGE_DIRECTORY, { recursive: true });
-copyPackageContents(PACKAGE_DIRECTORY);
-writePackageManifest(PACKAGE_DIRECTORY);
-writeWrapperPackage(WRAPPER_DIRECTORY);
+/**
+ * Builds the office for every platform this machine can and packs its packages, each after the ones it
+ * depends on. Answers them in that order.
+ */
+export const packOffice = () => {
+  const version = readOfficeVersion();
+  const platforms = findBuildablePlatforms();
+  const executables = platforms.map(platform => [platform, buildExecutable(platform)]);
 
-for (const packageDirectory of [PACKAGE_DIRECTORY, WRAPPER_DIRECTORY]) {
-  process.stdout.write(`Packed ${packDirectory(packageDirectory)}\n`);
-}
+  rmSync(PACKAGES_DIRECTORY, { recursive: true, force: true });
+  mkdirSync(PACKAGES_DIRECTORY, { recursive: true });
+  const directories = [
+    ...executables.map(([platform, executable]) => writePlatformPackage(platform, executable, version)),
+    writePluginPackage(version),
+    writeCliPackage(platforms, version),
+    writeWrapperPackage(version)
+  ];
+
+  return directories.map(packDirectory);
+};

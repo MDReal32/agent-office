@@ -20,6 +20,7 @@ pub mod is_monorepo_root;
 pub mod located_workspace;
 pub mod office_source;
 pub mod package_manager;
+pub mod plugin_marketplace_source;
 pub mod prompter;
 pub mod question;
 pub mod read_git_root;

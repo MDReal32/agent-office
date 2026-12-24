@@ -42,6 +42,16 @@ pub const PLUGIN_MARKETPLACE: &str = "agent-office";
 
 pub const PLUGIN_ID: &str = "agent-office@agent-office";
 
+/// Claude Code turns on a plugin the workspace's settings enable only once the person installed it.
+pub const PLUGIN_INSTALL_COMMAND: &str = "claude plugin install agent-office@agent-office --scope project";
+
+pub const PLUGIN_NAME: &str = "agent-office";
+
+pub const PLUGIN_DESCRIPTION: &str = "Reports every Claude Code session in the workspace to the agent office.";
+
+/// The plugin's own npm package. Claude Code fetches it for whoever opens the workspace.
+pub const PLUGIN_PACKAGE_NAME: &str = "@agent-office/plugin";
+
 pub const MARKETPLACE_FILE: &str = ".claude-plugin/marketplace.json";
 
 /// The office's package on npm, which provides the `agent-office` command.

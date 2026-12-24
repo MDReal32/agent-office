@@ -415,8 +415,9 @@ async fn installs_the_office_with_the_workspace_package_manager_and_adds_its_scr
         );
         assert!(read(folder.path(), ".gitignore").contains("node_modules/\n"));
         assert_eq!(
-            read_json(folder.path(), ".claude/settings.json")["extraKnownMarketplaces"]["agent-office"]["source"],
-            json!({ "source": "npm", "package": "@agent-office/cli", "version": version })
+            read_json(folder.path(), ".claude/settings.json")["extraKnownMarketplaces"]["agent-office"]["source"]["plugins"]
+                [0]["source"],
+            json!({ "source": "npm", "package": "@agent-office/plugin", "version": version })
         );
     }
 }

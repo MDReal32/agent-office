@@ -2,8 +2,9 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use super::constants::{CLAUDE_SETTINGS_FILE, OFFICE_PACKAGE_NAME, OFFICE_VERSION, PLUGIN_ID, PLUGIN_MARKETPLACE};
+use super::constants::{CLAUDE_SETTINGS_FILE, PLUGIN_ID, PLUGIN_MARKETPLACE, PLUGIN_PACKAGE_NAME};
 use super::office_source::OfficeSource;
+use super::plugin_marketplace_source::plugin_marketplace_source;
 use super::read_json_object::read_json_object;
 use super::setup_error::SetupError;
 use super::write_json_object::write_json_object;
@@ -13,20 +14,12 @@ const MARKETPLACES_KEY: &str = "extraKnownMarketplaces";
 const PLUGINS_KEY: &str = "enabledPlugins";
 
 /// Lists the office's plugin marketplace and enables the plugin in the workspace's Claude Code
-/// settings: the npm package at the version setup runs, so every machine that clones the workspace
-/// finds it, or the checkout's folder, which only this machine has. A marketplace or plugin the
-/// workspace already set is left alone, except an entry for the office's npm package, which follows the
-/// office's version. Answers whether it changed them.
+/// settings. A marketplace or plugin the workspace already set is left alone, except an entry for the
+/// plugin's npm package, which follows the office's version. Answers whether it changed them.
 pub fn enable_office_plugin(workspace_root: &Path, office_source: &OfficeSource) -> Result<bool, SetupError> {
     let file = workspace_root.join(CLAUDE_SETTINGS_FILE);
     let mut settings = read_json_object(&file)?;
     let before = settings.clone();
-    let source = match office_source {
-        OfficeSource::Package => {
-            json!({ "source": "npm", "package": OFFICE_PACKAGE_NAME, "version": OFFICE_VERSION })
-        }
-        OfficeSource::Checkout(root) => json!({ "source": "directory", "path": root }),
-    };
 
     let mut section = |key: &str| match settings.entry(key).or_insert_with(|| Value::Object(Map::new())) {
         Value::Object(section) => Ok(std::mem::take(section)),
@@ -39,11 +32,13 @@ pub fn enable_office_plugin(workspace_root: &Path, office_source: &OfficeSource)
     let mut plugins = section(PLUGINS_KEY)?;
     let follows_office = marketplaces.get(PLUGIN_MARKETPLACE).is_none_or(|listed| {
         *office_source == OfficeSource::Package
-            && listed["source"]["source"] == "npm"
-            && listed["source"]["package"] == OFFICE_PACKAGE_NAME
+            && listed["source"]["plugins"][0]["source"]["package"] == PLUGIN_PACKAGE_NAME
     });
     if follows_office {
-        marketplaces.insert(PLUGIN_MARKETPLACE.to_owned(), json!({ "source": source }));
+        marketplaces.insert(
+            PLUGIN_MARKETPLACE.to_owned(),
+            json!({ "source": plugin_marketplace_source(office_source) }),
+        );
     }
     plugins.entry(PLUGIN_ID).or_insert(Value::Bool(true));
     settings.insert(MARKETPLACES_KEY.to_owned(), Value::Object(marketplaces));
@@ -119,17 +114,25 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_npm_marketplace_at_the_version_setup_runs() {
+    fn keeps_the_npm_package_at_the_version_setup_runs() {
         let workspace = workspace_with(
-            r#"{"extraKnownMarketplaces": {"agent-office": {"source": {"source": "npm", "package": "@agent-office/cli", "version": "0.0.1-old"}}}}"#,
+            r#"{"extraKnownMarketplaces": {"agent-office": {"source": {"source": "settings", "name": "agent-office", "plugins": [{"name": "agent-office", "source": {"source": "npm", "package": "@agent-office/plugin", "version": "0.0.1-old"}}]}}}}"#,
         );
 
         assert!(enable_office_plugin(workspace.path(), &OfficeSource::Package).unwrap());
         assert!(!enable_office_plugin(workspace.path(), &OfficeSource::Package).unwrap());
 
         assert_eq!(
-            settings(workspace.path())["extraKnownMarketplaces"]["agent-office"]["source"]["version"],
-            OFFICE_VERSION
+            settings(workspace.path())["extraKnownMarketplaces"]["agent-office"]["source"],
+            json!({
+                "source": "settings",
+                "name": "agent-office",
+                "plugins": [{
+                    "name": "agent-office",
+                    "description": "Reports every Claude Code session in the workspace to the agent office.",
+                    "source": { "source": "npm", "package": "@agent-office/plugin", "version": OFFICE_VERSION }
+                }]
+            })
         );
     }
 
