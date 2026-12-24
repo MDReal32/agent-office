@@ -1,7 +1,7 @@
 import { ROSTER_ID_MAX_LENGTH, ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
 
 import { formatRoomName } from "../../scene/format-room-name";
-import { FIELD_CLASS, LABEL_CLASS } from "./const";
+import { FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { findRoomOfDepartment } from "./find-room-of-department";
 import { listDepartments } from "./list-departments";
 
@@ -34,6 +34,7 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
           onChange={event => onChange(event.target.value.trim(), department)}
           list="roster-rooms"
           pattern={ROSTER_ID_PATTERN.source}
+          title={ROSTER_ID_FORMAT}
           maxLength={ROSTER_ID_MAX_LENGTH}
           placeholder="none: the lobby"
           className={FIELD_CLASS}
@@ -54,6 +55,7 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
           onChange={event => changeDepartment(event.target.value)}
           list="roster-departments"
           pattern={ROSTER_ID_PATTERN.source}
+          title={ROSTER_ID_FORMAT}
           maxLength={ROSTER_ID_MAX_LENGTH}
           placeholder="none: the lobby"
           className={FIELD_CLASS}
@@ -63,7 +65,9 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
             <option key={name} value={name} />
           ))}
         </datalist>
-        {department !== "" && !holder && <span className="text-sky-300">New department, added on save.</span>}
+        {department !== "" && roomId !== "" && !holder && (
+          <span className="text-sky-300">New department, added on save.</span>
+        )}
       </label>
     </div>
   );

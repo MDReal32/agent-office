@@ -1,7 +1,7 @@
 import { ROSTER_ID_MAX_LENGTH, ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
 import { useState } from "react";
 
-import { FIELD_CLASS, LABEL_CLASS } from "./const";
+import { FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { splitList } from "./split-list";
 import { useFormSubmit } from "./use-form-submit";
@@ -27,6 +27,7 @@ export const RoomForm = ({ room, onSave, onCancel }: RoomFormProps) => {
           onChange={event => setId(event.target.value)}
           required
           pattern={ROSTER_ID_PATTERN.source}
+          title={ROSTER_ID_FORMAT}
           maxLength={ROSTER_ID_MAX_LENGTH}
           placeholder="engineering"
           className={FIELD_CLASS}

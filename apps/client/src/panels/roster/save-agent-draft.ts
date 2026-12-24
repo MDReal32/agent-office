@@ -5,7 +5,8 @@ import type { SaveAgentDraftParams } from "./types/save-agent-draft-params";
  * Saves a changed agent and, first, its place: a new room is created with the agent's department, and
  * a new department is added to the room it names. A new agent is hired instead: the office opens a pull
  * request with its file and its place. A department another room holds, or a room without a
- * department, is refused with what to change.
+ * department, is refused with what to change. An agent already in the lobby because no room holds its
+ * department stays there until its department changes.
  */
 export const saveAgentDraft = async ({ draft, existing, rooms, change }: SaveAgentDraftParams) => {
   const { roomId, agent } = draft;
@@ -13,7 +14,9 @@ export const saveAgentDraft = async ({ draft, existing, rooms, change }: SaveAge
   if (department === null && roomId !== null) {
     throw new Error(`Name the agent's department in the ${roomId} room, or clear the room to seat it in the lobby.`);
   }
-  if (department !== null && roomId === null) {
+  const holder = department === null ? null : findRoomOfDepartment(rooms, department);
+  const staysInLobby = existing?.department === department && !holder;
+  if (department !== null && roomId === null && !staysInLobby) {
     throw new Error(`Pick a room for the ${department} department.`);
   }
   if (!existing) {
@@ -21,7 +24,6 @@ export const saveAgentDraft = async ({ draft, existing, rooms, change }: SaveAge
     return;
   }
   if (department !== null && roomId !== null) {
-    const holder = findRoomOfDepartment(rooms, department);
     if (holder && holder.id !== roomId) {
       throw new Error(`The ${department} department is in the ${holder.id} room.`);
     }

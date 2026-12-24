@@ -13,7 +13,7 @@ import { type ReactNode, useState } from "react";
 
 import { AgentChat } from "./AgentChat";
 import { AgentPlacementFields } from "./AgentPlacementFields";
-import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS } from "./const";
+import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { PersonFields } from "./PersonFields";
 import { splitList } from "./split-list";
@@ -74,6 +74,7 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
             disabled={existing !== null}
             required
             pattern={ROSTER_ID_PATTERN.source}
+            title={ROSTER_ID_FORMAT}
             maxLength={ROSTER_ID_MAX_LENGTH}
             placeholder="frontend-programmer"
             className={`${FIELD_CLASS} disabled:opacity-60`}
