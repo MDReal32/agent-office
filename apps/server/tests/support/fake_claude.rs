@@ -1,5 +1,6 @@
 use std::fmt;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use agent_office::claude::agent_session::AgentSession;
@@ -21,13 +22,17 @@ type WeakOutput = mpsc::WeakUnboundedSender<Result<ReceivedMessage, ClaudeError>
 
 /// Stands in for Claude Code: it keeps each session's options and every prompt, and answers each
 /// prompt with `Heard: <text>` and the end of the turn, as Claude Code writes them. `HANG` starts a
-/// turn that never ends. Sessions are kept in `CLAUDE_CONFIG_DIR`, so they can be resumed.
+/// turn that never ends. A session asked for an answer in a form gets `set_answer`'s, and one asked for
+/// the plan's usage `set_usage`'s. Sessions are kept in `CLAUDE_CONFIG_DIR`, so they can be resumed.
 #[derive(Clone, Default)]
 pub struct FakeClaude {
     started: Arc<Mutex<Vec<ClaudeSessionOptions>>>,
     hosts: Arc<Mutex<Vec<Arc<dyn ClaudeHost>>>>,
     prompts: Arc<Mutex<Vec<Value>>>,
     outputs: Arc<Mutex<Vec<WeakOutput>>>,
+    answer: Arc<Mutex<Value>>,
+    usage: Arc<Mutex<Value>>,
+    usage_requests: Arc<AtomicUsize>,
 }
 
 pub const HANG: &str = "hang";
@@ -36,6 +41,9 @@ struct FakeSession {
     session_id: String,
     prompts: Arc<Mutex<Vec<Value>>>,
     output: mpsc::UnboundedSender<Result<ReceivedMessage, ClaudeError>>,
+    answer: Option<Value>,
+    usage: Value,
+    usage_requests: Arc<AtomicUsize>,
 }
 
 impl FakeClaude {
@@ -49,7 +57,13 @@ impl FakeClaude {
                 .resume
                 .clone()
                 .unwrap_or_else(|| format!("fake-session-{}", started.len() + 1));
-            keep_session(&options, &session_id);
+            if !options.is_one_off {
+                keep_session(&options, &session_id);
+            }
+            let answer = options
+                .output_schema
+                .is_some()
+                .then(|| fake.answer.lock().unwrap().clone());
             started.push(options);
             let (output, messages) = mpsc::unbounded_channel();
             fake.outputs.lock().unwrap().push(output.downgrade());
@@ -57,6 +71,9 @@ impl FakeClaude {
                 session_id,
                 prompts: fake.prompts.clone(),
                 output,
+                answer,
+                usage: fake.usage.lock().unwrap().clone(),
+                usage_requests: fake.usage_requests.clone(),
             };
             Box::pin(async move {
                 Ok(SessionConnection {
@@ -73,6 +90,27 @@ impl FakeClaude {
 
     pub fn prompts(&self) -> Vec<Value> {
         self.prompts.lock().unwrap().clone()
+    }
+
+    /// The structured answer every one-off session gives from now on.
+    pub fn set_answer(&self, answer: Value) {
+        *self.answer.lock().unwrap() = answer;
+    }
+
+    /// What every session started from now on answers when asked for the plan's usage.
+    pub fn set_usage(&self, usage: Value) {
+        *self.usage.lock().unwrap() = usage;
+    }
+
+    pub fn usage_requests(&self) -> usize {
+        self.usage_requests.load(Ordering::Relaxed)
+    }
+
+    /// What the office answers when the `index`th session started writes to one of its MCP servers.
+    pub fn write_to_mcp_server(&self, index: usize, server_name: &str, message: &Value) -> Result<Value, String> {
+        let host = self.hosts.lock().unwrap()[index].clone();
+
+        host.answer_mcp_message(server_name, message)
     }
 
     /// Whether the office still holds the `index`th session started.
@@ -128,6 +166,18 @@ impl AgentSession for FakeSession {
         if text == HANG {
             return Ok(());
         }
+        if let Some(answer) = &self.answer {
+            self.say(json!({
+                "type": "result",
+                "subtype": "success",
+                "is_error": false,
+                "total_cost_usd": 0.1,
+                "result": "",
+                "structured_output": answer,
+                "session_id": self.session_id,
+            }));
+            return Ok(());
+        }
         self.say(json!({
             "type": "stream_event",
             "event": { "type": "content_block_delta", "index": 0, "delta": { "type": "text_delta", "text": "Heard" } },
@@ -153,6 +203,9 @@ impl AgentSession for FakeSession {
     }
 
     fn request(&self, _request: Value) -> BoxFuture<'static, Result<Value, ClaudeError>> {
-        Box::pin(async { Ok(json!({})) })
+        self.usage_requests.fetch_add(1, Ordering::Relaxed);
+        let usage = self.usage.clone();
+
+        Box::pin(async move { Ok(usage) })
     }
 }

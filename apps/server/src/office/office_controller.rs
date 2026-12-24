@@ -15,19 +15,26 @@ use crate::access::founder_desk_id::FounderDeskId;
 use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
 use crate::floor_plan::floor_plan::FloorPlan;
+use crate::limits::plan_limits::PlanLimits;
 use crate::validation::valid_json::ValidJson;
 
-/// `GET /v1/floor-plan`, `GET /v1/events` and `GET /v1/images/{image_id}`.
+/// `GET /v1/floor-plan`, `GET /v1/events`, `POST /v1/messages`, `GET /v1/images/{image_id}` and
+/// `GET /v1/limits`.
 pub fn office_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/floor-plan", get(current_floor_plan))
         .route("/v1/events", get(stream_events))
         .route("/v1/messages", post(send_message))
         .route("/v1/images/{image_id}", get(chat_image))
+        .route("/v1/limits", get(plan_limits))
 }
 
 async fn current_floor_plan(State(state): State<OfficeState>) -> Json<FloorPlan> {
     Json(state.floor_plan.current())
+}
+
+async fn plan_limits(State(state): State<OfficeState>) -> Json<PlanLimits> {
+    Json(state.limits.read().await)
 }
 
 /// A founder sits at their desk for as long as one of their event streams stays open.

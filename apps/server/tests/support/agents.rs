@@ -1,0 +1,39 @@
+use serde_json::{Value, json};
+
+pub fn leyla() -> Value {
+    json!({
+        "name": "Leyla",
+        "gender": "female",
+        "look": {
+            "skin": "#f1c7a5",
+            "hair": "bun",
+            "hairColor": "#1c1917",
+            "top": "#0d9488",
+            "bottom": "#1e293b",
+            "glasses": true,
+            "beard": false
+        }
+    })
+}
+
+pub fn researcher() -> Value {
+    json!({
+        "id": "researcher",
+        "description": "Reads papers and sums them up.",
+        "department": "research",
+        "model": "sonnet",
+        "tools": ["Read", "Grep", "WebSearch"],
+        "person": leyla(),
+        "instructions": "You are the office's researcher."
+    })
+}
+
+/// `base` with the fields of `changes` set.
+pub fn with(base: Value, changes: Value) -> Value {
+    let mut merged = base;
+    for (key, value) in changes.as_object().unwrap() {
+        merged[key] = value.clone();
+    }
+
+    merged
+}

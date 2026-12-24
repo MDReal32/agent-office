@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex};
 use agent_office::programs::program_error::ProgramError;
 use agent_office::programs::program_runner::ProgramRunner;
 
+use tempfile::TempDir;
+
 use super::copy_test_workspace::copy_directory;
 
 pub const PULL_REQUEST_URL: &str = "https://github.com/example-org/workspace/pull/7";
@@ -17,6 +19,7 @@ pub struct FakePrograms {
     checkout_status: Arc<Mutex<String>>,
     pull_request_state: Arc<Mutex<String>>,
     failing: Arc<Mutex<Option<String>>>,
+    committed: Arc<Mutex<Option<Arc<TempDir>>>>,
 }
 
 impl Default for FakePrograms {
@@ -26,6 +29,7 @@ impl Default for FakePrograms {
             checkout_status: Arc::new(Mutex::new("## main...origin/main".to_owned())),
             pull_request_state: Arc::new(Mutex::new("OPEN".to_owned())),
             failing: Arc::default(),
+            committed: Arc::default(),
         }
     }
 }
@@ -65,6 +69,13 @@ impl FakePrograms {
         *self.failing.lock().unwrap() = Some(words.to_owned());
     }
 
+    /// A file as the last commit has it.
+    pub fn read_committed(&self, path: &str) -> String {
+        let committed = self.committed.lock().unwrap().clone().expect("nothing was committed");
+
+        std::fs::read_to_string(committed.path().join(path)).unwrap()
+    }
+
     fn answer(&self, program: &str, args: &[String], directory: &Path) -> Result<String, ProgramError> {
         let mut call = vec![program.to_owned()];
         call.extend(args.iter().cloned());
@@ -83,6 +94,16 @@ impl FakePrograms {
             ("git", ["symbolic-ref", ..]) => Ok("origin/main".to_owned()),
             ("git", ["worktree", "add", "-b", _, worktree, _]) => {
                 copy_directory(directory, &PathBuf::from(worktree));
+                Ok(String::new())
+            }
+            ("git", ["worktree", "remove", "--force", worktree]) => {
+                std::fs::remove_dir_all(worktree).unwrap();
+                Ok(String::new())
+            }
+            ("git", ["commit", ..]) => {
+                let committed = tempfile::tempdir().unwrap();
+                copy_directory(directory, committed.path());
+                *self.committed.lock().unwrap() = Some(Arc::new(committed));
                 Ok(String::new())
             }
             ("gh", ["pr", "create", ..]) => Ok(PULL_REQUEST_URL.to_owned()),

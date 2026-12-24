@@ -24,7 +24,7 @@ pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, promp
         tasks: tasks.clone(),
         lead_id: agent_id.clone(),
     };
-    let host: Arc<dyn ClaudeHost> = match writer {
+    let approval: Arc<dyn ClaudeHost> = match writer {
         Some(writer) => Arc::new(WriterApproval {
             workspace_root: tools.workspace_root.clone(),
             writer,
@@ -42,5 +42,5 @@ pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, promp
         events: tools.events.clone(),
     };
 
-    run_session_on_demand(tools, role, host, stage, prompts).await;
+    run_session_on_demand(tools, role, approval, stage, prompts).await;
 }

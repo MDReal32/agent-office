@@ -17,6 +17,9 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
         args.push(flag.to_owned());
         args.push(value);
     };
+    if let Some(max_turns) = options.max_turns {
+        push("--max-turns", max_turns.to_string());
+    }
     if let Some(model) = &options.model {
         push("--model", model.clone());
     }
@@ -30,10 +33,17 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
     if !options.allowed_tools.is_empty() {
         push("--allowedTools", options.allowed_tools.join(","));
     }
-    push("--setting-sources", options.setting_sources.join(","));
+    if let Some(tools) = &options.tools {
+        push("--tools", tools.join(","));
+    }
     push("--permission-mode", options.permission_mode.clone());
     if let Some(settings) = &options.settings {
         push("--settings", settings.to_string());
+    }
+    args.push(format!("--setting-sources={}", options.setting_sources.join(",")));
+    if options.is_one_off {
+        args.push("--strict-mcp-config".to_owned());
+        args.push("--no-session-persistence".to_owned());
     }
     if options.include_partial_messages {
         args.push("--include-partial-messages".to_owned());
@@ -44,9 +54,6 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-    use std::path::PathBuf;
-
     use serde_json::json;
 
     use super::build_claude_args;
@@ -55,18 +62,14 @@ mod tests {
     #[test]
     fn runs_claude_code_over_stream_json_with_the_session_options() {
         let options = ClaudeSessionOptions {
-            cwd: PathBuf::from("/workspace"),
-            environment: HashMap::new(),
             setting_sources: vec!["project".to_owned()],
-            permission_mode: "default".to_owned(),
             agent: Some("ba-assistant".to_owned()),
-            model: None,
             allowed_tools: vec!["Grep".to_owned(), "Glob".to_owned()],
             append_system_prompt: "Be brief.".to_owned(),
             resume: Some("session-1".to_owned()),
             settings: Some(json!({ "env": { "A": "1" } })),
             include_partial_messages: true,
-            agent_progress_summaries: true,
+            ..ClaudeSessionOptions::default()
         };
 
         assert_eq!(
@@ -85,13 +88,42 @@ mod tests {
                 "session-1",
                 "--allowedTools",
                 "Grep,Glob",
-                "--setting-sources",
-                "project",
                 "--permission-mode",
                 "default",
                 "--settings",
                 r#"{"env":{"A":"1"}}"#,
+                "--setting-sources=project",
                 "--include-partial-messages",
+            ]
+        );
+    }
+
+    #[test]
+    fn runs_a_one_off_session_with_no_tools_no_settings_and_no_saved_session() {
+        let options = ClaudeSessionOptions {
+            model: Some("sonnet".to_owned()),
+            tools: Some(vec![]),
+            max_turns: Some(30),
+            is_one_off: true,
+            ..ClaudeSessionOptions::default()
+        };
+
+        assert_eq!(
+            build_claude_args(&options)[5..],
+            [
+                "--max-turns",
+                "30",
+                "--model",
+                "sonnet",
+                "--permission-prompt-tool",
+                "stdio",
+                "--tools",
+                "",
+                "--permission-mode",
+                "default",
+                "--setting-sources=",
+                "--strict-mcp-config",
+                "--no-session-persistence",
             ]
         );
     }

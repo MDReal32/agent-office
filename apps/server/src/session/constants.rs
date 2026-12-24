@@ -12,8 +12,6 @@ pub const SEARCH_TOOLS: [&str; 2] = ["Grep", "Glob"];
 /// files and hooks a terminal session in the workspace does, and none of the founder's own.
 pub const PROJECT_SETTING_SOURCE: &str = "project";
 
-pub const DEFAULT_PERMISSION_MODE: &str = "default";
-
 pub const COORDINATOR_INSTRUCTIONS: &str = "You are the coordinator, working in the agent office: a page where people watch the workspace's agents at work and talk to you.
 The office page names the author of every chat message and report, so don't open your chat replies with your role.
 The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the agents you start may read the repository, but not change it, push, or call outside services.";

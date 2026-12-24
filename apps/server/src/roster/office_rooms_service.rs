@@ -2,9 +2,9 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use yaml_edit::{Document, Mapping};
+use yaml_edit::Document;
 
-use super::constants::{RESERVED_ROOM_IDS, ROOMS_KEY};
+use super::constants::RESERVED_ROOM_IDS;
 use super::departments_node::departments_node;
 use super::exceptions::department_taken::department_taken;
 use super::exceptions::room_exists::room_exists;
@@ -12,6 +12,7 @@ use super::exceptions::room_id_reserved::room_id_reserved;
 use super::exceptions::room_not_found::room_not_found;
 use super::find_rooms_mapping::find_rooms_mapping as rooms_of;
 use super::roster_room::RosterRoom;
+use super::set_room_departments::set_room_departments;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
@@ -49,20 +50,7 @@ impl OfficeRoomsService {
     pub fn create(&self, room: RosterRoom) -> Result<RosterRoom, HttpException> {
         let _edit = self.start_edit()?;
         self.check_room(&room, None)?;
-        self.edit(|document| {
-            let root = document
-                .as_mapping()
-                .ok_or_else(|| internal_server_error("office.yml is no mapping"))?;
-            match root.get_mapping(ROOMS_KEY) {
-                Some(rooms) => rooms.set(room.id.as_str(), departments_node(&room)),
-                None => {
-                    let rooms = Mapping::new();
-                    rooms.set(room.id.as_str(), departments_node(&room));
-                    root.set(ROOMS_KEY, rooms);
-                }
-            }
-            Ok(())
-        })?;
+        self.edit(|document| set_room_departments(document, &room))?;
 
         Ok(room)
     }

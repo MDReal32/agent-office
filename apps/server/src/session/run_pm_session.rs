@@ -19,7 +19,7 @@ pub async fn run_pm_session(
     prompts: mpsc::UnboundedReceiver<Value>,
 ) {
     let tasks = Arc::new(TaskRegistry::default());
-    let host = Arc::new(ToolDenial {
+    let approval = Arc::new(ToolDenial {
         events: tools.events.clone(),
         tasks: tasks.clone(),
         lead_id: lead.actor_id.clone(),
@@ -31,5 +31,5 @@ pub async fn run_pm_session(
         events: tools.events.clone(),
     };
 
-    run_session_on_demand(tools, role, host, stage, prompts).await;
+    run_session_on_demand(tools, role, approval, stage, prompts).await;
 }

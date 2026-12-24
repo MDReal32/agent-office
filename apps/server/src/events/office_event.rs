@@ -7,6 +7,7 @@ use super::work_finished_status::WorkFinishedStatus;
 use super::work_usage::WorkUsage;
 use crate::floor_plan::floor_plan::FloorPlan;
 use crate::floor_plan::occupant::Occupant;
+use crate::roster::agent_proposal::AgentProposal;
 
 /// Everything the page draws, `OfficeEvent` in `@agent-office/api`. Every event that something did
 /// names its actor by occupant id, so a person and an agent differ only in their occupant.
@@ -81,6 +82,9 @@ pub enum OfficeEvent {
     /// Someone's task list as it stands now. An empty list means there is none any more.
     #[serde(rename = "plan.updated")]
     PlanUpdated { actor_id: String, items: Vec<PlanItem> },
+    /// An agent of the office proposed an agent for the founders to check and save.
+    #[serde(rename = "roster.agent-proposed")]
+    AgentProposed { proposal: AgentProposal },
 }
 
 #[cfg(test)]

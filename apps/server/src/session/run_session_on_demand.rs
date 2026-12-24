@@ -7,6 +7,7 @@ use super::build_session_options::build_session_options;
 use super::describe_session_failure::describe_session_failure;
 use super::drive_session::drive_session;
 use super::remembered_session::RememberedSession;
+use super::session_host::SessionHost;
 use super::session_role::SessionRole;
 use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
@@ -14,14 +15,19 @@ use crate::claude::claude_host::ClaudeHost;
 
 /// Runs a lead's session while there is something to say in it. A prompt starts Claude Code, resuming
 /// the lead's last session, and the process ends once the session has been idle for a while, so a
-/// quiet office keeps none in memory. After a failure, the next prompt starts it again.
+/// quiet office keeps none in memory. After a failure, the next prompt starts it again. `approval`
+/// decides which tool calls that need a person's OK may run.
 pub async fn run_session_on_demand(
     tools: SessionTools,
     role: SessionRole,
-    host: Arc<dyn ClaudeHost>,
+    approval: Arc<dyn ClaudeHost>,
     stage: SessionStage,
     mut prompts: mpsc::UnboundedReceiver<Value>,
 ) {
+    let host = Arc::new(SessionHost {
+        approval,
+        office_tools: tools.office_tools_for(&stage.lead.actor_id),
+    });
     let mut remembered = RememberedSession::read(tools.history.clone(), stage.lead.clone());
     while let Some(prompt) = prompts.recv().await {
         let options = build_session_options(
@@ -32,6 +38,7 @@ pub async fn run_session_on_demand(
         );
         let outcome = match tools.claude.start(options, host.clone()).await {
             Ok(connection) => {
+                tools.running.note(&connection.session);
                 drive_session(connection, prompt, &mut prompts, &stage, |session_id| {
                     remembered.remember(session_id);
                 })

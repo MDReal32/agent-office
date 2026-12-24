@@ -8,14 +8,15 @@ use tokio::sync::mpsc;
 use super::answer_control_request::answer_control_request;
 use super::claude_error::ClaudeError;
 use super::claude_host::ClaudeHost;
-use super::constants::{CONTROL_CANCEL_REQUEST, CONTROL_REQUEST, CONTROL_RESPONSE};
+use super::constants::{CONTROL_CANCEL_REQUEST, CONTROL_REQUEST, CONTROL_RESPONSE, SESSION_CLOSE_GRACE};
 use super::messages::claude_message::ClaudeMessage;
 use super::pending_control_requests::PendingControlRequests;
 use super::received_message::ReceivedMessage;
 
 /// Everything Claude Code writes, until it stops: answers to the office's requests go to their
 /// waiters, its own requests to the host, and every other message to `messages`, closed by an error
-/// when the process failed.
+/// when the process failed. Once nobody reads `messages` any more, the session has been let go, and a
+/// process that doesn't end by itself is stopped.
 pub async fn read_claude_output(
     stdout: ChildStdout,
     mut child: Child,
@@ -30,8 +31,22 @@ pub async fn read_claude_output(
         }
     };
     let mut lines = BufReader::new(stdout).lines();
+    let overstayed = async {
+        messages.closed().await;
+        tokio::time::sleep(SESSION_CLOSE_GRACE).await;
+    };
+    tokio::pin!(overstayed);
     loop {
-        let line = match lines.next_line().await {
+        let read = tokio::select! {
+            read = lines.next_line() => read,
+            () = &mut overstayed => {
+                if let Err(error) = child.start_kill() {
+                    tracing::warn!(%error, "Claude Code could not be stopped");
+                }
+                break;
+            }
+        };
+        let line = match read {
             Ok(Some(line)) => line,
             Ok(None) => break,
             Err(error) => {

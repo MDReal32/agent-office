@@ -27,7 +27,7 @@ async fn starts_pm_on_its_first_message_from_the_workspace_root_with_the_project
     assert_eq!(pm.setting_sources, ["project"]);
     assert_eq!(pm.permission_mode, "default");
     assert_eq!(pm.agent, None);
-    assert_eq!(pm.allowed_tools, ["Grep", "Glob"]);
+    assert_eq!(pm.allowed_tools, ["Grep", "Glob", "mcp__office__propose_agent"]);
     assert_eq!(pm.resume, None);
     assert!(
         pm.append_system_prompt

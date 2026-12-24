@@ -1,0 +1,88 @@
+use crate::exceptions::http_exception::HttpException;
+use crate::roster::constants::RESERVED_ROOM_IDS;
+use crate::roster::exceptions::department_taken::department_taken;
+use crate::roster::exceptions::room_id_reserved::room_id_reserved;
+use crate::roster::roster_room::RosterRoom;
+
+/// The room whose departments a hire changes: its room with the new department added, or a new room
+/// with it, and None when the department already sits in that room or the agent has none. A department
+/// another room holds, or a room named like one of the office's own, is refused.
+pub fn plan_hire_room(
+    rooms: &[RosterRoom],
+    room_id: Option<&str>,
+    department: Option<&str>,
+) -> Result<Option<RosterRoom>, HttpException> {
+    let (Some(room_id), Some(department)) = (room_id, department) else {
+        return Ok(None);
+    };
+    if RESERVED_ROOM_IDS.contains(&room_id) {
+        return Err(room_id_reserved(room_id));
+    }
+    let holder = rooms
+        .iter()
+        .find(|room| room.departments.iter().any(|held| held == department));
+    if let Some(holder) = holder {
+        return if holder.id == room_id {
+            Ok(None)
+        } else {
+            Err(department_taken(department, &holder.id))
+        };
+    }
+    let mut departments = rooms
+        .iter()
+        .find(|room| room.id == room_id)
+        .map(|room| room.departments.clone())
+        .unwrap_or_default();
+    departments.push(department.to_owned());
+
+    Ok(Some(RosterRoom {
+        id: room_id.to_owned(),
+        departments,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plan_hire_room;
+    use crate::roster::roster_room::RosterRoom;
+
+    fn room(id: &str, departments: &[&str]) -> RosterRoom {
+        RosterRoom {
+            id: id.to_owned(),
+            departments: departments.iter().map(|department| (*department).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn adds_a_new_department_to_the_room_it_names_or_a_new_room_with_it() {
+        let rooms = [room("engineering", &["frontend"])];
+
+        assert_eq!(
+            plan_hire_room(&rooms, Some("engineering"), Some("qa")).unwrap(),
+            Some(room("engineering", &["frontend", "qa"]))
+        );
+        assert_eq!(
+            plan_hire_room(&rooms, Some("testing"), Some("qa")).unwrap(),
+            Some(room("testing", &["qa"]))
+        );
+    }
+
+    #[test]
+    fn changes_no_room_for_a_department_that_sits_in_it_already_or_an_agent_without_one() {
+        let rooms = [room("engineering", &["frontend"])];
+
+        assert_eq!(
+            plan_hire_room(&rooms, Some("engineering"), Some("frontend")).unwrap(),
+            None
+        );
+        assert_eq!(plan_hire_room(&rooms, None, None).unwrap(), None);
+    }
+
+    #[test]
+    fn refuses_a_department_another_room_holds_and_the_offices_own_rooms() {
+        let rooms = [room("engineering", &["frontend"])];
+
+        assert!(plan_hire_room(&rooms, Some("testing"), Some("frontend")).is_err());
+        assert!(plan_hire_room(&rooms, Some("lobby"), Some("qa")).is_err());
+    }
+}

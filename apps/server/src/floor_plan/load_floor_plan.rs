@@ -4,17 +4,23 @@ use super::build_floor_plan::build_floor_plan;
 use super::floor_plan::FloorPlan;
 use super::floor_plan_error::FloorPlanError;
 use super::floor_plan_layout::FloorPlanLayout;
+use super::mark_waiting_hires::mark_waiting_hires;
 use super::read_person::read_person;
 use super::read_workspace_agents::read_workspace_agents;
 use super::workspace_agent::WorkspaceAgent;
+use crate::hiring::hire::Hire;
 use crate::workspace::load_office_config::load_office_config;
 
 /// The floor plan as the workspace describes it on disk now, in its `office.yml` and its agent files,
-/// so a change to either shows without restarting the office.
-// TODO: seat the agents still waiting for their hiring pull request, once hiring is ported.
-pub fn load_floor_plan(workspace_root: &Path) -> Result<FloorPlan, FloorPlanError> {
+/// so a change to either shows without restarting the office. An agent whose pull request is still open
+/// is seated too, in the room the pull request gives it, until its file is in the workspace.
+pub fn load_floor_plan(workspace_root: &Path, hires: Vec<Hire>) -> Result<FloorPlan, FloorPlanError> {
     let config = load_office_config(workspace_root)?;
-    let agents = read_workspace_agents(&workspace_root.join(&config.agents))?;
+    let mut agents = read_workspace_agents(&workspace_root.join(&config.agents))?;
+    let waiting: Vec<Hire> = hires
+        .into_iter()
+        .filter(|hire| !agents.iter().any(|agent| agent.id == hire.agent.id))
+        .collect();
     let read_person_at = |person: Option<&String>| {
         person
             .map(|path| read_person(&workspace_root.join(path)))
@@ -27,11 +33,22 @@ pub fn load_floor_plan(workspace_root: &Path) -> Result<FloorPlan, FloorPlanErro
         person: read_person_at(config.coordinator.person.as_ref())?,
     };
     let assistant = read_person_at(config.assistant.person.as_ref())?;
+    let mut layout = FloorPlanLayout { rooms: config.rooms };
+    for room in waiting.iter().filter_map(|hire| hire.room.as_ref()) {
+        let departments = layout.rooms.entry(room.id.clone()).or_default();
+        for department in &room.departments {
+            if !departments.contains(department) {
+                departments.push(department.clone());
+            }
+        }
+    }
+    agents.extend(waiting.iter().map(|hire| WorkspaceAgent {
+        id: hire.agent.id.clone(),
+        department: hire.agent.department.clone(),
+        person: hire.agent.person.clone(),
+    }));
+    let mut plan = build_floor_plan(&layout, coordinator, agents, assistant);
+    mark_waiting_hires(&mut plan, &waiting);
 
-    Ok(build_floor_plan(
-        &FloorPlanLayout { rooms: config.rooms },
-        coordinator,
-        agents,
-        assistant,
-    ))
+    Ok(plan)
 }

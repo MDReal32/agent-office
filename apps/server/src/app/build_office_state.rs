@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::office_state::OfficeState;
@@ -13,36 +14,52 @@ use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::floor_plan::load_floor_plan::load_floor_plan;
 use crate::github::find_github_app::find_github_app;
+use crate::hiring::hire_describer_service::HireDescriberService;
+use crate::hiring::hire_pull_request_service::HirePullRequestService;
+use crate::hiring::hire_store_service::HireStoreService;
+use crate::hiring::hires_under_way::HiresUnderWay;
+use crate::hiring::hiring_service::HiringService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
+use crate::limits::limits_service::LimitsService;
 use crate::office::chat_service::ChatService;
 use crate::office::founder_desks_service::FounderDesksService;
+use crate::roster::agent_drafter_service::AgentDrafterService;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::agent_conversations_service::AgentConversationsService;
 use crate::session::build_agent_environment::build_agent_environment;
 use crate::session::build_coordinator_role::build_coordinator_role;
 use crate::session::office_session_service::OfficeSessionService;
+use crate::session::running_sessions::RunningSessions;
 use crate::session::session_tools::SessionTools;
 
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
 /// the floor plan read from the workspace and the chat from the database.
 pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, OfficeStateError> {
     let events = Arc::new(OfficeEventBus::default());
-    let floor_plan = Arc::new(FloorPlanService::new(load_floor_plan(&sources.workspace_root)?));
+    let hires = HireStoreService::new(sources.database.clone());
+    let floor_plan = Arc::new(FloorPlanService::new(load_floor_plan(
+        &sources.workspace_root,
+        hires.list()?,
+    )?));
     let founder_desks = Arc::new(FounderDesksService::new(floor_plan.clone(), events.clone()));
     let workspace_root = Arc::new(sources.workspace_root);
     let floor_plan_loader = Arc::new(FloorPlanLoaderService::new(
         workspace_root.clone(),
         floor_plan.clone(),
         events.clone(),
+        hires.clone(),
     ));
     let agent_files = Arc::new(AgentFilesService::new(
         workspace_root.join(&sources.config.agents),
         sources.config.coordinator.agent.clone(),
         floor_plan_loader.clone(),
     ));
-    let rooms = Arc::new(OfficeRoomsService::new(workspace_root.clone(), floor_plan_loader));
+    let rooms = Arc::new(OfficeRoomsService::new(
+        workspace_root.clone(),
+        floor_plan_loader.clone(),
+    ));
     let history = OfficeHistoryService::new(sources.database.clone());
     let images = ChatImageStoreService::new(sources.database.clone());
     let activity = Arc::new(ActivityService::new(
@@ -51,15 +68,56 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         images.clone(),
         &history.read_chat()?,
     ));
+    let agent_environment = Arc::new(build_agent_environment(&sources.environment, &sources.settings));
+    let running = RunningSessions::default();
+    let limits = Arc::new(LimitsService {
+        workspace_root: workspace_root.clone(),
+        agent_environment: agent_environment.clone(),
+        claude: sources.claude.clone(),
+        running: running.clone(),
+        last_reading: tokio::sync::Mutex::default(),
+    });
+    let drafter = Arc::new(AgentDrafterService {
+        workspace_root: workspace_root.clone(),
+        agent_environment: agent_environment.clone(),
+        claude: sources.claude.clone(),
+        coordinator: sources.config.coordinator.agent.clone(),
+        agent_files: agent_files.clone(),
+        rooms: rooms.clone(),
+    });
+    let hiring = Arc::new(HiringService {
+        workspace_root: workspace_root.clone(),
+        agents_directory: PathBuf::from(&sources.config.agents),
+        programs: sources.programs.clone(),
+        agent_files: agent_files.clone(),
+        rooms: rooms.clone(),
+        store: hires,
+        under_way: HiresUnderWay::default(),
+        describer: HireDescriberService {
+            workspace_root: workspace_root.clone(),
+            agent_environment: agent_environment.clone(),
+            claude: sources.claude.clone(),
+            agent_files: agent_files.clone(),
+        },
+        pull_requests: HirePullRequestService {
+            workspace_root: workspace_root.clone(),
+            programs: sources.programs.clone(),
+        },
+        floor_plan_loader,
+        events: events.clone(),
+    });
     let session_tools = SessionTools {
         workspace_root: workspace_root.clone(),
-        agent_environment: Arc::new(build_agent_environment(&sources.environment, &sources.settings)),
+        agent_environment,
         claude: sources.claude,
         writers: Arc::new(sources.config.writers.clone()),
         floor_plan: floor_plan.clone(),
         events: events.clone(),
         history: history.clone(),
         images: images.clone(),
+        agent_files: agent_files.clone(),
+        rooms: rooms.clone(),
+        running,
     };
     let pm = Arc::new(OfficeSessionService::new(
         session_tools.clone(),
@@ -92,11 +150,14 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         superadmin,
         auth,
         chat,
+        drafter,
         events,
         floor_plan,
         founder_desks,
+        hiring,
         history,
         images,
+        limits,
         pm,
         rooms,
     })

@@ -43,7 +43,7 @@ mod tests {
     }
 
     fn turn_result() -> Value {
-        json!({ "type": "result", "total_cost_usd": 0.1, "is_error": false, "session_id": "s", "result": "Done" })
+        json!({ "type": "result", "subtype": "success", "total_cost_usd": 0.1, "is_error": false, "session_id": "s", "result": "Done" })
     }
 
     #[test]

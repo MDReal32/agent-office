@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 pub const CLAUDE_EXECUTABLE: &str = "claude";
 
 pub const STREAM_JSON: &str = "stream-json";
@@ -13,6 +15,14 @@ pub const CONTROL_CANCEL_REQUEST: &str = "control_cancel_request";
 
 pub const CAN_USE_TOOL: &str = "can_use_tool";
 
+pub const MCP_MESSAGE: &str = "mcp_message";
+
+pub const DEFAULT_PERMISSION_MODE: &str = "default";
+
+/// How long Claude Code may take to end by itself once the office has let its session go. One that is
+/// still in a turn by then, such as an answer that took too long, is stopped.
+pub const SESSION_CLOSE_GRACE: Duration = Duration::from_secs(5);
+
 /// Where Claude Code keeps its settings and sessions unless `CLAUDE_CONFIG_DIR` says otherwise.
 pub const CLAUDE_CONFIG_DIRECTORY: &str = ".claude";
 
@@ -24,3 +34,10 @@ pub const SESSION_FILE_EXTENSION: &str = "jsonl";
 
 /// Claude Code cuts a workspace's folder name for its sessions at this length and adds a hash.
 pub const PROJECT_DIRECTORY_NAME_LIMIT: usize = 200;
+
+/// The `subtype` of a turn's result when the turn did not fail.
+pub const TURN_SUCCEEDED: &str = "success";
+
+pub const ONE_OFF_DENIAL: &str = "This session may only use the tools it was started with.";
+
+pub const GET_USAGE: &str = "get_usage";

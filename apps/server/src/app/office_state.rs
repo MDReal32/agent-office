@@ -8,10 +8,13 @@ use crate::auth::superadmin_service::SuperadminService;
 use crate::database::office_database::OfficeDatabase;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
+use crate::hiring::hiring_service::HiringService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
+use crate::limits::limits_service::LimitsService;
 use crate::office::chat_service::ChatService;
 use crate::office::founder_desks_service::FounderDesksService;
+use crate::roster::agent_drafter_service::AgentDrafterService;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::office_session_service::OfficeSessionService;
@@ -35,8 +38,11 @@ pub struct OfficeState {
     pub events: Arc<OfficeEventBus>,
     pub floor_plan: Arc<FloorPlanService>,
     pub founder_desks: Arc<FounderDesksService>,
+    pub drafter: Arc<AgentDrafterService>,
+    pub hiring: Arc<HiringService>,
     pub history: OfficeHistoryService,
     pub images: ChatImageStoreService,
+    pub limits: Arc<LimitsService>,
     pub pm: Arc<OfficeSessionService>,
     pub rooms: Arc<OfficeRoomsService>,
 }

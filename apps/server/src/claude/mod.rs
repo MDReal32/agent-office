@@ -3,6 +3,7 @@
 
 pub mod agent_session;
 pub mod answer_control_request;
+pub mod ask_claude;
 pub mod build_claude_args;
 pub mod build_initialize_request;
 pub mod claude_error;
@@ -18,6 +19,7 @@ pub mod find_claude_config_directory;
 pub mod find_claude_executable;
 pub mod log_claude_errors;
 pub mod messages;
+pub mod one_off_host;
 pub mod pending_control_requests;
 pub mod read_claude_output;
 pub mod received_message;

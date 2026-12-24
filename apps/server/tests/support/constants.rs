@@ -5,3 +5,5 @@ pub const OFFICE_HOST: &str = "localhost:3500";
 pub const FOREIGN_HOST: &str = "attacker.example:3500";
 
 pub const API: &str = "/api/office/v1";
+
+pub const OFFICE_CONFIG_FILE: &str = ".claude/office/office.yml";

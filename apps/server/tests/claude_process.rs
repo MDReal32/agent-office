@@ -43,15 +43,10 @@ async fn drives_claude_code_and_answers_its_tool_use_requests() {
         cwd: workspace.path().to_path_buf(),
         environment,
         setting_sources: vec!["project".to_owned()],
-        permission_mode: "default".to_owned(),
-        agent: None,
         model: Some("haiku".to_owned()),
-        allowed_tools: vec![],
         append_system_prompt: "You are being tested. Follow the instructions exactly.".to_owned(),
-        resume: None,
-        settings: None,
         include_partial_messages: true,
-        agent_progress_summaries: true,
+        ..ClaudeSessionOptions::default()
     };
     let mut connection = starter.start(options, host.clone()).await.unwrap();
 

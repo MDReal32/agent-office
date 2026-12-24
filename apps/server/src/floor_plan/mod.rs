@@ -17,6 +17,7 @@ pub mod hair_style;
 pub mod is_hex_color;
 pub mod list_agent_files;
 pub mod load_floor_plan;
+pub mod mark_waiting_hires;
 pub mod occupant;
 pub mod occupant_ids;
 pub mod occupant_kind;

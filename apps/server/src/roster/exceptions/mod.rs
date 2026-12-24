@@ -1,4 +1,5 @@
 pub mod agent_built_in;
+pub mod agent_draft_failed;
 pub mod agent_exists;
 pub mod agent_id_reserved;
 pub mod agent_not_found;

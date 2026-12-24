@@ -4,12 +4,16 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 
 use super::agent_changes::AgentChanges;
+use super::agent_draft::AgentDraft;
+use super::agent_draft_answer::AgentDraftAnswer;
+use super::agent_draft_request::AgentDraftRequest;
 use super::roster::Roster;
 use super::roster_agent::RosterAgent;
 use super::roster_room::RosterRoom;
 use crate::access::superadmin_desk_id::SuperadminDeskId;
 use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
+use crate::floor_plan::pull_request_link::PullRequestLink;
 use crate::validation::valid_json::ValidJson;
 
 /// The superadmin edits the workspace's rooms and agents from the page, under `/v1/roster`.
@@ -17,6 +21,8 @@ pub fn roster_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/roster", get(roster))
         .route("/v1/roster/agents", post(create_agent))
+        .route("/v1/roster/agent-drafts", post(draft_agent))
+        .route("/v1/roster/hires", post(hire_agent))
         .route("/v1/roster/agents/{agent_id}", put(update_agent).delete(remove_agent))
         .route("/v1/roster/rooms", post(create_room))
         .route("/v1/roster/rooms/{room_id}", put(update_room).delete(remove_room))
@@ -39,6 +45,22 @@ async fn create_agent(
     ValidJson(agent): ValidJson<RosterAgent>,
 ) -> Result<(StatusCode, Json<RosterAgent>), HttpException> {
     Ok((StatusCode::CREATED, Json(state.agent_files.create(agent)?)))
+}
+
+async fn draft_agent(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    ValidJson(request): ValidJson<AgentDraftRequest>,
+) -> Result<Json<AgentDraftAnswer>, HttpException> {
+    Ok(Json(state.drafter.draft(request).await?))
+}
+
+async fn hire_agent(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    ValidJson(draft): ValidJson<AgentDraft>,
+) -> Result<(StatusCode, Json<PullRequestLink>), HttpException> {
+    Ok((StatusCode::CREATED, Json(state.hiring.hire(draft).await?)))
 }
 
 async fn update_agent(
