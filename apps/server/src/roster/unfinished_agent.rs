@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::constants::{AGENT_INSTRUCTIONS_MAX_LENGTH, UNFINISHED_NAME_MAX_LENGTH, UNFINISHED_TOOLS_MAX};
+use super::constants::{AGENT_INSTRUCTIONS_MAX_LENGTH, AGENT_NAME_MAX_LENGTH, AGENT_TOOLS_MAX};
 use super::unfinished_person::UnfinishedPerson;
 use crate::validation::require_at_most::require_at_most;
 use crate::validation::validate::Validate;
@@ -22,21 +22,21 @@ pub struct UnfinishedAgent {
 impl Validate for UnfinishedAgent {
     fn validate(&self) -> Result<(), String> {
         let check_optional = |field: &str, value: &Option<String>| {
-            value.as_deref().map_or(Ok(()), |value| {
-                require_at_most(field, value, UNFINISHED_NAME_MAX_LENGTH)
-            })
+            value
+                .as_deref()
+                .map_or(Ok(()), |value| require_at_most(field, value, AGENT_NAME_MAX_LENGTH))
         };
-        require_at_most("id", &self.id, UNFINISHED_NAME_MAX_LENGTH)?;
+        require_at_most("id", &self.id, AGENT_NAME_MAX_LENGTH)?;
         require_at_most("description", &self.description, AGENT_INSTRUCTIONS_MAX_LENGTH)?;
         check_optional("department", &self.department)?;
         check_optional("model", &self.model)?;
         require_at_most("instructions", &self.instructions, AGENT_INSTRUCTIONS_MAX_LENGTH)?;
-        if self.tools.len() > UNFINISHED_TOOLS_MAX {
-            return Err(format!("tools: must be at most {UNFINISHED_TOOLS_MAX}"));
+        if self.tools.len() > AGENT_TOOLS_MAX {
+            return Err(format!("tools: must be at most {AGENT_TOOLS_MAX}"));
         }
         self.tools
             .iter()
-            .try_for_each(|tool| require_at_most("tools", tool, UNFINISHED_NAME_MAX_LENGTH))?;
+            .try_for_each(|tool| require_at_most("tools", tool, AGENT_NAME_MAX_LENGTH))?;
 
         self.person.as_ref().map_or(Ok(()), Validate::validate)
     }

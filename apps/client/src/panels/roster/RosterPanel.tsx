@@ -1,4 +1,4 @@
-import type { AgentProposal, RosterAgent, RosterRoom } from "@agent-office/api";
+import type { AgentProposal, Room, RoomEdit, RosterAgent, RosterRoom } from "@agent-office/api";
 import { useEffect, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
@@ -20,6 +20,7 @@ import { useRoster } from "./use-roster";
 interface RosterPanelProps {
   keeper: OfficeSessionKeeper;
   open: boolean;
+  plannedRooms: Room[] | null;
   proposal: AgentProposal | null;
   proposerName: string | null;
   onProposalFinished: (proposalId: string) => void;
@@ -37,12 +38,13 @@ interface RosterPanelProps {
 export const RosterPanel = ({
   keeper,
   open,
+  plannedRooms,
   proposal,
   proposerName,
   onProposalFinished,
   onWideChange
 }: RosterPanelProps) => {
-  const { roster, loadError, change, draftAgent } = useRoster(keeper, open);
+  const { roster, loadError, change, draftAgent } = useRoster(keeper, open, plannedRooms);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [drafted, setDrafted] = useState<AgentEditing | null>(null);
@@ -75,7 +77,9 @@ export const RosterPanel = ({
 
   const saveRoom = async (room: RosterRoom) => {
     const existing = editing?.kind === "room" ? editing.room : null;
-    await (existing ? change(`/rooms/${existing.id}`, "PUT", room) : change("/rooms", "POST", room));
+    await (existing
+      ? change(`/rooms/${existing.id}`, "PUT", { room, replaces: existing } satisfies RoomEdit)
+      : change("/rooms", "POST", room));
     closeForm();
   };
 

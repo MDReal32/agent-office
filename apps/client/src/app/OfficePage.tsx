@@ -53,6 +53,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
             <RosterDock
               keeper={keeper}
               open={editingRoster}
+              plannedRooms={office?.rooms ?? null}
               proposal={proposal}
               proposerName={proposer ? formatPersonName(proposer) : null}
               onProposalFinished={finish}

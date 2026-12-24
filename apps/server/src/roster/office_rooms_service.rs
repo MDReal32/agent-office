@@ -7,10 +7,13 @@ use yaml_edit::Document;
 use super::constants::RESERVED_ROOM_IDS;
 use super::departments_node::departments_node;
 use super::exceptions::department_taken::department_taken;
+use super::exceptions::room_changed_elsewhere::room_changed_elsewhere;
 use super::exceptions::room_exists::room_exists;
 use super::exceptions::room_id_reserved::room_id_reserved;
 use super::exceptions::room_not_found::room_not_found;
 use super::find_rooms_mapping::find_rooms_mapping as rooms_of;
+use super::plan_department_room::plan_department_room;
+use super::room_edit::RoomEdit;
 use super::roster_room::RosterRoom;
 use super::set_room_departments::set_room_departments;
 use crate::exceptions::http_exception::HttpException;
@@ -56,15 +59,25 @@ impl OfficeRoomsService {
         Ok(room)
     }
 
-    /// Renames the room in place, keeping its place in the file, and sets its departments.
-    pub fn update(&self, room_id: &str, room: RosterRoom) -> Result<RosterRoom, HttpException> {
+    /// Renames the room in place, keeping its place in the file, and sets its departments, unless the
+    /// room is no longer as the form that saves it opened it.
+    pub fn update(&self, room_id: &str, edit: RoomEdit) -> Result<RosterRoom, HttpException> {
         let _edit = self.start_edit()?;
+        let RoomEdit { room, replaces } = edit;
+        let saved = self
+            .list()?
+            .into_iter()
+            .find(|saved| saved.id == room_id)
+            .ok_or_else(|| room_not_found(room_id))?;
+        if saved == room {
+            return Ok(room);
+        }
+        if saved != replaces {
+            return Err(room_changed_elsewhere(room_id));
+        }
         self.check_room(&room, Some(room_id))?;
         self.edit(|document| {
             let rooms = rooms_of(document).ok_or_else(|| room_not_found(room_id))?;
-            if !rooms.contains_key(room_id) {
-                return Err(room_not_found(room_id));
-            }
             if room.id != room_id {
                 rooms.rename_key(room_id, room.id.as_str());
             }
@@ -73,6 +86,16 @@ impl OfficeRoomsService {
         })?;
 
         Ok(room)
+    }
+
+    /// Adds an agent's department to the room picked for it, a new room when none is called that.
+    pub fn seat_department(&self, room_id: Option<&str>, department: Option<&str>) -> Result<(), HttpException> {
+        let _edit = self.start_edit()?;
+        let Some(room) = plan_department_room(&self.list()?, room_id, department)? else {
+            return Ok(());
+        };
+
+        self.edit(|document| set_room_departments(document, &room))
     }
 
     pub fn remove(&self, room_id: &str) -> Result<(), HttpException> {

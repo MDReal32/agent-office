@@ -5,7 +5,7 @@ use std::path::Path;
 use agent_office::events::office_event::OfficeEvent;
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
-use support::agents::{leyla, researcher, with};
+use support::agents::{agent_edit, leyla, researcher, with, without_id};
 use support::constants::{API, OFFICE_CONFIG_FILE, TEST_WORKSPACE};
 use support::occupant::occupant;
 use support::roster_office::RosterOffice;
@@ -67,7 +67,10 @@ async fn adds_an_agent_file_and_seats_it_at_once_on_every_open_page() {
         .send(
             Method::PUT,
             "/roster/rooms/lab",
-            Some(&json!({"id": "lab", "departments": ["research"]})),
+            Some(&json!({
+                "room": {"id": "lab", "departments": ["research"]},
+                "replaces": {"id": "lab", "departments": []}
+            })),
         )
         .await;
     assert_eq!(status, StatusCode::OK);
@@ -133,11 +136,18 @@ async fn changes_an_agent_keeping_the_settings_the_page_does_not_edit() {
             .read_file(agent_file)
             .replacen("---\n", "---\ndisallowedTools: mcp__*\n", 1),
     );
-    let mut changes = with(researcher(), json!({"department": "pm", "person": null, "tools": []}));
-    changes.as_object_mut().unwrap().remove("id");
+    let saved = office.agent_changes("ba-assistant").await;
+    let changes = without_id(with(
+        researcher(),
+        json!({"department": "pm", "person": null, "tools": []}),
+    ));
 
     let (status, updated) = office
-        .send(Method::PUT, "/roster/agents/ba-assistant", Some(&changes))
+        .send(
+            Method::PUT,
+            "/roster/agents/ba-assistant",
+            Some(&agent_edit(Some("management"), &changes, &saved)),
+        )
         .await;
 
     assert_eq!(status, StatusCode::OK);
@@ -162,16 +172,141 @@ async fn leaves_an_agent_file_as_it_was_written_when_nothing_changed() {
     let written =
         "---\nname: ba-assistant # the analyst\ndescription: \"Asks why.\"\ndepartment: ba\n---\n\nYou analyse.\n";
     office.write_file(".claude/agents/ba-assistant.md", written);
-    let (_, roster) = office.send(Method::GET, "/roster", None).await;
-    let mut unchanged = roster["agents"][0].clone();
-    unchanged.as_object_mut().unwrap().remove("id");
+    let unchanged = office.agent_changes("ba-assistant").await;
 
     let (status, _) = office
-        .send(Method::PUT, "/roster/agents/ba-assistant", Some(&unchanged))
+        .send(
+            Method::PUT,
+            "/roster/agents/ba-assistant",
+            Some(&agent_edit(Some("management"), &unchanged, &unchanged)),
+        )
         .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(office.read_file(".claude/agents/ba-assistant.md"), written);
+}
+
+#[tokio::test]
+async fn keeps_a_tool_with_a_comma_in_its_brackets_whole() {
+    let office = RosterOffice::start().await;
+    let tools = json!(["Read", "Bash(git add:*, git commit:*)"]);
+    let agent = with(researcher(), json!({"tools": tools}));
+
+    let (status, _) = office.send(Method::POST, "/roster/agents", Some(&agent)).await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(office.agent_changes("researcher").await["tools"], tools);
+}
+
+#[tokio::test]
+async fn refuses_an_edit_of_an_agent_changed_since_its_form_opened() {
+    let office = RosterOffice::start().await;
+    let path = "/roster/agents/ba-assistant";
+    let opened = office.agent_changes("ba-assistant").await;
+    let described = with(opened.clone(), json!({"description": "Asks why."}));
+    let instructed = with(
+        opened.clone(),
+        json!({"description": "Asks when.", "instructions": "You ask when.\n"}),
+    );
+
+    let (first, _) = office
+        .send(Method::PUT, path, Some(&agent_edit(None, &described, &opened)))
+        .await;
+    let (second, refusal) = office
+        .send(Method::PUT, path, Some(&agent_edit(Some("lab"), &instructed, &opened)))
+        .await;
+    let (repeated, _) = office
+        .send(Method::PUT, path, Some(&agent_edit(None, &described, &opened)))
+        .await;
+
+    assert_eq!(
+        (first, second, repeated),
+        (StatusCode::OK, StatusCode::CONFLICT, StatusCode::OK)
+    );
+    assert!(refusal["message"].as_str().unwrap().contains("changed elsewhere"));
+    assert_eq!(office.agent_changes("ba-assistant").await, described);
+}
+
+#[tokio::test]
+async fn refuses_an_edit_of_a_room_changed_since_its_form_opened() {
+    let office = RosterOffice::start().await;
+    let room = |departments: &[&str]| json!({"id": "lab", "departments": departments});
+    let save = |departments: &[&str]| json!({"room": room(departments), "replaces": room(&[])});
+
+    let (first, _) = office
+        .send(Method::PUT, "/roster/rooms/lab", Some(&save(&["one", "two"])))
+        .await;
+    let (second, _) = office
+        .send(Method::PUT, "/roster/rooms/lab", Some(&save(&["one", "three"])))
+        .await;
+
+    assert_eq!((first, second), (StatusCode::OK, StatusCode::CONFLICT));
+    assert!(office.read_file(OFFICE_CONFIG_FILE).contains("lab: [one, two]"));
+}
+
+#[tokio::test]
+async fn seats_a_changed_agent_in_the_room_picked_for_its_department_as_the_room_is_now() {
+    let office = RosterOffice::start().await;
+    let path = "/roster/agents/ba-assistant";
+    let opened = office.agent_changes("ba-assistant").await;
+    let moved = with(
+        opened.clone(),
+        json!({"description": "Asks why.", "department": "research"}),
+    );
+    let lab = json!({"id": "lab", "departments": []});
+    let changed_lab = json!({"id": "lab", "departments": ["qa"]});
+    office
+        .send(
+            Method::PUT,
+            "/roster/rooms/lab",
+            Some(&json!({"room": changed_lab, "replaces": lab})),
+        )
+        .await;
+
+    let (taken, _) = office
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(
+                Some("studio"),
+                &with(opened.clone(), json!({"description": "Asks why.", "department": "qa"})),
+                &opened,
+            )),
+        )
+        .await;
+    let (seated, _) = office
+        .send(Method::PUT, path, Some(&agent_edit(Some("lab"), &moved, &opened)))
+        .await;
+
+    assert_eq!((taken, seated), (StatusCode::CONFLICT, StatusCode::OK));
+    assert!(office.read_file(OFFICE_CONFIG_FILE).contains("lab: [qa, research]"));
+    assert_eq!(
+        occupant(&office.floor_plan().await, "ba-assistant").unwrap()["roomId"],
+        "lab"
+    );
+}
+
+#[tokio::test]
+async fn adds_no_room_for_an_agent_removed_since_its_form_opened() {
+    let office = RosterOffice::start().await;
+    let config = office.read_file(OFFICE_CONFIG_FILE);
+    let opened = office.agent_changes("ba-assistant").await;
+    let moved = with(
+        opened.clone(),
+        json!({"description": "Asks why.", "department": "design"}),
+    );
+    office.send(Method::DELETE, "/roster/agents/ba-assistant", None).await;
+
+    let (status, _) = office
+        .send(
+            Method::PUT,
+            "/roster/agents/ba-assistant",
+            Some(&agent_edit(Some("studio"), &moved, &opened)),
+        )
+        .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(office.read_file(OFFICE_CONFIG_FILE), config);
 }
 
 #[tokio::test]
@@ -215,6 +350,22 @@ async fn refuses_an_agent_that_exists_takes_the_coordinator_name_or_an_office_de
         (json!({"id": "a".repeat(300)}), StatusCode::BAD_REQUEST),
         (json!({"id": "bearded", "person": bearded}), StatusCode::BAD_REQUEST),
         (json!({"id": "extra", "extra": true}), StatusCode::BAD_REQUEST),
+        (
+            json!({"id": "wordy", "description": "a".repeat(5001)}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"id": "wordy", "instructions": "a".repeat(50_001)}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"id": "split", "tools": ["Read, Write"]}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"id": "unseen", "person": with(leyla(), json!({"name": "\u{200b}"}))}),
+            StatusCode::BAD_REQUEST,
+        ),
     ];
 
     for (changes, expected) in refused {
@@ -235,7 +386,11 @@ async fn adds_renames_and_removes_rooms_keeping_the_rest_of_office_yml_as_it_was
         .await;
     assert_eq!(status, StatusCode::CREATED);
     let (status, _) = office
-        .send(Method::PUT, "/roster/rooms/management", Some(&room("office", &["pm"])))
+        .send(
+            Method::PUT,
+            "/roster/rooms/management",
+            Some(&json!({"room": room("office", &["pm"]), "replaces": room("management", &["pm", "ba"])})),
+        )
         .await;
     assert_eq!(status, StatusCode::OK);
     let (status, _) = office.send(Method::DELETE, "/roster/rooms/lab", None).await;
@@ -292,13 +447,13 @@ async fn refuses_a_room_that_exists_an_office_room_name_or_a_department_another_
         (
             Method::PUT,
             "/roster/rooms/attic",
-            json!({"id": "attic", "departments": []}),
+            json!({"room": {"id": "attic", "departments": []}, "replaces": {"id": "attic", "departments": []}}),
             StatusCode::NOT_FOUND,
         ),
         (
             Method::PUT,
             "/roster/rooms/lab",
-            json!({"id": "management", "departments": []}),
+            json!({"room": {"id": "management", "departments": []}, "replaces": {"id": "lab", "departments": []}}),
             StatusCode::CONFLICT,
         ),
         (

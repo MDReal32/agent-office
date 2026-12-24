@@ -1,6 +1,7 @@
 use axum::http::{Method, StatusCode};
 use serde_json::Value;
 
+use super::agents::without_id;
 use super::constants::{API, OFFICE_CONFIG_FILE};
 use super::copy_test_workspace::copy_test_workspace;
 use super::fake_github::FakeGithub;
@@ -49,6 +50,14 @@ impl RosterOffice {
         assert_eq!(status, StatusCode::OK);
 
         floor_plan
+    }
+
+    /// A saved agent as its form opens it, without its id.
+    pub async fn agent_changes(&self, agent_id: &str) -> Value {
+        let (_, roster) = self.send(Method::GET, "/roster", None).await;
+        let agents = roster["agents"].as_array().unwrap();
+
+        without_id(agents.iter().find(|agent| agent["id"] == agent_id).unwrap().clone())
     }
 
     pub fn read_file(&self, path: &str) -> String {

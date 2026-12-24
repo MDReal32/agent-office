@@ -37,3 +37,15 @@ pub fn with(base: Value, changes: Value) -> Value {
 
     merged
 }
+
+pub fn without_id(agent: Value) -> Value {
+    let mut changes = agent;
+    changes.as_object_mut().unwrap().remove("id");
+
+    changes
+}
+
+/// What an agent's form sends to save `agent`, opened as `replaces`, in the room `room_id`.
+pub fn agent_edit(room_id: Option<&str>, agent: &Value, replaces: &Value) -> Value {
+    json!({"roomId": room_id, "agent": agent, "replaces": replaces})
+}

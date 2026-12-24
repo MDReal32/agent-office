@@ -37,6 +37,10 @@ The office reads the agent files and `office.yml` when it starts and again whene
 
 Two agent files with the same name are refused, naming both, since the name is what an agent is addressed by. When a file can't be read, a change from the page is refused with that file's name and writes nothing; it works again once the file is mended. Saving an agent from the page writes its frontmatter anew, so its quotes may change and its comments are lost; saving it with nothing changed leaves the file alone. `office.yml` is edited in place and keeps both.
 
+A save from the page never undoes a change made meanwhile, by another page or by hand: the page sends what its form opened with, and when the agent or room is no longer that, the office refuses the save, writes nothing and leaves the form open with what was typed. An agent and the room picked for its department are saved together, so a refused agent leaves no new room behind.
+
+The page saves an agent only with a description of at most 5,000 characters, instructions of at most 50,000 and at most 100 tools, each named in at most 200. A comma separates tools except inside brackets, so `Bash(git add:*, git commit:*)` is one tool.
+
 ## `office.yml`
 
 The schema, with example values. The service checks it at start and names what is wrong. Every path is relative to the workspace's root and may not lead out of it. Only `coordinator.agent` is required; the comments say what the others default to.

@@ -1,5 +1,4 @@
 import {
-  AGENT_MODELS,
   type AgentDraft,
   type AgentDraftAnswer,
   type AgentDraftMessage,
@@ -15,10 +14,13 @@ import { AgentChat } from "./AgentChat";
 import { AgentPlacementFields } from "./AgentPlacementFields";
 import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
+import { hasDraftChanged } from "./has-draft-changed";
+import { listModelChoices } from "./list-model-choices";
 import { PersonFields } from "./PersonFields";
 import { splitList } from "./split-list";
 import { useAgentDraftChat } from "./use-agent-draft-chat";
 import { useFormSubmit } from "./use-form-submit";
+import { useUnsavedWarning } from "./use-unsaved-warning";
 
 interface AgentFormProps {
   existing: RosterAgent | null;
@@ -49,6 +51,7 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
   };
   const chat = useAgentDraftChat(messages, existing?.id ?? null, onAsk, fill);
   const { saving, error, submit } = useFormSubmit(() => onSave(current));
+  useUnsavedWarning(hasDraftChanged(current, initial, existing));
 
   const place = (nextRoomId: string, department: string) => {
     setRoomId(nextRoomId);
@@ -99,7 +102,7 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
               className={FIELD_CLASS}
             >
               <option value="">The session's</option>
-              {AGENT_MODELS.map(model => (
+              {listModelChoices(agent.model ?? existing?.model ?? null).map(model => (
                 <option key={model} value={model}>
                   {model}
                 </option>

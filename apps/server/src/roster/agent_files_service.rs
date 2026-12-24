@@ -1,13 +1,15 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use super::agent_changes::AgentChanges;
+use super::agent_edit::AgentEdit;
 use super::agent_file::AgentFile;
 use super::constants::{HR_AGENT_ID, RESERVED_AGENT_PREFIXES};
 use super::exceptions::agent_built_in::agent_built_in;
+use super::exceptions::agent_changed_elsewhere::agent_changed_elsewhere;
 use super::exceptions::agent_exists::agent_exists;
 use super::exceptions::agent_id_reserved::agent_id_reserved;
 use super::exceptions::agent_not_found::agent_not_found;
+use super::office_rooms_service::OfficeRoomsService;
 use super::read_agent_file::read_agent_file;
 use super::roster_agent::RosterAgent;
 use super::write_agent_file::write_agent_file;
@@ -24,15 +26,22 @@ use crate::floor_plan::list_agent_files::list_agent_files;
 pub struct AgentFilesService {
     agents_directory: PathBuf,
     coordinator: String,
+    rooms: Arc<OfficeRoomsService>,
     floor_plan_loader: Arc<FloorPlanLoaderService>,
     edits: Mutex<()>,
 }
 
 impl AgentFilesService {
-    pub fn new(agents_directory: PathBuf, coordinator: String, floor_plan_loader: Arc<FloorPlanLoaderService>) -> Self {
+    pub fn new(
+        agents_directory: PathBuf,
+        coordinator: String,
+        rooms: Arc<OfficeRoomsService>,
+        floor_plan_loader: Arc<FloorPlanLoaderService>,
+    ) -> Self {
         Self {
             agents_directory,
             coordinator,
+            rooms,
             floor_plan_loader,
             edits: Mutex::new(()),
         }
@@ -69,12 +78,22 @@ impl AgentFilesService {
         Ok(())
     }
 
-    /// Leaves the file as it is when nothing changed, since writing it settles its quotes anew.
-    pub fn update(&self, agent_id: &str, changes: AgentChanges) -> Result<RosterAgent, HttpException> {
+    /// Seats the agent's department in the room picked for it and changes the agent's file, or neither
+    /// when the agent is gone or no longer as the form that saves it opened it. Leaves the file as it
+    /// is when nothing changed, since writing it settles its quotes anew.
+    pub fn update(&self, agent_id: &str, edit: AgentEdit) -> Result<RosterAgent, HttpException> {
         let _edit = self.start_edit()?;
         let file = self.find(agent_id)?;
-        let agent = RosterAgent::with_changes(agent_id.to_owned(), changes.trimmed());
-        if agent == RosterAgent::with_changes(agent_id.to_owned(), file.agent.changes().trimmed()) {
+        let saved = file.agent.changes().trimmed();
+        let changes = edit.agent.trimmed();
+        if saved != changes && saved != edit.replaces.trimmed() {
+            return Err(agent_changed_elsewhere(agent_id));
+        }
+        self.rooms
+            .seat_department(edit.room_id.as_deref(), changes.department.as_deref())?;
+        let is_changed = saved != changes;
+        let agent = RosterAgent::with_changes(agent_id.to_owned(), changes);
+        if !is_changed {
             return Ok(agent);
         }
         write_agent_file(&file.path, &agent, &file.frontmatter)?;

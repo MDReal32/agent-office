@@ -51,13 +51,14 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         events.clone(),
         hires.clone(),
     ));
+    let rooms = Arc::new(OfficeRoomsService::new(
+        workspace_root.clone(),
+        floor_plan_loader.clone(),
+    ));
     let agent_files = Arc::new(AgentFilesService::new(
         workspace_root.join(&sources.config.agents),
         sources.config.coordinator.agent.clone(),
-        floor_plan_loader.clone(),
-    ));
-    let rooms = Arc::new(OfficeRoomsService::new(
-        workspace_root.clone(),
+        rooms.clone(),
         floor_plan_loader.clone(),
     ));
     let history = OfficeHistoryService::new(sources.database.clone());

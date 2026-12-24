@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::constants::UNFINISHED_NAME_MAX_LENGTH;
+use super::constants::AGENT_NAME_MAX_LENGTH;
 use super::unfinished_agent::UnfinishedAgent;
 use crate::validation::require_at_most::require_at_most;
 use crate::validation::validate::Validate;
@@ -16,7 +16,7 @@ pub struct UnfinishedDraft {
 impl Validate for UnfinishedDraft {
     fn validate(&self) -> Result<(), String> {
         if let Some(room_id) = &self.room_id {
-            require_at_most("roomId", room_id, UNFINISHED_NAME_MAX_LENGTH)?;
+            require_at_most("roomId", room_id, AGENT_NAME_MAX_LENGTH)?;
         }
 
         self.agent.validate()

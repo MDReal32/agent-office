@@ -1,15 +1,18 @@
-import type { AgentDraftAnswer, AgentDraftRequest, Roster } from "@agent-office/api";
-import { useCallback, useEffect, useState } from "react";
+import type { AgentDraftAnswer, AgentDraftRequest, Room, Roster } from "@agent-office/api";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
 import { requestRoster } from "../../connection/request-roster";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 
 /**
- * The workspace's rooms and agents, read again each time the editor opens and after each change the
- * page sends. `change` rejects with the office's reason when it refuses one.
+ * The workspace's rooms and agents, read again each time the editor opens, after each change this page
+ * sends, and when another page's change brings `plannedRooms`, the floor plan's rooms, anew. `change`
+ * rejects with the office's reason when it refuses one, which may be that the rooms and agents shown
+ * here are no longer the saved ones, so they are read again then too.
  */
-export const useRoster = (keeper: OfficeSessionKeeper, open: boolean) => {
+export const useRoster = (keeper: OfficeSessionKeeper, open: boolean, plannedRooms: Room[] | null) => {
+  const readFor = useRef<Room[] | null | undefined>(undefined);
   const [roster, setRoster] = useState<Roster | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -21,15 +24,25 @@ export const useRoster = (keeper: OfficeSessionKeeper, open: boolean) => {
 
   useEffect(() => {
     if (!open) {
+      readFor.current = undefined;
       return;
     }
+    if (readFor.current === plannedRooms) {
+      return;
+    }
+    readFor.current = plannedRooms;
     setLoadError(null);
     reload().catch(error => setLoadError(describeError(error)));
-  }, [reload, open]);
+  }, [reload, open, plannedRooms]);
 
   const change = useCallback(
     async (path: string, method: string, body?: unknown) => {
-      await requestRoster(keeper, path, method, body);
+      try {
+        await requestRoster(keeper, path, method, body);
+      } catch (refusal) {
+        await reload().catch(error => setLoadError(describeError(error)));
+        throw refusal;
+      }
       await reload();
     },
     [keeper, reload]

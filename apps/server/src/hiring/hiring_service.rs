@@ -12,7 +12,6 @@ use super::hire_describer_service::HireDescriberService;
 use super::hire_pull_request_service::HirePullRequestService;
 use super::hire_store_service::HireStoreService;
 use super::hires_under_way::HiresUnderWay;
-use super::plan_hire_room::plan_hire_room;
 use crate::events::chat_message_event::ChatMessageEvent;
 use crate::events::office_event::OfficeEvent;
 use crate::events::office_event_bus::OfficeEventBus;
@@ -28,6 +27,7 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::constants::HR_AGENT_ID;
 use crate::roster::format_agent_file::format_agent_file;
 use crate::roster::office_rooms_service::OfficeRoomsService;
+use crate::roster::plan_department_room::plan_department_room;
 
 /// Hires a new agent the founders saved: HR writes the words, the office opens the pull request that
 /// adds the agent's file and its room, and HR announces it in her chat. Saving is the founders'
@@ -83,7 +83,7 @@ impl HiringService {
         if let Some(pending) = hires.iter().find(|hire| hire.agent.id == agent.id) {
             return Err(hire_pending(&agent.id, &pending.pull_request.url));
         }
-        let room = plan_hire_room(&self.rooms.list()?, room_id.as_deref(), agent.department.as_deref())?;
+        let room = plan_department_room(&self.rooms.list()?, room_id.as_deref(), agent.department.as_deref())?;
         let change = HireChange {
             agent_path: self
                 .agents_directory

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::is_roster_id::is_roster_id;
+use super::check_picked_room::check_picked_room;
 use super::roster_agent::RosterAgent;
 use super::roster_room::RosterRoom;
 use crate::validation::validate::Validate;
@@ -42,9 +42,7 @@ impl AgentDraft {
 
 impl Validate for AgentDraft {
     fn validate(&self) -> Result<(), String> {
-        if self.room_id.as_deref().is_some_and(|room_id| !is_roster_id(room_id)) {
-            return Err("roomId: must be lowercase words joined by hyphens, at most 64 characters".to_owned());
-        }
+        check_picked_room(self.room_id.as_deref())?;
 
         self.agent.validate().map_err(|problem| format!("agent.{problem}"))
     }

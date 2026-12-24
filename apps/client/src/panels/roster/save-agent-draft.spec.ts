@@ -25,14 +25,18 @@ describe("saveAgentDraft", () => {
     await expect(save(null, tester, tester)).rejects.toThrow("Pick a room for the qa department");
   });
 
-  it("adds a new department to its room, or creates the room, before it saves the agent", async () => {
-    expect(await save("lab", HR, HR)).toEqual(["PUT /rooms/lab", "PUT /agents/hr"]);
-    expect(await save("management", HR, HR)).toEqual(["POST /rooms", "PUT /agents/hr"]);
+  it("sends an agent with its room and with the agent it replaces, in one request", async () => {
+    const change = vi.fn().mockResolvedValue(undefined);
+    const agent = { ...HR, department: "people" };
+    await saveAgentDraft({ draft: { roomId: "lab", agent }, existing: HR, rooms: [], change });
+
+    const { id: _agentId, ...changes } = agent;
+    const { id: _hrId, ...replaces } = HR;
+    expect(change.mock.calls).toEqual([["/agents/hr", "PUT", { roomId: "lab", agent: changes, replaces }]]);
   });
 
-  it("refuses a room without a department and a department another room holds", async () => {
+  it("refuses a room without a department", async () => {
     await expect(save("lab", { ...HR, department: null }, HR)).rejects.toThrow("Name the agent's department");
-    await expect(save("management", { ...HR, department: "qa" }, HR)).rejects.toThrow("is in the lab room");
   });
 
   it("hires a new agent in one request", async () => {

@@ -15,5 +15,4 @@ pub mod hire_store_service;
 pub mod hires_under_way;
 pub mod hiring_service;
 pub mod is_branch_name;
-pub mod plan_hire_room;
 pub mod read_pull_request_number;

@@ -1,13 +1,13 @@
+use super::constants::RESERVED_ROOM_IDS;
+use super::exceptions::department_taken::department_taken;
+use super::exceptions::room_id_reserved::room_id_reserved;
+use super::roster_room::RosterRoom;
 use crate::exceptions::http_exception::HttpException;
-use crate::roster::constants::RESERVED_ROOM_IDS;
-use crate::roster::exceptions::department_taken::department_taken;
-use crate::roster::exceptions::room_id_reserved::room_id_reserved;
-use crate::roster::roster_room::RosterRoom;
 
-/// The room whose departments a hire changes: its room with the new department added, or a new room
-/// with it, and None when the department already sits in that room or the agent has none. A department
+/// The room to write so an agent's department sits in the room picked for it: that room with the
+/// department added, or a new room with it, and None when the department already sits in that room or the agent has none. A department
 /// another room holds, or a room named like one of the office's own, is refused.
-pub fn plan_hire_room(
+pub fn plan_department_room(
     rooms: &[RosterRoom],
     room_id: Option<&str>,
     department: Option<&str>,
@@ -43,7 +43,7 @@ pub fn plan_hire_room(
 
 #[cfg(test)]
 mod tests {
-    use super::plan_hire_room;
+    use super::plan_department_room;
     use crate::roster::roster_room::RosterRoom;
 
     fn room(id: &str, departments: &[&str]) -> RosterRoom {
@@ -58,11 +58,11 @@ mod tests {
         let rooms = [room("engineering", &["frontend"])];
 
         assert_eq!(
-            plan_hire_room(&rooms, Some("engineering"), Some("qa")).unwrap(),
+            plan_department_room(&rooms, Some("engineering"), Some("qa")).unwrap(),
             Some(room("engineering", &["frontend", "qa"]))
         );
         assert_eq!(
-            plan_hire_room(&rooms, Some("testing"), Some("qa")).unwrap(),
+            plan_department_room(&rooms, Some("testing"), Some("qa")).unwrap(),
             Some(room("testing", &["qa"]))
         );
     }
@@ -72,17 +72,17 @@ mod tests {
         let rooms = [room("engineering", &["frontend"])];
 
         assert_eq!(
-            plan_hire_room(&rooms, Some("engineering"), Some("frontend")).unwrap(),
+            plan_department_room(&rooms, Some("engineering"), Some("frontend")).unwrap(),
             None
         );
-        assert_eq!(plan_hire_room(&rooms, None, None).unwrap(), None);
+        assert_eq!(plan_department_room(&rooms, None, None).unwrap(), None);
     }
 
     #[test]
     fn refuses_a_department_another_room_holds_and_the_offices_own_rooms() {
         let rooms = [room("engineering", &["frontend"])];
 
-        assert!(plan_hire_room(&rooms, Some("testing"), Some("frontend")).is_err());
-        assert!(plan_hire_room(&rooms, Some("lobby"), Some("qa")).is_err());
+        assert!(plan_department_room(&rooms, Some("testing"), Some("frontend")).is_err());
+        assert!(plan_department_room(&rooms, Some("lobby"), Some("qa")).is_err());
     }
 }

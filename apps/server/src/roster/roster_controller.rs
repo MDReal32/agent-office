@@ -3,10 +3,11 @@ use axum::http::StatusCode;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 
-use super::agent_changes::AgentChanges;
 use super::agent_draft::AgentDraft;
 use super::agent_draft_answer::AgentDraftAnswer;
 use super::agent_draft_request::AgentDraftRequest;
+use super::agent_edit::AgentEdit;
+use super::room_edit::RoomEdit;
 use super::roster::Roster;
 use super::roster_agent::RosterAgent;
 use super::roster_room::RosterRoom;
@@ -67,9 +68,9 @@ async fn update_agent(
     State(state): State<OfficeState>,
     _superadmin: SuperadminDeskId,
     Path(agent_id): Path<String>,
-    ValidJson(changes): ValidJson<AgentChanges>,
+    ValidJson(edit): ValidJson<AgentEdit>,
 ) -> Result<Json<RosterAgent>, HttpException> {
-    Ok(Json(state.agent_files.update(&agent_id, changes)?))
+    Ok(Json(state.agent_files.update(&agent_id, edit)?))
 }
 
 async fn remove_agent(
@@ -94,9 +95,9 @@ async fn update_room(
     State(state): State<OfficeState>,
     _superadmin: SuperadminDeskId,
     Path(room_id): Path<String>,
-    ValidJson(room): ValidJson<RosterRoom>,
+    ValidJson(edit): ValidJson<RoomEdit>,
 ) -> Result<Json<RosterRoom>, HttpException> {
-    Ok(Json(state.rooms.update(&room_id, room)?))
+    Ok(Json(state.rooms.update(&room_id, edit)?))
 }
 
 async fn remove_room(

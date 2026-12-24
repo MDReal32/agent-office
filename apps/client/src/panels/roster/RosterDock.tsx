@@ -1,4 +1,4 @@
-import type { AgentProposal } from "@agent-office/api";
+import type { AgentProposal, Room } from "@agent-office/api";
 import { useState } from "react";
 
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
@@ -16,6 +16,7 @@ import { RosterPanel } from "./RosterPanel";
 interface RosterDockProps {
   keeper: OfficeSessionKeeper;
   open: boolean;
+  plannedRooms: Room[] | null;
   proposal: AgentProposal | null;
   proposerName: string | null;
   onProposalFinished: (proposalId: string) => void;
@@ -25,6 +26,7 @@ interface RosterDockProps {
 export const RosterDock = ({
   keeper,
   open,
+  plannedRooms,
   proposal,
   proposerName,
   onProposalFinished,
@@ -56,6 +58,7 @@ export const RosterDock = ({
           <RosterPanel
             keeper={keeper}
             open={open}
+            plannedRooms={plannedRooms}
             proposal={proposal}
             proposerName={proposerName}
             onProposalFinished={onProposalFinished}

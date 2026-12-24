@@ -44,10 +44,13 @@ pub const AGENT_DRAFT_MAX_MESSAGES: usize = 40;
 
 pub const AGENT_INSTRUCTIONS_MAX_LENGTH: usize = 50_000;
 
-/// The longest a name in an agent that is still being filled in may be, such as its id or a tool.
-pub const UNFINISHED_NAME_MAX_LENGTH: usize = 200;
+/// Claude Code reads every agent's description into each session, so a long one costs every turn.
+pub const AGENT_DESCRIPTION_MAX_LENGTH: usize = 5000;
 
-pub const UNFINISHED_TOOLS_MAX: usize = 100;
+/// The longest a name in an agent may be, such as its model, a tool or its person's name.
+pub const AGENT_NAME_MAX_LENGTH: usize = 200;
+
+pub const AGENT_TOOLS_MAX: usize = 100;
 
 pub const AGENT_DRAFT_MODEL: &str = "sonnet";
 

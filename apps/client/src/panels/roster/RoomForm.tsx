@@ -5,6 +5,7 @@ import { FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { splitList } from "./split-list";
 import { useFormSubmit } from "./use-form-submit";
+import { useUnsavedWarning } from "./use-unsaved-warning";
 
 interface RoomFormProps {
   room: RosterRoom | null;
@@ -13,9 +14,11 @@ interface RoomFormProps {
 }
 
 export const RoomForm = ({ room, onSave, onCancel }: RoomFormProps) => {
+  const openedDepartments = room?.departments.join(", ") ?? "";
   const [id, setId] = useState(room?.id ?? "");
-  const [departments, setDepartments] = useState(room?.departments.join(", ") ?? "");
+  const [departments, setDepartments] = useState(openedDepartments);
   const { saving, error, submit } = useFormSubmit(() => onSave({ id, departments: splitList(departments) }));
+  useUnsavedWarning(id !== (room?.id ?? "") || departments !== openedDepartments);
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
