@@ -9,6 +9,5 @@ pub mod office_work_tracker;
 pub mod plan_item;
 pub mod plan_item_status;
 pub mod serialize_chat_messages;
-pub mod session_end_reason;
 pub mod work_finished_status;
 pub mod work_usage;

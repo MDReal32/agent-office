@@ -1,4 +1,4 @@
-import { OFFICE_EVENT } from "@agent-office/api";
+import { FOUNDER_DESK_PREFIX, OFFICE_EVENT } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
 import { CAPTURED_FLOOR_PLAN } from "../testing/captured-floor-plan";
@@ -263,10 +263,22 @@ describe("reduceOfficeEvent", () => {
     expect(reduceOfficeEvent(office, { type: OFFICE_EVENT.workTool, actorId: "stranger", tool: "Read" })).toBe(office);
   });
 
-  it("closes the chat when the session ends", () => {
-    const office = reduceOfficeEvent(replay(1), { type: OFFICE_EVENT.sessionEnded, reason: "failed" });
+  it("says that PM stopped until a founder writes to PM again", () => {
+    const { coordinator } = CAPTURED_FLOOR_PLAN;
+    const stopped = reduceOfficeEvent(replay(1), { type: OFFICE_EVENT.sessionEnded, actorId: coordinator });
 
-    expect(office.sessionEnded).toBe("failed");
-    expect(office.turnInProgress).toBe(false);
+    expect(stopped.pmStopped).toBe(true);
+    expect(stopped.turnInProgress).toBe(false);
+    expect(stopped.desks[coordinator]?.status).toBe("failed");
+
+    const written = reduceOfficeEvent(stopped, {
+      type: OFFICE_EVENT.chatMessage,
+      actorId: `${FOUNDER_DESK_PREFIX}octocat`,
+      text: "Again?",
+      conversationId: null
+    });
+
+    expect(written.pmStopped).toBe(false);
+    expect(written.turnInProgress).toBe(true);
   });
 });

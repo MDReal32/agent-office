@@ -1,0 +1,49 @@
+use std::sync::Arc;
+
+use serde_json::Value;
+use tokio::sync::mpsc;
+
+use super::build_session_options::build_session_options;
+use super::describe_session_failure::describe_session_failure;
+use super::drive_session::drive_session;
+use super::remembered_session::RememberedSession;
+use super::session_role::SessionRole;
+use super::session_stage::SessionStage;
+use super::session_tools::SessionTools;
+use crate::claude::claude_host::ClaudeHost;
+
+/// Runs a lead's session while there is something to say in it. A prompt starts Claude Code, resuming
+/// the lead's last session, and the process ends once the session has been idle for a while, so a
+/// quiet office keeps none in memory. After a failure, the next prompt starts it again.
+pub async fn run_session_on_demand(
+    tools: SessionTools,
+    role: SessionRole,
+    host: Arc<dyn ClaudeHost>,
+    stage: SessionStage,
+    mut prompts: mpsc::UnboundedReceiver<Value>,
+) {
+    let mut remembered = RememberedSession::read(tools.history.clone(), stage.lead.clone());
+    while let Some(prompt) = prompts.recv().await {
+        let options = build_session_options(
+            &tools.workspace_root,
+            &tools.agent_environment,
+            remembered.find_resumable(&tools.workspace_root, &tools.agent_environment),
+            role.clone(),
+        );
+        let outcome = match tools.claude.start(options, host.clone()).await {
+            Ok(connection) => {
+                drive_session(connection, prompt, &mut prompts, &stage, |session_id| {
+                    remembered.remember(session_id);
+                })
+                .await
+            }
+            Err(error) => Err(error),
+        };
+        if let Err(error) = outcome {
+            tracing::error!(%error, lead = stage.lead.actor_id, "the session stopped");
+            for event in describe_session_failure(&stage, remembered.session_id()) {
+                stage.events.publish(event);
+            }
+        }
+    }
+}

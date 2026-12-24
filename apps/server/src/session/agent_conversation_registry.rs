@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
 use serde_json::Value;
 use tokio::sync::mpsc;
@@ -11,15 +11,10 @@ pub struct AgentConversationRegistry {
 }
 
 impl AgentConversationRegistry {
-    /// Gives the agent's open conversation the prompt, or opens a new one with `start`, which takes
-    /// the new conversation's prompts, the prompt already waiting among them.
-    pub fn send_or_start(
-        &self,
-        agent_id: &str,
-        prompt: Value,
-        start: impl FnOnce(mpsc::UnboundedReceiver<Value>, mpsc::UnboundedSender<Value>),
-    ) {
-        let mut conversations = self.lock();
+    /// Gives the agent's open conversation the prompt, or opens one with `start`, which takes the new
+    /// conversation's prompts, the prompt already waiting among them.
+    pub fn send_or_start(&self, agent_id: &str, prompt: Value, start: impl FnOnce(mpsc::UnboundedReceiver<Value>)) {
+        let mut conversations = self.conversations.lock().unwrap_or_else(PoisonError::into_inner);
         let prompt = match conversations
             .get(agent_id)
             .map(|conversation| conversation.send(prompt.clone()))
@@ -33,22 +28,7 @@ impl AgentConversationRegistry {
             tracing::error!(agent_id, "a new conversation refused its first prompt");
             return;
         }
-        conversations.insert(agent_id.to_owned(), conversation.clone());
-        start(prompts, conversation);
-    }
-
-    /// Forgets the agent's conversation once it has ended, unless a newer one took its place.
-    pub fn forget(&self, agent_id: &str, ended: &mpsc::UnboundedSender<Value>) {
-        let mut conversations = self.lock();
-        if conversations
-            .get(agent_id)
-            .is_some_and(|conversation| conversation.same_channel(ended))
-        {
-            conversations.remove(agent_id);
-        }
-    }
-
-    fn lock(&self) -> MutexGuard<'_, HashMap<String, mpsc::UnboundedSender<Value>>> {
-        self.conversations.lock().unwrap_or_else(PoisonError::into_inner)
+        conversations.insert(agent_id.to_owned(), conversation);
+        start(prompts);
     }
 }

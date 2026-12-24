@@ -26,6 +26,7 @@ use axum::response::Response;
 use http_body_util::BodyExt;
 use rusqlite::Connection;
 use serde_json::{Value, json};
+use tempfile::TempDir;
 use tower::ServiceExt;
 
 use super::constants::{API, OFFICE_HOST, TEST_WORKSPACE};
@@ -41,6 +42,7 @@ pub struct TestOffice {
     state: OfficeState,
     pub claude: FakeClaude,
     pub programs: FakePrograms,
+    _claude_config: Arc<TempDir>,
 }
 
 impl TestOffice {
@@ -85,7 +87,12 @@ impl TestOffice {
         github: GithubEndpoints,
         page: Option<PageSource>,
     ) -> Self {
+        let claude_config = tempfile::tempdir().unwrap();
         let environment = Environment::from([
+            (
+                "CLAUDE_CONFIG_DIR".to_owned(),
+                claude_config.path().to_string_lossy().into_owned(),
+            ),
             ("AGENT_OFFICE_GITHUB_CLIENT_ID".to_owned(), "Iv1.test-app".to_owned()),
             (
                 "AGENT_OFFICE_GITHUB_CLIENT_SECRET".to_owned(),
@@ -113,6 +120,7 @@ impl TestOffice {
             state,
             claude,
             programs,
+            _claude_config: Arc::new(claude_config),
         }
     }
 

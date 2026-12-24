@@ -1,4 +1,4 @@
-import type { AgentProposal, Person, PlanItem, Room, SessionEndedEvent } from "@agent-office/api";
+import type { AgentProposal, Person, PlanItem, Room } from "@agent-office/api";
 
 import type { ChatDraft } from "./chat-draft";
 import type { ChatEntry } from "./chat-entry";
@@ -23,6 +23,6 @@ export interface OfficeState {
   costUsd: number | null;
   turnInProgress: boolean;
   lastTurnFailed: boolean;
-  sessionEnded: SessionEndedEvent["reason"] | null;
+  pmStopped: boolean;
   agentProposals: AgentProposal[];
 }

@@ -1,3 +1,9 @@
+use std::time::Duration;
+
+/// How long a session may sit with nothing to do before its Claude Code process ends. A process holds
+/// 50 to 100 MB, and resuming the session takes about a second.
+pub const SESSION_IDLE_LIMIT: Duration = Duration::from_mins(2);
+
 /// Native Claude Code builds search through Bash `find` and `grep` unless a session names the
 /// dedicated search tools, and the office denies those commands, so every office session names them.
 pub const SEARCH_TOOLS: [&str; 2] = ["Grep", "Glob"];

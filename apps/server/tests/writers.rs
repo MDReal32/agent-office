@@ -229,6 +229,8 @@ async fn never_holds_another_agent_request() {
 async fn lets_only_the_writer_change_what_its_entry_allows() {
     let office = WriterOffice::start().await;
     office.ask("Add a legal role").await;
+    office.chat.send(json!({ "text": "Morning" })).await;
+    settle().await;
     let write = ToolUseRequest {
         tool_name: "Write".to_owned(),
         input: json!({ "file_path": office.workspace.path().join(".claude/agents/legal.md") }),
@@ -236,8 +238,8 @@ async fn lets_only_the_writer_change_what_its_entry_allows() {
     };
     let claude = &office.chat.office.claude;
 
-    let pm = claude.ask_to_use_tool(0, write.clone()).await;
-    let writer = claude.ask_to_use_tool(1, write.clone()).await;
+    let writer = claude.ask_to_use_tool(0, write.clone()).await;
+    let pm = claude.ask_to_use_tool(1, write.clone()).await;
 
     assert!(matches!(pm, ToolUseDecision::Deny { .. }));
     assert_eq!(

@@ -21,7 +21,8 @@ pub fn to_office_events(message: &ClaudeMessage, context: &MappingContext) -> Ve
         ClaudeMessage::System(SystemMessage::TaskNotification(notification)) => {
             map_task_notification(notification, context)
         }
-        ClaudeMessage::System(SystemMessage::Other) | ClaudeMessage::Other => Vec::new(),
+        ClaudeMessage::System(SystemMessage::BackgroundTasksChanged(_) | SystemMessage::Other)
+        | ClaudeMessage::Other => Vec::new(),
     }
 }
 

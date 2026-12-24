@@ -8,7 +8,7 @@ interface ChatStatusProps {
 }
 
 /**
- * What the conversation's other side is doing now: PM working or its session ended, or the assistant
+ * What the conversation's other side is doing now: PM working or its session stopped, or the assistant
  * at work in a Claude Code session.
  */
 export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
@@ -17,13 +17,8 @@ export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
     return desk?.status === "working" ? <WorkingNote>{formatPersonName(desk.occupant)} is working…</WorkingNote> : null;
   }
 
-  if (office.sessionEnded !== null) {
-    return (
-      <p className="text-xs text-red-400">
-        PM's session has {office.sessionEnded === "failed" ? "failed" : "closed"}. Restart the office service to talk to
-        PM again.
-      </p>
-    );
+  if (office.pmStopped) {
+    return <p className="text-xs text-red-400">PM's session stopped. Your next message starts it again.</p>;
   }
 
   return office.turnInProgress ? <WorkingNote>PM is working…</WorkingNote> : null;

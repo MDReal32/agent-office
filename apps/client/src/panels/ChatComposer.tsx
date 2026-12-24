@@ -26,12 +26,11 @@ interface ChatComposerProps {
   occupants: Occupant[];
   coordinator: string;
   addressee: string | null;
-  closed: boolean;
   onSend: (text: string, images: MessageImage[]) => Promise<void>;
   onFocus: () => void;
 }
 
-export const ChatComposer = ({ occupants, coordinator, addressee, closed, onSend, onFocus }: ChatComposerProps) => {
+export const ChatComposer = ({ occupants, coordinator, addressee, onSend, onFocus }: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -128,7 +127,7 @@ export const ChatComposer = ({ occupants, coordinator, addressee, closed, onSend
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
-    if ((!text && attached.length === 0) || sending || closed) {
+    if ((!text && attached.length === 0) || sending) {
       return;
     }
 
@@ -204,7 +203,7 @@ export const ChatComposer = ({ occupants, coordinator, addressee, closed, onSend
         <button
           type="button"
           aria-label="Attach images"
-          disabled={closed || attached.length >= MAX_MESSAGE_IMAGES}
+          disabled={attached.length >= MAX_MESSAGE_IMAGES}
           onClick={() => picker.current?.click()}
           className="flex size-9 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-white/5 hover:text-neutral-200 disabled:text-neutral-600 disabled:hover:bg-transparent"
         >
@@ -221,13 +220,13 @@ export const ChatComposer = ({ occupants, coordinator, addressee, closed, onSend
           onClick={onFocus}
           rows={1}
           aria-label={`Message to ${addressee ?? "PM"}`}
-          placeholder={composerPlaceholder(addressee, closed)}
+          placeholder={composerPlaceholder(addressee)}
           className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500"
         />
         <button
           type="submit"
           aria-label={sending ? "Sending" : "Send"}
-          disabled={closed || sending || (!draft.trim() && attached.length === 0)}
+          disabled={sending || (!draft.trim() && attached.length === 0)}
           className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--accent) text-white transition-colors hover:bg-(--accent-strong) disabled:bg-neutral-700 disabled:text-neutral-400"
         >
           <SendIcon />

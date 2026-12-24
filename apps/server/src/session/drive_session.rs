@@ -1,19 +1,24 @@
 use serde_json::Value;
 use tokio::sync::mpsc;
+use tokio::time::Instant;
 
+use super::constants::SESSION_IDLE_LIMIT;
 use super::mappers::mapping_context::MappingContext;
 use super::mappers::to_office_events::to_office_events;
 use super::publish_session_event::publish_session_event;
+use super::session_activity::SessionActivity;
 use super::session_stage::SessionStage;
 use crate::claude::claude_error::ClaudeError;
 use crate::claude::session_connection::SessionConnection;
 
-/// Hands the session each prompt and draws everything it reports, passing on each session id it
-/// gives so the caller can resume it after a restart. It ends when the session does, or when the
-/// prompts end and the session is let go.
+/// Hands the session its first prompt and each later one, and draws everything it reports, passing on
+/// each session id it gives so the caller can resume it. It returns, letting the session go, when
+/// there are no more prompts or nothing has happened for `SESSION_IDLE_LIMIT`, and fails when the
+/// session stops in the middle of its work.
 pub async fn drive_session(
     connection: SessionConnection,
-    mut prompts: mpsc::UnboundedReceiver<Value>,
+    first_prompt: Value,
+    prompts: &mut mpsc::UnboundedReceiver<Value>,
     stage: &SessionStage,
     mut on_session_id: impl FnMut(&str),
 ) -> Result<(), ClaudeError> {
@@ -24,19 +29,25 @@ pub async fn drive_session(
         tasks: &stage.tasks,
         seat_agent: &seat_agent,
     };
+    let mut activity = SessionActivity::default();
+    activity.note_prompt();
+    session.send_prompt(first_prompt)?;
+    let mut last_heard = Instant::now();
     loop {
         tokio::select! {
             prompt = prompts.recv() => {
                 let Some(prompt) = prompt else {
                     return Ok(());
                 };
+                activity.note_prompt();
                 session.send_prompt(prompt)?;
             }
             received = messages.recv() => {
                 let Some(received) = received else {
-                    return Ok(());
+                    return if activity.is_idle() { Ok(()) } else { Err(ClaudeError::Closed) };
                 };
                 let received = received?;
+                activity.note_message(&received.message);
                 if let Some(session_id) = &received.session_id {
                     on_session_id(session_id);
                 }
@@ -44,6 +55,10 @@ pub async fn drive_session(
                     publish_session_event(&stage.events, event);
                 }
             }
+            () = tokio::time::sleep_until(last_heard + SESSION_IDLE_LIMIT), if activity.is_idle() => {
+                return Ok(());
+            }
         }
+        last_heard = Instant::now();
     }
 }

@@ -12,9 +12,12 @@ const PIXEL_PNG: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 #[tokio::test]
-async fn starts_pm_from_the_workspace_root_with_the_project_settings_and_the_agents_environment() {
-    let office = ChatOffice::start().await;
-    tokio::task::yield_now().await;
+async fn starts_pm_on_its_first_message_from_the_workspace_root_with_the_project_settings_and_the_agents_environment() {
+    let mut office = ChatOffice::start().await;
+    assert_eq!(office.office.claude.started().len(), 0);
+
+    office.send(json!({ "text": "Morning" })).await;
+    office.chat_message_from("pm-coordinator").await;
 
     let started = office.office.claude.started();
 
@@ -126,11 +129,11 @@ async fn starts_an_agent_the_founder_addresses_in_a_session_of_its_own_kept_for_
         json!({
             "type": "work.finished",
             "actorId": "ba-assistant",
-            "taskId": "fake-session-2",
+            "taskId": "fake-session-1",
             "status": "completed",
             "summary": "Heard: @ba-assistant what is in the backlog?",
             "usage": null,
-            "sessionId": "fake-session-2"
+            "sessionId": "fake-session-1"
         })
     );
 
@@ -144,15 +147,15 @@ async fn starts_an_agent_the_founder_addresses_in_a_session_of_its_own_kept_for_
         "Heard: And the bugs?"
     );
     let started = office.office.claude.started();
-    assert_eq!(started.len(), 2);
-    assert_eq!(started[1].agent.as_deref(), Some("ba-assistant"));
+    assert_eq!(started.len(), 1);
+    assert_eq!(started[0].agent.as_deref(), Some("ba-assistant"));
     assert!(
-        started[1]
+        started[0]
             .append_system_prompt
             .starts_with("You are working in the agent office")
     );
     assert_eq!(
-        started[1].settings,
+        started[0].settings,
         Some(json!({ "env": { "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1" } }))
     );
 }
@@ -160,7 +163,8 @@ async fn starts_an_agent_the_founder_addresses_in_a_session_of_its_own_kept_for_
 #[tokio::test]
 async fn denies_a_tool_call_that_needs_approval_and_shows_who_asked() {
     let mut office = ChatOffice::start().await;
-    tokio::task::yield_now().await;
+    office.send(json!({ "text": "Morning" })).await;
+    office.chat_message_from("pm-coordinator").await;
 
     let decision = office
         .office

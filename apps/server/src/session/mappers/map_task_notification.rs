@@ -7,7 +7,7 @@ use crate::events::office_event::OfficeEvent;
 /// A subagent's task ending. In an agent's own session it names that session, so its report stays
 /// out of PM's chat.
 pub fn map_task_notification(message: &TaskNotification, context: &MappingContext) -> Vec<OfficeEvent> {
-    let Some(actor_id) = context.tasks.occupant_of_task(&message.task_id) else {
+    let Some(actor_id) = context.tasks.close(&message.task_id) else {
         return Vec::new();
     };
 

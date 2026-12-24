@@ -2,6 +2,8 @@
 
 pub mod assistant_message;
 pub mod assistant_reply;
+pub mod background_task;
+pub mod background_tasks_changed;
 pub mod claude_message;
 pub mod content_block;
 pub mod content_delta;

@@ -88,7 +88,6 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
           occupants={occupants}
           coordinator={office.coordinator}
           addressee={addressee}
-          closed={agentId === null && office.sessionEnded !== null}
           onSend={send}
           onFocus={() => setOpen(true)}
         />

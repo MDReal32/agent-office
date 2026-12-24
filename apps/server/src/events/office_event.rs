@@ -3,7 +3,6 @@ use serde::Serialize;
 use super::chat_message_event::ChatMessageEvent;
 use super::plan_item::PlanItem;
 use super::serialize_chat_messages::serialize_chat_messages;
-use super::session_end_reason::SessionEndReason;
 use super::work_finished_status::WorkFinishedStatus;
 use super::work_usage::WorkUsage;
 use crate::floor_plan::floor_plan::FloorPlan;
@@ -76,8 +75,9 @@ pub enum OfficeEvent {
         cost_usd: f64,
         is_error: bool,
     },
+    /// PM's session stopped in the middle of its work. The next message to PM starts it again.
     #[serde(rename = "session.ended")]
-    SessionEnded { reason: SessionEndReason },
+    SessionEnded { actor_id: String },
     /// Someone's task list as it stands now. An empty list means there is none any more.
     #[serde(rename = "plan.updated")]
     PlanUpdated { actor_id: String, items: Vec<PlanItem> },

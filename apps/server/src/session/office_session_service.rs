@@ -4,7 +4,6 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 
 use super::exceptions::pm_session_ended::pm_session_ended;
-use super::find_resumable_session::find_resumable_session;
 use super::founder_message::FounderMessage;
 use super::publish_founder_message::publish_founder_message;
 use super::run_pm_session::run_pm_session;
@@ -15,9 +14,8 @@ use crate::claude::user_message::user_message;
 use crate::exceptions::http_exception::HttpException;
 use crate::messages::message_image::MessageImage;
 
-/// PM's session, which every message not written to an agent goes to. It starts with the office,
-/// resuming PM's session from before the last restart, and lives as long as the office does, so PM
-/// keeps the conversation.
+/// PM's session, which every message not written to an agent goes to. Its first message resumes PM's
+/// session from before the last restart, so PM keeps the conversation.
 #[derive(Debug)]
 pub struct OfficeSessionService {
     tools: SessionTools,
@@ -43,30 +41,22 @@ impl OfficeSessionService {
         }
     }
 
-    /// Starts PM's session once; the messages sent before it is up wait for it.
-    pub fn start(&self) -> rusqlite::Result<()> {
+    /// Opens PM's session once, to the messages sent before now too.
+    pub fn start(&self) {
         let Some(prompts) = self
             .waiting_prompts
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take()
         else {
-            return Ok(());
+            return;
         };
-        let resume = find_resumable_session(
-            self.tools.history.read_pm_session_id()?,
-            &self.tools.workspace_root,
-            &self.tools.agent_environment,
-        );
         tokio::spawn(run_pm_session(
             self.tools.clone(),
             self.role.clone(),
             self.lead.clone(),
-            resume,
             prompts,
         ));
-
-        Ok(())
     }
 
     pub fn send(&self, founder_desk_id: &str, text: &str, images: &[MessageImage]) -> Result<(), HttpException> {

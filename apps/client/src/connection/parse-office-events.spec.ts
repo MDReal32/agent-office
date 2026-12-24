@@ -9,12 +9,12 @@ describe("parseOfficeEvents", () => {
       'id: 1\ndata: {"type":"work.tool","actorId":"pm-coordinator","tool":"Read"}',
       ": keep-alive",
       "event: heartbeat\nid: 3\ndata: ",
-      'id: 2\ndata: {"type":"session.ended","reason":"closed"}'
+      'id: 2\ndata: {"type":"session.ended","actorId":"pm"}'
     ];
 
     expect(parseOfficeEvents(frames)).toEqual([
       { type: OFFICE_EVENT.workTool, actorId: "pm-coordinator", tool: "Read" },
-      { type: OFFICE_EVENT.sessionEnded, reason: "closed" }
+      { type: OFFICE_EVENT.sessionEnded, actorId: "pm" }
     ]);
   });
 });

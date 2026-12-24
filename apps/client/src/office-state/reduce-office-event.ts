@@ -25,7 +25,11 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
     case OFFICE_EVENT.chatMessage: {
       const startsPmTurn = event.conversationId === null && event.actorId.startsWith(FOUNDER_DESK_PREFIX);
       const withMessage = appendChatEntry(dropChatDrafts(state, event.actorId, event.conversationId), event);
-      return { ...withMessage, turnInProgress: state.turnInProgress || startsPmTurn };
+      return {
+        ...withMessage,
+        turnInProgress: state.turnInProgress || startsPmTurn,
+        pmStopped: state.pmStopped && !startsPmTurn
+      };
     }
     case OFFICE_EVENT.planUpdated:
       return setPlan(state, event);
@@ -75,6 +79,10 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       return { ...finished, costUsd: event.costUsd, turnInProgress: false, lastTurnFailed: event.isError };
     }
     case OFFICE_EVENT.sessionEnded:
-      return { ...state, drafts: [], turnInProgress: false, sessionEnded: event.reason };
+      return {
+        ...updateDesk(dropChatDrafts(state, event.actorId), event.actorId, { status: "failed", tool: null }),
+        turnInProgress: false,
+        pmStopped: true
+      };
   }
 };

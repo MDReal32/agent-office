@@ -23,15 +23,8 @@ impl AgentMessageDelivery {
             assignment: message.text.clone(),
         });
         let prompt = user_message(&message.text, &message.images);
-        self.conversations
-            .send_or_start(agent_id, prompt, |prompts, conversation| {
-                tokio::spawn(run_agent_conversation(
-                    self.tools.clone(),
-                    agent_id.to_owned(),
-                    prompts,
-                    self.conversations.clone(),
-                    conversation,
-                ));
-            });
+        self.conversations.send_or_start(agent_id, prompt, |prompts| {
+            tokio::spawn(run_agent_conversation(self.tools.clone(), agent_id.to_owned(), prompts));
+        });
     }
 }

@@ -72,7 +72,6 @@ impl OfficeEventBus {
 mod tests {
     use super::OfficeEventBus;
     use crate::events::office_event::OfficeEvent;
-    use crate::events::session_end_reason::SessionEndReason;
 
     fn presence(actor_id: &str) -> OfficeEvent {
         OfficeEvent::PresenceChanged {
@@ -89,14 +88,14 @@ mod tests {
 
         let mut subscription = bus.subscribe();
         bus.publish_live(OfficeEvent::SessionEnded {
-            reason: SessionEndReason::Closed,
+            actor_id: "pm".to_owned(),
         });
 
         assert_eq!(subscription.replay, vec![presence("founder-octocat")]);
         assert_eq!(
             subscription.receiver.recv().await.unwrap(),
             OfficeEvent::SessionEnded {
-                reason: SessionEndReason::Closed
+                actor_id: "pm".to_owned()
             }
         );
     }

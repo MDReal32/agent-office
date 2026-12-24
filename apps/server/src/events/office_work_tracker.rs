@@ -20,7 +20,9 @@ impl OfficeWorkTracker {
             OfficeEvent::WorkStarted { actor_id, .. } | OfficeEvent::WorkTool { actor_id, .. } => {
                 self.set_working(actor_id, true);
             }
-            OfficeEvent::WorkFinished { actor_id, .. } | OfficeEvent::TurnFinished { actor_id, .. } => {
+            OfficeEvent::WorkFinished { actor_id, .. }
+            | OfficeEvent::TurnFinished { actor_id, .. }
+            | OfficeEvent::SessionEnded { actor_id } => {
                 self.set_working(actor_id, false);
             }
             _ => {}
