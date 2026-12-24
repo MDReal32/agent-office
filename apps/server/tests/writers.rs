@@ -168,9 +168,10 @@ async fn starts_a_request_once_a_session_outside_the_office_is_interrupted_or_cl
     }
 }
 
-#[tokio::test(start_paused = true)]
+#[tokio::test]
 async fn starts_a_request_once_a_session_outside_the_office_has_been_silent_for_long() {
     let office = WriterOffice::start().await;
+    tokio::time::pause();
     office.report(outside_tool_use("s1"));
     office.ask("Add a legal role").await;
 
