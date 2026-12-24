@@ -10,7 +10,7 @@ use super::create_run_directory::create_run_directory;
 /// The process id sits in a file of its own, since Windows lets nobody read a locked one.
 #[derive(Debug)]
 pub struct OfficeLock {
-    _file: File,
+    file: File,
     directory: PathBuf,
 }
 
@@ -30,7 +30,7 @@ impl OfficeLock {
         }
         clear_announcement(&directory)?;
 
-        Ok(Some(Self { _file: file, directory }))
+        Ok(Some(Self { file, directory }))
     }
 
     /// Writes down where the plugin's hook reports to, then which process the office is, which says it
@@ -50,9 +50,13 @@ impl OfficeLock {
 }
 
 impl Drop for OfficeLock {
+    /// Closing the file isn't enough: a program being started at that moment holds a copy of it.
     fn drop(&mut self) {
         if let Err(error) = clear_announcement(&self.directory) {
             tracing::warn!(%error, "couldn't clear the closed office's files");
+        }
+        if let Err(error) = self.file.unlock() {
+            tracing::warn!(%error, "couldn't release the closed office's lock");
         }
     }
 }
@@ -82,6 +86,17 @@ mod tests {
 
         assert_eq!(read_office_process_id(workspace.path()), None);
         assert!(!hook_target.exists());
+        assert!(OfficeLock::take(workspace.path()).unwrap().is_some());
+    }
+
+    #[test]
+    fn frees_the_workspace_even_while_a_copy_of_the_locked_file_is_open() {
+        let workspace = tempfile::tempdir().unwrap();
+        let first = OfficeLock::take(workspace.path()).unwrap().unwrap();
+        let _copy = first.file.try_clone().unwrap();
+
+        drop(first);
+
         assert!(OfficeLock::take(workspace.path()).unwrap().is_some());
     }
 
