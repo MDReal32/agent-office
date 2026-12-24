@@ -33,6 +33,9 @@ pub const AGENT_PROPOSED_ANSWER: &str = "The agent is open in the founders' Room
 /// `ROSTER_ID_PATTERN` in `@agent-office/api`, which `is_roster_id` checks here.
 pub const ROSTER_ID_PATTERN: &str = "^[a-z0-9]+(?:-[a-z0-9]+)*$";
 
+/// `ROSTER_ID_MAX_LENGTH` in `@agent-office/api`: an id also names a file and a branch.
+pub const ROSTER_ID_MAX_LENGTH: usize = 64;
+
 pub const HEX_COLOR_PATTERN: &str = "^#[0-9a-fA-F]{6}$";
 
 pub const AGENT_DRAFT_MESSAGE_MAX_LENGTH: usize = 4000;

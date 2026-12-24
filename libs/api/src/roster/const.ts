@@ -4,6 +4,9 @@
  */
 export const ROSTER_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** An id also names a file and a branch, which can't be longer than a file system allows. */
+export const ROSTER_ID_MAX_LENGTH = 64;
+
 export const ROSTER_ROUTE = "roster";
 
 /**

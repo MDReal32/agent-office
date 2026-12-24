@@ -194,6 +194,7 @@ async fn refuses_an_agent_that_exists_takes_the_coordinator_name_or_an_office_de
         (json!({"id": "session-1234"}), StatusCode::CONFLICT),
         (json!({"id": "founder-octocat"}), StatusCode::CONFLICT),
         (json!({"id": "Not An Id"}), StatusCode::BAD_REQUEST),
+        (json!({"id": "a".repeat(300)}), StatusCode::BAD_REQUEST),
         (json!({"id": "bearded", "person": bearded}), StatusCode::BAD_REQUEST),
         (json!({"id": "extra", "extra": true}), StatusCode::BAD_REQUEST),
     ];

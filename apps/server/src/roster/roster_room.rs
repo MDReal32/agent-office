@@ -15,7 +15,10 @@ pub struct RosterRoom {
 impl Validate for RosterRoom {
     fn validate(&self) -> Result<(), String> {
         if !is_roster_id(&self.id) || !self.departments.iter().all(|department| is_roster_id(department)) {
-            return Err("a room and its departments are named by lowercase words joined by hyphens".to_owned());
+            return Err(
+                "a room and its departments are named by lowercase words joined by hyphens, at most 64 characters"
+                    .to_owned(),
+            );
         }
         if self.departments.iter().collect::<HashSet<_>>().len() != self.departments.len() {
             return Err("a department is listed twice".to_owned());

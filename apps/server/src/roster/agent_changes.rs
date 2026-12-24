@@ -43,7 +43,7 @@ impl Validate for AgentChanges {
             .as_deref()
             .is_some_and(|department| !is_roster_id(department))
         {
-            return Err("department: must be lowercase words joined by hyphens".to_owned());
+            return Err("department: must be lowercase words joined by hyphens, at most 64 characters".to_owned());
         }
         if self.model.as_deref().is_some_and(|model| model.trim().is_empty()) {
             return Err("model: must not be empty".to_owned());

@@ -4,6 +4,7 @@ import {
   type AgentDraftAnswer,
   type AgentDraftMessage,
   type AgentDraftRequest,
+  ROSTER_ID_MAX_LENGTH,
   ROSTER_ID_PATTERN,
   type RosterAgent,
   type RosterRoom
@@ -73,6 +74,7 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
             disabled={existing !== null}
             required
             pattern={ROSTER_ID_PATTERN.source}
+            maxLength={ROSTER_ID_MAX_LENGTH}
             placeholder="frontend-programmer"
             className={`${FIELD_CLASS} disabled:opacity-60`}
           />

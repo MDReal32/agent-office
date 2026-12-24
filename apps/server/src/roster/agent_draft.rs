@@ -43,7 +43,7 @@ impl AgentDraft {
 impl Validate for AgentDraft {
     fn validate(&self) -> Result<(), String> {
         if self.room_id.as_deref().is_some_and(|room_id| !is_roster_id(room_id)) {
-            return Err("roomId: must be lowercase words joined by hyphens".to_owned());
+            return Err("roomId: must be lowercase words joined by hyphens, at most 64 characters".to_owned());
         }
 
         self.agent.validate().map_err(|problem| format!("agent.{problem}"))

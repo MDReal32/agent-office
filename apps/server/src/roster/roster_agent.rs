@@ -46,7 +46,7 @@ impl RosterAgent {
 impl Validate for RosterAgent {
     fn validate(&self) -> Result<(), String> {
         if !is_roster_id(&self.id) {
-            return Err("id: must be lowercase words joined by hyphens".to_owned());
+            return Err("id: must be lowercase words joined by hyphens, at most 64 characters".to_owned());
         }
 
         self.changes().validate()

@@ -1,4 +1,4 @@
-import { ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
+import { ROSTER_ID_MAX_LENGTH, ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
 
 import { formatRoomName } from "../../scene/format-room-name";
 import { FIELD_CLASS, LABEL_CLASS } from "./const";
@@ -34,6 +34,7 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
           onChange={event => onChange(event.target.value.trim(), department)}
           list="roster-rooms"
           pattern={ROSTER_ID_PATTERN.source}
+          maxLength={ROSTER_ID_MAX_LENGTH}
           placeholder="none: the lobby"
           className={FIELD_CLASS}
         />
@@ -53,6 +54,7 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
           onChange={event => changeDepartment(event.target.value)}
           list="roster-departments"
           pattern={ROSTER_ID_PATTERN.source}
+          maxLength={ROSTER_ID_MAX_LENGTH}
           placeholder="none: the lobby"
           className={FIELD_CLASS}
         />

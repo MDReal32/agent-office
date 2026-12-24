@@ -1,4 +1,4 @@
-import { ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
+import { ROSTER_ID_MAX_LENGTH, ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
 import { useState } from "react";
 
 import { FIELD_CLASS, LABEL_CLASS } from "./const";
@@ -27,6 +27,7 @@ export const RoomForm = ({ room, onSave, onCancel }: RoomFormProps) => {
           onChange={event => setId(event.target.value)}
           required
           pattern={ROSTER_ID_PATTERN.source}
+          maxLength={ROSTER_ID_MAX_LENGTH}
           placeholder="engineering"
           className={FIELD_CLASS}
         />
