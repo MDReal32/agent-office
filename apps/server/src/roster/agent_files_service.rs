@@ -69,10 +69,14 @@ impl AgentFilesService {
         Ok(())
     }
 
+    /// Leaves the file as it is when nothing changed, since writing it settles its quotes anew.
     pub fn update(&self, agent_id: &str, changes: AgentChanges) -> Result<RosterAgent, HttpException> {
         let _edit = self.start_edit()?;
         let file = self.find(agent_id)?;
         let agent = RosterAgent::with_changes(agent_id.to_owned(), changes.trimmed());
+        if agent == RosterAgent::with_changes(agent_id.to_owned(), file.agent.changes().trimmed()) {
+            return Ok(agent);
+        }
         write_agent_file(&file.path, &agent, &file.frontmatter)?;
         self.floor_plan_loader.reload()?;
 

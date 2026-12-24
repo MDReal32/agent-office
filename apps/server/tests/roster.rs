@@ -157,6 +157,24 @@ async fn changes_an_agent_keeping_the_settings_the_page_does_not_edit() {
 }
 
 #[tokio::test]
+async fn leaves_an_agent_file_as_it_was_written_when_nothing_changed() {
+    let office = RosterOffice::start().await;
+    let written =
+        "---\nname: ba-assistant # the analyst\ndescription: \"Asks why.\"\ndepartment: ba\n---\n\nYou analyse.\n";
+    office.write_file(".claude/agents/ba-assistant.md", written);
+    let (_, roster) = office.send(Method::GET, "/roster", None).await;
+    let mut unchanged = roster["agents"][0].clone();
+    unchanged.as_object_mut().unwrap().remove("id");
+
+    let (status, _) = office
+        .send(Method::PUT, "/roster/agents/ba-assistant", Some(&unchanged))
+        .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(office.read_file(".claude/agents/ba-assistant.md"), written);
+}
+
+#[tokio::test]
 async fn removes_an_agent_file_and_its_desk() {
     let office = RosterOffice::start().await;
 
