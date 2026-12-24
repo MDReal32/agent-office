@@ -297,3 +297,30 @@ async fn refuses_a_room_that_exists_an_office_room_name_or_a_department_another_
     }
     assert_eq!(office.read_file(OFFICE_CONFIG_FILE), config);
 }
+
+#[tokio::test]
+async fn names_a_file_broken_by_hand_and_saves_no_edit_until_it_is_mended() {
+    let office = RosterOffice::start().await;
+    let config = office.read_file(OFFICE_CONFIG_FILE);
+    office.write_file(".claude/agents/broken.md", "---\nname: [x\n---\nhi\n");
+    let room = json!({"id": "design", "departments": []});
+
+    let (roster_status, roster) = office.send(Method::GET, "/roster", None).await;
+    let (room_status, _) = office.send(Method::POST, "/roster/rooms", Some(&room)).await;
+    let (agent_status, _) = office.send(Method::POST, "/roster/agents", Some(&researcher())).await;
+
+    assert_eq!(roster_status, StatusCode::CONFLICT);
+    let message = roster["message"].as_str().unwrap();
+    assert!(message.contains("broken.md is not valid"), "{message}");
+    assert_eq!(
+        (room_status, agent_status),
+        (StatusCode::CONFLICT, StatusCode::CONFLICT)
+    );
+    assert_eq!(office.read_file(OFFICE_CONFIG_FILE), config);
+    assert!(!office.has_file(".claude/agents/researcher.md"));
+
+    office.write_file(".claude/agents/broken.md", "---\nname: mended\n---\nhi\n");
+    let (mended_status, _) = office.send(Method::POST, "/roster/rooms", Some(&room)).await;
+
+    assert_eq!(mended_status, StatusCode::CREATED);
+}

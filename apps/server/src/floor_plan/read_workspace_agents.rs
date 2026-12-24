@@ -6,14 +6,26 @@ use super::read_workspace_agent::read_workspace_agent;
 use super::workspace_agent::WorkspaceAgent;
 
 /// The agents defined in the workspace's agents folder, in the order of their file names, or none
-/// when the folder isn't there.
+/// when the folder isn't there. Two files with one agent's name are refused, since they'd share a desk.
 pub fn read_workspace_agents(agents_directory: &Path) -> Result<Vec<WorkspaceAgent>, FloorPlanError> {
     let agent_files = list_agent_files(agents_directory).map_err(|source| FloorPlanError::Read {
         path: agents_directory.to_path_buf(),
         source,
     })?;
 
-    agent_files.iter().map(|path| read_workspace_agent(path)).collect()
+    let mut agents: Vec<WorkspaceAgent> = Vec::with_capacity(agent_files.len());
+    for path in &agent_files {
+        let agent = read_workspace_agent(path)?;
+        if agents.iter().any(|other| other.id == agent.id) {
+            return Err(FloorPlanError::AgentFileInvalid {
+                path: path.clone(),
+                reason: format!("another agent file is called {} too", agent.id),
+            });
+        }
+        agents.push(agent);
+    }
+
+    Ok(agents)
 }
 
 #[cfg(test)]
@@ -96,5 +108,20 @@ mod tests {
             read_workspace_agents(directory.path()),
             Err(FloorPlanError::AgentFileInvalid { .. })
         ));
+    }
+
+    #[test]
+    fn refuses_a_second_file_with_the_same_agent_name() {
+        let directory = tempfile::tempdir().unwrap();
+        write_agent_file(directory.path(), "qa-e2e.md", "name: qa-e2e\n");
+        write_agent_file(directory.path(), "qa-e2e copy.md", "name: qa-e2e\n");
+
+        assert_eq!(
+            read_workspace_agents(directory.path()).unwrap_err().to_string(),
+            format!(
+                "the agent file {} is not valid: another agent file is called qa-e2e too",
+                directory.path().join("qa-e2e.md").display()
+            )
+        );
     }
 }

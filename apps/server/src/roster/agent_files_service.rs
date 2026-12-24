@@ -13,6 +13,7 @@ use super::roster_agent::RosterAgent;
 use super::write_agent_file::write_agent_file;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
+use crate::exceptions::workspace_unreadable::workspace_unreadable;
 use crate::floor_plan::constants::AGENT_FILE_EXTENSION;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::floor_plan::list_agent_files::list_agent_files;
@@ -103,13 +104,16 @@ impl AgentFilesService {
         list_agent_files(&self.agents_directory)
             .map_err(internal_server_error)?
             .iter()
-            .map(|path| read_agent_file(path).map_err(internal_server_error))
+            .map(|path| read_agent_file(path).map_err(workspace_unreadable))
             .collect()
     }
 
     /// Holds the other edits back until this one is written, so a check always sees the files as
-    /// the edit after it leaves them.
+    /// the edit before it left them, and refuses to edit a workspace that can't be read.
     fn start_edit(&self) -> Result<MutexGuard<'_, ()>, HttpException> {
-        self.edits.lock().map_err(internal_server_error)
+        let edit = self.edits.lock().map_err(internal_server_error)?;
+        self.floor_plan_loader.check()?;
+
+        Ok(edit)
     }
 }

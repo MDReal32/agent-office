@@ -15,6 +15,7 @@ use super::roster_room::RosterRoom;
 use super::set_room_departments::set_room_departments;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
+use crate::exceptions::workspace_unreadable::workspace_unreadable;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::workspace::constants::OFFICE_CONFIG_FILE;
 use crate::workspace::load_office_config::load_office_config;
@@ -38,7 +39,7 @@ impl OfficeRoomsService {
     }
 
     pub fn list(&self) -> Result<Vec<RosterRoom>, HttpException> {
-        let config = load_office_config(&self.workspace_root).map_err(internal_server_error)?;
+        let config = load_office_config(&self.workspace_root).map_err(workspace_unreadable)?;
 
         Ok(config
             .rooms
@@ -108,7 +109,7 @@ impl OfficeRoomsService {
     fn edit(&self, change: impl FnOnce(&Document) -> Result<(), HttpException>) -> Result<(), HttpException> {
         let config_file = self.workspace_root.join(OFFICE_CONFIG_FILE);
         let text = std::fs::read_to_string(&config_file).map_err(internal_server_error)?;
-        let document = Document::from_str(&text).map_err(internal_server_error)?;
+        let document = Document::from_str(&text).map_err(workspace_unreadable)?;
         change(&document)?;
         std::fs::write(&config_file, document.to_string()).map_err(internal_server_error)?;
 
@@ -116,8 +117,11 @@ impl OfficeRoomsService {
     }
 
     /// Holds the other edits back until this one is written, so a check always sees the files as
-    /// the edit after it leaves them.
+    /// the edit before it left them, and refuses to edit a workspace that can't be read.
     fn start_edit(&self) -> Result<MutexGuard<'_, ()>, HttpException> {
-        self.edits.lock().map_err(internal_server_error)
+        let edit = self.edits.lock().map_err(internal_server_error)?;
+        self.floor_plan_loader.check()?;
+
+        Ok(edit)
     }
 }
