@@ -7,11 +7,13 @@ import { DeskPanel } from "../panels/DeskPanel";
 import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
 import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
+import { useWaitingProposals } from "../panels/roster/proposals/use-waiting-proposals";
 import { RosterDock } from "../panels/roster/RosterDock";
 import { StatusBar } from "../panels/StatusBar";
 import { formatPersonName } from "../scene/format-person-name";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
+import { NO_PROPOSALS } from "./const";
 
 interface OfficePageProps {
   keeper: OfficeSessionKeeper;
@@ -21,15 +23,16 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingRoster, setEditingRoster] = useState(false);
-  const proposal = office?.agentProposal ?? null;
+  const { waiting, finish } = useWaitingProposals(office?.agentProposals ?? NO_PROPOSALS);
+  const proposal = waiting[0] ?? null;
   const proposer = proposal ? office?.desks[proposal.proposedBy]?.occupant : undefined;
-  const proposalId = proposal?.id ?? null;
+  const newestProposalId = waiting.at(-1)?.id ?? null;
 
   useEffect(() => {
-    if (proposalId && keeper.superadmin) {
+    if (newestProposalId && keeper.superadmin) {
       setEditingRoster(true);
     }
-  }, [proposalId, keeper]);
+  }, [newestProposalId, keeper]);
   const selectedDesk = selectedId ? office?.desks[selectedId] : undefined;
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
@@ -52,6 +55,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
               open={editingRoster}
               proposal={proposal}
               proposerName={proposer ? formatPersonName(proposer) : null}
+              onProposalFinished={finish}
               onOpenChange={setEditingRoster}
             />
           )}

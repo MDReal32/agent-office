@@ -1,5 +1,5 @@
-import { AGENT_DRAFT_AUTHOR, type AgentProposal, type RosterAgent, type RosterRoom } from "@agent-office/api";
-import { useEffect, useRef, useState } from "react";
+import type { AgentProposal, RosterAgent, RosterRoom } from "@agent-office/api";
+import { useEffect, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
@@ -7,11 +7,13 @@ import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
 import { AgentPrompt } from "./AgentPrompt";
 import { NEW_AGENT } from "./const";
+import { toProposalEditing } from "./proposals/to-proposal-editing";
 import { RoomForm } from "./RoomForm";
 import { RoomList } from "./RoomList";
 import { RosterHeader } from "./RosterHeader";
 import { saveAgentDraft } from "./save-agent-draft";
 import { toAgentDraft } from "./to-agent-draft";
+import type { AgentEditing } from "./types/agent-editing";
 import type { RosterEditing } from "./types/roster-editing";
 import { useRoster } from "./use-roster";
 
@@ -20,6 +22,7 @@ interface RosterPanelProps {
   open: boolean;
   proposal: AgentProposal | null;
   proposerName: string | null;
+  onProposalFinished: (proposalId: string) => void;
   onWideChange: (wide: boolean) => void;
 }
 
@@ -27,48 +30,59 @@ interface RosterPanelProps {
  * Where the superadmin adds, changes and removes the office's rooms and agents. Each change is written
  * to the workspace and shows on the floor plan at once. Closing it only hides it, so a form left open
  * keeps what was typed until it is saved or cancelled. An agent's form widens the card for Claude's
- * chat beside it. An agent another agent proposes, such as HR's, opens in that form once, with the
- * proposer's note.
+ * chat beside it. An agent another agent proposes, such as HR's, opens in that form with the proposer's
+ * note. A form is never replaced: a proposal, `proposal` being the first one waiting, and an agent Claude
+ * has just drafted both wait until the open form is saved or cancelled.
  */
-export const RosterPanel = ({ keeper, open, proposal, proposerName, onWideChange }: RosterPanelProps) => {
+export const RosterPanel = ({
+  keeper,
+  open,
+  proposal,
+  proposerName,
+  onProposalFinished,
+  onWideChange
+}: RosterPanelProps) => {
   const { roster, loadError, change, draftAgent } = useRoster(keeper, open);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [drafted, setDrafted] = useState<AgentEditing | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
-
-  const openedProposal = useRef<string | null>(null);
 
   useEffect(() => {
     onWideChange(editing?.kind === "agent");
   }, [editing, onWideChange]);
 
   useEffect(() => {
-    if (!proposal || !roster || openedProposal.current === proposal.id) {
+    if (!roster || editing || drafting) {
       return;
     }
-    openedProposal.current = proposal.id;
-    const proposer = proposerName ?? proposal.proposedBy;
-    setEditing({
-      kind: "agent",
-      existing: roster.agents.find(({ id }) => id === proposal.existing) ?? null,
-      draft: proposal.draft,
-      messages: [
-        {
-          author: AGENT_DRAFT_AUTHOR.claude,
-          text: `${proposer} proposed this agent${proposal.note ? `: ${proposal.note}` : "."} Check it, ask me for changes, then save it.`
-        }
-      ]
-    });
-  }, [proposal, proposerName, roster]);
+    if (drafted) {
+      setEditing(drafted);
+      setDrafted(null);
+      return;
+    }
+    if (proposal) {
+      setEditing(toProposalEditing(proposal, proposerName, roster.agents));
+    }
+  }, [proposal, proposerName, roster, editing, drafting, drafted]);
+
+  const closeForm = () => {
+    if (editing?.kind === "agent" && editing.proposalId) {
+      onProposalFinished(editing.proposalId);
+    }
+    setEditing(null);
+  };
 
   const saveRoom = async (room: RosterRoom) => {
     const existing = editing?.kind === "room" ? editing.room : null;
     await (existing ? change(`/rooms/${existing.id}`, "PUT", room) : change("/rooms", "POST", room));
-    setEditing(null);
+    closeForm();
   };
 
   const editAgent = (agent: RosterAgent | null) =>
     setEditing({
       kind: "agent",
+      proposalId: null,
       existing: agent,
       draft: agent ? toAgentDraft(agent, roster?.rooms ?? []) : { roomId: null, agent: NEW_AGENT },
       messages: []
@@ -93,9 +107,9 @@ export const RosterPanel = ({ keeper, open, proposal, proposerName, onWideChange
         onAsk={draftAgent}
         onSave={async draft => {
           await saveAgentDraft({ draft, existing: editing.existing, rooms: roster.rooms, change });
-          setEditing(null);
+          closeForm();
         }}
-        onCancel={() => setEditing(null)}
+        onCancel={closeForm}
       />
     );
   }
@@ -106,9 +120,7 @@ export const RosterPanel = ({ keeper, open, proposal, proposerName, onWideChange
       {loadError && <p className="text-sm text-red-400">{loadError}</p>}
       {removeError && <p className="text-sm text-red-400">{removeError}</p>}
       {!roster && !loadError && <p className="text-sm text-neutral-400">Reading the workspace…</p>}
-      {roster && editing?.kind === "room" && (
-        <RoomForm room={editing.room} onSave={saveRoom} onCancel={() => setEditing(null)} />
-      )}
+      {roster && editing?.kind === "room" && <RoomForm room={editing.room} onSave={saveRoom} onCancel={closeForm} />}
       {roster && !editing && (
         <>
           <RoomList
@@ -121,8 +133,12 @@ export const RosterPanel = ({ keeper, open, proposal, proposerName, onWideChange
             agents={roster.agents}
             prompt={
               <AgentPrompt
+                asking={drafting}
+                onAskingChange={setDrafting}
                 onAsk={draftAgent}
-                onDrafted={(draft, messages) => setEditing({ kind: "agent", existing: null, draft, messages })}
+                onDrafted={(draft, messages) =>
+                  setDrafted({ kind: "agent", proposalId: null, existing: null, draft, messages })
+                }
               />
             }
             onAdd={() => editAgent(null)}

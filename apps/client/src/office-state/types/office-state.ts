@@ -9,8 +9,8 @@ import type { DeskState } from "./desk-state";
  * session's running estimate from the coordinator's last finished turn, null before the first.
  * `turnInProgress` is true from a person's chat message until the coordinator's turn ends. `assistant` is the
  * person the Claude Code sessions outside the office are played as. `plans` holds each task list
- * that is showing, by the id of whoever keeps it. `agentProposal` is the newest agent an agent of the
- * office proposed, for the superadmin's editor to open, null before any.
+ * that is showing, by the id of whoever keeps it. `agentProposals` are the agents the office's agents
+ * proposed, in the order they came, for the superadmin's editor to open one at a time.
  */
 export interface OfficeState {
   rooms: Room[];
@@ -24,5 +24,5 @@ export interface OfficeState {
   turnInProgress: boolean;
   lastTurnFailed: boolean;
   sessionEnded: SessionEndedEvent["reason"] | null;
-  agentProposal: AgentProposal | null;
+  agentProposals: AgentProposal[];
 }

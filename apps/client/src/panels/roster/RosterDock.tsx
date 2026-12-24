@@ -18,10 +18,18 @@ interface RosterDockProps {
   open: boolean;
   proposal: AgentProposal | null;
   proposerName: string | null;
+  onProposalFinished: (proposalId: string) => void;
   onOpenChange: (open: boolean) => void;
 }
 
-export const RosterDock = ({ keeper, open, proposal, proposerName, onOpenChange }: RosterDockProps) => {
+export const RosterDock = ({
+  keeper,
+  open,
+  proposal,
+  proposerName,
+  onProposalFinished,
+  onOpenChange
+}: RosterDockProps) => {
   const [wide, setWide] = useState(false);
   const openWidth = wide ? DOCK_WIDE_WIDTH_CLASS : DOCK_OPEN_WIDTH_CLASS;
 
@@ -50,6 +58,7 @@ export const RosterDock = ({ keeper, open, proposal, proposerName, onOpenChange 
             open={open}
             proposal={proposal}
             proposerName={proposerName}
+            onProposalFinished={onProposalFinished}
             onWideChange={setWide}
           />
         </div>

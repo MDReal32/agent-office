@@ -1,16 +1,5 @@
-import type { AgentDraft, AgentDraftMessage, RosterAgent, RosterRoom } from "@agent-office/api";
-
-interface RoomEditing {
-  kind: "room";
-  room: RosterRoom | null;
-}
-
-interface AgentEditing {
-  kind: "agent";
-  existing: RosterAgent | null;
-  draft: AgentDraft;
-  messages: AgentDraftMessage[];
-}
+import type { AgentEditing } from "./agent-editing";
+import type { RoomEditing } from "./room-editing";
 
 /**
  * The form that is open: a room, null in it for a new one, or an agent with the conversation in which

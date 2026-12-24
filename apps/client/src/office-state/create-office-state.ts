@@ -21,5 +21,5 @@ export const createOfficeState = (floorPlan: FloorPlan) =>
     turnInProgress: false,
     lastTurnFailed: false,
     sessionEnded: null,
-    agentProposal: null
+    agentProposals: []
   }) satisfies OfficeState;

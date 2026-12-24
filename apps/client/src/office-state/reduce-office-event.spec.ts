@@ -5,6 +5,7 @@ import { CAPTURED_FLOOR_PLAN } from "../testing/captured-floor-plan";
 import { CAPTURED_OFFICE_EVENTS } from "../testing/captured-office-events";
 import { createOfficeState } from "./create-office-state";
 import { reduceOfficeEvent } from "./reduce-office-event";
+import type { OfficeState } from "./types/office-state";
 
 const replay = (count: number) =>
   CAPTURED_OFFICE_EVENTS.slice(0, count).reduce(reduceOfficeEvent, createOfficeState(CAPTURED_FLOOR_PLAN));
@@ -61,7 +62,7 @@ describe("reduceOfficeEvent", () => {
     expect(office.chat).toEqual(working.chat);
   });
 
-  it("keeps the newest agent an agent proposed, for the editor to open", () => {
+  it("keeps every agent the agents proposed in order, once each, for the editor to open", () => {
     const proposal = {
       id: "proposal-1",
       proposedBy: "hr",
@@ -81,13 +82,15 @@ describe("reduceOfficeEvent", () => {
       }
     };
 
-    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
-      type: OFFICE_EVENT.agentProposed,
-      proposal
-    });
+    const later = { ...proposal, id: "proposal-2" };
 
-    expect(createOfficeState(CAPTURED_FLOOR_PLAN).agentProposal).toBeNull();
-    expect(office.agentProposal).toEqual(proposal);
+    const office = [proposal, later, proposal].reduce<OfficeState>(
+      (state, proposed) => reduceOfficeEvent(state, { type: OFFICE_EVENT.agentProposed, proposal: proposed }),
+      createOfficeState(CAPTURED_FLOOR_PLAN)
+    );
+
+    expect(createOfficeState(CAPTURED_FLOOR_PLAN).agentProposals).toEqual([]);
+    expect(office.agentProposals).toEqual([proposal, later]);
   });
 
   it("marks a turn in progress once the founder writes", () => {

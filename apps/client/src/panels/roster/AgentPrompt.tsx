@@ -11,6 +11,8 @@ import { describeError } from "../../connection/describe-error";
 import { SendIcon } from "../SendIcon";
 
 interface AgentPromptProps {
+  asking: boolean;
+  onAskingChange: (asking: boolean) => void;
   onAsk: (request: AgentDraftRequest) => Promise<AgentDraftAnswer>;
   onDrafted: (draft: AgentDraft, messages: AgentDraftMessage[]) => void;
 }
@@ -19,15 +21,14 @@ interface AgentPromptProps {
  * Where a new agent starts: the founder says what agent they want, and Claude's draft opens in the
  * agent form, room and department included.
  */
-export const AgentPrompt = ({ onAsk, onDrafted }: AgentPromptProps) => {
+export const AgentPrompt = ({ asking, onAskingChange, onAsk, onDrafted }: AgentPromptProps) => {
   const [text, setText] = useState("");
-  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const draft = async (event: FormEvent) => {
     event.preventDefault();
     const asked = [{ author: AGENT_DRAFT_AUTHOR.founder, text: text.trim() }];
-    setAsking(true);
+    onAskingChange(true);
     setError(null);
     try {
       const { reply, ...drafted } = await onAsk({ messages: asked, current: null, editing: null });
@@ -35,7 +36,7 @@ export const AgentPrompt = ({ onAsk, onDrafted }: AgentPromptProps) => {
     } catch (failure) {
       setError(describeError(failure));
     } finally {
-      setAsking(false);
+      onAskingChange(false);
     }
   };
 
