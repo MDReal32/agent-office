@@ -12,6 +12,7 @@ pub mod check_activity_text;
 pub mod check_plan_steps;
 pub mod check_tool_input;
 pub mod constants;
+pub mod end_session_work;
 pub mod end_silent_sessions;
 pub mod hook_activity;
 pub mod is_injected_prompt;

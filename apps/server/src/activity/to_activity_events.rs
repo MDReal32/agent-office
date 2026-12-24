@@ -25,6 +25,6 @@ pub fn to_activity_events(
         ),
         HookActivity::TurnFailed(source) => map_turn_ended(source, None, context),
         HookActivity::TurnInterrupted(source) => map_turn_interrupted(&source.session_id, context.memory),
-        HookActivity::SessionEnded(source) => map_session_ended(&source.session_id, context.memory),
+        HookActivity::SessionEnded(source) => map_session_ended(&source.session_id, context),
     })
 }

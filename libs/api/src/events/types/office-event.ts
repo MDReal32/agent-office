@@ -4,6 +4,7 @@ import type { ChatMessageEvent } from "./chat-message-event";
 import type { ChatRestoredEvent } from "./chat-restored-event";
 import type { FloorPlanChangedEvent } from "./floor-plan-changed-event";
 import type { OccupantArrivedEvent } from "./occupant-arrived-event";
+import type { OccupantLeftEvent } from "./occupant-left-event";
 import type { PermissionDeniedEvent } from "./permission-denied-event";
 import type { PlanUpdatedEvent } from "./plan-updated-event";
 import type { PresenceChangedEvent } from "./presence-changed-event";
@@ -20,6 +21,7 @@ import type { WorkToolEvent } from "./work-tool-event";
  */
 export type OfficeEvent =
   | OccupantArrivedEvent
+  | OccupantLeftEvent
   | FloorPlanChangedEvent
   | AgentProposedEvent
   | ChatMessageEvent

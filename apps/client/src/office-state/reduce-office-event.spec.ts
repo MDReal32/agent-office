@@ -257,6 +257,16 @@ describe("reduceOfficeEvent", () => {
     expect(office.desks["plugin-helper"]?.status).toBe("idle");
   });
 
+  it("clears the desk of someone who left", () => {
+    const office = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.occupantLeft,
+      actorId: "general-purpose"
+    });
+
+    expect(office.desks["general-purpose"]).toBeUndefined();
+    expect(Object.keys(office.desks)).toHaveLength(CAPTURED_FLOOR_PLAN.occupants.length - 1);
+  });
+
   it("ignores events about someone the floor plan never seated", () => {
     const office = createOfficeState(CAPTURED_FLOOR_PLAN);
 

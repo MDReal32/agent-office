@@ -1,5 +1,6 @@
 export const OFFICE_EVENT = {
   occupantArrived: "occupant.arrived",
+  occupantLeft: "occupant.left",
   floorPlanChanged: "floor-plan.changed",
   agentProposed: "roster.agent-proposed",
   presenceChanged: "presence.changed",

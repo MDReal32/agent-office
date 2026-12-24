@@ -95,6 +95,19 @@ impl FloorPlanService {
         })
     }
 
+    /// Takes away the desk of someone the office seated, and answers whether they had one. A desk the
+    /// workspace itself describes stays.
+    pub fn clear_desk(&self, desk_id: &str) -> bool {
+        let mut state = self.lock();
+        if state.furnished_ids.contains(desk_id) {
+            return false;
+        }
+        let desks = state.plan.occupants.len();
+        state.plan.occupants.retain(|occupant| occupant.id != desk_id);
+
+        state.plan.occupants.len() < desks
+    }
+
     pub fn set_present(&self, desk_id: &str, present: bool) {
         let mut state = self.lock();
         state.plan.present.retain(|id| id != desk_id);
@@ -284,6 +297,17 @@ mod tests {
         );
         assert!(seating.arrived);
         assert!(!service.seat_session("session-464ad7ab").arrived);
+    }
+
+    #[test]
+    fn clears_the_desk_of_a_session_but_never_one_the_workspace_describes() {
+        let service = furnished_service();
+        service.seat_session("session-464ad7ab");
+
+        assert!(service.clear_desk("session-464ad7ab"));
+        assert!(!service.clear_desk("session-464ad7ab"));
+        assert!(!service.clear_desk("qa-e2e"));
+        assert_eq!(ids(&service), ["pm-coordinator", "qa-e2e"]);
     }
 
     #[test]

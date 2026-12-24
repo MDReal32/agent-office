@@ -3,9 +3,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use super::activity_context::ActivityContext;
 use super::activity_memory::ActivityMemory;
 use super::constants::SESSION_SILENCE_LIMIT;
+use super::end_session_work::end_session_work;
 use super::hook_activity::HookActivity;
 use super::is_kept_activity_event::is_kept_activity_event;
-use super::map_session_ended::map_session_ended;
 use super::note_session_work::note_session_work;
 use super::remember_said_texts::remember_said_texts;
 use super::to_activity_events::to_activity_events;
@@ -54,6 +54,7 @@ impl ActivityService {
         let mut context = ActivityContext {
             seat_agent: &|agent_name| self.floor_plan.seat(agent_name),
             seat_session: &|desk_id| self.floor_plan.seat_session(desk_id),
+            clear_session: &|desk_id| self.floor_plan.clear_desk(desk_id),
             save_image: &save_image,
             memory: &mut memory,
         };
@@ -80,7 +81,7 @@ impl ActivityService {
             .map(|(session_id, _)| session_id.clone())
             .collect();
         for session_id in silent {
-            for event in map_session_ended(&session_id, &mut memory) {
+            for event in end_session_work(&session_id, &mut memory) {
                 self.events.publish_live(event);
             }
         }

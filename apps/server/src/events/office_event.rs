@@ -16,6 +16,9 @@ use crate::roster::agent_proposal::AgentProposal;
 pub enum OfficeEvent {
     #[serde(rename = "occupant.arrived")]
     OccupantArrived { occupant: Occupant },
+    /// Someone's desk is gone from the floor plan, as a session's outside the office is once it ended.
+    #[serde(rename = "occupant.left")]
+    OccupantLeft { actor_id: String },
     /// The whole floor plan again, after the workspace's rooms or agents changed while the office runs.
     #[serde(rename = "floor-plan.changed")]
     FloorPlanChanged { floor_plan: FloorPlan },

@@ -9,6 +9,7 @@ export type { ChatMessageEvent } from "./events/types/chat-message-event";
 export type { ChatRestoredEvent } from "./events/types/chat-restored-event";
 export type { FloorPlanChangedEvent } from "./events/types/floor-plan-changed-event";
 export type { OccupantArrivedEvent } from "./events/types/occupant-arrived-event";
+export type { OccupantLeftEvent } from "./events/types/occupant-left-event";
 export type { OfficeEvent } from "./events/types/office-event";
 export type { PermissionDeniedEvent } from "./events/types/permission-denied-event";
 export type { PlanItem } from "./events/types/plan-item";

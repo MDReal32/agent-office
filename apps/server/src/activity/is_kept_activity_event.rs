@@ -5,6 +5,9 @@ use crate::events::office_event::OfficeEvent;
 pub fn is_kept_activity_event(event: &OfficeEvent) -> bool {
     matches!(
         event,
-        OfficeEvent::OccupantArrived { .. } | OfficeEvent::ChatMessage(_) | OfficeEvent::PlanUpdated { .. }
+        OfficeEvent::OccupantArrived { .. }
+            | OfficeEvent::OccupantLeft { .. }
+            | OfficeEvent::ChatMessage(_)
+            | OfficeEvent::PlanUpdated { .. }
     )
 }

@@ -57,6 +57,7 @@ fn events(desks: &TestDesks, memory: &mut ActivityMemory, activity: Value) -> Ve
     let mut context = ActivityContext {
         seat_agent: &|id| desks.seat(id, "lobby"),
         seat_session: &|id| desks.seat(id, "management"),
+        clear_session: &|id| desks.seated.borrow_mut().remove(id),
         save_image: &save_image,
         memory,
     };
@@ -393,4 +394,20 @@ fn shows_the_task_list_as_plan_tools_change_it_checks_it_off_on_wrap_up_and_clea
         json!({ "hook_event_name": "UserPromptSubmit", "session_id": SESSION_ID, "prompt": "Next" }),
     );
     assert!(next_prompt.contains(&json!({ "type": "plan.updated", "actorId": "session-464ad7ab", "items": [] })));
+}
+
+#[test]
+fn clears_the_desk_of_a_session_that_ended_and_seats_it_again_when_it_is_resumed() {
+    let desks = TestDesks::new(&[]);
+    let mut memory = ActivityMemory::default();
+    let prompt = json!({ "hook_event_name": "UserPromptSubmit", "session_id": SESSION_ID, "prompt": "Go on" });
+    let end = json!({ "hook_event_name": "SessionEnd", "session_id": SESSION_ID });
+    events(&desks, &mut memory, prompt.clone());
+
+    let ended = events(&desks, &mut memory, end.clone());
+
+    assert_eq!(types(&ended), ["occupant.left"]);
+    assert_eq!(ended[0]["actorId"], "session-464ad7ab");
+    assert!(events(&desks, &mut memory, end).is_empty());
+    assert_eq!(types(&events(&desks, &mut memory, prompt))[0], "occupant.arrived");
 }
