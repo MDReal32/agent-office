@@ -55,7 +55,7 @@ export const AgentChat = ({ entries, asking, error, onAsk }: AgentChatProps) => 
           <ChatMessage key={key} message={message} />
         ))}
         {asking && <p className="self-start text-xs text-neutral-400">Claude is changing it…</p>}
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && <p className="wrap-anywhere text-red-400 text-xs">{error}</p>}
         <div ref={end} />
       </div>
       <form onSubmit={send} className="flex items-end gap-2 border-white/10 border-t p-3">

@@ -81,6 +81,8 @@ async fn sends_the_request_id_and_the_security_headers() {
     let headers = response.headers();
     assert_eq!(headers["x-request-id"], "caller-request-1");
     assert_eq!(headers["x-frame-options"], "DENY");
+    let policy = headers["content-security-policy"].to_str().unwrap();
+    assert!(policy.contains("connect-src 'self';"), "{policy}");
     assert_eq!(headers["x-content-type-options"], "nosniff");
     assert!(headers["x-response-time"].to_str().unwrap().ends_with("ms"));
 }

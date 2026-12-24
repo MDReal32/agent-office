@@ -1,20 +1,17 @@
 import type { Components } from "react-markdown";
 
+import { MarkdownLink } from "./MarkdownLink";
+
 /**
  * How each markdown element looks in a chat bubble, sized for the chat's small text on its dark
- * card. `node`, the syntax tree react-markdown passes along, is kept off the DOM.
+ * card. `node`, the syntax tree react-markdown passes along, is kept off the DOM. An image is only
+ * linked to, since loading one would let a message send what it knows to any address unseen.
  */
 export const MARKDOWN_COMPONENTS: Components = {
   p: ({ node: _node, ...props }) => <p className="my-2" {...props} />,
   strong: ({ node: _node, ...props }) => <strong className="font-semibold text-neutral-50" {...props} />,
-  a: ({ node: _node, ...props }) => (
-    <a
-      className="text-(--accent) underline underline-offset-2 hover:text-(--accent-strong)"
-      target="_blank"
-      rel="noreferrer"
-      {...props}
-    />
-  ),
+  a: ({ node: _node, ...props }) => <MarkdownLink {...props} />,
+  img: ({ src, alt }) => <MarkdownLink href={src}>{alt || src}</MarkdownLink>,
   ul: ({ node: _node, ...props }) => <ul className="my-2 list-disc space-y-1 pl-5" {...props} />,
   ol: ({ node: _node, ...props }) => <ol className="my-2 list-decimal space-y-1 pl-5" {...props} />,
   li: ({ node: _node, ...props }) => <li className="pl-0.5 [&>ol]:my-1 [&>p]:my-1 [&>ul]:my-1" {...props} />,

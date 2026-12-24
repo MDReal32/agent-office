@@ -16,7 +16,7 @@ export const FormActions = ({
   savingLabel = "Saving…"
 }: FormActionsProps) => (
   <div className="flex flex-col gap-2">
-    {error && <p className="text-xs text-red-400">{error}</p>}
+    {error && <p className="wrap-anywhere text-red-400 text-xs">{error}</p>}
     <div className="flex justify-end gap-2">
       <button type="button" onClick={onCancel} className={BUTTON_CLASS}>
         Cancel

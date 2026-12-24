@@ -61,7 +61,7 @@ export const AgentPrompt = ({ asking, onAskingChange, onAsk, onDrafted }: AgentP
         </button>
       </div>
       {asking && <p className="text-xs text-neutral-400">Claude is drafting the agent…</p>}
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="wrap-anywhere text-red-400 text-xs">{error}</p>}
     </form>
   );
 };

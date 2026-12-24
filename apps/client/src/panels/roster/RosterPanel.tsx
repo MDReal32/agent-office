@@ -117,8 +117,8 @@ export const RosterPanel = ({
   return (
     <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-4">
       <RosterHeader />
-      {loadError && <p className="text-sm text-red-400">{loadError}</p>}
-      {removeError && <p className="text-sm text-red-400">{removeError}</p>}
+      {loadError && <p className="wrap-anywhere text-red-400 text-sm">{loadError}</p>}
+      {removeError && <p className="wrap-anywhere text-red-400 text-sm">{removeError}</p>}
       {!roster && !loadError && <p className="text-sm text-neutral-400">Reading the workspace…</p>}
       {roster && editing?.kind === "room" && <RoomForm room={editing.room} onSave={saveRoom} onCancel={closeForm} />}
       {roster && !editing && (
