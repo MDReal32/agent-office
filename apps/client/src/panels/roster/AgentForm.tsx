@@ -15,6 +15,7 @@ import { AgentPlacementFields } from "./AgentPlacementFields";
 import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { hasDraftChanged } from "./has-draft-changed";
+import { hasPlacementChanged } from "./has-placement-changed";
 import { listModelChoices } from "./list-model-choices";
 import { PersonFields } from "./PersonFields";
 import { splitList } from "./split-list";
@@ -24,6 +25,7 @@ import { useUnsavedWarning } from "./use-unsaved-warning";
 
 interface AgentFormProps {
   existing: RosterAgent | null;
+  openedRoomId: string | null;
   initial: AgentDraft;
   messages: AgentDraftMessage[];
   rooms: RosterRoom[];
@@ -37,7 +39,17 @@ interface AgentFormProps {
  * An agent's fields beside the conversation in which Claude changes them: each answer of Claude's
  * replaces the fields, and anything typed in them goes to Claude with the next message.
  */
-export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, onSave, onCancel }: AgentFormProps) => {
+export const AgentForm = ({
+  existing,
+  openedRoomId,
+  initial,
+  messages,
+  rooms,
+  header,
+  onAsk,
+  onSave,
+  onCancel
+}: AgentFormProps) => {
   const [agent, setAgent] = useState(initial.agent);
   const [tools, setTools] = useState(initial.agent.tools.join(", "));
   const [roomId, setRoomId] = useState(initial.roomId ?? "");
@@ -92,7 +104,13 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
             className={FIELD_CLASS}
           />
         </label>
-        <AgentPlacementFields rooms={rooms} roomId={roomId} department={agent.department ?? ""} onChange={place} />
+        <AgentPlacementFields
+          rooms={rooms}
+          roomId={roomId}
+          department={agent.department ?? ""}
+          moved={hasPlacementChanged(current, existing, openedRoomId)}
+          onChange={place}
+        />
         <div className="grid grid-cols-2 gap-2">
           <label className={LABEL_CLASS}>
             Model

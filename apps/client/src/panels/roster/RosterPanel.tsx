@@ -7,12 +7,12 @@ import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
 import { AgentPrompt } from "./AgentPrompt";
 import { NEW_AGENT } from "./const";
+import { findRoomOfAgent } from "./find-room-of-agent";
 import { toProposalEditing } from "./proposals/to-proposal-editing";
 import { RoomForm } from "./RoomForm";
 import { RoomList } from "./RoomList";
 import { RosterHeader } from "./RosterHeader";
 import { saveAgentDraft } from "./save-agent-draft";
-import { toAgentDraft } from "./to-agent-draft";
 import type { AgentEditing } from "./types/agent-editing";
 import type { RosterEditing } from "./types/roster-editing";
 import { useRoster } from "./use-roster";
@@ -64,7 +64,7 @@ export const RosterPanel = ({
       return;
     }
     if (proposal) {
-      setEditing(toProposalEditing(proposal, proposerName, roster.agents));
+      setEditing(toProposalEditing(proposal, proposerName, roster));
     }
   }, [proposal, proposerName, roster, editing, drafting, drafted]);
 
@@ -83,14 +83,17 @@ export const RosterPanel = ({
     closeForm();
   };
 
-  const editAgent = (agent: RosterAgent | null) =>
+  const editAgent = (agent: RosterAgent | null) => {
+    const roomId = agent && findRoomOfAgent(agent, roster?.rooms ?? []);
     setEditing({
       kind: "agent",
       proposalId: null,
       existing: agent,
-      draft: agent ? toAgentDraft(agent, roster?.rooms ?? []) : { roomId: null, agent: NEW_AGENT },
+      openedRoomId: roomId,
+      draft: { roomId, agent: agent ?? NEW_AGENT },
       messages: []
     });
+  };
 
   const remove = (path: string, name: string) => {
     if (!window.confirm(`Remove ${name}? Its file or entry is deleted from the workspace.`)) {
@@ -104,13 +107,14 @@ export const RosterPanel = ({
     return (
       <AgentForm
         existing={editing.existing}
+        openedRoomId={editing.openedRoomId}
         initial={editing.draft}
         messages={editing.messages}
         rooms={roster.rooms}
         header={<RosterHeader />}
         onAsk={draftAgent}
         onSave={async draft => {
-          await saveAgentDraft({ draft, existing: editing.existing, rooms: roster.rooms, change });
+          await saveAgentDraft({ draft, existing: editing.existing, openedRoomId: editing.openedRoomId, change });
           closeForm();
         }}
         onCancel={closeForm}
@@ -141,7 +145,7 @@ export const RosterPanel = ({
                 onAskingChange={setDrafting}
                 onAsk={draftAgent}
                 onDrafted={(draft, messages) =>
-                  setDrafted({ kind: "agent", proposalId: null, existing: null, draft, messages })
+                  setDrafted({ kind: "agent", proposalId: null, existing: null, openedRoomId: null, draft, messages })
                 }
               />
             }

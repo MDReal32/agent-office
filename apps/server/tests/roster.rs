@@ -146,7 +146,7 @@ async fn changes_an_agent_keeping_the_settings_the_page_does_not_edit() {
         .send(
             Method::PUT,
             "/roster/agents/ba-assistant",
-            Some(&agent_edit(Some("management"), &changes, &saved)),
+            Some(&agent_edit(Some("management"), &changes, Some("management"), &saved)),
         )
         .await;
 
@@ -178,7 +178,12 @@ async fn leaves_an_agent_file_as_it_was_written_when_nothing_changed() {
         .send(
             Method::PUT,
             "/roster/agents/ba-assistant",
-            Some(&agent_edit(Some("management"), &unchanged, &unchanged)),
+            Some(&agent_edit(
+                Some("management"),
+                &unchanged,
+                Some("management"),
+                &unchanged,
+            )),
         )
         .await;
 
@@ -210,13 +215,25 @@ async fn refuses_an_edit_of_an_agent_changed_since_its_form_opened() {
     );
 
     let (first, _) = office
-        .send(Method::PUT, path, Some(&agent_edit(None, &described, &opened)))
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(Some("management"), &described, Some("management"), &opened)),
+        )
         .await;
     let (second, refusal) = office
-        .send(Method::PUT, path, Some(&agent_edit(Some("lab"), &instructed, &opened)))
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(Some("lab"), &instructed, Some("management"), &opened)),
+        )
         .await;
     let (repeated, _) = office
-        .send(Method::PUT, path, Some(&agent_edit(None, &described, &opened)))
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(Some("management"), &described, Some("management"), &opened)),
+        )
         .await;
 
     assert_eq!(
@@ -270,12 +287,17 @@ async fn seats_a_changed_agent_in_the_room_picked_for_its_department_as_the_room
             Some(&agent_edit(
                 Some("studio"),
                 &with(opened.clone(), json!({"description": "Asks why.", "department": "qa"})),
+                Some("management"),
                 &opened,
             )),
         )
         .await;
     let (seated, _) = office
-        .send(Method::PUT, path, Some(&agent_edit(Some("lab"), &moved, &opened)))
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(Some("lab"), &moved, Some("management"), &opened)),
+        )
         .await;
 
     assert_eq!((taken, seated), (StatusCode::CONFLICT, StatusCode::OK));
@@ -284,6 +306,92 @@ async fn seats_a_changed_agent_in_the_room_picked_for_its_department_as_the_room
         occupant(&office.floor_plan().await, "ba-assistant").unwrap()["roomId"],
         "lab"
     );
+}
+
+#[tokio::test]
+async fn leaves_the_rooms_as_another_page_changed_them_when_an_edit_moves_no_agent() {
+    let office = RosterOffice::start().await;
+    let path = "/roster/agents/ba-assistant";
+    let opened = office.agent_changes("ba-assistant").await;
+    let described = with(opened.clone(), json!({"description": "Asks why."}));
+    let instructed = with(described.clone(), json!({"instructions": "You ask when.\n"}));
+    office
+        .send(
+            Method::PUT,
+            "/roster/rooms/management",
+            Some(&json!({
+                "room": {"id": "management", "departments": ["pm"]},
+                "replaces": {"id": "management", "departments": ["pm", "ba"]}
+            })),
+        )
+        .await;
+    let emptied = office.read_file(OFFICE_CONFIG_FILE);
+
+    let (after_change, _) = office
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(Some("management"), &described, Some("management"), &opened)),
+        )
+        .await;
+    let kept = office.read_file(OFFICE_CONFIG_FILE);
+    office.send(Method::DELETE, "/roster/rooms/management", None).await;
+    let (after_removal, _) = office
+        .send(
+            Method::PUT,
+            path,
+            Some(&agent_edit(
+                Some("management"),
+                &instructed,
+                Some("management"),
+                &described,
+            )),
+        )
+        .await;
+
+    assert_eq!((after_change, after_removal), (StatusCode::OK, StatusCode::OK));
+    assert_eq!(kept, emptied);
+    assert!(!office.read_file(OFFICE_CONFIG_FILE).contains("management"));
+    assert_eq!(office.agent_changes("ba-assistant").await, instructed);
+}
+
+#[tokio::test]
+async fn refuses_to_move_an_agent_whose_room_changed_since_its_form_opened() {
+    let office = RosterOffice::start().await;
+    let opened = office.agent_changes("ba-assistant").await;
+    let moved = with(
+        opened.clone(),
+        json!({"description": "Asks why.", "department": "design"}),
+    );
+    office
+        .send(
+            Method::PUT,
+            "/roster/rooms/management",
+            Some(&json!({
+                "room": {"id": "planning", "departments": ["pm", "ba"]},
+                "replaces": {"id": "management", "departments": ["pm", "ba"]}
+            })),
+        )
+        .await;
+    let config = office.read_file(OFFICE_CONFIG_FILE);
+
+    let (status, refusal) = office
+        .send(
+            Method::PUT,
+            "/roster/agents/ba-assistant",
+            Some(&agent_edit(Some("management"), &moved, Some("management"), &opened)),
+        )
+        .await;
+
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(
+        refusal["message"]
+            .as_str()
+            .unwrap()
+            .contains("the room of ba-assistant was changed elsewhere")
+    );
+    assert_eq!(office.read_file(OFFICE_CONFIG_FILE), config);
+    assert_eq!(office.agent_changes("ba-assistant").await, opened);
 }
 
 #[tokio::test]
@@ -301,7 +409,7 @@ async fn adds_no_room_for_an_agent_removed_since_its_form_opened() {
         .send(
             Method::PUT,
             "/roster/agents/ba-assistant",
-            Some(&agent_edit(Some("studio"), &moved, &opened)),
+            Some(&agent_edit(Some("studio"), &moved, Some("management"), &opened)),
         )
         .await;
 

@@ -5,7 +5,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use yaml_edit::Document;
 
 use super::constants::RESERVED_ROOM_IDS;
+use super::department_seat::DepartmentSeat;
 use super::departments_node::departments_node;
+use super::exceptions::agent_seat_changed_elsewhere::agent_seat_changed_elsewhere;
 use super::exceptions::department_taken::department_taken;
 use super::exceptions::room_changed_elsewhere::room_changed_elsewhere;
 use super::exceptions::room_exists::room_exists;
@@ -89,11 +91,25 @@ impl OfficeRoomsService {
     }
 
     /// Adds an agent's department to the room picked for it, a new room when none is called that.
-    pub fn seat_department(&self, room_id: Option<&str>, department: Option<&str>) -> Result<(), HttpException> {
+    /// `opened` is the seat the agent's form opened with: when the form left it alone the rooms stay as
+    /// they are, and when the rooms have changed it since, the new seat is refused.
+    pub fn seat_agent(
+        &self,
+        agent_id: &str,
+        picked: DepartmentSeat<'_>,
+        opened: DepartmentSeat<'_>,
+    ) -> Result<(), HttpException> {
+        if picked == opened {
+            return Ok(());
+        }
         let _edit = self.start_edit()?;
-        let Some(room) = plan_department_room(&self.list()?, room_id, department)? else {
+        let rooms = self.list()?;
+        let Some(room) = plan_department_room(&rooms, picked.room_id, picked.department)? else {
             return Ok(());
         };
+        if !opened.is_in(&rooms) {
+            return Err(agent_seat_changed_elsewhere(agent_id));
+        }
 
         self.edit(|document| set_room_departments(document, &room))
     }

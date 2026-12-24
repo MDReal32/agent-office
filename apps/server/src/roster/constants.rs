@@ -52,6 +52,9 @@ pub const AGENT_NAME_MAX_LENGTH: usize = 200;
 
 pub const AGENT_TOOLS_MAX: usize = 100;
 
+/// Editing `office.yml` in place slows down much faster than a room grows.
+pub const ROOM_DEPARTMENTS_MAX: usize = 100;
+
 pub const AGENT_DRAFT_MODEL: &str = "sonnet";
 
 pub const AGENT_DRAFT_TIMEOUT: Duration = Duration::from_mins(2);

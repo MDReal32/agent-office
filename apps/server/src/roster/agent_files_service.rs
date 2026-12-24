@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use super::agent_edit::AgentEdit;
 use super::agent_file::AgentFile;
 use super::constants::{HR_AGENT_ID, RESERVED_AGENT_PREFIXES};
+use super::department_seat::DepartmentSeat;
 use super::exceptions::agent_built_in::agent_built_in;
 use super::exceptions::agent_changed_elsewhere::agent_changed_elsewhere;
 use super::exceptions::agent_exists::agent_exists;
@@ -79,18 +80,28 @@ impl AgentFilesService {
     }
 
     /// Seats the agent's department in the room picked for it and changes the agent's file, or neither
-    /// when the agent is gone or no longer as the form that saves it opened it. Leaves the file as it
+    /// when the agent is gone, or it or its room is no longer as the form that saves it opened them. Leaves the file as it
     /// is when nothing changed, since writing it settles its quotes anew.
     pub fn update(&self, agent_id: &str, edit: AgentEdit) -> Result<RosterAgent, HttpException> {
         let _edit = self.start_edit()?;
         let file = self.find(agent_id)?;
         let saved = file.agent.changes().trimmed();
         let changes = edit.agent.trimmed();
-        if saved != changes && saved != edit.replaces.trimmed() {
+        let replaced = edit.replaces.agent.trimmed();
+        if saved != changes && saved != replaced {
             return Err(agent_changed_elsewhere(agent_id));
         }
-        self.rooms
-            .seat_department(edit.room_id.as_deref(), changes.department.as_deref())?;
+        self.rooms.seat_agent(
+            agent_id,
+            DepartmentSeat {
+                room_id: edit.room_id.as_deref(),
+                department: changes.department.as_deref(),
+            },
+            DepartmentSeat {
+                room_id: edit.replaces.room_id.as_deref(),
+                department: replaced.department.as_deref(),
+            },
+        )?;
         let is_changed = saved != changes;
         let agent = RosterAgent::with_changes(agent_id.to_owned(), changes);
         if !is_changed {

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::agent_changes::AgentChanges;
 use super::check_picked_room::check_picked_room;
+use super::opened_agent::OpenedAgent;
 use crate::validation::validate::Validate;
 
 /// An agent as its form saves it, with the room its department belongs to, as in `AgentDraft`.
@@ -12,7 +13,7 @@ use crate::validation::validate::Validate;
 pub struct AgentEdit {
     pub room_id: Option<String>,
     pub agent: AgentChanges,
-    pub replaces: AgentChanges,
+    pub replaces: OpenedAgent,
 }
 
 impl Validate for AgentEdit {

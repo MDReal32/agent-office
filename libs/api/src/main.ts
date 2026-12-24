@@ -54,6 +54,7 @@ export type { AgentDraftMessage } from "./roster/types/agent-draft-message";
 export type { AgentDraftRequest } from "./roster/types/agent-draft-request";
 export type { AgentEdit } from "./roster/types/agent-edit";
 export type { AgentProposal } from "./roster/types/agent-proposal";
+export type { OpenedAgent } from "./roster/types/opened-agent";
 export type { RoomEdit } from "./roster/types/room-edit";
 export type { Roster } from "./roster/types/roster";
 export type { RosterAgent } from "./roster/types/roster-agent";

@@ -45,7 +45,8 @@ pub fn without_id(agent: Value) -> Value {
     changes
 }
 
-/// What an agent's form sends to save `agent`, opened as `replaces`, in the room `room_id`.
-pub fn agent_edit(room_id: Option<&str>, agent: &Value, replaces: &Value) -> Value {
-    json!({"roomId": room_id, "agent": agent, "replaces": replaces})
+/// What an agent's form sends to save `agent` in the room `room_id`, opened as `opened` in the room
+/// `opened_room_id`.
+pub fn agent_edit(room_id: Option<&str>, agent: &Value, opened_room_id: Option<&str>, opened: &Value) -> Value {
+    json!({"roomId": room_id, "agent": agent, "replaces": {"roomId": opened_room_id, "agent": opened}})
 }

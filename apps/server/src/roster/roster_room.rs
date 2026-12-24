@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+use super::constants::ROOM_DEPARTMENTS_MAX;
 use super::is_roster_id::is_roster_id;
 use crate::validation::validate::Validate;
 
@@ -14,6 +15,9 @@ pub struct RosterRoom {
 
 impl Validate for RosterRoom {
     fn validate(&self) -> Result<(), String> {
+        if self.departments.len() > ROOM_DEPARTMENTS_MAX {
+            return Err(format!("departments: must be at most {ROOM_DEPARTMENTS_MAX}"));
+        }
         if !is_roster_id(&self.id) || !self.departments.iter().all(|department| is_roster_id(department)) {
             return Err(
                 "a room and its departments are named by lowercase words joined by hyphens, at most 64 characters"

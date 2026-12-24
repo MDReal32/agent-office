@@ -6,6 +6,7 @@ use crate::validation::require_at_most::require_at_most;
 
 /// Why an agent can't have these tools. Its file holds them as one string, so they are refused unless
 /// that string reads back as the same tools: one split in two would give the agent other permissions.
+/// The string checked ends in a separator, so a bracket left open in the last tool shows too.
 pub fn check_tools(tools: &[String]) -> Result<(), String> {
     if tools.len() > AGENT_TOOLS_MAX {
         return Err(format!("tools: must be at most {AGENT_TOOLS_MAX}"));
@@ -16,7 +17,8 @@ pub fn check_tools(tools: &[String]) -> Result<(), String> {
         }
         require_at_most("tools", tool, AGENT_NAME_MAX_LENGTH)?;
     }
-    let read_back = parse_tools(Some(AgentTools::Listed(tools.join(TOOLS_SEPARATOR))));
+    let listed = tools.iter().map(|tool| format!("{tool}{TOOLS_SEPARATOR}")).collect();
+    let read_back = parse_tools(Some(AgentTools::Listed(listed)));
     if !read_back.iter().eq(tools.iter().map(|tool| tool.trim())) {
         return Err("tools: a tool's brackets must be closed, with no comma outside them".to_owned());
     }
@@ -45,6 +47,7 @@ mod tests {
     fn refuses_tools_that_would_read_back_as_others_or_too_many() {
         assert!(check(&["Read, Write"]).is_err());
         assert!(check(&["Bash(git add", "Read"]).is_err());
+        assert!(check(&["Read", "Bash(git add:*, git commit:*"]).is_err());
         assert!(check(&[" "]).is_err());
         assert!(check(&["a".repeat(201).as_str()]).is_err());
         assert!(check(&["Read"; 101]).is_err());

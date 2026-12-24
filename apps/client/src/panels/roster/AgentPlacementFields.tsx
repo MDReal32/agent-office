@@ -9,14 +9,15 @@ interface AgentPlacementFieldsProps {
   rooms: RosterRoom[];
   roomId: string;
   department: string;
+  moved: boolean;
   onChange: (roomId: string, department: string) => void;
 }
 
 /**
  * The room and department, each picked from the office's or typed in new. A department another room
- * holds brings its room along.
+ * holds brings its room along. `moved` says the form changed them: only then does a save write the rooms.
  */
-export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: AgentPlacementFieldsProps) => {
+export const AgentPlacementFields = ({ rooms, roomId, department, moved, onChange }: AgentPlacementFieldsProps) => {
   const room = rooms.find(({ id }) => id === roomId);
   const holder = department === "" ? null : findRoomOfDepartment(rooms, department);
 
@@ -46,7 +47,7 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
             </option>
           ))}
         </datalist>
-        {roomId !== "" && !room && <span className="text-sky-300">New room, created on save.</span>}
+        {moved && roomId !== "" && !room && <span className="text-sky-300">New room, created on save.</span>}
       </label>
       <label className={LABEL_CLASS}>
         Department
@@ -65,7 +66,7 @@ export const AgentPlacementFields = ({ rooms, roomId, department, onChange }: Ag
             <option key={name} value={name} />
           ))}
         </datalist>
-        {department !== "" && roomId !== "" && !holder && (
+        {moved && department !== "" && roomId !== "" && !holder && (
           <span className="text-sky-300">New department, added on save.</span>
         )}
       </label>
