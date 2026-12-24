@@ -5,9 +5,9 @@
   "implicitDependencies": ["@agent-office/client"],
   "targets": {
     "build": {
-      "cache": true,
+      "cache": false,
       "executor": "@monodon/rust:build",
-      "outputs": ["{options.target-dir}"],
+      "outputs": [],
       "options": {
         "target-dir": "dist/target"
       },
@@ -19,8 +19,9 @@
       "defaultConfiguration": "production"
     },
     "typecheck": {
+      "cache": true,
       "executor": "@monodon/rust:check",
-      "outputs": ["{options.target-dir}"],
+      "outputs": [],
       "options": {
         "target-dir": "dist/target",
         "all-targets": true
@@ -29,7 +30,7 @@
     "lint": {
       "cache": true,
       "executor": "@monodon/rust:lint",
-      "outputs": ["{options.target-dir}"],
+      "outputs": [],
       "options": {
         "target-dir": "dist/target",
         "all-targets": true,
@@ -46,7 +47,7 @@
     "test": {
       "cache": true,
       "executor": "@monodon/rust:test",
-      "outputs": ["{options.target-dir}"],
+      "outputs": [],
       "options": {
         "target-dir": "dist/target"
       },
@@ -58,7 +59,7 @@
     },
     "run": {
       "executor": "@monodon/rust:run",
-      "outputs": ["{options.target-dir}"],
+      "outputs": [],
       "options": {
         "target-dir": "dist/target"
       },
