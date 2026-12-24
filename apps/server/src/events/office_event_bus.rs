@@ -1,20 +1,23 @@
 use std::collections::VecDeque;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::sync::broadcast;
 
 use super::constants::{EVENT_REPLAY_LIMIT, LIVE_EVENT_CAPACITY};
 use super::office_event::OfficeEvent;
 use super::office_event_subscription::OfficeEventSubscription;
+use super::office_work_tracker::OfficeWorkTracker;
 
 /// `publish` keeps an event for pages that connect later, up to `EVENT_REPLAY_LIMIT`. `publish_live`
 /// only sends it to pages connected now, for the busy activity of sessions outside the office, which
 /// would otherwise push the office's own chat out of the replay. Publishing and subscribing take the
-/// same lock, so a page that connects gets every event once, either replayed or live.
+/// same lock, so a page that connects gets every event once, either replayed or live. Who is working is
+/// noted before an event is sent, so whoever hears of it finds the office as the event left it.
 #[derive(Debug)]
 pub struct OfficeEventBus {
     replay: Mutex<VecDeque<OfficeEvent>>,
     sender: broadcast::Sender<OfficeEvent>,
+    work: Arc<OfficeWorkTracker>,
 }
 
 impl Default for OfficeEventBus {
@@ -22,6 +25,7 @@ impl Default for OfficeEventBus {
         Self {
             replay: Mutex::new(VecDeque::new()),
             sender: broadcast::Sender::new(LIVE_EVENT_CAPACITY),
+            work: Arc::default(),
         }
     }
 }
@@ -41,6 +45,10 @@ impl OfficeEventBus {
         self.send_live(event);
     }
 
+    pub fn work(&self) -> &Arc<OfficeWorkTracker> {
+        &self.work
+    }
+
     pub fn subscribe(&self) -> OfficeEventSubscription {
         let replay = self.replay.lock().unwrap_or_else(PoisonError::into_inner);
 
@@ -53,6 +61,7 @@ impl OfficeEventBus {
     /// With no page connected there is nobody to send to, and the replay keeps what a later page
     /// needs, so a send that reaches nobody is no failure.
     fn send_live(&self, event: OfficeEvent) {
+        self.work.note(&event);
         if self.sender.receiver_count() > 0 {
             self.sender.send(event).ok();
         }

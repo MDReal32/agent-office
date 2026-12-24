@@ -3,6 +3,8 @@
 
 pub mod agent_conversation_registry;
 pub mod agent_conversations_service;
+pub mod agent_message;
+pub mod agent_message_delivery;
 pub mod build_agent_environment;
 pub mod build_agent_role;
 pub mod build_coordinator_role;
@@ -29,3 +31,4 @@ pub mod session_stage;
 pub mod session_tools;
 pub mod task_registry;
 pub mod tool_denial;
+pub mod writers;

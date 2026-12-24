@@ -1,79 +1,15 @@
 mod support;
 
-use std::time::Duration;
-
 use agent_office::claude::tool_use_decision::ToolUseDecision;
 use agent_office::claude::tool_use_request::ToolUseRequest;
 use agent_office::events::office_event::OfficeEvent;
-use axum::http::{Method, StatusCode};
-use serde_json::{Value, json};
+use axum::http::StatusCode;
+use serde_json::json;
+use support::chat_office::ChatOffice;
 use support::constants::{API, TEST_WORKSPACE};
-use support::fake_github::FakeGithub;
-use support::test_office::TestOffice;
-use tokio::sync::broadcast;
 
 const PIXEL_PNG: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-
-struct ChatOffice {
-    office: TestOffice,
-    authorization: String,
-    events: broadcast::Receiver<OfficeEvent>,
-    _github: FakeGithub,
-}
-
-impl ChatOffice {
-    async fn start() -> Self {
-        let github = FakeGithub::start().await;
-        let office = TestOffice::start(github.endpoints());
-        let session = office.sign_in("member-code").await;
-        let authorization = format!("Bearer {}", session["accessToken"].as_str().unwrap());
-        let events = office.events().subscribe().receiver;
-
-        Self {
-            office,
-            authorization,
-            events,
-            _github: github,
-        }
-    }
-
-    async fn send(&self, message: Value) -> (StatusCode, Value) {
-        let response = self
-            .office
-            .request(
-                Method::POST,
-                &format!("{API}/messages"),
-                &self.authorization,
-                Some(&message),
-            )
-            .await;
-
-        (response.status, response.body)
-    }
-
-    /// The next event `matches` takes, skipping the others, within two seconds.
-    async fn next_event(&mut self, matches: impl Fn(&OfficeEvent) -> bool) -> OfficeEvent {
-        tokio::time::timeout(Duration::from_secs(2), async {
-            loop {
-                let event = self.events.recv().await.unwrap();
-                if matches(&event) {
-                    return event;
-                }
-            }
-        })
-        .await
-        .expect("the event never came")
-    }
-
-    async fn chat_message_from(&mut self, actor_id: &str) -> Value {
-        let event = self
-            .next_event(|event| matches!(event, OfficeEvent::ChatMessage(message) if message.actor_id == actor_id))
-            .await;
-
-        serde_json::to_value(event).unwrap()
-    }
-}
 
 #[tokio::test]
 async fn starts_pm_from_the_workspace_root_with_the_project_settings_and_the_agents_environment() {

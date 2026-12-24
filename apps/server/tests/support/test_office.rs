@@ -30,6 +30,7 @@ use tower::ServiceExt;
 
 use super::constants::{API, OFFICE_HOST, TEST_WORKSPACE};
 use super::fake_claude::FakeClaude;
+use super::fake_programs::FakePrograms;
 use super::office_response::OfficeResponse;
 
 /// The office over the test workspace, signing people in with the given GitHub, as a router the
@@ -39,6 +40,7 @@ pub struct TestOffice {
     router: Router,
     state: OfficeState,
     pub claude: FakeClaude,
+    pub programs: FakePrograms,
 }
 
 impl TestOffice {
@@ -91,6 +93,7 @@ impl TestOffice {
             ),
         ]);
         let claude = FakeClaude::default();
+        let programs = FakePrograms::default();
         let state = build_office_state(OfficeStateSources {
             config: load_office_config(&workspace_root).unwrap(),
             settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
@@ -99,6 +102,7 @@ impl TestOffice {
             github: GithubService::with_endpoints(github).unwrap(),
             environment,
             claude: claude.starter(),
+            programs: programs.runner(),
         })
         .unwrap();
 
@@ -108,6 +112,7 @@ impl TestOffice {
             router: build_office_router(state.clone(), page),
             state,
             claude,
+            programs,
         }
     }
 

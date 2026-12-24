@@ -55,6 +55,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         workspace_root: workspace_root.clone(),
         agent_environment: Arc::new(build_agent_environment(&sources.environment, &sources.settings)),
         claude: sources.claude,
+        writers: Arc::new(sources.config.writers.clone()),
         floor_plan: floor_plan.clone(),
         events: events.clone(),
         history: history.clone(),
@@ -68,7 +69,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
     let chat = Arc::new(ChatService {
         floor_plan: floor_plan.clone(),
         pm: pm.clone(),
-        agents: Arc::new(AgentConversationsService::new(session_tools)),
+        agents: Arc::new(AgentConversationsService::new(session_tools, sources.programs)),
     });
     let access_tokens = Arc::new(AccessTokensService::new(sources.database.clone()));
     let superadmin = Arc::new(SuperadminService::new(sources.database.clone()));

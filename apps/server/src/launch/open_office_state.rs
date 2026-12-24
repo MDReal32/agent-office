@@ -11,6 +11,8 @@ use crate::database::constants::DATABASE_FILE_NAME;
 use crate::database::database_error::DatabaseError;
 use crate::database::open_office_database::open_office_database;
 use crate::github::github_service::GithubService;
+use crate::programs::program_runner::ProgramRunner;
+use crate::programs::run_program::run_program;
 use crate::settings::environment::Environment;
 use crate::settings::read_saved_settings::read_saved_settings;
 use crate::settings::resolve_office_settings::resolve_office_settings;
@@ -39,5 +41,6 @@ pub fn open_office_state(workspace_root: &Path, environment: &Environment) -> Re
         github,
         environment: environment.clone(),
         claude: claude_process_starter(claude_executable),
+        programs: ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory))),
     })?)
 }

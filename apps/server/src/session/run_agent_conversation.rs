@@ -13,6 +13,8 @@ use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
 use super::task_registry::TaskRegistry;
 use super::tool_denial::ToolDenial;
+use super::writers::writer_approval::WriterApproval;
+use crate::claude::claude_host::ClaudeHost;
 use crate::events::office_event::OfficeEvent;
 use crate::events::work_finished_status::WorkFinishedStatus;
 
@@ -36,16 +38,25 @@ pub async fn run_agent_conversation(
     let mut saved_session_id = saved.clone();
     let resume = find_resumable_session(saved, &tools.workspace_root, &tools.agent_environment);
     let tasks = Arc::new(TaskRegistry::default());
-    let host = Arc::new(ToolDenial {
+    let writer = tools.writers.get(&agent_id);
+    let denial = ToolDenial {
         events: tools.events.clone(),
         tasks: tasks.clone(),
         lead_id: agent_id.clone(),
-    });
+    };
+    let host: Arc<dyn ClaudeHost> = match writer {
+        Some(writer) => Arc::new(WriterApproval {
+            workspace_root: tools.workspace_root.clone(),
+            writer: writer.clone(),
+            denial,
+        }),
+        None => Arc::new(denial),
+    };
     let options = build_session_options(
         &tools.workspace_root,
         &tools.agent_environment,
         resume,
-        build_agent_role(&agent_id),
+        build_agent_role(&agent_id, writer),
     );
     let stage = SessionStage {
         lead: SessionLead {
