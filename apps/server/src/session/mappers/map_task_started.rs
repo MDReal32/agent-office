@@ -1,6 +1,7 @@
 use super::mapping_context::MappingContext;
 use crate::claude::messages::task_started::TaskStarted;
 use crate::events::office_event::OfficeEvent;
+use crate::events::with_arrival::with_arrival;
 
 /// A subagent starting its task sits down at its desk, arriving first when it had none.
 pub fn map_task_started(message: &TaskStarted, context: &MappingContext) -> Vec<OfficeEvent> {
@@ -16,14 +17,6 @@ pub fn map_task_started(message: &TaskStarted, context: &MappingContext) -> Vec<
         task_id: message.task_id.clone(),
         assignment: message.prompt.clone().unwrap_or_else(|| message.description.clone()),
     };
-    if !seating.arrived {
-        return vec![started];
-    }
 
-    vec![
-        OfficeEvent::OccupantArrived {
-            occupant: seating.occupant,
-        },
-        started,
-    ]
+    with_arrival(seating, vec![started])
 }

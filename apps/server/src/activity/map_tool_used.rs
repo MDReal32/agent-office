@@ -4,8 +4,8 @@ use super::map_plan_change::map_plan_change;
 use super::map_said_text::map_said_text;
 use super::seat_actor::seat_actor;
 use super::tool_used::ToolUsed;
-use super::with_arrival::with_arrival;
 use crate::events::office_event::OfficeEvent;
+use crate::events::with_arrival::with_arrival;
 
 /// Shows the tool at its user's desk, after what the session said before calling it. A tool that
 /// starts a subagent also sets the subagent to work at its own desk on the prompt it was given, and a

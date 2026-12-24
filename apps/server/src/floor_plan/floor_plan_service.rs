@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::sync::{Mutex, PoisonError};
 
 use super::constants::{FOUNDERS_ROOM_ID, LOBBY_ROOM_ID};
@@ -20,6 +21,7 @@ impl FloorPlanService {
         Self {
             state: Mutex::new(FloorPlanState {
                 furnished_ids: occupant_ids(&plan),
+                visitors: VecDeque::new(),
                 plan,
             }),
         }
@@ -49,13 +51,14 @@ impl FloorPlanService {
             present,
             ..plan
         };
+        state.visitors.retain(|visitor| !plan_ids.contains(visitor));
         state.furnished_ids = plan_ids;
     }
 
     /// An agent the roster did not list, such as one a plugin added mid-session, is given a desk in
     /// the lobby instead of being dropped, so every agent that works is seen working.
     pub fn seat(&self, agent_name: &str) -> Seating {
-        self.seat_once(agent_name, |_| Occupant {
+        self.seat_visitor(agent_name, |_| Occupant {
             id: agent_name.to_owned(),
             kind: OccupantKind::Agent,
             room_id: LOBBY_ROOM_ID.to_owned(),
@@ -68,7 +71,7 @@ impl FloorPlanService {
     /// A Claude Code session outside the office is the founders' assistant at work, so it gets a desk
     /// of its own in the coordinator's room, played by the assistant's person.
     pub fn seat_session(&self, desk_id: &str) -> Seating {
-        self.seat_once(desk_id, |plan| Occupant {
+        self.seat_visitor(desk_id, |plan| Occupant {
             id: desk_id.to_owned(),
             kind: OccupantKind::Agent,
             room_id: plan
@@ -102,6 +105,7 @@ impl FloorPlanService {
         if state.furnished_ids.contains(desk_id) {
             return false;
         }
+        state.visitors.retain(|visitor| visitor != desk_id);
         let desks = state.plan.occupants.len();
         state.plan.occupants.retain(|occupant| occupant.id != desk_id);
 
@@ -116,12 +120,30 @@ impl FloorPlanService {
         }
     }
 
-    fn seat_once(&self, id: &str, new_occupant: impl FnOnce(&FloorPlan) -> Occupant) -> Seating {
+    /// Seats someone the workspace doesn't describe and who didn't sign in, so anything running on this
+    /// machine may bring any number of them: they share `VISITOR_DESKS_MAX` desks.
+    fn seat_visitor(&self, id: &str, new_occupant: impl FnOnce(&FloorPlan) -> Occupant) -> Seating {
         let mut state = self.lock();
+        let mut seating = Self::seat_in(&mut state, id, new_occupant);
+        if seating.arrived {
+            seating.made_room = state.add_visitor(id);
+        } else {
+            state.note_visitor(id);
+        }
+
+        seating
+    }
+
+    fn seat_once(&self, id: &str, new_occupant: impl FnOnce(&FloorPlan) -> Occupant) -> Seating {
+        Self::seat_in(&mut self.lock(), id, new_occupant)
+    }
+
+    fn seat_in(state: &mut FloorPlanState, id: &str, new_occupant: impl FnOnce(&FloorPlan) -> Occupant) -> Seating {
         if let Some(seated) = state.plan.occupants.iter().find(|occupant| occupant.id == id) {
             return Seating {
                 occupant: seated.clone(),
                 arrived: false,
+                made_room: None,
             };
         }
         let occupant = new_occupant(&state.plan);
@@ -130,6 +152,7 @@ impl FloorPlanService {
         Seating {
             occupant,
             arrived: true,
+            made_room: None,
         }
     }
 
@@ -144,6 +167,7 @@ mod tests {
 
     use super::FloorPlanService;
     use crate::floor_plan::build_floor_plan::build_floor_plan;
+    use crate::floor_plan::constants::VISITOR_DESKS_MAX;
     use crate::floor_plan::floor_plan_layout::FloorPlanLayout;
     use crate::floor_plan::gender::Gender;
     use crate::floor_plan::hair_style::HairStyle;
@@ -308,6 +332,37 @@ mod tests {
         assert!(!service.clear_desk("session-464ad7ab"));
         assert!(!service.clear_desk("qa-e2e"));
         assert_eq!(ids(&service), ["pm-coordinator", "qa-e2e"]);
+    }
+
+    #[test]
+    fn gives_a_visitor_too_many_the_desk_of_the_one_that_showed_no_work_the_longest() {
+        let service = furnished_service();
+        service.seat_founder("founder-octocat");
+        service.seat_session("session-464ad7ab");
+        for index in 1..VISITOR_DESKS_MAX {
+            assert_eq!(service.seat(&format!("visitor-{index}")).made_room, None);
+        }
+        assert!(!service.seat_session("session-464ad7ab").arrived);
+
+        let seating = service.seat("one-too-many");
+
+        assert!(seating.arrived);
+        assert_eq!(seating.made_room.as_deref(), Some("visitor-1"));
+        let seated = ids(&service);
+        assert_eq!(seated.len(), 3 + VISITOR_DESKS_MAX);
+        assert!(!seated.contains(&"visitor-1".to_owned()));
+        for id in [
+            "qa-e2e",
+            "founder-octocat",
+            "session-464ad7ab",
+            "visitor-2",
+            "one-too-many",
+        ] {
+            assert!(seated.contains(&id.to_owned()), "{id}");
+        }
+        assert!(service.clear_desk("visitor-2"));
+        assert_eq!(service.seat("visitor-1").made_room, None);
+        assert_eq!(service.seat("qa-e2e").made_room, None);
     }
 
     #[test]

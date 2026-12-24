@@ -7,6 +7,7 @@ use std::process::Stdio;
 
 use serde_json::{Value, json};
 use support::activity_receiver::ActivityReceiver;
+use support::constants::HOOK_KEY;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
@@ -17,7 +18,11 @@ const EXECUTABLE: &str = env!("CARGO_BIN_EXE_agent-office");
 fn announce_office(workspace: &Path, office_url: &str) {
     let run_directory = workspace.join(".claude/office/run");
     std::fs::create_dir_all(&run_directory).unwrap();
-    std::fs::write(run_directory.join("hook"), format!("{office_url}\n{EXECUTABLE}\n")).unwrap();
+    std::fs::write(
+        run_directory.join("hook"),
+        format!("{office_url}\n{EXECUTABLE}\n{HOOK_KEY}\n"),
+    )
+    .unwrap();
 }
 
 /// Runs the plugin's hook the way Claude Code does, and answers its exit status and its errors.
@@ -178,4 +183,19 @@ async fn stays_silent_about_a_closed_office_and_reports_to_this_machine_only() {
 
     assert!(!reported);
     assert!(error.contains("must be this machine's"), "{error}");
+}
+
+#[tokio::test]
+async fn says_the_plugin_is_out_of_date_when_it_gives_no_key() {
+    let mut office = ActivityReceiver::start().await;
+    let workspace = tempfile::tempdir().unwrap();
+    announce_office(workspace.path(), &office.url);
+    let hook_target = workspace.path().join(".claude/office/run/hook");
+    std::fs::write(&hook_target, format!("{}\n{EXECUTABLE}\n", office.url)).unwrap();
+
+    let (reported, error) = run_hook(workspace.path(), &stopped(), &[]).await;
+
+    assert!(!reported);
+    assert!(error.contains("update the agent-office plugin"), "{error}");
+    assert_eq!(office.received(), Vec::<Value>::new());
 }

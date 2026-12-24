@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::access::hook_key::HookKey;
 use crate::activity::activity_service::ActivityService;
 use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
@@ -30,6 +31,7 @@ pub struct OfficeState {
     pub settings: Arc<OfficeSettings>,
     pub database: OfficeDatabase,
     pub access_tokens: Arc<AccessTokensService>,
+    pub hook_key: HookKey,
     pub activity: Arc<ActivityService>,
     pub agent_files: Arc<AgentFilesService>,
     pub superadmin: Arc<SuperadminService>,

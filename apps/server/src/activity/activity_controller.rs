@@ -8,7 +8,8 @@ use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
 use crate::validation::valid_json::ValidJson;
 
-/// `POST /v1/activity`, where the plugin's hook reports every session's activity, with no sign-in.
+/// `POST /v1/activity`, where the plugin's hook reports every session's activity, with the
+/// office's key instead of a sign-in.
 pub fn activity_controller() -> Router<OfficeState> {
     Router::new().route("/v1/activity", post(record_activity))
 }

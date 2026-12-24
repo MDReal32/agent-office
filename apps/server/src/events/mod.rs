@@ -2,6 +2,7 @@
 
 pub mod chat_message_event;
 pub mod constants;
+pub mod kept_event;
 pub mod office_event;
 pub mod office_event_bus;
 pub mod office_event_subscription;
@@ -9,5 +10,6 @@ pub mod office_work_tracker;
 pub mod plan_item;
 pub mod plan_item_status;
 pub mod serialize_chat_messages;
+pub mod with_arrival;
 pub mod work_finished_status;
 pub mod work_usage;

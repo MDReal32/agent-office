@@ -1,14 +1,15 @@
 use super::activity_context::ActivityContext;
 use super::activity_source::ActivitySource;
 use super::seat_actor::seat_actor;
-use super::with_arrival::with_arrival;
 use crate::events::chat_message_event::ChatMessageEvent;
 use crate::events::office_event::OfficeEvent;
+use crate::events::with_arrival::with_arrival;
 use crate::events::work_finished_status::WorkFinishedStatus;
 
 /// A session's turn ends at its own desk, with its closing text as the report and as its reply in the
-/// session's conversation, unless it already said that text between its tool calls. `reply` is None
-/// when the turn failed because the API stopped it.
+/// session's conversation, unless it already said that text between its tool calls. A subagent's turn
+/// is no reply to the founder, so it only ends its work. `reply` is None when the turn failed because
+/// the API stopped it.
 pub fn map_turn_ended(source: &ActivitySource, reply: Option<&str>, context: &mut ActivityContext) -> Vec<OfficeEvent> {
     let seating = seat_actor(source, context);
     let desk_id = seating.occupant.id.clone();
@@ -18,7 +19,7 @@ pub fn map_turn_ended(source: &ActivitySource, reply: Option<&str>, context: &mu
         context.memory.said.remove(&desk_id);
     }
     let mut events = Vec::new();
-    if let Some(reply) = reply.filter(|reply| !reply.trim().is_empty() && !already_said) {
+    if let Some(reply) = reply.filter(|reply| is_session && !reply.trim().is_empty() && !already_said) {
         events.push(OfficeEvent::ChatMessage(ChatMessageEvent {
             actor_id: desk_id.clone(),
             text: reply.to_owned(),

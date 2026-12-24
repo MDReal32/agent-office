@@ -24,3 +24,4 @@ pub mod start_office;
 pub mod stop_office;
 pub mod system_command;
 pub mod wait_for_shutdown;
+pub mod write_private_file;

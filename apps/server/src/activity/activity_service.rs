@@ -62,7 +62,7 @@ impl ActivityService {
         note_session_work(activity.session_id(), &events, &mut memory.work);
         for event in events {
             if is_kept_activity_event(&event) {
-                self.events.publish(event);
+                self.events.publish_from_outside(event);
             } else {
                 self.events.publish_live(event);
             }

@@ -1,12 +1,17 @@
 use super::activity_source::ActivitySource;
-use crate::validation::require_filled::require_filled;
+use super::check_activity_name::check_activity_name;
+use super::check_agent_type::check_agent_type;
 
-/// Refuses an empty session id, or an agent id that is there but empty.
+/// Refuses a session or agent id that can't be one, or a subagent no agent can be. An agent type that
+/// is there but empty names no subagent.
 pub fn check_activity_source(source: &ActivitySource) -> Result<(), String> {
-    require_filled("session_id", &source.session_id)?;
+    check_activity_name("session_id", &source.session_id)?;
+    if let Some(agent_id) = &source.agent_id {
+        check_activity_name("agent_id", agent_id)?;
+    }
 
-    source
-        .agent_id
-        .as_deref()
-        .map_or(Ok(()), |agent_id| require_filled("agent_id", agent_id))
+    match source.agent_type.as_deref() {
+        None | Some("") => Ok(()),
+        Some(agent_type) => check_agent_type("agent_type", agent_type),
+    }
 }

@@ -50,6 +50,7 @@ mod tests {
                 hiring: None,
             },
             arrived: agent_name == "explorer",
+            made_room: None,
         }
     }
 

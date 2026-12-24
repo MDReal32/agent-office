@@ -1,15 +1,16 @@
 use serde::Deserialize;
 
 use super::activity_source::ActivitySource;
+use super::check_activity_name::check_activity_name;
 use super::check_activity_source::check_activity_source as check_source;
 use super::check_activity_text::check_activity_text;
+use super::check_agent_type::check_agent_type;
 use super::check_tool_input::check_tool_input;
 use super::prompt_submitted::PromptSubmitted;
 use super::subagent_stopped::SubagentStopped;
 use super::tool_used::ToolUsed;
 use super::turn_stopped::TurnStopped;
 use crate::messages::constants::MAX_MESSAGE_IMAGES;
-use crate::validation::require_filled::require_filled;
 use crate::validation::validate::Validate;
 
 /// The fields of a Claude Code hook's input the office reads, as `agent-office hook` trims them, told
@@ -50,6 +51,10 @@ impl Validate for HookActivity {
         match self {
             Self::PromptSubmitted(prompt) => {
                 check_source(&prompt.source)?;
+                prompt
+                    .prompt_id
+                    .as_deref()
+                    .map_or(Ok(()), |id| check_activity_name("prompt_id", id))?;
                 check_activity_text("prompt", Some(&prompt.prompt))?;
                 let images = prompt.prompt_images.as_deref().unwrap_or_default();
                 if images.len() > MAX_MESSAGE_IMAGES {
@@ -59,17 +64,20 @@ impl Validate for HookActivity {
             }
             Self::ToolUsed(tool) => {
                 check_source(&tool.source)?;
-                require_filled("tool_name", &tool.tool_name)?;
-                require_filled("tool_use_id", &tool.tool_use_id)?;
+                check_activity_name("tool_name", &tool.tool_name)?;
+                check_activity_name("tool_use_id", &tool.tool_use_id)?;
                 tool.assistant_message_id
                     .as_deref()
-                    .map_or(Ok(()), |id| require_filled("assistant_message_id", id))?;
+                    .map_or(Ok(()), |id| check_activity_name("assistant_message_id", id))?;
                 check_activity_text("assistant_text", tool.assistant_text.as_deref())?;
                 tool.tool_input.as_ref().map_or(Ok(()), check_tool_input)
             }
             Self::SubagentStopped(stopped) => {
-                require_filled("session_id", &stopped.session_id)?;
-                require_filled("agent_id", &stopped.agent_id)?;
+                check_activity_name("session_id", &stopped.session_id)?;
+                check_activity_name("agent_id", &stopped.agent_id)?;
+                if !stopped.agent_type.is_empty() {
+                    check_agent_type("agent_type", &stopped.agent_type)?;
+                }
                 check_activity_text("last_assistant_message", stopped.last_assistant_message.as_deref())
             }
             Self::TurnStopped(turn) => {

@@ -101,6 +101,8 @@ The office ships its activity hook as a Claude Code plugin, `agent-office`. It r
 
 The hook costs a session next to nothing. It is a few lines of shell that look for `.claude/office/run/hook` in the workspace, or in the main checkout when the session runs in a worktree, and stop there when no office is open. With one open they run the office's own executable, `agent-office hook`, which posts the event and gives up after two seconds, in the background for every event but `Interrupt` and `SessionEnd`.
 
+The office takes a report only with the key it wrote into that file, which it draws anew at each start and only the person who runs it can read. So another person's program or a web page can't report anything, while a program that person runs can still read the key, as it can read their Claude Code transcripts. A report therefore never speaks for anyone but its own session: what a subagent does shows at its desk, but nothing is put in the chat in its name, and an agent whose name starts with `founder-` or `session-`, the office's own desks, is refused. Sessions and agents the workspace doesn't describe share 50 desks, and one more takes the desk that has shown no work the longest.
+
 | Path                                | Holds                                                                           |
 | ----------------------------------- | ------------------------------------------------------------------------------- |
 | `.claude-plugin/marketplace.json`   | This repository as a marketplace, with the plugin at `./plugin`                 |

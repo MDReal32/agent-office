@@ -4,6 +4,7 @@ use std::sync::Arc;
 use super::office_state::OfficeState;
 use super::office_state_error::OfficeStateError;
 use super::office_state_sources::OfficeStateSources;
+use crate::access::hook_key::HookKey;
 use crate::activity::activity_service::ActivityService;
 use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
@@ -63,11 +64,13 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
     ));
     let history = OfficeHistoryService::new(sources.database.clone());
     let images = ChatImageStoreService::new(sources.database.clone());
+    let chat_history = history.read_chat()?;
+    images.forget_unused()?;
     let activity = Arc::new(ActivityService::new(
         floor_plan.clone(),
         events.clone(),
         images.clone(),
-        &history.read_chat()?,
+        &chat_history,
     ));
     let agent_environment = Arc::new(build_agent_environment(&sources.environment, &sources.settings));
     let running = RunningSessions::default();
@@ -146,6 +149,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         settings: Arc::new(sources.settings),
         database: sources.database,
         access_tokens,
+        hook_key: HookKey::generate().map_err(OfficeStateError::HookKey)?,
         activity,
         agent_files,
         superadmin,

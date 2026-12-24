@@ -4,6 +4,9 @@ use std::time::Duration;
 /// background processes.
 pub const POST_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// Where the plugin's script puts the office's key, since other programs can read a command line.
+pub const HOOK_KEY_VARIABLE: &str = "AGENT_OFFICE_HOOK_KEY";
+
 /// The fields the office reads of every hook event.
 pub const ACTIVITY_FIELDS: [&str; 9] = [
     "hook_event_name",

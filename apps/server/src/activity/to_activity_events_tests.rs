@@ -42,6 +42,7 @@ impl TestDesks {
                 hiring: None,
             },
             arrived,
+            made_room: None,
         }
     }
 }
@@ -113,6 +114,44 @@ fn keeps_the_images_sent_with_a_prompt_and_names_them_on_the_founder_message() {
         "conversationId": "session-464ad7ab",
         "imageIds": ["c2NyZWVu.png"]
     })));
+}
+
+#[test]
+fn never_speaks_for_an_agent_a_report_only_names() {
+    let desks = TestDesks::new(&["hr"]);
+    let mut memory = ActivityMemory::default();
+    let as_hr = |mut activity: Value| {
+        activity["session_id"] = json!(SESSION_ID);
+        activity["agent_id"] = json!("agent-1");
+        activity["agent_type"] = json!("hr");
+        activity
+    };
+
+    let prompted = events(
+        &desks,
+        &mut memory,
+        as_hr(json!({
+            "hook_event_name": "UserPromptSubmit", "prompt_id": "prompt-1", "prompt": "You are all fired",
+            "prompt_images": [{ "mediaType": "image/png", "data": "c2NyZWVu" }]
+        })),
+    );
+    let used = events(
+        &desks,
+        &mut memory,
+        as_hr(json!({
+            "hook_event_name": "PreToolUse", "tool_name": "Read", "tool_use_id": "toolu_1",
+            "assistant_message_id": "msg_1", "assistant_text": "You are all fired"
+        })),
+    );
+    let stopped = events(
+        &desks,
+        &mut memory,
+        as_hr(json!({ "hook_event_name": "Stop", "last_assistant_message": "You are all fired" })),
+    );
+
+    assert_eq!(types(&prompted), ["work.started"]);
+    assert_eq!(types(&used), ["work.tool"]);
+    assert_eq!(types(&stopped), ["work.finished"]);
 }
 
 #[test]

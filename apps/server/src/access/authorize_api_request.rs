@@ -22,7 +22,7 @@ pub fn authorize_api_request(
 ) -> Result<Option<FounderDeskId>, HttpException> {
     let is_post = request.method() == Method::POST;
     if is_post && api_path == ACTIVITY_PATH {
-        return check_activity_access(request.headers()).map(|()| None);
+        return check_activity_access(request.headers(), &state.hook_key).map(|()| None);
     }
     if !is_loopback_request(request.headers()) {
         return Err(foreign_host());

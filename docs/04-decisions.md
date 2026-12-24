@@ -120,6 +120,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **An idle office is one small process.** A Claude Code process takes about 60 MB while it waits and 160 MB while it answers, and the office runs all day beside the work it is for. So the coordinator's and each agent's process ends after two minutes without work and is resumed by the next message, which costs that message the second or so Claude Code takes to start. The office itself runs in the background without the package manager that started it. Keeping every session open lost because it spends memory on agents nobody is talking to; ending each one right after its answer lost because a conversation would then pay the start on every message.
 
+## 2026-12-24: the hook shows the office a key
+
+**The office takes activity only with a key it writes for its hook.** The route took any report made on this machine, so any program there could put words in the chat, in a founder's or an agent's name. The office now draws a key at each start and writes it beside its address in the run folder, where only the person who runs the office can read it, and a report speaks for its own session alone. A key saved by setup lost because every person who clones the workspace would need it, while the hook already reads the run folder. It doesn't stop a program run by that same person, who could read the key; nothing the office can store would.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

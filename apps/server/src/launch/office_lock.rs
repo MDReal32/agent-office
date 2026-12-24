@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use super::clear_announcement::clear_announcement;
 use super::constants::{HOOK_TARGET_FILE_NAME, LOCK_FILE_NAME, PROCESS_ID_FILE_NAME};
 use super::create_run_directory::create_run_directory;
+use super::write_private_file::write_private_file;
+use crate::access::hook_key::HookKey;
 
 /// Held by the one office that runs in a workspace, for as long as its process lives: the system
 /// releases it however the process ends. Two offices over one database would both answer its people.
@@ -33,13 +35,13 @@ impl OfficeLock {
         Ok(Some(Self { file, directory }))
     }
 
-    /// Writes down where the plugin's hook reports to, then which process the office is, which says it
-    /// is open.
-    pub fn announce(&self, office_url: &str) -> std::io::Result<()> {
+    /// Writes down where and with which key the plugin's hook reports, then which process the office
+    /// is, which says it is open.
+    pub fn announce(&self, office_url: &str, hook_key: &HookKey) -> std::io::Result<()> {
         let executable = std::env::current_exe()?;
-        std::fs::write(
-            self.directory.join(HOOK_TARGET_FILE_NAME),
-            format!("{office_url}\n{}\n", executable.display()),
+        write_private_file(
+            &self.directory.join(HOOK_TARGET_FILE_NAME),
+            &format!("{office_url}\n{}\n{}\n", executable.display(), hook_key.as_str()),
         )?;
 
         std::fs::write(
@@ -64,6 +66,7 @@ impl Drop for OfficeLock {
 #[cfg(test)]
 mod tests {
     use super::OfficeLock;
+    use crate::access::hook_key::HookKey;
     use crate::launch::constants::{HOOK_TARGET_FILE_NAME, RUN_DIRECTORY};
     use crate::launch::read_office_process_id::read_office_process_id;
 
@@ -71,7 +74,8 @@ mod tests {
     fn lets_one_office_run_in_a_workspace_and_the_next_one_after_it_ended() {
         let workspace = tempfile::tempdir().unwrap();
         let first = OfficeLock::take(workspace.path()).unwrap().unwrap();
-        first.announce("http://localhost:4100").unwrap();
+        let hook_key = HookKey::generate().unwrap();
+        first.announce("http://localhost:4100", &hook_key).unwrap();
 
         assert!(OfficeLock::take(workspace.path()).unwrap().is_none());
         assert_eq!(read_office_process_id(workspace.path()), Some(std::process::id()));
@@ -79,7 +83,11 @@ mod tests {
         let executable = std::env::current_exe().unwrap();
         assert_eq!(
             std::fs::read_to_string(&hook_target).unwrap(),
-            format!("http://localhost:4100\n{}\n", executable.display())
+            format!(
+                "http://localhost:4100\n{}\n{}\n",
+                executable.display(),
+                hook_key.as_str()
+            )
         );
 
         drop(first);

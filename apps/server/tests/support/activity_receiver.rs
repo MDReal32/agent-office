@@ -1,14 +1,14 @@
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::routing::post;
 use axum::{Json, Router};
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
-use super::constants::API;
+use super::constants::{API, HOOK_KEY};
 
-/// Stands in for an open office, and keeps the activities reported to it.
+/// Stands in for an open office, and keeps the activities reported to it with `HOOK_KEY`.
 pub struct ActivityReceiver {
     pub url: String,
     activities: UnboundedReceiver<Value>,
@@ -33,7 +33,17 @@ impl ActivityReceiver {
     }
 }
 
-async fn keep_activity(State(sender): State<UnboundedSender<Value>>, Json(activity): Json<Value>) -> StatusCode {
+async fn keep_activity(
+    State(sender): State<UnboundedSender<Value>>,
+    headers: HeaderMap,
+    Json(activity): Json<Value>,
+) -> StatusCode {
+    if headers
+        .get(header::AUTHORIZATION)
+        .is_none_or(|shown| shown != format!("Bearer {HOOK_KEY}").as_str())
+    {
+        return StatusCode::UNAUTHORIZED;
+    }
     sender.send(activity).unwrap();
 
     StatusCode::ACCEPTED

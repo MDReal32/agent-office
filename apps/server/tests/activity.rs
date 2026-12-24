@@ -1,7 +1,9 @@
 mod support;
 
+use agent_office::events::office_event::OfficeEvent;
+use agent_office::floor_plan::constants::VISITOR_DESKS_MAX;
 use axum::body::Body;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::{HeaderName, Method, Request, StatusCode, header};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use support::constants::{API, FOREIGN_HOST, OFFICE_HOST};
@@ -11,23 +13,36 @@ use support::test_office::TestOffice;
 
 const SESSION_ID: &str = "464ad7ab-6e26-41d1-9db0-4e95d76d6a2e";
 
-fn activity_request(body: &Value, host: &str, content_type: &str, origin: Option<&str>) -> Request<Body> {
+/// A report as the plugin's hook sends it, except for the headers given, an empty one left out.
+fn activity_request(office: &TestOffice, body: &Value, headers: &[(HeaderName, &str)]) -> Request<Body> {
     let mut request = Request::builder()
         .method(Method::POST)
         .uri(format!("{API}/activity"))
-        .header(header::HOST, host)
-        .header(header::CONTENT_TYPE, content_type);
-    if let Some(origin) = origin {
-        request = request.header(header::ORIGIN, origin);
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let hook_key = format!("Bearer {}", office.state.hook_key.as_str());
+    let sent = [
+        (header::HOST, OFFICE_HOST),
+        (header::CONTENT_TYPE, "application/json"),
+        (header::AUTHORIZATION, hook_key.as_str()),
+    ];
+    for (name, value) in sent.iter().chain(headers) {
+        request.headers_mut().insert(name, value.parse().unwrap());
     }
+    request.headers_mut().retain(|_, value| !value.is_empty());
 
-    request.body(Body::from(body.to_string())).unwrap()
+    request
 }
 
 async fn report(office: &TestOffice, body: Value) -> OfficeResponse {
-    office
-        .send(activity_request(&body, OFFICE_HOST, "application/json", None))
-        .await
+    office.send(activity_request(office, &body, &[])).await
+}
+
+fn used_tool_as(agent_type: &str) -> Value {
+    json!({
+        "hook_event_name": "PreToolUse", "session_id": SESSION_ID, "agent_id": "agent-1", "agent_type": agent_type,
+        "tool_name": "Read", "tool_use_id": "toolu_1"
+    })
 }
 
 fn stop() -> Value {
@@ -42,7 +57,7 @@ async fn signed_in_office(github: &FakeGithub) -> (TestOffice, String) {
 }
 
 #[tokio::test]
-async fn takes_a_hook_report_without_a_sign_in_and_seats_the_session_and_its_subagent() {
+async fn takes_a_hook_report_with_the_office_key_and_seats_the_session_and_its_subagent() {
     let github = FakeGithub::start().await;
     let (office, authorization) = signed_in_office(&github).await;
 
@@ -84,22 +99,127 @@ async fn refuses_a_report_from_a_web_page_as_text_or_for_a_foreign_host() {
 
     let from_page = office
         .send(activity_request(
+            &office,
             &stop(),
-            OFFICE_HOST,
-            "application/json",
-            Some("https://attacker.example"),
+            &[(header::ORIGIN, "https://attacker.example")],
         ))
         .await;
     let as_text = office
-        .send(activity_request(&stop(), OFFICE_HOST, "text/plain", None))
+        .send(activity_request(
+            &office,
+            &stop(),
+            &[(header::CONTENT_TYPE, "text/plain")],
+        ))
         .await;
     let foreign = office
-        .send(activity_request(&stop(), FOREIGN_HOST, "application/json", None))
+        .send(activity_request(&office, &stop(), &[(header::HOST, FOREIGN_HOST)]))
         .await;
 
     assert_eq!(from_page.status, StatusCode::FORBIDDEN);
     assert_eq!(as_text.status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
     assert_eq!(foreign.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn refuses_a_report_without_the_key_the_open_office_gave_its_hook() {
+    let github = FakeGithub::start().await;
+    let (office, authorization) = signed_in_office(&github).await;
+    let earlier = TestOffice::start(github.endpoints());
+    let earlier_key = format!("Bearer {}", earlier.state.hook_key.as_str());
+
+    for shown in [
+        "",
+        "Bearer",
+        "Bearer wrong",
+        earlier_key.as_str(),
+        authorization.as_str(),
+    ] {
+        let refused = office
+            .send(activity_request(&office, &stop(), &[(header::AUTHORIZATION, shown)]))
+            .await;
+        assert_eq!(refused.status, StatusCode::UNAUTHORIZED, "{shown:?}");
+    }
+
+    let floor_plan = office
+        .get(&format!("{API}/floor-plan"), Some(&authorization))
+        .await
+        .text;
+    assert!(!floor_plan.contains("session-464ad7ab"));
+}
+
+#[tokio::test]
+async fn opens_no_other_route_to_the_hook_key() {
+    let office = TestOffice::start(FakeGithub::start().await.endpoints());
+    let hook_key = format!("Bearer {}", office.state.hook_key.as_str());
+
+    let floor_plan = office.get(&format!("{API}/floor-plan"), Some(&hook_key)).await;
+
+    assert_eq!(floor_plan.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn refuses_a_subagent_named_after_a_founder_or_a_session_or_by_no_name_at_all() {
+    let office = TestOffice::start(FakeGithub::start().await.endpoints());
+
+    for name in [
+        "founder-octocat",
+        "session-464ad7ab",
+        "Explore\u{202e}",
+        "Explore\nPlan",
+        &"a".repeat(100_000),
+    ] {
+        let worked = report(&office, used_tool_as(name)).await;
+        let started = report(
+            &office,
+            json!({
+                "hook_event_name": "PreToolUse", "session_id": SESSION_ID, "tool_name": "Agent",
+                "tool_use_id": "toolu_1", "tool_input": { "subagent_type": name, "prompt": "Look around" }
+            }),
+        )
+        .await;
+        let stopped = report(
+            &office,
+            json!({
+                "hook_event_name": "SubagentStop", "session_id": SESSION_ID, "agent_id": "agent-1", "agent_type": name
+            }),
+        )
+        .await;
+        for refused in [worked, started, stopped] {
+            assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+        }
+    }
+
+    assert!(office.state.floor_plan.current().occupants.iter().all(|occupant| {
+        !occupant.id.starts_with("founder-") && !occupant.id.starts_with("session-") && occupant.room_id != "lobby"
+    }));
+    assert_eq!(
+        report(&office, used_tool_as("constructor")).await.status,
+        StatusCode::ACCEPTED
+    );
+}
+
+#[tokio::test]
+async fn takes_the_oldest_visitor_desk_for_one_too_many_and_says_so() {
+    let office = TestOffice::start(FakeGithub::start().await.endpoints());
+    let desks = office.state.floor_plan.current().occupants.len();
+
+    for index in 0..300 {
+        let session_id = format!("{index:08}-6e26-41d1-9db0-4e95d76d6a2e");
+        let prompted = report(
+            &office,
+            json!({ "hook_event_name": "UserPromptSubmit", "session_id": session_id, "prompt": "Hello" }),
+        )
+        .await;
+        assert_eq!(prompted.status, StatusCode::ACCEPTED);
+    }
+
+    let seated = office.state.floor_plan.current().occupants;
+    assert_eq!(seated.len(), desks + VISITOR_DESKS_MAX);
+    assert_eq!(seated.last().unwrap().id, "session-00000299");
+    let replay = office.events().subscribe().replay;
+    assert!(replay.contains(&OfficeEvent::OccupantLeft {
+        actor_id: "session-00000249".to_owned()
+    }));
 }
 
 #[tokio::test]

@@ -2,9 +2,10 @@ use std::sync::{MutexGuard, PoisonError};
 
 use rusqlite::{Connection, OptionalExtension};
 
-use super::constants::CHAT_HISTORY_LIMIT;
+use super::trim_chat::trim_chat;
 use crate::database::office_database::OfficeDatabase;
 use crate::events::chat_message_event::ChatMessageEvent;
+use crate::floor_plan::constants::SESSION_DESK_PREFIX;
 
 /// Keeps in the database what a restart would otherwise lose: the chat, and the ids of PM's Claude
 /// Code session and of each agent's the founder wrote to directly, so they are resumed.
@@ -18,15 +19,16 @@ impl OfficeHistoryService {
         Self { database }
     }
 
-    /// The chat's last `CHAT_HISTORY_LIMIT` messages, deleting the older ones. A row whose images
-    /// can't be read is logged and left out.
+    /// The chat as it was kept, the oldest message first. A row whose images can't be read is logged
+    /// and left out.
     pub fn read_chat(&self) -> rusqlite::Result<Vec<ChatMessageEvent>> {
         let connection = self.lock();
-        let mut statement = connection.prepare(
-            "SELECT id, actor_id, text, conversation_id, image_ids FROM chat_messages ORDER BY id DESC LIMIT ?1",
-        )?;
-        let mut rows = statement
-            .query_map([CHAT_HISTORY_LIMIT], |row| {
+        trim_chat(&connection, false)?;
+        trim_chat(&connection, true)?;
+        let mut statement = connection
+            .prepare("SELECT id, actor_id, text, conversation_id, image_ids FROM chat_messages ORDER BY id")?;
+        let rows = statement
+            .query_map([], |row| {
                 Ok((
                     row.get::<_, i64>(0)?,
                     row.get::<_, String>(1)?,
@@ -36,10 +38,6 @@ impl OfficeHistoryService {
                 ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
-        rows.reverse();
-        if let Some((oldest_id, ..)) = rows.first() {
-            connection.execute("DELETE FROM chat_messages WHERE id < ?1", [oldest_id])?;
-        }
 
         Ok(rows
             .into_iter()
@@ -64,17 +62,24 @@ impl OfficeHistoryService {
             .collect())
     }
 
+    /// Writes the message down, in place of the oldest one once its kind of conversation holds as many
+    /// as are kept.
     pub fn append_chat(&self, message: &ChatMessageEvent) -> rusqlite::Result<()> {
         let image_ids = message
             .image_ids
             .as_ref()
             .map(|image_ids| serde_json::Value::from(image_ids.clone()).to_string());
-        self.lock().execute(
+        let of_session = message
+            .conversation_id
+            .as_ref()
+            .is_some_and(|conversation_id| conversation_id.starts_with(SESSION_DESK_PREFIX));
+        let connection = self.lock();
+        connection.execute(
             "INSERT INTO chat_messages (actor_id, text, conversation_id, image_ids) VALUES (?1, ?2, ?3, ?4)",
             rusqlite::params![message.actor_id, message.text, message.conversation_id, image_ids],
         )?;
 
-        Ok(())
+        trim_chat(&connection, of_session)
     }
 
     pub fn read_pm_session_id(&self) -> rusqlite::Result<Option<String>> {
@@ -126,7 +131,7 @@ mod tests {
     use crate::database::migrate_database::migrate_database;
     use crate::database::office_database::OfficeDatabase;
     use crate::events::chat_message_event::ChatMessageEvent;
-    use crate::history::constants::CHAT_HISTORY_LIMIT;
+    use crate::history::constants::{CHAT_HISTORY_LIMIT, SESSION_CHAT_HISTORY_LIMIT};
 
     fn open_test_database() -> OfficeDatabase {
         let mut connection = Connection::open_in_memory().unwrap();
@@ -178,6 +183,35 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM chat_messages", [], |row| row.get(0))
             .unwrap();
         assert_eq!(count, CHAT_HISTORY_LIMIT);
+    }
+
+    #[test]
+    fn keeps_the_office_own_chat_however_much_the_sessions_outside_it_say() {
+        let history = OfficeHistoryService::new(open_test_database());
+        let said_outside = |text: String| ChatMessageEvent {
+            actor_id: "session-464ad7ab".to_owned(),
+            conversation_id: Some("session-464ad7ab".to_owned()),
+            ..message(&text)
+        };
+        let to_hr = ChatMessageEvent {
+            conversation_id: Some("hr".to_owned()),
+            ..message("Hire a tester")
+        };
+        history.append_chat(&message("Morning")).unwrap();
+        history.append_chat(&to_hr).unwrap();
+        for index in 0..=CHAT_HISTORY_LIMIT {
+            history.append_chat(&said_outside(format!("message {index}"))).unwrap();
+        }
+
+        let chat = history.read_chat().unwrap();
+
+        let kept = usize::try_from(SESSION_CHAT_HISTORY_LIMIT).unwrap();
+        assert_eq!(chat.len(), 2 + kept);
+        assert_eq!(chat[..2], [message("Morning"), to_hr]);
+        assert_eq!(
+            chat.last(),
+            Some(&said_outside(format!("message {CHAT_HISTORY_LIMIT}")))
+        );
     }
 
     #[test]

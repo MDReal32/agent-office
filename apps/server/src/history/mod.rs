@@ -10,3 +10,4 @@ pub mod office_history_service;
 pub mod save_message_image;
 pub mod start_chat_recorder;
 pub mod to_chat_record;
+pub mod trim_chat;

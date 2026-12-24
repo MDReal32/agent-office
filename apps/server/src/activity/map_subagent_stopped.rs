@@ -1,7 +1,7 @@
 use super::activity_context::ActivityContext;
 use super::subagent_stopped::SubagentStopped;
-use super::with_arrival::with_arrival;
 use crate::events::office_event::OfficeEvent;
+use crate::events::with_arrival::with_arrival;
 use crate::events::work_finished_status::WorkFinishedStatus;
 
 /// A subagent's report is its handback when it gave one, else its closing text. Claude Code's own

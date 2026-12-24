@@ -7,6 +7,8 @@ pub enum HookError {
     Transcript(std::io::Error),
     #[error("the office's address is wrong: {0}")]
     Address(&'static str),
+    #[error("the plugin gave no key for the office: update the agent-office plugin to the office's version")]
+    Key,
     #[error("couldn't reach the office: {0}")]
     Office(#[from] reqwest::Error),
 }
