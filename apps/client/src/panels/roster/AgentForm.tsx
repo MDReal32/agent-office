@@ -56,7 +56,7 @@ export const AgentForm = ({ existing, initial, messages, rooms, header, onAsk, o
   };
 
   return (
-    <div className="flex h-[min(80vh,46rem)] flex-col sm:flex-row">
+    <div className="flex h-[min(calc(100dvh-13rem),46rem)] flex-col sm:h-[min(80vh,46rem)] sm:flex-row">
       <AgentChat
         entries={chat.entries}
         asking={chat.asking}

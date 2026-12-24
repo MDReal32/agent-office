@@ -115,7 +115,7 @@ export const RosterPanel = ({
   }
 
   return (
-    <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-4">
+    <div className="flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[80vh]">
       <RosterHeader />
       {loadError && <p className="wrap-anywhere text-red-400 text-sm">{loadError}</p>}
       {removeError && <p className="wrap-anywhere text-red-400 text-sm">{removeError}</p>}
