@@ -2,6 +2,7 @@ use serde::Serialize;
 
 use super::brief_question::BriefQuestion;
 use super::company_brief::CompanyBrief;
+use super::trim_blank_lines::trim_blank_lines;
 
 #[derive(Debug, Serialize)]
 struct BriefFrontmatter<'a> {
@@ -16,7 +17,7 @@ pub fn format_company_brief(brief: &CompanyBrief) -> Result<String, serde_norway
         changes: &brief.changes,
     })?;
 
-    Ok(format!("---\n{frontmatter}---\n\n{}\n", brief.text.trim()))
+    Ok(format!("---\n{frontmatter}---\n\n{}\n", trim_blank_lines(&brief.text)))
 }
 
 #[cfg(test)]

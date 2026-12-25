@@ -3,11 +3,12 @@ import { useState } from "react";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { DOCK_SCROLL_CLASS } from "../dock/const";
 import { PanelHeader } from "../dock/PanelHeader";
-import { BUTTON_CLASS } from "../form/const";
+import { useUnsavedWarning } from "../form/use-unsaved-warning";
 import { ChatMarkdown } from "../markdown/ChatMarkdown";
 import { BriefStudyForm } from "./BriefStudyForm";
 import { BriefStudyStatus } from "./BriefStudyStatus";
 import { BriefTextForm } from "./BriefTextForm";
+import { listChangedAnswers } from "./list-changed-answers";
 import { useCompanyBrief } from "./use-company-brief";
 
 interface BriefPanelProps {
@@ -18,12 +19,17 @@ interface BriefPanelProps {
 
 /**
  * What the office knows about the company, which every agent works by. The superadmin has it studied,
- * answers what the study couldn't find and corrects the text; everyone else reads it.
+ * answers what the study couldn't find and corrects the text; everyone else reads it. The
+ * typed answers live here, so they outlast the form while the text is edited or a study runs.
  */
 export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
   const { overview, loadError, save, study } = useCompanyBrief(keeper, open, change);
   const [editing, setEditing] = useState(false);
+  const [typed, setTyped] = useState<ReadonlyMap<string, string>>(new Map());
   const brief = overview?.brief ?? null;
+  const questions = brief?.questions ?? [];
+  const answers = listChangedAnswers(questions, typed);
+  useUnsavedWarning(answers.length > 0);
   const running = overview?.study.status === "running";
   const canChange = keeper.superadmin && overview !== null && !running;
 
@@ -54,11 +60,16 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
               <ChatMarkdown text={brief.changes} />
             </div>
           )}
-          {canChange && <BriefStudyForm questions={brief?.questions ?? []} written={brief !== null} onStudy={study} />}
           {canChange && (
-            <button type="button" onClick={() => setEditing(true)} className={`${BUTTON_CLASS} self-end`}>
-              {brief ? "Edit the text" : "Write it yourself"}
-            </button>
+            <BriefStudyForm
+              questions={questions}
+              typed={typed}
+              onTypedChange={setTyped}
+              answers={answers}
+              written={brief !== null}
+              onStudy={study}
+              onEdit={() => setEditing(true)}
+            />
           )}
           {brief && (
             <div className="wrap-anywhere text-neutral-200 text-sm">

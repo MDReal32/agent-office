@@ -5,7 +5,8 @@ import { MarkdownLink } from "./MarkdownLink";
 /**
  * How each markdown element looks in a chat bubble, sized for the chat's small text on its dark
  * card. `node`, the syntax tree react-markdown passes along, is kept off the DOM. An image is only
- * linked to, since loading one would let a message send what it knows to any address unseen.
+ * linked to, since loading one would let a message send what it knows to any address unseen. A table's
+ * cells never get narrower than a word, whatever the text around it does, so a wide one scrolls.
  */
 export const MARKDOWN_COMPONENTS: Components = {
   p: ({ node: _node, ...props }) => <p className="my-2" {...props} />,
@@ -38,8 +39,10 @@ export const MARKDOWN_COMPONENTS: Components = {
     </div>
   ),
   th: ({ node: _node, ...props }) => (
-    <th className="border border-white/10 bg-white/5 px-2 py-1 text-left font-semibold" {...props} />
+    <th className="border border-white/10 bg-white/5 px-2 py-1 text-left font-semibold wrap-break-word" {...props} />
   ),
-  td: ({ node: _node, ...props }) => <td className="border border-white/10 px-2 py-1 align-top" {...props} />,
+  td: ({ node: _node, ...props }) => (
+    <td className="border border-white/10 px-2 py-1 align-top wrap-break-word" {...props} />
+  ),
   input: ({ node: _node, ...props }) => <input className="mr-1.5 accent-(--accent)" {...props} />
 };

@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 use super::brief_question::BriefQuestion;
 use super::company_brief::CompanyBrief;
+use super::trim_blank_lines::trim_blank_lines;
 use crate::floor_plan::split_frontmatter::split_frontmatter;
 
 #[derive(Debug, Default, Deserialize)]
@@ -23,7 +24,7 @@ pub fn parse_company_brief(markdown: &str) -> Result<CompanyBrief, String> {
     };
 
     Ok(CompanyBrief {
-        text: split.body.trim().to_owned(),
+        text: trim_blank_lines(split.body).to_owned(),
         questions: frontmatter.questions,
         changes: frontmatter.changes,
     })

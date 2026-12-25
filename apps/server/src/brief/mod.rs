@@ -29,3 +29,4 @@ pub mod read_project_history;
 pub mod research_finding;
 pub mod research_findings;
 pub mod research_findings_schema;
+pub mod trim_blank_lines;

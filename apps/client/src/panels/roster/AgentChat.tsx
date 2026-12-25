@@ -1,10 +1,12 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useEffect, useRef } from "react";
 
 import { SendIcon } from "../SendIcon";
 import { ChatMessage } from "./ChatMessage";
 import type { ChatEntry } from "./types/chat-entry";
 
 interface AgentChatProps {
+  text: string;
+  onTextChange: (text: string) => void;
   entries: ChatEntry[];
   asking: boolean;
   error: string | null;
@@ -14,8 +16,7 @@ interface AgentChatProps {
 /**
  * The column beside the agent form where the founder tells Claude what to change.
  */
-export const AgentChat = ({ entries, asking, error, onAsk }: AgentChatProps) => {
-  const [text, setText] = useState("");
+export const AgentChat = ({ text, onTextChange, entries, asking, error, onAsk }: AgentChatProps) => {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export const AgentChat = ({ entries, asking, error, onAsk }: AgentChatProps) => 
       return;
     }
     onAsk(text.trim());
-    setText("");
+    onTextChange("");
   };
 
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -61,7 +62,7 @@ export const AgentChat = ({ entries, asking, error, onAsk }: AgentChatProps) => 
       <form onSubmit={send} className="flex items-end gap-2 border-white/10 border-t p-3">
         <textarea
           value={text}
-          onChange={event => setText(event.target.value)}
+          onChange={event => onTextChange(event.target.value)}
           onKeyDown={sendOnEnter}
           rows={2}
           placeholder="Ask Claude to change it…"

@@ -15,4 +15,10 @@ export const DOCK_CONTENT_SHOWN_CLASS = "visible opacity-100 delay-200 duration-
 
 export const DOCK_CONTENT_HIDDEN_CLASS = "invisible opacity-0 duration-100";
 
-export const DOCK_SCROLL_CLASS = "flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[80vh]";
+/**
+ * A panel ends above the chat's field, with room for the other docks' icons.
+ */
+export const DOCK_SCROLL_CLASS =
+  "flex max-h-[calc(100dvh-17rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[min(80vh,calc(100dvh-10rem))]";
+
+export const DOCK_FORM_HEIGHT_CLASS = "h-[min(calc(100dvh-17rem),46rem)] sm:h-[min(80vh,calc(100dvh-10rem),46rem)]";

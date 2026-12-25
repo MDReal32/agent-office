@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { describeError } from "../../connection/describe-error";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { DOCK_SCROLL_CLASS } from "../dock/const";
+import { useUnsavedWarning } from "../form/use-unsaved-warning";
 import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
 import { AgentPrompt } from "./AgentPrompt";
@@ -50,6 +51,7 @@ export const RosterPanel = ({
   const { roster, loadError, change, draftAgent } = useRoster(keeper, open, plannedRooms);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
   const [promptText, setPromptText] = useState("");
+  useUnsavedWarning(promptText.trim() !== "");
   const [drafting, setDrafting] = useState(false);
   const [drafted, setDrafted] = useState<AgentEditing | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);

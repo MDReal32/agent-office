@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 
+import { unsavedForms } from "../panels/form/unsaved-forms";
 import { readOfficeSession } from "../session/read-office-session";
 import { SignInForm } from "../session/SignInForm";
+import { SignInNotice } from "../session/SignInNotice";
 import { saveOfficeSession } from "../session/save-office-session";
 import { OfficeSessionKeeper } from "../session/session-keeper";
 import type { StoredSession } from "../session/types/stored-session";
@@ -9,14 +11,22 @@ import { useGithubCallback } from "../session/use-github-callback";
 import { OfficePage } from "./OfficePage";
 
 /**
- * The keeper is made once per sign-in, so nothing that happens to the page later remounts the office.
+ * The keeper is made once per sign-in, so nothing that happens to the page later remounts the office. A
+ * sign-in that ends while something typed isn't saved leaves the office on the page until the founder
+ * has copied it.
  */
 export const App = () => {
   const [session, setSession] = useState(readOfficeSession);
   const [notice, setNotice] = useState<string | null>(null);
+  const [endedReason, setEndedReason] = useState<string | null>(null);
 
   const end = useCallback((reason: string | null) => {
+    if (reason && unsavedForms.size > 0) {
+      setEndedReason(reason);
+      return;
+    }
     setNotice(reason);
+    setEndedReason(null);
     setSession(null);
   }, []);
   const keeper = useMemo(() => (session ? new OfficeSessionKeeper(session, end) : null), [session, end]);
@@ -36,5 +46,14 @@ export const App = () => {
     );
   }
 
-  return keeper ? <OfficePage keeper={keeper} /> : <SignInForm notice={notice} />;
+  if (!keeper) {
+    return <SignInForm notice={notice} />;
+  }
+
+  return (
+    <>
+      <OfficePage keeper={keeper} />
+      {endedReason && <SignInNotice reason={endedReason} onLeave={() => end(null)} />}
+    </>
+  );
 };

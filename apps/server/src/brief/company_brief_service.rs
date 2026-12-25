@@ -112,7 +112,7 @@ impl CompanyBriefService {
                         .iter_mut()
                         .find(|asked| asked.question == answer.question)
                 })
-                .ok_or_else(|| brief_question_gone(&answer.question))?;
+                .ok_or_else(brief_question_gone)?;
             question.answer = Some(answer.answer.trim().to_owned()).filter(|text| !is_blank(text));
         }
         if let Some(brief) = &current {

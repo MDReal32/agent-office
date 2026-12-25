@@ -6,6 +6,7 @@ import { BriefDock } from "../panels/brief/BriefDock";
 import { ChatPanel } from "../panels/ChatPanel";
 import { DeskPanel } from "../panels/DeskPanel";
 import { DeskPicker } from "../panels/DeskPicker";
+import { unsavedForms } from "../panels/form/unsaved-forms";
 import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
 import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
@@ -41,8 +42,14 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
+  const leave = () => {
+    if (unsavedForms.size === 0 || window.confirm("Sign out? What you typed and didn't save will be lost.")) {
+      keeper.end(null);
+    }
+  };
+
   return (
-    <div className="relative h-full overflow-hidden">
+    <div className="relative h-full overflow-clip">
       <main className="absolute inset-0">
         {office ? (
           <OfficeCanvas office={office} selectedId={selectedId} onSelect={setSelectedId} />
@@ -51,8 +58,8 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
         )}
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-3">
-        <div className="relative">
-          <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
+        <div className="relative max-w-full">
+          <StatusBar status={status} office={office} limits={limits} onLeave={leave} />
           {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
         </div>
         <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">

@@ -10,6 +10,7 @@ import {
 } from "@agent-office/api";
 import { type ReactNode, useState } from "react";
 
+import { DOCK_FORM_HEIGHT_CLASS } from "../dock/const";
 import { confirmDiscard } from "../form/confirm-discard";
 import { FIELD_CLASS, LABEL_CLASS } from "../form/const";
 import { FormActions } from "../form/FormActions";
@@ -57,6 +58,7 @@ export const AgentForm = ({
   const [agent, setAgent] = useState(initial.agent);
   const [tools, setTools] = useState(initial.agent.tools.join(", "));
   const [roomId, setRoomId] = useState(initial.roomId ?? "");
+  const [request, setRequest] = useState("");
   const edit = (changes: Partial<RosterAgent>) => setAgent(current => ({ ...current, ...changes }));
   const current = { roomId: roomId || null, agent: { ...agent, tools: splitList(tools) } } satisfies AgentDraft;
 
@@ -67,7 +69,7 @@ export const AgentForm = ({
   };
   const chat = useAgentDraftChat(messages, existing?.id ?? null, onAsk, fill);
   const { saving, error, submit } = useFormSubmit(() => onSave(current));
-  const unsaved = hasDraftChanged(current, initial, existing ?? template);
+  const unsaved = hasDraftChanged(current, initial, existing ?? template) || request.trim() !== "";
   useUnsavedWarning(unsaved);
 
   const cancel = () => {
@@ -82,8 +84,10 @@ export const AgentForm = ({
   };
 
   return (
-    <div className="flex h-[min(calc(100dvh-13rem),46rem)] flex-col sm:h-[min(80vh,46rem)] sm:flex-row">
+    <div className={`${DOCK_FORM_HEIGHT_CLASS} flex flex-col sm:flex-row`}>
       <AgentChat
+        text={request}
+        onTextChange={setRequest}
         entries={chat.entries}
         asking={chat.asking}
         error={chat.error}
