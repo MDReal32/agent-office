@@ -31,6 +31,7 @@ pub mod describe_office_room;
 pub mod exceptions;
 pub mod find_rooms_mapping;
 pub mod format_agent_file;
+pub mod insert_setting_after;
 pub mod is_roster_id;
 pub mod office_rooms_service;
 pub mod office_tools_server;
