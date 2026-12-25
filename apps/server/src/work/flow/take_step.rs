@@ -8,6 +8,7 @@ use super::constants::ALPHA_POLL;
 use super::find_test_phase::find_first_test_phase;
 use super::hand_to_alpha::hand_to_alpha;
 use super::interrupt_step::interrupt_step;
+use super::is_learned::is_learned;
 use super::open_step_clone::open_step_clone;
 use super::prepare_step::prepare_step;
 use super::settle_build::settle_build;
@@ -105,7 +106,7 @@ async fn is_ready(
     task: &mut WorkTask,
     has_conflicts: bool,
 ) -> Result<bool, StepError> {
-    if task.phase == TaskPhase::Learn && repository.read_file(&repository.config.brain).is_some() {
+    if task.phase == TaskPhase::Learn && is_learned(repository) {
         task.phase = TaskPhase::Plan;
     }
     if !task.phase.is_test() || task.session_id.is_some() {

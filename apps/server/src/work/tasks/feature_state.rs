@@ -14,3 +14,10 @@ pub enum FeatureState {
     Parked,
     Cancelled,
 }
+
+impl FeatureState {
+    /// Whether there is still something to do for it.
+    pub fn is_unfinished(self) -> bool {
+        matches!(self, Self::Queued | Self::Active | Self::Parked)
+    }
+}

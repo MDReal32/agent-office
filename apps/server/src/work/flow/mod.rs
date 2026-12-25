@@ -17,6 +17,7 @@ pub mod find_test_phase;
 pub mod finish_platform_task;
 pub mod hand_to_alpha;
 pub mod interrupt_step;
+pub mod is_learned;
 pub mod keep_test_files;
 pub mod list_screenshots;
 pub mod open_internal_pull_request;

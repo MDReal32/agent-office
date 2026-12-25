@@ -19,4 +19,9 @@ impl Allowance {
     pub fn may_start(self) -> bool {
         matches!(self, Self::Normal | Self::FewAgents)
     }
+
+    /// Whether the plan is known to be too full for new work.
+    pub fn is_limited(self) -> bool {
+        matches!(self, Self::NoNewTasks | Self::Pause)
+    }
 }

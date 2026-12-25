@@ -365,6 +365,13 @@ impl ProjectRepository {
         Ok(newest)
     }
 
+    /// Whether `whole` already holds `commit`.
+    pub async fn is_part_of(&self, commit: &str, whole: &str) -> bool {
+        self.git(&["merge-base", "--is-ancestor", commit, whole], &self.hub())
+            .await
+            .is_ok()
+    }
+
     /// What the branch only the owner merges to holds now.
     pub async fn base_commit(&self) -> Outcome<String> {
         let base = self.base_branch().await?;

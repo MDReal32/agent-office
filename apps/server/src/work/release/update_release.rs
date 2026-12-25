@@ -13,6 +13,7 @@ use crate::work::flow::work_tools::WorkTools;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::feature_state::FeatureState;
+use crate::work::tasks::work_task::WorkTask;
 use crate::work::text::cut_lines::cut_lines;
 use crate::work::text::hide_secrets::hide_secrets;
 use crate::work::text::one_line::one_line;
@@ -94,7 +95,8 @@ async fn publish(
     let text = write_release_text(&ReleaseFacts {
         features,
         parked: &list_features(tools, &repository.name, &[FeatureState::Parked])?,
-        tasks: &tools.store.tasks()?,
+        cancelled: &list_features(tools, &repository.name, &[FeatureState::Cancelled])?,
+        tasks: &list_unreleased_tasks(tools, repository, &base).await?,
         files: &files,
         pictures: &pictures,
         page: page.as_deref(),
@@ -113,6 +115,25 @@ async fn publish(
         pull_request_url,
         commit,
     })
+}
+
+async fn list_unreleased_tasks(
+    tools: &WorkTools,
+    repository: &ProjectRepository,
+    base: &str,
+) -> rusqlite::Result<Vec<WorkTask>> {
+    let mut unreleased = Vec::new();
+    for task in tools.store.tasks()? {
+        let is_released = match &task.commit {
+            Some(commit) => repository.is_part_of(commit, base).await,
+            None => false,
+        };
+        if task.project == repository.name && !is_released {
+            unreleased.push(task);
+        }
+    }
+
+    Ok(unreleased)
 }
 
 fn list_features(tools: &WorkTools, project: &str, states: &[FeatureState]) -> rusqlite::Result<Vec<Feature>> {

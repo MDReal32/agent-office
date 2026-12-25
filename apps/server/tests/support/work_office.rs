@@ -13,6 +13,8 @@ use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::work::clock::Clock;
+use agent_office::work::messages::answer_other_messages::answer_other_messages;
+use agent_office::work::messages::answer_plain_messages::answer_plain_messages;
 use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
@@ -140,6 +142,17 @@ impl WorkOffice {
         git(&workspace, &["add", "--all"]);
         git(&workspace, &["commit", "--quiet", "-m", "The owner's own"]);
         git(&workspace, &["push", "--quiet", "origin", "HEAD:main"]);
+    }
+
+    /// Has the owner say something, and answers what the office says back.
+    pub async fn say(&self, text: &str) -> String {
+        self.told();
+        let work = &self.state.work;
+        work.receive(&uuid::Uuid::new_v4().to_string(), text).unwrap();
+        answer_plain_messages(work).await.unwrap();
+        answer_other_messages(work).await.unwrap();
+
+        self.told().join("\n---\n")
     }
 
     /// Looks for work once, and lets what it started end.

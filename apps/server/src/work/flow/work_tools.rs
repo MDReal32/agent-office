@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
+use tokio::sync::Notify;
 
 use crate::claude::claude_starter::ClaudeStarter;
 use crate::company::company_facts::CompanyFacts;
@@ -37,6 +38,8 @@ pub struct WorkTools {
     pub platform: TaskPlatformService,
     pub secrets: SecretReaderService,
     pub http: reqwest::Client,
+    /// Wakes the messenger when there is something to send.
+    pub outgoing: Notify,
     /// What no agent's command may read.
     pub hidden: Vec<PathBuf>,
 }
@@ -61,6 +64,7 @@ impl WorkTools {
         if let Err(error) = self.store.add_outgoing(&hide_secrets(text)) {
             tracing::error!(%error, "a message for the owner can't be kept");
         }
+        self.outgoing.notify_one();
     }
 
     /// The company's day, as `2026-12-25`.

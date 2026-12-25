@@ -33,6 +33,8 @@ pub struct WorkService {
     pub running: Mutex<HashMap<i64, RunningStep>>,
     pub wake: Arc<Notify>,
     pub releases: ReleaseService,
+    /// Tells whoever answers the owner that a message came.
+    pub inbox: watch::Sender<()>,
 }
 
 impl WorkService {
@@ -42,6 +44,7 @@ impl WorkService {
             tools,
             running: Mutex::default(),
             wake: Arc::new(Notify::new()),
+            inbox: watch::Sender::new(()),
         }
     }
 
@@ -114,6 +117,26 @@ impl WorkService {
         self.lock().values().filter(|step| !step.handle.is_finished()).count()
     }
 
+    /// Takes a message of the owner's, once, by the name its messenger knows it by.
+    pub fn receive(&self, source_id: &str, text: &str) -> rusqlite::Result<()> {
+        if self.tools.store.add_incoming(source_id, text)? {
+            self.inbox.send_replace(());
+        }
+
+        Ok(())
+    }
+
+    /// Has the steps of a feature the owner paused save and stop.
+    pub fn save_feature(&self, feature_id: i64) -> rusqlite::Result<()> {
+        for task in self.tools.store.tasks()? {
+            if task.feature_id == feature_id {
+                self.order_one(task.id, StepOrder::Save);
+            }
+        }
+
+        Ok(())
+    }
+
     /// Stops the step of a task the owner cancelled.
     pub fn stop_task(&self, task_id: i64) {
         if let Some(step) = self.lock().get(&task_id) {
@@ -124,13 +147,13 @@ impl WorkService {
     /// Tells every running step to save, once.
     fn order_all(&self, order: StepOrder) {
         for step in self.lock().values() {
-            step.orders.send_if_modified(|current| {
-                let is_new = *current == StepOrder::GoOn;
-                if is_new {
-                    *current = order;
-                }
-                is_new
-            });
+            give_order(step, order);
+        }
+    }
+
+    fn order_one(&self, task_id: i64, order: StepOrder) {
+        if let Some(step) = self.lock().get(&task_id) {
+            give_order(step, order);
         }
     }
 
@@ -315,4 +338,14 @@ impl WorkService {
     fn lock(&self) -> MutexGuard<'_, HashMap<i64, RunningStep>> {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+fn give_order(step: &RunningStep, order: StepOrder) {
+    step.orders.send_if_modified(|current| {
+        let is_new = *current == StepOrder::GoOn;
+        if is_new {
+            *current = order;
+        }
+        is_new
+    });
 }

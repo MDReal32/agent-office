@@ -4,6 +4,7 @@
 pub mod brain;
 pub mod clock;
 pub mod flow;
+pub mod messages;
 pub mod platform;
 pub mod prompts;
 pub mod queue;

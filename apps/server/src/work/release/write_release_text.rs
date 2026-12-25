@@ -54,7 +54,7 @@ fn collect_risks(facts: &ReleaseFacts<'_>) -> Vec<String> {
     for feature in facts.features {
         add_new(&mut risks, feature.risks.iter().cloned());
     }
-    for feature in facts.parked {
+    for feature in facts.parked.iter().chain(facts.cancelled) {
         let done: Vec<&str> = facts
             .tasks
             .iter()
@@ -277,6 +277,7 @@ mod tests {
         let text = write_release_text(&ReleaseFacts {
             features: &[feature],
             parked: &[parked],
+            cancelled: &[],
             tasks: &[half],
             files: &["db/migrations/1.sql".to_owned()],
             pictures: &[picture],

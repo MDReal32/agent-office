@@ -35,6 +35,14 @@ impl ProjectBrain {
         &self.text
     }
 
+    /// Whether it says anything beside what the owner corrected, so nobody needs to learn the project.
+    pub fn is_learned(&self) -> bool {
+        self.text
+            .lines()
+            .filter(|line| !line.trim().is_empty() && !line.starts_with('#') && !line.contains(OWNER_MARK))
+            .any(|line| !INTRODUCTION.contains(line))
+    }
+
     pub fn rules(&self) -> Vec<BrainRule> {
         self.text.lines().filter_map(read_rule).collect()
     }
@@ -164,6 +172,16 @@ mod tests {
                 "R1 Show an error when the network is gone."
             ]
         );
+    }
+
+    #[test]
+    fn still_has_to_be_learned_when_it_holds_only_the_owners_rules() {
+        let mut brain = ProjectBrain::empty();
+        brain.add_owner_rule("Never use a purple button.");
+        assert!(!brain.is_learned());
+
+        brain.add_fact(BrainSection::Vision, "A shop for books.", true);
+        assert!(brain.is_learned());
     }
 
     #[test]

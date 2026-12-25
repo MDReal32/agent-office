@@ -11,6 +11,12 @@ use crate::work::tasks::feature::Feature;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 
+const FINISH_INCOMING: &str = "UPDATE work_inbox SET handled = 1, text = '' WHERE id = ?1";
+
+/// Without a messenger only the newest messages for the owner are kept.
+const KEEP_NEWEST_OUTGOING: &str =
+    "DELETE FROM work_outbox WHERE id NOT IN (SELECT id FROM work_outbox ORDER BY id DESC LIMIT 200)";
+
 /// Keeps the features, their tasks, what the office remembers between runs, and the messages to and
 /// from the owner. A task or feature is changed in one go under the database's lock, so a step that
 /// ends and a word of the owner's never undo each other.
@@ -29,6 +35,20 @@ impl WorkStoreService {
         connection.execute("INSERT INTO work_features (body) VALUES ('')", [])?;
         feature.id = connection.last_insert_rowid();
         write(&connection, "work_features", feature.id, &feature)?;
+
+        Ok(feature)
+    }
+
+    /// Adds a feature the owner asked for in a message, and puts the message away with it, so none is
+    /// lost or taken twice.
+    pub fn add_feature_from(&self, message_id: i64, mut feature: Feature) -> rusqlite::Result<Feature> {
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        transaction.execute("INSERT INTO work_features (body) VALUES ('')", [])?;
+        feature.id = transaction.last_insert_rowid();
+        write(&transaction, "work_features", feature.id, &feature)?;
+        transaction.execute(FINISH_INCOMING, [message_id])?;
+        transaction.commit()?;
 
         Ok(feature)
     }
@@ -124,10 +144,23 @@ impl WorkStoreService {
     }
 
     pub fn add_outgoing(&self, text: &str) -> rusqlite::Result<()> {
-        self.lock()
-            .execute("INSERT INTO work_outbox (text) VALUES (?1)", [text])?;
+        let connection = self.lock();
+        connection.execute("INSERT INTO work_outbox (text) VALUES (?1)", [text])?;
+        connection.execute(KEEP_NEWEST_OUTGOING, [])?;
 
         Ok(())
+    }
+
+    pub fn outgoing(&self) -> rusqlite::Result<Vec<OutgoingMessage>> {
+        self.lock()
+            .prepare("SELECT id, text FROM work_outbox ORDER BY id")?
+            .query_map([], |row| {
+                Ok(OutgoingMessage {
+                    id: row.get(0)?,
+                    text: row.get(1)?,
+                })
+            })?
+            .collect()
     }
 
     pub fn next_outgoing(&self) -> rusqlite::Result<Option<OutgoingMessage>> {
@@ -171,8 +204,7 @@ impl WorkStoreService {
     }
 
     pub fn finish_incoming(&self, id: i64) -> rusqlite::Result<()> {
-        self.lock()
-            .execute("UPDATE work_inbox SET handled = 1, text = '' WHERE id = ?1", [id])?;
+        self.lock().execute(FINISH_INCOMING, [id])?;
 
         Ok(())
     }

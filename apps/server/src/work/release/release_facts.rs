@@ -9,6 +9,9 @@ pub struct ReleaseFacts<'a> {
     pub features: &'a [Feature],
     /// What is parked and only the owner can unblock.
     pub parked: &'a [Feature],
+    /// What the owner gave up, of which some may be built.
+    pub cancelled: &'a [Feature],
+    /// The tasks that aren't in the owner's branch yet.
     pub tasks: &'a [WorkTask],
     /// Which files the release changes.
     pub files: &'a [String],

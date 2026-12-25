@@ -2,6 +2,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use tokio::sync::Notify;
+
 use super::constants::HTTP_TIMEOUT;
 use super::work_service::WorkService;
 use super::work_sources::WorkSources;
@@ -86,6 +88,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         secrets,
         http,
         hidden,
+        outgoing: Notify::new(),
         config: sources.config,
     })))
 }
