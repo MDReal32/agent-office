@@ -13,9 +13,11 @@ use crate::work::tasks::work_task::WorkTask;
 
 const FINISH_INCOMING: &str = "UPDATE work_inbox SET handled = 1, text = '' WHERE id = ?1";
 
-/// Without a messenger only the newest messages for the owner are kept.
 const KEEP_NEWEST_OUTGOING: &str =
-    "DELETE FROM work_outbox WHERE id NOT IN (SELECT id FROM work_outbox ORDER BY id DESC LIMIT 200)";
+    "DELETE FROM work_outbox WHERE id NOT IN (SELECT id FROM work_outbox ORDER BY id DESC LIMIT ?1)";
+
+/// How many messages for the owner are kept while no messenger sends them.
+const OUTGOING_LIMIT: u32 = 200;
 
 /// Keeps the features, their tasks, what the office remembers between runs, and the messages to and
 /// from the owner. A task or feature is changed in one go under the database's lock, so a step that
@@ -146,7 +148,13 @@ impl WorkStoreService {
     pub fn add_outgoing(&self, text: &str) -> rusqlite::Result<()> {
         let connection = self.lock();
         connection.execute("INSERT INTO work_outbox (text) VALUES (?1)", [text])?;
-        connection.execute(KEEP_NEWEST_OUTGOING, [])?;
+        connection.execute(KEEP_NEWEST_OUTGOING, [OUTGOING_LIMIT])?;
+
+        Ok(())
+    }
+
+    pub fn keep_newest_outgoing(&self, count: u32) -> rusqlite::Result<()> {
+        self.lock().execute(KEEP_NEWEST_OUTGOING, [count])?;
 
         Ok(())
     }

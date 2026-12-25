@@ -3,6 +3,7 @@
 
 pub mod brain;
 pub mod clock;
+pub mod discord;
 pub mod flow;
 pub mod messages;
 pub mod platform;

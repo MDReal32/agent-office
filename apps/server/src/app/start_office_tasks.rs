@@ -3,6 +3,7 @@ use crate::activity::end_silent_sessions::end_silent_sessions;
 use crate::database::database_error::DatabaseError;
 use crate::hiring::check_hires::check_hires;
 use crate::history::start_chat_recorder::start_chat_recorder;
+use crate::work::discord::start_discord::start_discord;
 use crate::work::messages::attend_messages::attend_messages;
 
 /// Starts what runs beside the routes for as long as the office does: the chat's recorder, which
@@ -16,6 +17,7 @@ pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
     if !state.config.work.projects.is_empty() {
         tokio::spawn(state.work.clone().run());
         tokio::spawn(attend_messages(state.work.clone()));
+        tokio::spawn(start_discord(state.work.clone()));
     }
 
     Ok(())

@@ -179,3 +179,9 @@ pub const KEPT_MESSAGE: &str = "kept-message";
 pub const SEND_RETRY: Duration = Duration::from_secs(5);
 
 pub const SEND_RETRY_LIMIT: Duration = Duration::from_mins(5);
+
+/// Whether the owner ever had a messenger.
+pub const HAD_MESSENGER: &str = "had-messenger";
+
+/// How many of the messages from before the first messenger still go out.
+pub const FIRST_MESSAGES: u32 = 5;

@@ -1,0 +1,322 @@
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use futures_util::{SinkExt, StreamExt};
+use indexmap::IndexMap;
+use serde_json::{Value, json};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::broadcast;
+use tokio_tungstenite::accept_async;
+use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::protocol::CloseFrame;
+
+pub const BOT_TOKEN: &str = "the-bot-token";
+pub const OWNER: &str = "42";
+pub const DIRECT_CHANNEL: &str = "500";
+
+const HEARTBEAT: Duration = Duration::from_millis(200);
+
+/// Discord's REST routes and its gateway on this machine, as far as the office uses them. It can go
+/// down, forget its sessions and refuse a bot.
+#[derive(Debug, Clone)]
+pub struct FakeDiscord {
+    pub address: String,
+    gateway: String,
+    state: Arc<Mutex<FakeDiscordState>>,
+    events: broadcast::Sender<Value>,
+    breaks: broadcast::Sender<()>,
+}
+
+#[derive(Debug, Default)]
+struct FakeDiscordState {
+    is_down: bool,
+    is_silent: bool,
+    refuses_content: bool,
+    forgets_sessions: bool,
+    last_id: u64,
+    history: Vec<Value>,
+    missed: Vec<Value>,
+    sent: IndexMap<String, (String, Value)>,
+    introductions: Vec<Value>,
+    heartbeats: usize,
+}
+
+impl FakeDiscord {
+    pub async fn start() -> Self {
+        let rest = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let gateway = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let discord = Self {
+            address: format!("http://{}", rest.local_addr().unwrap()),
+            gateway: format!("ws://{}", gateway.local_addr().unwrap()),
+            state: Arc::new(Mutex::new(FakeDiscordState {
+                last_id: 2_000_000_000_000_000_000,
+                ..FakeDiscordState::default()
+            })),
+            events: broadcast::channel(64).0,
+            breaks: broadcast::channel(4).0,
+        };
+        let routes = Router::new()
+            .route("/gateway/bot", get(tell_gateway))
+            .route("/users/@me/channels", post(open_direct_channel))
+            .route("/channels/{id}/messages", get(list_messages).post(take_message))
+            .with_state(discord.clone());
+        tokio::spawn(async move { axum::serve(rest, routes).await.unwrap() });
+        let served = discord.clone();
+        tokio::spawn(async move {
+            while let Ok((stream, _)) = gateway.accept().await {
+                tokio::spawn(served.clone().serve(stream));
+            }
+        });
+
+        discord
+    }
+
+    /// Ends every connection and answers nothing until it is up again.
+    pub fn go_down(&self) {
+        self.lock().is_down = true;
+        self.breaks.send(()).unwrap_or_default();
+    }
+
+    pub fn come_back(&self) {
+        self.lock().is_down = false;
+    }
+
+    pub fn forget_sessions(&self) {
+        self.lock().forgets_sessions = true;
+    }
+
+    pub fn refuse_content(&self) {
+        self.lock().refuses_content = true;
+    }
+
+    pub fn stop_acknowledging(&self, is_silent: bool) {
+        self.lock().is_silent = is_silent;
+    }
+
+    /// Somebody writes to the bot. The changes are over a plain direct message of the owner's.
+    pub fn write(&self, text: &str, changes: Value) {
+        let mut state = self.lock();
+        state.last_id += 1;
+        let mut message = json!({
+            "id": state.last_id.to_string(),
+            "channel_id": DIRECT_CHANNEL,
+            "author": { "id": OWNER },
+            "content": text,
+            "type": 0
+        });
+        for (name, value) in changes.as_object().unwrap() {
+            message[name] = value.clone();
+        }
+        state.history.push(message.clone());
+        if state.is_down || self.events.send(message.clone()).is_err() {
+            state.missed.push(message);
+        }
+    }
+
+    /// What the bot sent, with the channel it went to.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.lock()
+            .sent
+            .values()
+            .map(|(channel, body)| (channel.clone(), body["content"].as_str().unwrap().to_owned()))
+            .collect()
+    }
+
+    pub fn sent_bodies(&self) -> Vec<Value> {
+        self.lock().sent.values().map(|(_, body)| body.clone()).collect()
+    }
+
+    /// What the bot opened its connections with.
+    pub fn introductions(&self) -> Vec<Value> {
+        self.lock().introductions.clone()
+    }
+
+    pub fn heartbeats(&self) -> usize {
+        self.lock().heartbeats
+    }
+
+    fn lock(&self) -> MutexGuard<'_, FakeDiscordState> {
+        self.state.lock().unwrap()
+    }
+
+    async fn serve(self, stream: TcpStream) {
+        if self.lock().is_down {
+            return;
+        }
+        let mut events = self.events.subscribe();
+        let mut breaks = self.breaks.subscribe();
+        let mut socket = accept_async(stream).await.unwrap();
+        let hello = json!({ "op": 10, "d": { "heartbeat_interval": HEARTBEAT.as_millis() as u64 } });
+        socket.send(Message::text(hello.to_string())).await.unwrap();
+        let mut sequence = 0;
+        loop {
+            let mut answers = Vec::new();
+            tokio::select! {
+                _ = breaks.recv() => return,
+                event = events.recv() => {
+                    let Ok(event) = event else { return };
+                    answers.push(("MESSAGE_CREATE", event));
+                }
+                frame = socket.next() => {
+                    let Some(Ok(Message::Text(text))) = frame else { return };
+                    let payload: Value = serde_json::from_str(&text).unwrap();
+                    match self.answer(&payload) {
+                        Answer::Events(events) => answers = events,
+                        Answer::Payload(payload) => {
+                            if socket.send(Message::text(payload.to_string())).await.is_err() {
+                                return;
+                            }
+                        }
+                        Answer::Close(code) => {
+                            let frame = CloseFrame { code: code.into(), reason: "".into() };
+                            socket.close(Some(frame)).await.unwrap_or_default();
+                            return;
+                        }
+                        Answer::Nothing => {}
+                    }
+                }
+            }
+            for (name, event) in answers {
+                sequence += 1;
+                let payload = json!({ "op": 0, "t": name, "s": sequence, "d": event });
+                if socket.send(Message::text(payload.to_string())).await.is_err() {
+                    return;
+                }
+            }
+        }
+    }
+
+    fn answer(&self, payload: &Value) -> Answer {
+        let mut state = self.lock();
+        match payload["op"].as_u64().unwrap() {
+            1 => {
+                state.heartbeats += 1;
+                if state.is_silent {
+                    return Answer::Nothing;
+                }
+                Answer::Payload(json!({ "op": 11 }))
+            }
+            2 => {
+                state.introductions.push(payload.clone());
+                if payload["d"]["token"] != BOT_TOKEN {
+                    return Answer::Close(4004);
+                }
+                if state.refuses_content && payload["d"]["intents"].as_u64().unwrap() & (1 << 15) != 0 {
+                    return Answer::Close(4014);
+                }
+                state.forgets_sessions = false;
+                state.missed.clear();
+                Answer::Events(vec![(
+                    "READY",
+                    json!({ "session_id": "session-1", "resume_gateway_url": self.gateway }),
+                )])
+            }
+            6 => {
+                state.introductions.push(payload.clone());
+                if state.forgets_sessions {
+                    return Answer::Payload(json!({ "op": 9, "d": false }));
+                }
+                let mut events: Vec<_> = state
+                    .missed
+                    .drain(..)
+                    .map(|message| ("MESSAGE_CREATE", message))
+                    .collect();
+                events.push(("RESUMED", json!({})));
+                Answer::Events(events)
+            }
+            _ => Answer::Nothing,
+        }
+    }
+
+    fn refuse(&self, headers: &HeaderMap) -> Option<Response> {
+        if self.lock().is_down {
+            return Some(StatusCode::SERVICE_UNAVAILABLE.into_response());
+        }
+        let is_known = headers
+            .get("authorization")
+            .is_some_and(|value| *value == format!("Bot {BOT_TOKEN}"));
+        let is_named = headers
+            .get("user-agent")
+            .is_some_and(|value| value.to_str().unwrap().starts_with("DiscordBot ("));
+
+        (!is_known || !is_named).then(|| {
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "message": "401: Unauthorized" })),
+            )
+                .into_response()
+        })
+    }
+}
+
+enum Answer {
+    Events(Vec<(&'static str, Value)>),
+    Payload(Value),
+    Close(u16),
+    Nothing,
+}
+
+async fn tell_gateway(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
+    discord
+        .refuse(&headers)
+        .unwrap_or_else(|| Json(json!({ "url": discord.gateway })).into_response())
+}
+
+async fn open_direct_channel(
+    State(discord): State<FakeDiscord>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    assert_eq!(body["recipient_id"], OWNER);
+
+    discord
+        .refuse(&headers)
+        .unwrap_or_else(|| Json(json!({ "id": DIRECT_CHANNEL })).into_response())
+}
+
+async fn list_messages(
+    State(discord): State<FakeDiscord>,
+    Path(channel): Path<String>,
+    Query(query): Query<IndexMap<String, u64>>,
+    headers: HeaderMap,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    let state = discord.lock();
+    let mut page: Vec<Value> = state
+        .history
+        .iter()
+        .filter(|message| message["channel_id"] == *channel)
+        .filter(|message| message["id"].as_str().unwrap().parse::<u64>().unwrap() > query["after"])
+        .take(usize::try_from(query["limit"]).unwrap())
+        .cloned()
+        .collect();
+    page.reverse();
+
+    Json(page).into_response()
+}
+
+async fn take_message(
+    State(discord): State<FakeDiscord>,
+    Path(channel): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    if body["content"].as_str().unwrap().chars().count() > 2000 {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let nonce = body["nonce"].as_str().unwrap().to_owned();
+    assert!(nonce.len() <= 25, "{nonce}");
+    discord.lock().sent.entry(nonce).or_insert((channel, body));
+
+    Json(json!({ "id": "1" })).into_response()
+}
