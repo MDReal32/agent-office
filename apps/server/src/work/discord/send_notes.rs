@@ -1,4 +1,4 @@
-use super::constants::{SEND_LOOK, SEND_RETRY, SEND_RETRY_LIMIT};
+use super::constants::{FORBIDDEN_WAIT, SEND_LOOK, SEND_RETRY, SEND_RETRY_LIMIT};
 use super::discord_api::DiscordApi;
 use super::discord_link::DiscordLink;
 use super::edit_progress::edit_progress;
@@ -24,6 +24,11 @@ pub async fn send_notes(tools: &WorkTools, api: &DiscordApi, link: &DiscordLink)
             Err(SendError::NotBefore { wait, reason }) => {
                 tracing::warn!(reason, ?wait, "writing to the owner has to wait");
                 tokio::time::sleep(wait).await;
+                continue;
+            }
+            Err(SendError::Forbidden(reason)) => {
+                tracing::warn!(reason, "the bot may not write to the owner");
+                tokio::time::sleep(FORBIDDEN_WAIT).await;
                 continue;
             }
             Err(error) => {

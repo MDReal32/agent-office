@@ -2,13 +2,16 @@
 //! `AGENT_OFFICE_` environment variable overriding its setting.
 
 pub mod apply_setting_overrides;
+pub mod check_discord_id;
 pub mod check_github_host;
 pub mod check_office_url;
 pub mod claude_credential;
 pub mod constants;
+pub mod discord_settings;
 pub mod environment;
 pub mod is_bare_host;
 pub mod office_settings;
+pub mod read_discord_settings;
 pub mod read_environment;
 pub mod read_saved_settings;
 pub mod read_time_zone;

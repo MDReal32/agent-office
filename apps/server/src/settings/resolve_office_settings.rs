@@ -5,6 +5,7 @@ use super::claude_credential::ClaudeCredential;
 use super::constants::{DEFAULT_GITHUB_HOST, DEFAULT_OFFICE_URL};
 use super::environment::Environment;
 use super::office_settings::OfficeSettings;
+use super::read_discord_settings::read_discord_settings;
 use super::saved_settings::SavedSettings;
 use super::setting_key::SettingKey;
 use super::settings_error::SettingsError;
@@ -60,6 +61,13 @@ pub fn resolve_office_settings(
         );
     }
 
+    let discord = read_discord_settings(&settings).unwrap_or_else(|wrong| {
+        for (key, message) in wrong {
+            refuse(key, message);
+        }
+        None
+    });
+
     if !issues.is_empty() {
         return Err(SettingsError::Invalid(issues.join("\n")));
     }
@@ -71,6 +79,7 @@ pub fn resolve_office_settings(
         github_client_secret,
         claude_credential,
         claude_token,
+        discord,
     })
 }
 
@@ -106,6 +115,7 @@ mod tests {
                 github_client_secret: None,
                 claude_credential: ClaudeCredential::Login,
                 claude_token: None,
+                discord: None,
             }
         );
     }

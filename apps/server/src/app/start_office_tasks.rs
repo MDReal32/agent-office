@@ -17,7 +17,7 @@ pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
     if !state.config.work.projects.is_empty() {
         tokio::spawn(state.work.clone().run());
         tokio::spawn(attend_messages(state.work.clone()));
-        tokio::spawn(start_discord(state.work.clone()));
+        tokio::spawn(start_discord(state.work.clone(), state.settings.discord.clone()));
     }
 
     Ok(())

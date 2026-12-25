@@ -1,6 +1,6 @@
 use super::constants::SEEN_MESSAGE;
 use super::discord_message::DiscordMessage;
-use super::discord_settings::DiscordSettings;
+use crate::settings::discord_settings::DiscordSettings;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::service::work_service::WorkService;
 

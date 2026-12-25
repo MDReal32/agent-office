@@ -11,6 +11,7 @@ pub mod fake_github;
 pub mod fake_github_call;
 pub mod fake_programs;
 pub mod fake_pull_requests;
+pub mod fake_server;
 pub mod occupant;
 pub mod office_response;
 pub mod play_good_agent;

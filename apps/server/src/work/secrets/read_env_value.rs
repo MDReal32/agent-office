@@ -22,9 +22,9 @@ mod tests {
 
     #[test]
     fn reads_one_value_and_no_other() {
-        let text = "# DISCORD_BOT_TOKEN=old\nexport DISCORD_BOT_TOKEN=\"a b=c\" # the bot\nEMPTY=\nPLAIN=1 # one\n";
+        let text = "# TASKS_TOKEN=old\nexport TASKS_TOKEN=\"a b=c\" # the tasks\nEMPTY=\nPLAIN=1 # one\n";
 
-        assert_eq!(read_env_value(text, "DISCORD_BOT_TOKEN").unwrap(), "a b=c");
+        assert_eq!(read_env_value(text, "TASKS_TOKEN").unwrap(), "a b=c");
         assert_eq!(read_env_value(text, "PLAIN").unwrap(), "1");
         assert_eq!(read_env_value(text, "EMPTY"), None);
         assert_eq!(read_env_value(text, "BOT_TOKEN"), None);

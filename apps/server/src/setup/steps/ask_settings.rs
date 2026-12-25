@@ -1,4 +1,5 @@
 use super::ask_claude_credential::ask_claude_credential;
+use super::ask_discord::ask_discord;
 use super::ask_github_app::ask_github_app;
 use super::ask_github_host::ask_github_host;
 use super::ask_github_org::ask_github_org;
@@ -26,6 +27,8 @@ pub async fn ask_settings(
         ask_github_app(prompter, context, &office_url, &github_host, &github_org, saved).await?;
     let (claude_credential, claude_token) = ask_claude_credential(prompter, saved)?;
 
+    let discord = ask_discord(prompter, context, saved).await?;
+
     let mut settings = SavedSettings::from([
         (SettingKey::OfficeUrl, office_url),
         (SettingKey::GithubHost, github_host),
@@ -36,6 +39,7 @@ pub async fn ask_settings(
     if let Some(token) = claude_token {
         settings.insert(SettingKey::ClaudeToken, token);
     }
+    settings.extend(discord);
     resolve_office_settings(&settings, &Environment::new())?;
 
     Ok(SetupAnswers { settings, github_org })

@@ -65,6 +65,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
     Ok(WorkService::new(Arc::new(WorkTools {
         company: sources.company,
         coordinator: sources.coordinator,
+        floor_plan: sources.floor_plan.clone(),
         workspace_root: sources.workspace_root,
         store: WorkStoreService::new(sources.database),
         usage: usage.clone(),

@@ -9,6 +9,9 @@ pub enum SendError {
     /// Discord takes nothing before this time is over.
     #[error("{reason}")]
     NotBefore { wait: Duration, reason: String },
+    /// The bot may not do it, until somebody changes what it may.
+    #[error("{0}")]
+    Forbidden(String),
     /// It will never be taken.
     #[error("{0}")]
     Refused(String),

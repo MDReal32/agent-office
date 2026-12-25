@@ -1,4 +1,5 @@
 use super::claude_credential::ClaudeCredential;
+use super::discord_settings::DiscordSettings;
 
 /// The office's settings once checked, with the defaults filled in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,4 +10,5 @@ pub struct OfficeSettings {
     pub github_client_secret: Option<String>,
     pub claude_credential: ClaudeCredential,
     pub claude_token: Option<String>,
+    pub discord: Option<DiscordSettings>,
 }

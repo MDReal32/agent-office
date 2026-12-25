@@ -6,6 +6,7 @@ use tokio::sync::Notify;
 
 use crate::claude::claude_starter::ClaudeStarter;
 use crate::company::company_facts::CompanyFacts;
+use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
 use crate::work::clock::Clock;
@@ -28,6 +29,7 @@ pub struct WorkTools {
     pub config: WorkConfig,
     pub company: Arc<CompanyFacts>,
     pub coordinator: String,
+    pub floor_plan: Arc<FloorPlanService>,
     pub workspace_root: Arc<PathBuf>,
     pub store: WorkStoreService,
     pub usage: Arc<UsageWatchService>,

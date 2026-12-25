@@ -37,6 +37,7 @@ mod tests {
             github_client_secret: None,
             claude_credential,
             claude_token: Some("office-token".to_owned()),
+            discord: None,
         }
     }
 

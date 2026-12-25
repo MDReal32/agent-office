@@ -6,6 +6,7 @@ use super::terminal::terminal_prompter::TerminalPrompter;
 use crate::github::build_github_endpoints::build_github_endpoints;
 use crate::settings::read_environment::read_environment;
 use crate::settings::read_time_zone::read_time_zone;
+use crate::work::discord::constants::DISCORD_API;
 
 const TITLE: &str = "Agent office setup";
 
@@ -21,6 +22,7 @@ pub async fn setup_in_terminal() -> Result<bool, SetupError> {
         environment: read_environment(),
         time_zone: read_time_zone(),
         find_github: Box::new(build_github_endpoints),
+        discord_api: DISCORD_API.to_owned(),
     };
     let mut prompter = TerminalPrompter::open(TITLE)?;
 

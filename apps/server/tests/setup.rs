@@ -15,6 +15,8 @@ use agent_office::setup::setup_error::SetupError;
 use agent_office::workspace::load_office_config::load_office_config;
 use serde_json::{Value, json};
 use support::copy_test_workspace::copy_test_workspace;
+use support::fake_discord::{BOT_TOKEN, FakeDiscord, MANAGER_TOKEN};
+use support::fake_server::SERVER;
 use support::scripted_prompter::ScriptedPrompter;
 use support::serve_github_check::serve_github_check;
 use tempfile::TempDir;
@@ -22,7 +24,7 @@ use tempfile::TempDir;
 /// Names and texts of the files a workspace starts with.
 type WorkspaceFiles = &'static [(&'static str, &'static str)];
 
-const FIRST_ANSWERS: [&str; 9] = [
+const FIRST_ANSWERS: [&str; 10] = [
     "http://localhost:4100",
     "",
     "",
@@ -32,11 +34,12 @@ const FIRST_ANSWERS: [&str; 9] = [
     "right-secret",
     "setup-token",
     "tok",
+    "",
 ];
 
-const FRESH_ANSWERS: [&str; 7] = ["", "", "", "new-org", "Iv1.right", "right-secret", ""];
+const FRESH_ANSWERS: [&str; 8] = ["", "", "", "new-org", "Iv1.right", "right-secret", "", ""];
 
-const KEEP_ANSWERS: [&str; 7] = [""; 7];
+const KEEP_ANSWERS: [&str; 8] = [""; 8];
 
 fn checkout() -> OfficeSource {
     OfficeSource::Checkout(PathBuf::from("/opt/agent-office"))
@@ -58,7 +61,8 @@ fn create_workspace() -> TempDir {
     workspace
 }
 
-async fn set_up_from(
+async fn set_up_with(
+    discord_api: &str,
     directory: &Path,
     office_source: OfficeSource,
     answers: &[&str],
@@ -74,11 +78,21 @@ async fn set_up_from(
             .collect::<Environment>(),
         time_zone: Some("Asia/Baku".to_owned()),
         find_github: Box::new(move |_| endpoints.clone()),
+        discord_api: discord_api.to_owned(),
     };
     let mut prompter = ScriptedPrompter::new(answers);
     let ended = run_setup(&mut prompter, &context).await;
 
     (prompter, ended)
+}
+
+async fn set_up_from(
+    directory: &Path,
+    office_source: OfficeSource,
+    answers: &[&str],
+    environment: &[(&str, &str)],
+) -> (ScriptedPrompter, Result<String, SetupError>) {
+    set_up_with("http://127.0.0.1:9", directory, office_source, answers, environment).await
 }
 
 async fn set_up(directory: &Path, answers: &[&str]) -> (ScriptedPrompter, Result<String, SetupError>) {
@@ -221,7 +235,7 @@ async fn forgets_the_claude_token_once_the_owner_picks_the_machine_login() {
     let workspace = create_workspace();
     set_up(workspace.path(), &FIRST_ANSWERS).await.1.unwrap();
 
-    let answers = ["", "", "", "", "", "This machine's"];
+    let answers = ["", "", "", "", "", "This machine's", ""];
     set_up(workspace.path(), &answers).await.1.unwrap();
 
     let saved = read_workspace_settings(workspace.path()).unwrap();
@@ -336,6 +350,7 @@ async fn asks_again_for_an_answer_it_cannot_use() {
         "Iv1.right",
         "",
         "right-secret",
+        "",
         "",
     ];
 
@@ -454,4 +469,55 @@ async fn says_what_to_run_when_the_install_fails() {
     let error = ended.unwrap_err().to_string();
     assert!(error.contains("`npm install --save-dev /tmp/office.tgz`"), "{error}");
     assert!(!read_workspace_settings(workspace.path()).unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn saves_two_discord_bots_once_discord_accepts_them_and_forgets_them_again() {
+    let workspace = create_workspace();
+    set_up(workspace.path(), &FIRST_ANSWERS).await.1.unwrap();
+    let discord = FakeDiscord::start().await;
+    discord.server().lacks_manager = true;
+    let answers = |last: &[&'static str]| [&[""; 7][..], last].concat();
+    let environment = [("DISCORD_BOT_TOKEN", "the workspace's own"), ("DISCORD_OWNER_ID", "99")];
+
+    let first = answers(&[
+        "With two bots",
+        "me",
+        "42",
+        SERVER,
+        "wrong",
+        MANAGER_TOKEN,
+        "",
+        "",
+        BOT_TOKEN,
+        BOT_TOKEN,
+    ]);
+    let (prompter, ended) = set_up_with(&discord.address, workspace.path(), checkout(), &first, &environment).await;
+    assert!(matches!(ended, Err(SetupError::Stopped)));
+    assert!(prompter.has_said("Give the id, a long number."));
+    assert!(prompter.has_said("Discord doesn't know the coordinator's token."));
+    assert!(prompter.has_said("Both tokens belong to the same bot"));
+
+    let second = answers(&["With two bots", "42", SERVER, BOT_TOKEN, MANAGER_TOKEN]);
+    let (prompter, _) = set_up_with(&discord.address, workspace.path(), checkout(), &second, &environment).await;
+    assert!(prompter.has_said("The manager isn't in that server. Let it in, then try again: https://discord.com/oauth2/authorize?client_id=102&scope=bot&permissions="));
+    assert_eq!(
+        read_workspace_settings(workspace.path())
+            .unwrap()
+            .get(&SettingKey::DiscordOwnerId),
+        None
+    );
+
+    discord.server().lacks_manager = false;
+    let (_, ended) = set_up_with(&discord.address, workspace.path(), checkout(), &second, &environment).await;
+    ended.unwrap();
+    let saved = read_workspace_settings(workspace.path()).unwrap();
+    assert_eq!(
+        SettingKey::DISCORD.map(|key| saved[&key].as_str()),
+        ["42", SERVER, BOT_TOKEN, MANAGER_TOKEN]
+    );
+
+    set_up(workspace.path(), &answers(&["Without"])).await.1.unwrap();
+    let saved = read_workspace_settings(workspace.path()).unwrap();
+    assert!(SettingKey::DISCORD.iter().all(|key| !saved.contains_key(key)));
 }

@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use super::discord_settings::DiscordSettings;
+use crate::settings::discord_settings::DiscordSettings;
 use crate::work::flow::work_tools::WorkTools;
 
 /// Notes that the owner is typing to the bot, so their next message is waited for.

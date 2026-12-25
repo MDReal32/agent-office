@@ -8,44 +8,35 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 
-use super::catch_up::catch_up;
 use super::connection_end::ConnectionEnd;
-use super::constants::{
-    ANSWER_TIMEOUT, CLOSE_TO_RESUME, GATEWAY_QUERY, INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES,
-};
-use super::discord_api::DiscordApi;
-use super::discord_link::DiscordLink;
-use super::discord_message::DiscordMessage;
+use super::constants::{ANSWER_TIMEOUT, CLOSE_TO_RESUME, GATEWAY_QUERY};
+use super::discord_client::DiscordClient;
+use super::gateway_listener::GatewayListener;
 use super::gateway_opcode::{
     DISPATCH, HEARTBEAT, HEARTBEAT_ACKNOWLEDGED, HELLO, IDENTIFY, INVALID_SESSION, RECONNECT, RESUME,
 };
 use super::gateway_payload::GatewayPayload;
 use super::gateway_session::GatewaySession;
 use super::random_part::random_part;
-use super::take_message::take_message;
-use super::take_typing::take_typing;
-use crate::work::service::work_service::WorkService;
 
 /// One connection to Discord's gateway, from its greeting to its end.
-pub struct GatewayConnection<'a> {
-    work: &'a WorkService,
-    api: &'a DiscordApi,
-    link: &'a DiscordLink,
+pub struct GatewayConnection<'a, L> {
+    client: &'a DiscordClient,
+    listener: &'a L,
     session: &'a mut Option<GatewaySession>,
     socket: WebSocketStream<MaybeTlsStream<TcpStream>>,
     is_acknowledged: bool,
 }
 
-impl<'a> GatewayConnection<'a> {
+impl<'a, L: GatewayListener> GatewayConnection<'a, L> {
     pub async fn open(
-        work: &'a WorkService,
-        api: &'a DiscordApi,
-        link: &'a DiscordLink,
+        client: &'a DiscordClient,
+        listener: &'a L,
         session: &'a mut Option<GatewaySession>,
     ) -> Result<Self, String> {
         let address = match session {
             Some(session) => session.resume_url.clone(),
-            None => api.gateway_url().await.map_err(|error| error.to_string())?,
+            None => client.gateway_url().await.map_err(|error| error.to_string())?,
         };
         let address = format!("{}{GATEWAY_QUERY}", address.trim_end_matches('/'));
         let (socket, _) = timeout(ANSWER_TIMEOUT, connect_async(address))
@@ -54,9 +45,8 @@ impl<'a> GatewayConnection<'a> {
             .map_err(|error| error.to_string())?;
 
         Ok(Self {
-            work,
-            api,
-            link,
+            client,
+            listener,
             session,
             socket,
             is_acknowledged: true,
@@ -107,24 +97,9 @@ impl<'a> GatewayConnection<'a> {
     }
 
     async fn introduce(&mut self) -> Result<(), String> {
-        let token = &self.api.settings.token;
         let payload = match &self.session {
-            Some(session) => json!({
-                "op": RESUME,
-                "d": { "token": token, "session_id": session.id, "seq": session.sequence }
-            }),
-            None => json!({
-                "op": IDENTIFY,
-                "d": {
-                    "token": token,
-                    "intents": INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING,
-                    "properties": {
-                        "os": std::env::consts::OS,
-                        "browser": "agent-office",
-                        "device": "agent-office"
-                    }
-                }
-            }),
+            Some(session) => json!({ "op": RESUME, "d": self.client.resume(&session.id, session.sequence) }),
+            None => json!({ "op": IDENTIFY, "d": self.client.identify(self.listener.intents()) }),
         };
 
         self.send(&payload).await
@@ -159,30 +134,18 @@ impl<'a> GatewayConnection<'a> {
                     resume_url,
                     sequence: payload.s,
                 });
-                if let Err(error) = catch_up(self.work, self.api).await {
-                    tracing::warn!(%error, "the messages from before can't be read from Discord yet");
+                if let Err(error) = self.listener.begin().await {
+                    tracing::warn!(error, "a session with Discord couldn't begin");
                     return Ok(Some(ConnectionEnd::StartAnew));
                 }
-                tracing::info!("connected to Discord");
-                self.note_connected();
+                self.listener.connect();
             }
-            Some("RESUMED") => self.note_connected(),
-            Some("TYPING_START") => take_typing(&self.work.tools, &self.api.settings, &payload.d),
-            Some("MESSAGE_CREATE") => match serde_json::from_value::<DiscordMessage>(payload.d) {
-                Ok(message) => {
-                    take_message(self.work, &self.api.settings, &message).map_err(|error| error.to_string())?;
-                }
-                Err(error) => tracing::warn!(%error, "a Discord message of an unknown form is skipped"),
-            },
-            _ => {}
+            Some("RESUMED") => self.listener.connect(),
+            Some(name) => self.listener.take(name, payload.d).await?,
+            None => {}
         }
 
         Ok(None)
-    }
-
-    fn note_connected(&self) {
-        self.link.connect(self.work.tools.clock.now());
-        self.work.tools.outgoing.notify_one();
     }
 
     /// The next payload, or how the connection ended.

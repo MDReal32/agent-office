@@ -1,8 +1,5 @@
 use std::time::Duration;
 
-pub const TOKEN_VARIABLE: &str = "DISCORD_BOT_TOKEN";
-pub const OWNER_VARIABLE: &str = "DISCORD_OWNER_ID";
-
 pub const DISCORD_API: &str = "https://discord.com/api/v10";
 pub const GATEWAY_QUERY: &str = "/?v=10&encoding=json";
 
@@ -48,6 +45,9 @@ pub const GOOD_CONNECTION: Duration = Duration::from_mins(1);
 
 /// How often a session is taken up again before a new one is started.
 pub const RESUME_TRIES: u32 = 3;
+
+/// How long the office waits when Discord says it has to, but not for how long.
+pub const UNREASONED_WAIT: Duration = Duration::from_secs(5);
 
 /// How long the office waits when Discord doesn't let the bot write to the owner.
 pub const FORBIDDEN_WAIT: Duration = Duration::from_mins(5);

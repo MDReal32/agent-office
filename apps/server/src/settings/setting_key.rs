@@ -7,16 +7,31 @@ pub enum SettingKey {
     GithubClientSecret,
     ClaudeCredential,
     ClaudeToken,
+    DiscordOwnerId,
+    DiscordServerId,
+    DiscordCoordinatorToken,
+    DiscordManagerToken,
 }
 
 impl SettingKey {
-    pub const ALL: [SettingKey; 6] = [
+    pub const ALL: [SettingKey; 10] = [
         SettingKey::OfficeUrl,
         SettingKey::GithubHost,
         SettingKey::GithubClientId,
         SettingKey::GithubClientSecret,
         SettingKey::ClaudeCredential,
         SettingKey::ClaudeToken,
+        SettingKey::DiscordOwnerId,
+        SettingKey::DiscordServerId,
+        SettingKey::DiscordCoordinatorToken,
+        SettingKey::DiscordManagerToken,
+    ];
+
+    pub const DISCORD: [SettingKey; 4] = [
+        SettingKey::DiscordOwnerId,
+        SettingKey::DiscordServerId,
+        SettingKey::DiscordCoordinatorToken,
+        SettingKey::DiscordManagerToken,
     ];
 
     pub fn name(self) -> &'static str {
@@ -27,18 +42,27 @@ impl SettingKey {
             SettingKey::GithubClientSecret => "github_client_secret",
             SettingKey::ClaudeCredential => "claude_credential",
             SettingKey::ClaudeToken => "claude_token",
+            SettingKey::DiscordOwnerId => "discord_owner_id",
+            SettingKey::DiscordServerId => "discord_server_id",
+            SettingKey::DiscordCoordinatorToken => "discord_coordinator_token",
+            SettingKey::DiscordManagerToken => "discord_manager_token",
         }
     }
 
     /// The environment variable that overrides the saved setting, for a server deployment. It carries
     /// the office's own prefix, so it never collides with the workspace's own settings of the same kind.
+    /// Discord's are only ever saved, never read from the environment.
     pub fn override_variable(self) -> Option<&'static str> {
         match self {
             SettingKey::OfficeUrl => Some("AGENT_OFFICE_URL"),
             SettingKey::GithubHost => Some("AGENT_OFFICE_GITHUB_HOST"),
             SettingKey::GithubClientId => Some("AGENT_OFFICE_GITHUB_CLIENT_ID"),
             SettingKey::GithubClientSecret => Some("AGENT_OFFICE_GITHUB_CLIENT_SECRET"),
-            SettingKey::ClaudeCredential => None,
+            SettingKey::ClaudeCredential
+            | SettingKey::DiscordOwnerId
+            | SettingKey::DiscordServerId
+            | SettingKey::DiscordCoordinatorToken
+            | SettingKey::DiscordManagerToken => None,
             SettingKey::ClaudeToken => Some("AGENT_OFFICE_CLAUDE_TOKEN"),
         }
     }
@@ -52,6 +76,10 @@ impl SettingKey {
             SettingKey::GithubClientSecret => "githubClientSecret",
             SettingKey::ClaudeCredential => "claudeCredential",
             SettingKey::ClaudeToken => "claudeToken",
+            SettingKey::DiscordOwnerId => "discordOwnerId",
+            SettingKey::DiscordServerId => "discordServerId",
+            SettingKey::DiscordCoordinatorToken => "discordCoordinatorToken",
+            SettingKey::DiscordManagerToken => "discordManagerToken",
         }
     }
 }

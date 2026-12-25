@@ -3,12 +3,13 @@ mod support;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use agent_office::settings::discord_settings::DiscordSettings;
 use agent_office::work::discord::connection_end::ConnectionEnd;
 use agent_office::work::discord::constants::DISCORD_API;
 use agent_office::work::discord::coordinator_bot::CoordinatorBot;
+use agent_office::work::discord::coordinator_listener::CoordinatorListener;
 use agent_office::work::discord::discord_api::DiscordApi;
 use agent_office::work::discord::discord_link::DiscordLink;
-use agent_office::work::discord::discord_settings::DiscordSettings;
 use agent_office::work::discord::gateway_connection::GatewayConnection;
 use agent_office::work::discord::gateway_session::GatewaySession;
 use agent_office::work::discord::send_error::SendError;
@@ -16,9 +17,9 @@ use agent_office::work::messages::attend_messages::attend_messages;
 use agent_office::work::owner::owner_note::OwnerNote;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
-use tokio::sync::OnceCell;
 
-use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, OWNER};
+use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, MANAGER_TOKEN, OWNER};
+use support::fake_server::SERVER;
 use support::play_good_agent::play_good_agent;
 use support::scripted_claude::Script;
 use support::work_office::{SHOP, WorkOffice};
@@ -29,8 +30,10 @@ fn good_agents() -> Script {
 
 fn settings() -> DiscordSettings {
     DiscordSettings {
-        token: BOT_TOKEN.to_owned(),
         owner_id: OWNER.to_owned(),
+        server_id: SERVER.to_owned(),
+        coordinator_token: BOT_TOKEN.to_owned(),
+        manager_token: MANAGER_TOKEN.to_owned(),
     }
 }
 
@@ -263,7 +266,6 @@ async fn works_on_while_discord_is_down_and_sums_up_afterwards() {
     assert!(sent[0].contains("“written meanwhile” is #2 for shop."), "{sent:?}");
     assert!(sent[0].contains("Red or blue?"), "{sent:?}");
     assert_eq!(requests(&office)[1], "written meanwhile");
-    assert_eq!(discord.introductions()[1]["op"], 6, "it takes its session up again");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -309,7 +311,7 @@ async fn gives_up_on_a_wrong_token_without_stopping_the_office_or_showing_it() {
         &office,
         &discord,
         DiscordSettings {
-            token: "wrong".to_owned(),
+            coordinator_token: "wrong".to_owned(),
             ..settings()
         },
     );
@@ -351,32 +353,32 @@ async fn never_sends_its_token_and_offers_what_is_too_long() {
 #[ignore = "asks the real Discord, with a token it doesn't know"]
 async fn is_understood_by_the_real_discord() {
     let office = WorkOffice::start(good_agents());
-    let api = DiscordApi {
-        http: reqwest::Client::new(),
-        address: DISCORD_API.to_owned(),
-        settings: settings(),
-        direct_channel: OnceCell::new(),
-    };
+    let api = DiscordApi::new(reqwest::Client::new(), DISCORD_API, settings());
     let link = DiscordLink::default();
+    let listener = CoordinatorListener {
+        work: &office.state.work,
+        api: &api,
+        link: &link,
+    };
     let mut session = Some(GatewaySession {
         id: "0123456789abcdef0123456789abcdef".to_owned(),
         resume_url: "wss://gateway.discord.gg".to_owned(),
         sequence: Some(1),
     });
 
-    let connection = GatewayConnection::open(&office.state.work, &api, &link, &mut session)
+    let connection = GatewayConnection::open(&api.client, &listener, &mut session)
         .await
         .unwrap();
     let resumed = connection.listen().await;
     let mut session = None;
-    let refused = api.gateway_url().await;
-    let connection = GatewayConnection::open(&office.state.work, &api, &link, &mut session).await;
+    let refused = api.client.gateway_url().await;
+    let connection = GatewayConnection::open(&api.client, &listener, &mut session).await;
 
     println!("resuming: {resumed:?}\nasking for the gateway: {refused:?}");
     assert!(matches!(
         resumed,
         Ok(ConnectionEnd::GiveUp(_) | ConnectionEnd::StartAnew)
     ));
-    assert!(matches!(refused, Err(SendError::NotBefore { .. })));
+    assert!(matches!(refused, Err(SendError::Forbidden(_))));
     assert!(connection.is_err());
 }

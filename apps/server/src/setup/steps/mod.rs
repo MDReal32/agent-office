@@ -1,6 +1,7 @@
 //! Setup's questions, and the longer things it does with the answers.
 
 pub mod ask_claude_credential;
+pub mod ask_discord;
 pub mod ask_github_app;
 pub mod ask_github_host;
 pub mod ask_github_org;

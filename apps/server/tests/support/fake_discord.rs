@@ -15,7 +15,10 @@ use tokio_tungstenite::accept_async;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 
+use super::fake_server::{FakeServer, server_routes};
+
 pub const BOT_TOKEN: &str = "the-bot-token";
+pub const MANAGER_TOKEN: &str = "the-manager-token";
 pub const OWNER: &str = "42";
 pub const DIRECT_CHANNEL: &str = "500";
 
@@ -28,6 +31,7 @@ pub struct FakeDiscord {
     pub address: String,
     gateway: String,
     state: Arc<Mutex<FakeDiscordState>>,
+    server: Arc<Mutex<FakeServer>>,
     events: broadcast::Sender<(&'static str, Value)>,
     breaks: broadcast::Sender<()>,
 }
@@ -58,6 +62,7 @@ impl FakeDiscord {
                 last_id: 2_000_000_000_000_000_000,
                 ..FakeDiscordState::default()
             })),
+            server: Arc::default(),
             events: broadcast::channel(64).0,
             breaks: broadcast::channel(4).0,
         };
@@ -66,6 +71,7 @@ impl FakeDiscord {
             .route("/users/@me/channels", post(open_direct_channel))
             .route("/channels/{id}/messages", get(list_messages).post(take_message))
             .route("/channels/{id}/messages/{message}", patch(edit_message))
+            .merge(server_routes())
             .with_state(discord.clone());
         tokio::spawn(async move { axum::serve(rest, routes).await.unwrap() });
         let served = discord.clone();
@@ -158,6 +164,10 @@ impl FakeDiscord {
         self.lock().heartbeats
     }
 
+    pub fn server(&self) -> MutexGuard<'_, FakeServer> {
+        self.server.lock().unwrap()
+    }
+
     fn lock(&self) -> MutexGuard<'_, FakeDiscordState> {
         self.state.lock().unwrap()
     }
@@ -221,7 +231,7 @@ impl FakeDiscord {
             }
             2 => {
                 state.introductions.push(payload.clone());
-                if payload["d"]["token"] != BOT_TOKEN {
+                if payload["d"]["token"] != BOT_TOKEN && payload["d"]["token"] != MANAGER_TOKEN {
                     return Answer::Close(4004);
                 }
                 state.forgets_sessions = false;
@@ -248,13 +258,15 @@ impl FakeDiscord {
         }
     }
 
-    fn refuse(&self, headers: &HeaderMap) -> Option<Response> {
+    pub fn refuse(&self, headers: &HeaderMap) -> Option<Response> {
         if self.lock().is_down {
             return Some(StatusCode::SERVICE_UNAVAILABLE.into_response());
         }
-        let is_known = headers
-            .get("authorization")
-            .is_some_and(|value| *value == format!("Bot {BOT_TOKEN}"));
+        let is_known = headers.get("authorization").is_some_and(|value| {
+            [BOT_TOKEN, MANAGER_TOKEN]
+                .map(|token| format!("Bot {token}"))
+                .contains(&value.to_str().unwrap().to_owned())
+        });
         let is_named = headers
             .get("user-agent")
             .is_some_and(|value| value.to_str().unwrap().starts_with("DiscordBot ("));

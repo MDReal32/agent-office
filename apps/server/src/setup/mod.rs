@@ -1,11 +1,13 @@
 //! `agent-office setup`: asks for the office's settings in the terminal, and prepares the workspace.
 
 pub mod add_office_scripts;
+pub mod check_discord;
 pub mod check_github_app;
 pub mod constants;
 pub mod create_office_config;
 pub mod create_workspace_manifest;
 pub mod detect_package_manager;
+pub mod discord_check;
 pub mod enable_office_plugin;
 pub mod find_indentation;
 pub mod find_new_workspace_root;

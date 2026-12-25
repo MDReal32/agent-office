@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 use super::discord_author::DiscordAuthor;
-use super::discord_settings::DiscordSettings;
+use crate::settings::discord_settings::DiscordSettings;
 
 const PLAIN_MESSAGE: u64 = 0;
 const REPLY: u64 = 19;
@@ -39,12 +39,14 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::DiscordMessage;
-    use crate::work::discord::discord_settings::DiscordSettings;
+    use crate::settings::discord_settings::DiscordSettings;
 
     fn is_heard(changes: Value) -> bool {
         let settings = DiscordSettings {
-            token: "the-token".to_owned(),
             owner_id: "42".to_owned(),
+            server_id: "7".to_owned(),
+            coordinator_token: "the-token".to_owned(),
+            manager_token: "the-other-token".to_owned(),
         };
         let mut message = json!({
             "id": "100", "channel_id": "5", "author": { "id": "42" }, "content": "status", "type": 0
