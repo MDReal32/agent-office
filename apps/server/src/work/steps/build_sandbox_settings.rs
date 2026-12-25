@@ -6,10 +6,10 @@ use super::step_access::StepAccess;
 use super::write_scope::WriteScope;
 use crate::work::repository::constants::PROTECTED_PATHS;
 
-/// The settings that hold an agent's commands in: they write only in the clone, outside the paths that
+/// The settings that hold an agent's commands in: they write only in the clone and the caches, outside the paths that
 /// aren't the agent's, read none of the `hidden` places, and reach only the hosts the project names.
 /// Claude Code runs no command it can't hold in.
-pub fn build_sandbox_settings(access: &StepAccess, hidden: &[PathBuf]) -> Value {
+pub fn build_sandbox_settings(access: &StepAccess, hidden: &[PathBuf], caches: &Path) -> Value {
     let text = |path: &Path| path.to_string_lossy().into_owned();
     let protected: Vec<String> = match &access.writes {
         WriteScope::AllBut(paths) => paths.clone(),
@@ -24,7 +24,7 @@ pub fn build_sandbox_settings(access: &StepAccess, hidden: &[PathBuf]) -> Value 
             "failIfUnavailable": true,
             "autoAllowBashIfSandboxed": true,
             "allowUnsandboxedCommands": false,
-            "filesystem": { "denyWrite": deny_write, "denyRead": deny_read },
+            "filesystem": { "allowWrite": [text(caches)], "denyWrite": deny_write, "denyRead": deny_read },
             "network": { "allowedDomains": access.domains, "allowLocalBinding": true }
         }
     })

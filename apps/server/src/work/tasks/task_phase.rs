@@ -19,8 +19,7 @@ pub enum TaskPhase {
 impl TaskPhase {
     pub fn first_of(kind: TaskKind) -> Self {
         match kind {
-            TaskKind::Learn => Self::Learn,
-            TaskKind::Plan => Self::Plan,
+            TaskKind::Plan => Self::Learn,
             TaskKind::Build => Self::Build,
             TaskKind::Test => Self::TestLocally,
         }
@@ -42,6 +41,10 @@ impl TaskPhase {
 
     pub fn is_test(self) -> bool {
         matches!(self, Self::TestLocally | Self::TestAlpha | Self::TestMobile)
+    }
+
+    pub fn is_building(self) -> bool {
+        matches!(self, Self::Build | Self::Fix)
     }
 
     pub fn describe(self) -> &'static str {

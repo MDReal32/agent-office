@@ -6,6 +6,7 @@ use crate::work::tasks::work_task::WorkTask;
 /// the others, and when that fails too it is parked, so the rest goes on.
 pub fn note_failure(task: &mut WorkTask, reason: &str, now: i64) {
     task.failures += 1;
+    task.report = None;
     if task.had_last_try {
         task.state = TaskState::Parked;
         task.reason = Some(format!(

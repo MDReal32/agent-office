@@ -13,6 +13,9 @@ pub struct TestReport {
     pub bugs: Vec<FoundBug>,
     pub not_verified: Vec<String>,
     pub blocked_by: String,
+    /// What the office saw, not what the tester says.
+    #[serde(default)]
+    pub used_the_app: bool,
 }
 
 impl TestReport {
@@ -22,7 +25,7 @@ impl TestReport {
             "additionalProperties": false,
             "required": ["verdict", "tried", "bugs", "not_verified", "blocked_by"],
             "properties": {
-                "verdict": { "type": "string", "enum": ["pass", "fail", "blocked"], "description": "blocked only when the app can't be started or reached at all" },
+                "verdict": { "type": "string", "enum": ["pass", "fail", "blocked"], "description": "blocked only when something other than the project's own code keeps you from using the app" },
                 "tried": texts_schema("Each thing you did in the app as a user and what came of it, in plain words."),
                 "bugs": {
                     "type": "array",

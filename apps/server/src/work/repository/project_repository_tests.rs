@@ -211,14 +211,17 @@ async fn brings_the_owners_commits_in_and_tells_them_from_the_agents() {
         ["app.txt", "e2e/first.txt"]
     );
     assert_eq!(repository.refresh().await.unwrap(), Vec::<String>::new());
-    assert!(repository.has_file(".github/workflows/deploy.yml"));
+    assert!(repository.read_file(".github/workflows/deploy.yml").is_some());
 }
 
 #[tokio::test]
 async fn releases_again_after_the_owner_squashed_the_last_release() {
     let project = Project::start().await;
     let repository = &project.repository;
-    repository.commit_file("a.txt", "a\n", "feat: a").await.unwrap();
+    repository
+        .change_file("a.txt", "feat: a", |_| "a\n".to_owned())
+        .await
+        .unwrap();
     repository
         .move_release(&repository.commit_of("HEAD").await.unwrap())
         .await
@@ -227,7 +230,10 @@ async fn releases_again_after_the_owner_squashed_the_last_release() {
     write(&checkout, "a.txt", "a\n");
     commit_and_push(&checkout, "the release, squashed").await;
     assert!(repository.refresh().await.unwrap().is_empty());
-    repository.commit_file("b.txt", "b\n", "feat: b").await.unwrap();
+    repository
+        .change_file("b.txt", "feat: b", |_| "b\n".to_owned())
+        .await
+        .unwrap();
 
     repository
         .move_release(&repository.commit_of("HEAD").await.unwrap())

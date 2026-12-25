@@ -1,0 +1,90 @@
+use super::add_new::add_new;
+use super::change_brain::change_brain;
+use super::comment_on_pull_request::comment_on_pull_request;
+use super::constants::REPORT_UNREADABLE;
+use super::finish_platform_task::finish_platform_task;
+use super::step_error::StepError;
+use super::step_scope::StepScope;
+use crate::work::queue::note_failure::note_failure;
+use crate::work::reports::review_reason::ReviewReason;
+use crate::work::reports::review_report::ReviewReport;
+use crate::work::reports::review_verdict::ReviewVerdict;
+use crate::work::repository::constants::CLONE_INTEGRATION_BRANCH;
+use crate::work::repository::merge_outcome::MergeOutcome;
+use crate::work::tasks::task_phase::TaskPhase;
+use crate::work::tasks::task_state::TaskState;
+
+/// Merges exactly the commit the reviewer approved, or sends the task back and keeps what it was sent
+/// back for as rules.
+pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
+    let report: ReviewReport = step.read_report()?;
+    step.change_feature(|feature| add_new(&mut feature.red_flags, report.red_flags.iter().cloned()))?;
+    if report.verdict == ReviewVerdict::Reject {
+        if report.reasons.is_empty() {
+            return Err(StepError::Agent(vec![format!(
+                "{REPORT_UNREADABLE} A rejection needs its reasons."
+            )]));
+        }
+        return send_back(step, &report.reasons).await;
+    }
+
+    let Some(commit) = &step.task.commit else {
+        return Err(StepError::Unavailable("the reviewed commit isn't known".to_owned()));
+    };
+    let message = format!("Merge the reviewed task: {}", step.task.title);
+    if let MergeOutcome::Conflict(files) = step.repository.integrate(commit, &message).await? {
+        step.repository.remove_clone(step.clone)?;
+        step.tools.change_running(step.task.id, |task| {
+            task.enter(TaskPhase::Fix);
+            task.feedback = vec![format!(
+                "It was approved, but other work was merged meanwhile and conflicts with it in {}. Merge `{CLONE_INTEGRATION_BRANCH}` into your branch and keep what both sides meant.",
+                files.join(", ")
+            )];
+        })?;
+        return Ok(());
+    }
+    step.repository.remove_clone(step.clone)?;
+    if let Some(clone) = step.repository.find_clone(&format!("{}-build", step.task.id)) {
+        step.repository.remove_clone(&clone)?;
+    }
+    step.tools.change_running(step.task.id, |task| {
+        task.enter(TaskPhase::Review);
+        task.state = TaskState::Done;
+    })?;
+    finish_platform_task(step).await;
+
+    Ok(())
+}
+
+async fn send_back(step: &StepScope<'_>, reasons: &[ReviewReason]) -> Result<(), StepError> {
+    change_brain(step.repository, "docs: keep the lessons of a review", |brain| {
+        for reason in reasons {
+            brain.add_lesson(&reason.rule);
+        }
+    })
+    .await?;
+    let problems: Vec<String> = reasons.iter().map(describe).collect();
+    if let Some(url) = &step.task.pull_request_url {
+        comment_on_pull_request(step.repository, url, &problems).await;
+    }
+    step.repository.remove_clone(step.clone)?;
+    let now = step.tools.clock.now();
+    step.tools.change_running(step.task.id, |task| {
+        task.enter(TaskPhase::Fix);
+        task.feedback.clone_from(&problems);
+        note_failure(task, &format!("the review found: {}", problems.join(" ")), now);
+        if task.state == TaskState::Waiting {
+            task.waits_until = None;
+        }
+    })?;
+
+    Ok(())
+}
+
+fn describe(reason: &ReviewReason) -> String {
+    if reason.file.trim().is_empty() {
+        return reason.problem.clone();
+    }
+
+    format!("{}: {}", reason.file, reason.problem)
+}

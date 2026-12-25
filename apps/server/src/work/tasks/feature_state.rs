@@ -9,6 +9,8 @@ pub enum FeatureState {
     Passed,
     /// It is in a release pull request the owner can merge.
     Released,
+    /// The owner merged it.
+    Shipped,
     Parked,
     Cancelled,
 }

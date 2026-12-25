@@ -3,10 +3,15 @@
 
 pub mod brain;
 pub mod clock;
+pub mod flow;
+pub mod platform;
+pub mod prompts;
 pub mod queue;
 pub mod release;
 pub mod reports;
 pub mod repository;
+pub mod secrets;
+pub mod service;
 pub mod steps;
 pub mod store;
 pub mod tasks;

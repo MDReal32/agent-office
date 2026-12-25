@@ -8,6 +8,7 @@ use super::incoming_message::IncomingMessage;
 use super::outgoing_message::OutgoingMessage;
 use crate::database::office_database::OfficeDatabase;
 use crate::work::tasks::feature::Feature;
+use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 
 /// Keeps the features, their tasks, what the office remembers between runs, and the messages to and
@@ -51,6 +52,43 @@ impl WorkStoreService {
         write(&connection, "work_tasks", task.id, &task)?;
 
         Ok(task)
+    }
+
+    /// Adds tasks that come from another one, such as a plan's, and changes that one and its feature with
+    /// them, all or nothing. A new task's `depends_on` counts the new ones from 1 and is turned into
+    /// their ids. Answers whether the other task was still wanted.
+    pub fn add_tasks_from(
+        &self,
+        task_id: i64,
+        tasks: Vec<WorkTask>,
+        change_task: impl FnOnce(&mut WorkTask, &[i64]),
+        change_feature: impl FnOnce(&mut Feature),
+    ) -> rusqlite::Result<bool> {
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        let Some(mut source) =
+            read::<WorkTask>(&transaction, "work_tasks", task_id)?.filter(|task| task.state != TaskState::Cancelled)
+        else {
+            return Ok(false);
+        };
+        let mut ids: Vec<i64> = Vec::new();
+        for mut task in tasks {
+            transaction.execute("INSERT INTO work_tasks (body) VALUES ('')", [])?;
+            task.id = transaction.last_insert_rowid();
+            task.depends_on = task
+                .depends_on
+                .iter()
+                .filter_map(|&number| ids.get(usize::try_from(number).ok()?.checked_sub(1)?).copied())
+                .collect();
+            write(&transaction, "work_tasks", task.id, &task)?;
+            ids.push(task.id);
+        }
+        change_task(&mut source, &ids);
+        write(&transaction, "work_tasks", task_id, &source)?;
+        change_row(&transaction, "work_features", source.feature_id, change_feature)?;
+        transaction.commit()?;
+
+        Ok(true)
     }
 
     pub fn tasks(&self) -> rusqlite::Result<Vec<WorkTask>> {
@@ -230,6 +268,39 @@ mod tests {
         assert_eq!(store.features().unwrap(), vec![feature]);
         assert_eq!(store.task(task.id).unwrap().unwrap().state, TaskState::Running);
         assert_eq!(store.change_task(99, |_| {}).unwrap(), None);
+    }
+
+    #[test]
+    fn adds_a_plans_tasks_with_their_order_unless_it_was_cancelled() {
+        let store = store();
+        let feature = store.add_feature(Feature::new("shop", "add a wish list")).unwrap();
+        let plan = store
+            .add_task(WorkTask::new(feature.id, "shop", TaskKind::Plan, "Plan it"))
+            .unwrap();
+        let tasks = || {
+            let build = WorkTask::new(feature.id, "shop", TaskKind::Build, "Build it");
+            let second = WorkTask {
+                depends_on: vec![1],
+                ..build.clone()
+            };
+            vec![build, second]
+        };
+        let add = || {
+            store
+                .add_tasks_from(plan.id, tasks(), |plan, _| plan.state = TaskState::Done, |_| {})
+                .unwrap()
+        };
+
+        assert!(add());
+        let added = store.tasks().unwrap();
+        assert_eq!(added[0].state, TaskState::Done);
+        assert_eq!(added[2].depends_on, [added[1].id]);
+
+        store
+            .change_task(plan.id, |plan| plan.state = TaskState::Cancelled)
+            .unwrap();
+        assert!(!add());
+        assert_eq!(store.tasks().unwrap().len(), 3);
     }
 
     #[test]

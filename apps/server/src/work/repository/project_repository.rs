@@ -106,10 +106,6 @@ impl ProjectRepository {
             .await?)
     }
 
-    pub fn has_file(&self, path: &str) -> bool {
-        self.hub().join(path).is_file()
-    }
-
     /// A clone of its own for a step, on `branch` at `start`, with no way to the remote. The path is
     /// the canonical one, as Claude Code and the operating system name it.
     pub async fn open_clone(&self, folder_name: &str, branch: &str, start: &str) -> Outcome<PathBuf> {
@@ -245,11 +241,26 @@ impl ProjectRepository {
         Ok(outcome)
     }
 
-    /// Writes a file of the office's own on the integration branch.
-    pub async fn commit_file(&self, path: &str, content: &str, message: &str) -> Outcome<()> {
+    pub fn read_file(&self, path: &str) -> Option<String> {
+        std::fs::read_to_string(self.hub().join(path)).ok()
+    }
+
+    /// Changes a file of the office's own on the integration branch, from what it holds, or nothing
+    /// when `change` answers the same.
+    pub async fn change_file(
+        &self,
+        path: &str,
+        message: &str,
+        change: impl FnOnce(Option<String>) -> String + Send,
+    ) -> Outcome<()> {
         let _changing = self.hub_lock.lock().await;
         let hub = self.hub();
         let file = hub.join(path);
+        let current = self.read_file(path);
+        let content = change(current.clone());
+        if current.as_ref() == Some(&content) {
+            return Ok(());
+        }
         if let Some(folder) = file.parent() {
             make_folder(folder)?;
         }
@@ -261,6 +272,21 @@ impl ProjectRepository {
         self.commit_staged(&hub, message).await?;
 
         self.push(&self.config.integration_branch, "HEAD").await
+    }
+
+    /// Which files differ between two commits of the hub.
+    pub async fn files_between(&self, from: &str, to: &str) -> Outcome<Vec<String>> {
+        self.diff(&self.hub(), &format!("{from}..{to}")).await
+    }
+
+    /// Where a step's clone lies, by its canonical path, when it is there.
+    pub fn find_clone(&self, folder_name: &str) -> Option<PathBuf> {
+        let clone = self.folder.join("tasks").join(folder_name);
+        if !clone.join(".git").is_dir() {
+            return None;
+        }
+
+        clone.canonicalize().ok()
     }
 
     /// The office's only way to change the remote. It pushes to its own, the integration and the alpha

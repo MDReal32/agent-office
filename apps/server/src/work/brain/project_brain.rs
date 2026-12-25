@@ -50,35 +50,42 @@ impl ProjectBrain {
 
     /// What the owner corrected, for good.
     pub fn add_owner_rule(&mut self, rule: &str) -> String {
-        self.add_rule(BrainSection::NeverDoThis, &format!("{} {OWNER_MARK}", one_line(rule)))
+        self.number_rule(BrainSection::NeverDoThis, &format!("{} {OWNER_MARK}", one_line(rule)))
     }
 
-    pub fn add_guessed_rule(&mut self, rule: &str) -> String {
-        self.add_rule(BrainSection::NeverDoThis, &format!("{} {GUESS_MARK}", one_line(rule)))
+    pub fn add_rule(&mut self, section: BrainSection, rule: &str, is_guess: bool) -> String {
+        let mark = if is_guess {
+            format!(" {GUESS_MARK}")
+        } else {
+            String::new()
+        };
+
+        self.number_rule(section, &format!("{}{mark}", one_line(rule)))
     }
 
     pub fn add_lesson(&mut self, lesson: &str) -> String {
-        self.add_rule(BrainSection::Lessons, &one_line(lesson))
+        self.add_rule(BrainSection::Lessons, lesson, false)
     }
 
+    /// Notes a decision once, since the office may do its part of a step again after it was stopped.
     pub fn add_decision(&mut self, date: &str, decision: &Decision) {
         let rejected = if decision.rejected.trim().is_empty() {
             String::new()
         } else {
             format!(" Rejected: {}", one_line(&decision.rejected))
         };
-        self.insert(
-            BrainSection::Decisions,
-            &format!(
-                "- {date}: {} Why: {}{rejected}",
-                one_line(&decision.decision),
-                one_line(&decision.reason)
-            ),
+        let line = format!(
+            "- {date}: {} Why: {}{rejected}",
+            one_line(&decision.decision),
+            one_line(&decision.reason)
         );
+        if !self.text.lines().any(|known| known == line) {
+            self.insert(BrainSection::Decisions, &line);
+        }
     }
 
     /// Adds a rule with the next free number, or answers the one that already says the same.
-    fn add_rule(&mut self, section: BrainSection, rule: &str) -> String {
+    fn number_rule(&mut self, section: BrainSection, rule: &str) -> String {
         let rules = self.rules();
         if let Some(known) = rules.iter().find(|known| known.text.eq_ignore_ascii_case(rule)) {
             return known.id.clone();

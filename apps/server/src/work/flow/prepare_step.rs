@@ -1,0 +1,119 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use super::build_program_servers::build_program_servers;
+use super::build_step_access::build_step_access;
+use super::build_step_environment::build_step_environment;
+use super::choose_step_agent::choose_step_agent;
+use super::find_evidence_folder::find_evidence_folder;
+use super::step_error::StepError;
+use super::work_tools::WorkTools;
+use crate::brief::read_company_brief::read_company_brief;
+use crate::claude::claude_session_exists::claude_session_exists;
+use crate::claude::claude_session_options::ClaudeSessionOptions;
+use crate::work::prompts::build_role_instructions::build_role_instructions;
+use crate::work::prompts::build_step_prompt::{build_resume_prompt, build_step_prompt};
+use crate::work::prompts::step_brief::StepBrief;
+use crate::work::reports::step_answer_schema::step_answer_schema;
+use crate::work::repository::project_repository::ProjectRepository;
+use crate::work::repository::repository_error::RepositoryError;
+use crate::work::steps::build_sandbox_settings::build_sandbox_settings;
+use crate::work::steps::constants::BUILT_IN_TOOLS;
+use crate::work::steps::step_host::StepHost;
+use crate::work::steps::step_run::StepRun;
+use crate::work::tasks::feature::Feature;
+use crate::work::tasks::task_phase::TaskPhase;
+use crate::work::tasks::work_task::WorkTask;
+
+/// The session of a step in its clone: who does it, what they may do and what they are told.
+pub fn prepare_step(
+    tools: &WorkTools,
+    repository: &ProjectRepository,
+    feature: &Feature,
+    task: &WorkTask,
+    clone: &Path,
+    conflicts: &[String],
+) -> Result<StepRun, StepError> {
+    let agent = choose_step_agent(tools, task.phase);
+    let evidence = make_folder(&find_evidence_folder(repository, task))?;
+    let caches = make_folder(&repository.folder.join("caches"))?;
+    let access = build_step_access(repository, task.phase, clone.to_path_buf(), evidence);
+    let environment = build_step_environment(&tools.agent_environment, &caches);
+    let mut hidden = tools.hidden.clone();
+    hidden.push(repository.hub().join(".git").join("config"));
+    let kept_session = if task.phase.is_building() {
+        task.session_id.as_ref().or(task.builder_session_id.as_ref())
+    } else {
+        task.session_id.as_ref()
+    };
+    let resume = kept_session
+        .filter(|session_id| claude_session_exists(session_id, clone, &environment))
+        .cloned();
+    let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
+    let company_brief = company_brief(tools, task.phase);
+    let brief = StepBrief {
+        task,
+        feature,
+        config: &repository.config,
+        project: &repository.name,
+        brain: &brain,
+        company_brief: company_brief.as_deref(),
+        owner_language: &tools.company.language,
+        conflicts,
+    };
+    let prompt = if resume.is_some() {
+        build_resume_prompt(&brief)
+    } else {
+        build_step_prompt(&brief)
+    };
+
+    Ok(StepRun {
+        options: ClaudeSessionOptions {
+            cwd: clone.to_path_buf(),
+            environment,
+            model: Some(agent.model),
+            backup_model: agent.backup_model,
+            effort: Some(agent.effort),
+            tools: Some(BUILT_IN_TOOLS.map(str::to_owned).to_vec()),
+            append_system_prompt: build_role_instructions(
+                task.phase,
+                &repository.config,
+                agent.instructions.as_deref(),
+            ),
+            resume,
+            settings: Some(build_sandbox_settings(&access, &hidden, &caches)),
+            program_servers: build_program_servers(&repository.config, task.phase, &access.evidence),
+            output_schema: Some(step_answer_schema(task.phase)),
+            ..ClaudeSessionOptions::default()
+        },
+        host: Arc::new(StepHost::new(access)),
+        prompt,
+        actor_id: agent.desk,
+        work_id: format!("work-{}-{}", task.id, tools.clock.now()),
+        assignment: format!("{}: {}", repository.name, task.title),
+    })
+}
+
+fn company_brief(tools: &WorkTools, phase: TaskPhase) -> Option<String> {
+    if phase != TaskPhase::Plan {
+        return None;
+    }
+
+    read_company_brief(&tools.workspace_root)
+        .unwrap_or_else(|error| {
+            tracing::warn!(reason = error.message, "the company brief can't be read for a plan");
+            None
+        })
+        .map(|brief| brief.text)
+}
+
+fn make_folder(folder: &Path) -> Result<std::path::PathBuf, StepError> {
+    std::fs::create_dir_all(folder)
+        .and_then(|()| folder.canonicalize())
+        .map_err(|source| {
+            StepError::Repository(RepositoryError::Files {
+                action: format!("making {}", folder.display()),
+                source,
+            })
+        })
+}

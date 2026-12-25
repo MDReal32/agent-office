@@ -1,0 +1,73 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use indexmap::IndexMap;
+
+use crate::company::company_facts::CompanyFacts;
+use crate::roster::agent_files_service::AgentFilesService;
+use crate::settings::environment::Environment;
+use crate::work::clock::Clock;
+use crate::work::platform::task_platform_service::TaskPlatformService;
+use crate::work::repository::project_repository::ProjectRepository;
+use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::work_store_service::WorkStoreService;
+use crate::work::tasks::task_state::TaskState;
+use crate::work::tasks::work_task::WorkTask;
+use crate::work::text::hide_secrets::hide_secrets;
+use crate::work::usage::usage_watch_service::UsageWatchService;
+use crate::workspace::work_config::WorkConfig;
+
+/// What every step of the office's own work needs.
+#[derive(Debug)]
+pub struct WorkTools {
+    pub config: WorkConfig,
+    pub company: Arc<CompanyFacts>,
+    pub coordinator: String,
+    pub workspace_root: Arc<PathBuf>,
+    pub store: WorkStoreService,
+    pub usage: Arc<UsageWatchService>,
+    pub clock: Clock,
+    pub repositories: IndexMap<String, Arc<ProjectRepository>>,
+    pub driver: StepDriverService,
+    pub agent_files: Arc<AgentFilesService>,
+    pub agent_environment: Arc<Environment>,
+    pub platform: TaskPlatformService,
+    pub http: reqwest::Client,
+    /// What no agent's command may read.
+    pub hidden: Vec<PathBuf>,
+}
+
+impl WorkTools {
+    /// Changes a task whose step is under way, unless the owner cancelled it meanwhile, and answers
+    /// whether it still was.
+    pub fn change_running(&self, task_id: i64, change: impl FnOnce(&mut WorkTask)) -> rusqlite::Result<bool> {
+        let mut was_running = false;
+        self.store.change_task(task_id, |task| {
+            was_running = task.state == TaskState::Running;
+            if was_running {
+                change(task);
+            }
+        })?;
+
+        Ok(was_running)
+    }
+
+    /// Leaves a message for the owner, which goes out as soon as the messenger can send it.
+    pub fn tell_owner(&self, text: &str) {
+        if let Err(error) = self.store.add_outgoing(&hide_secrets(text)) {
+            tracing::error!(%error, "a message for the owner can't be kept");
+        }
+    }
+
+    /// The company's day, as `2026-12-25`.
+    pub fn today(&self) -> String {
+        self.company_time().date().to_string()
+    }
+
+    pub fn company_time(&self) -> jiff::ZonedDateTime {
+        let time_zone = jiff::tz::TimeZone::get(&self.company.time_zone).unwrap_or(jiff::tz::TimeZone::UTC);
+        let now = jiff::Timestamp::from_second(self.clock.now()).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
+
+        now.to_zoned_datetime(time_zone)
+    }
+}

@@ -1,0 +1,313 @@
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use tokio::sync::{Notify, watch};
+
+use super::choose_steps::choose_steps;
+use super::constants::{PAUSED, TICK, TOLD_OF_LIMITS};
+use super::describe_time::describe_time;
+use super::describe_usage::describe_usage;
+use super::find_standstill::find_standstill;
+use super::running_step::RunningStep;
+use crate::work::flow::interrupt_step::interrupt_step;
+use crate::work::flow::run_step::run_step;
+use crate::work::flow::settle_error::settle_error;
+use crate::work::flow::step_error::StepError;
+use crate::work::flow::work_tools::WorkTools;
+use crate::work::queue::order_tasks::order_tasks;
+use crate::work::steps::step_order::StepOrder;
+use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::work::tasks::feature::Feature;
+use crate::work::tasks::feature_state::FeatureState;
+use crate::work::tasks::task_kind::TaskKind;
+use crate::work::tasks::task_state::TaskState;
+use crate::work::tasks::work_task::WorkTask;
+use crate::work::usage::allowance::Allowance;
+
+/// The office working by itself. All it knows is in the store, so it goes on after a restart where it
+/// was.
+#[derive(Debug)]
+pub struct WorkService {
+    pub tools: Arc<WorkTools>,
+    pub running: Mutex<HashMap<i64, RunningStep>>,
+    pub wake: Arc<Notify>,
+}
+
+impl WorkService {
+    pub fn new(tools: Arc<WorkTools>) -> Self {
+        Self {
+            tools,
+            running: Mutex::default(),
+            wake: Arc::new(Notify::new()),
+        }
+    }
+
+    /// Runs for as long as the office does.
+    pub async fn run(self: Arc<Self>) {
+        self.recover().await;
+        loop {
+            if let Err(error) = self.tick().await {
+                tracing::error!(%error, "the office's work can't be read or kept");
+            }
+            tokio::select! {
+                () = self.wake.notified() => {}
+                () = tokio::time::sleep(TICK) => {}
+            }
+        }
+    }
+
+    /// Takes over the steps an office that was killed left behind: their agents are gone, but what
+    /// they started may still run, and what they wrote isn't committed.
+    pub async fn recover(&self) {
+        let tasks = self.tools.store.tasks().unwrap_or_else(|error| {
+            tracing::error!(%error, "the office's work can't be read");
+            Vec::new()
+        });
+        for task in tasks.iter().filter(|task| task.state == TaskState::Running) {
+            if let Some(clone) = &task.clone {
+                stop_leftover_programs(clone).await;
+            }
+            let outcome = match self.tools.repositories.get(&task.project) {
+                Some(repository) => interrupt_step(&self.tools, repository, task, task.clone.as_deref(), None).await,
+                None => Err(StepError::Unavailable("its project is gone".to_owned())),
+            };
+            if let Err(error) = outcome {
+                self.fail(task.id, error);
+            }
+        }
+    }
+
+    /// Looks at everything once: what the usage allows, what is stuck, and what can start.
+    pub async fn tick(&self) -> rusqlite::Result<()> {
+        self.forget_finished();
+        self.activate_features()?;
+        let has_running = !self.lock().is_empty();
+        let startable = self.startable()?;
+        let is_paused = self.is_paused()?;
+        if has_running || (!startable.is_empty() && !is_paused) {
+            self.tools.usage.refresh().await;
+        }
+        let allowance = self.tools.usage.allowance();
+        if is_paused || allowance == Allowance::Pause {
+            self.order_all(StepOrder::Save);
+        }
+        if !is_paused {
+            self.tell_of_limits(allowance, has_running || !startable.is_empty())?;
+        }
+        if !is_paused && allowance.may_start() {
+            self.start_steps(startable, allowance)?;
+        }
+
+        self.park_standstills()
+    }
+
+    pub fn is_paused(&self) -> rusqlite::Result<bool> {
+        Ok(self.tools.store.value(PAUSED)?.unwrap_or(false))
+    }
+
+    pub fn running_count(&self) -> usize {
+        self.lock().values().filter(|step| !step.handle.is_finished()).count()
+    }
+
+    /// Stops the step of a task the owner cancelled.
+    pub fn stop_task(&self, task_id: i64) {
+        if let Some(step) = self.lock().get(&task_id) {
+            step.orders.send_replace(StepOrder::Cancel);
+        }
+    }
+
+    /// Tells every running step to save, once.
+    fn order_all(&self, order: StepOrder) {
+        for step in self.lock().values() {
+            step.orders.send_if_modified(|current| {
+                let is_new = *current == StepOrder::GoOn;
+                if is_new {
+                    *current = order;
+                }
+                is_new
+            });
+        }
+    }
+
+    /// A step that ended without settling its task, as one that panicked does, counts as the office's
+    /// own failure.
+    fn forget_finished(&self) {
+        let finished: Vec<i64> = self
+            .lock()
+            .iter()
+            .filter(|(_, step)| step.handle.is_finished())
+            .map(|(id, _)| *id)
+            .collect();
+        for id in finished {
+            self.lock().remove(&id);
+            self.fail(
+                id,
+                StepError::Unavailable("the office stopped in the middle of its step".to_owned()),
+            );
+        }
+    }
+
+    fn fail(&self, task_id: i64, error: StepError) {
+        let now = self.tools.clock.now();
+        if let Err(error) = self
+            .tools
+            .change_running(task_id, |task| settle_error(task, error, now))
+        {
+            tracing::error!(task_id, %error, "a step's end can't be kept");
+        }
+    }
+
+    /// Takes up the next feature of each project that works on none, and gives a feature that has no
+    /// task yet the one that plans it.
+    fn activate_features(&self) -> rusqlite::Result<()> {
+        let features = self.tools.store.features()?;
+        for project in self.tools.repositories.keys() {
+            let own = |state| {
+                features
+                    .iter()
+                    .filter(move |feature| feature.project == *project && feature.state == state)
+            };
+            if own(FeatureState::Active).next().is_some() {
+                continue;
+            }
+            let next =
+                own(FeatureState::Queued).min_by_key(|feature| (std::cmp::Reverse(feature.priority), feature.id));
+            if let Some(feature) = next {
+                self.tools.store.change_feature(feature.id, |feature| {
+                    if feature.state == FeatureState::Queued {
+                        feature.state = FeatureState::Active;
+                    }
+                })?;
+            }
+        }
+        let tasks = self.tools.store.tasks()?;
+        for feature in self.active_features()? {
+            if !tasks.iter().any(|task| task.feature_id == feature.id) {
+                self.tools.store.add_task(WorkTask {
+                    priority: feature.priority,
+                    ..WorkTask::new(
+                        feature.id,
+                        &feature.project,
+                        TaskKind::Plan,
+                        format!("Plan: {}", feature.request),
+                    )
+                })?;
+            }
+        }
+
+        Ok(())
+    }
+
+    fn active_features(&self) -> rusqlite::Result<Vec<Feature>> {
+        let mut features = self.tools.store.features()?;
+        features.retain(|feature| feature.state == FeatureState::Active);
+
+        Ok(features)
+    }
+
+    fn startable(&self) -> rusqlite::Result<Vec<WorkTask>> {
+        Ok(order_tasks(
+            &self.tools.store.tasks()?,
+            &self.tools.store.features()?,
+            self.tools.clock.now(),
+        ))
+    }
+
+    fn start_steps(&self, startable: Vec<WorkTask>, allowance: Allowance) -> rusqlite::Result<()> {
+        let limit = match allowance {
+            Allowance::Normal => self.tools.config.parallel_agents,
+            Allowance::FewAgents => self.tools.config.few_agents.min(self.tools.config.parallel_agents),
+            Allowance::NoNewTasks | Allowance::Pause | Allowance::Unknown => 0,
+        };
+        let running_projects: Vec<String> = self.lock().values().map(|step| step.project.clone()).collect();
+        let places = limit.saturating_sub(running_projects.len());
+        for task in choose_steps(startable, &running_projects, places) {
+            self.tools.store.change_task(task.id, |task| {
+                task.state = TaskState::Running;
+                task.waits_until = None;
+            })?;
+            self.start_step(&task);
+        }
+
+        Ok(())
+    }
+
+    fn start_step(&self, task: &WorkTask) {
+        let (orders, listener) = watch::channel(StepOrder::GoOn);
+        let (tools, wake, id) = (self.tools.clone(), self.wake.clone(), task.id);
+        let handle = tokio::spawn(async move {
+            run_step(&tools, id, listener).await;
+            wake.notify_one();
+        });
+        self.lock().insert(
+            id,
+            RunningStep {
+                project: task.project.clone(),
+                orders,
+                handle,
+            },
+        );
+    }
+
+    /// Says once that the work waits for the plan, and until when.
+    fn tell_of_limits(&self, allowance: Allowance, has_work: bool) -> rusqlite::Result<()> {
+        let store = &self.tools.store;
+        let was_told = store.value(TOLD_OF_LIMITS)?.unwrap_or(false);
+        if allowance.may_start() && was_told {
+            return store.set_value(TOLD_OF_LIMITS, &false);
+        }
+        let waits = has_work && matches!(allowance, Allowance::Pause | Allowance::NoNewTasks);
+        if !waits || was_told {
+            return Ok(());
+        }
+        let until = self.tools.usage.resume_time().map_or_else(
+            || "as soon as the plan allows".to_owned(),
+            |time| format!("at {}", describe_time(time, &self.tools.company_time())),
+        );
+        let what = if allowance == Allowance::Pause {
+            "Paused, with everything saved"
+        } else {
+            "Starting nothing new"
+        };
+        self.tools.tell_owner(&format!(
+            "{what}, because of the plan's limits ({}). I go on by myself {until}.",
+            describe_usage(&self.tools.usage.usage())
+        ));
+
+        store.set_value(TOLD_OF_LIMITS, &true)
+    }
+
+    /// Parks a feature none of whose tasks can go on, so the project's next one can.
+    fn park_standstills(&self) -> rusqlite::Result<()> {
+        let tasks = self.tools.store.tasks()?;
+        for feature in self.active_features()? {
+            let own: Vec<WorkTask> = tasks
+                .iter()
+                .filter(|task| task.feature_id == feature.id)
+                .cloned()
+                .collect();
+            let Some(reason) = find_standstill(&own).filter(|_| !own.is_empty()) else {
+                continue;
+            };
+            let parked = self.tools.store.change_feature(feature.id, |feature| {
+                if feature.state == FeatureState::Active {
+                    feature.state = FeatureState::Parked;
+                    feature.reason = Some(reason.clone());
+                }
+            })?;
+            if parked.is_some_and(|feature| feature.state == FeatureState::Parked) {
+                self.wake.notify_one();
+                self.tools.tell_owner(&format!(
+                    "#{0} {1} is parked and needs you. {reason}. When it is put right, answer: resume #{0}",
+                    feature.id, feature.title
+                ));
+            }
+        }
+
+        Ok(())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashMap<i64, RunningStep>> {
+        self.running.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}

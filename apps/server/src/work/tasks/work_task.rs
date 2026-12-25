@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::platform_task::PlatformTask;
 use super::step_note::StepNote;
@@ -28,20 +29,25 @@ pub struct WorkTask {
     pub failures: u32,
     /// Whether it had its one try with a fresh agent after three failures.
     pub had_last_try: bool,
+    /// How often in a row the office couldn't do its own part, such as pushing while offline.
+    pub office_failures: u32,
     /// How often the tester sent the feature back.
     pub test_rounds: u32,
     pub branch: Option<String>,
-    /// The commit its branch started from, or the one a test looks at.
-    pub base_commit: Option<String>,
+    /// The commit under review or test.
+    pub commit: Option<String>,
     /// The folder and session of the step under way or interrupted.
     pub clone: Option<PathBuf>,
     pub session_id: Option<String>,
     /// The builder's own session, which a fix goes on with.
     pub builder_session_id: Option<String>,
-    pub builder_clone: Option<PathBuf>,
     pub note: Option<StepNote>,
     /// What the last review, check or failure said to put right.
     pub feedback: Vec<String>,
+    /// What the agent answered, until the office has done its own part with it.
+    pub report: Option<Value>,
+    /// When the commit under test was handed to alpha.
+    pub deployed_at: Option<i64>,
     /// Not before this time, in seconds since 1970.
     pub waits_until: Option<i64>,
     pub platform_task: Option<PlatformTask>,
@@ -67,15 +73,17 @@ impl WorkTask {
             priority: 0,
             failures: 0,
             had_last_try: false,
+            office_failures: 0,
             test_rounds: 0,
             branch: None,
-            base_commit: None,
+            commit: None,
             clone: None,
             session_id: None,
             builder_session_id: None,
-            builder_clone: None,
             note: None,
             feedback: Vec::new(),
+            report: None,
+            deployed_at: None,
             waits_until: None,
             platform_task: None,
             pull_request_url: None,
@@ -90,6 +98,18 @@ impl WorkTask {
         self.clone = None;
         self.session_id = None;
         self.note = None;
+        self.report = None;
         self.waits_until = None;
+        self.office_failures = 0;
+    }
+
+    /// Tests again from the integration branch's head, with every try left.
+    pub fn start_testing_anew(&mut self) {
+        self.enter(TaskPhase::TestLocally);
+        self.commit = None;
+        self.deployed_at = None;
+        self.failures = 0;
+        self.had_last_try = false;
+        self.feedback.clear();
     }
 }
