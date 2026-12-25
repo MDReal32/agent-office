@@ -47,7 +47,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
           <p className="flex h-full items-center justify-center text-neutral-400">Opening the office…</p>
         )}
       </main>
-      <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-col items-start gap-3">
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-3">
         <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
         {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
         <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">

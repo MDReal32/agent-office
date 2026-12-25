@@ -45,6 +45,14 @@ describe("fitLabelLines", () => {
     expect(measure(line)).toBeLessThanOrEqual(MAX_WIDTH);
   });
 
+  it("keeps a name of many words in two lines", () => {
+    const lines = fitLabelLines([lineOf("one of the very many names nobody would ever read")], MAX_WIDTH, measure);
+
+    expect(lines).toHaveLength(2);
+    expect(lines[1]?.text.endsWith(LABEL_ELLIPSIS)).toBe(true);
+    expect(lines.every(line => measure(line) <= MAX_WIDTH)).toBe(true);
+  });
+
   it("fits every line of a label on its own", () => {
     const caption = { ...lineOf("backend"), fontSize: 10 };
 
