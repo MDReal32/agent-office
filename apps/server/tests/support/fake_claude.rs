@@ -130,10 +130,10 @@ impl FakeClaude {
     }
 
     /// What the office answers when the `index`th session started writes to one of its MCP servers.
-    pub fn write_to_mcp_server(&self, index: usize, server_name: &str, message: &Value) -> Result<Value, String> {
+    pub async fn write_to_mcp_server(&self, index: usize, server_name: &str, message: &Value) -> Result<Value, String> {
         let host = self.hosts.lock().unwrap()[index].clone();
 
-        host.answer_mcp_message(server_name, message)
+        host.answer_mcp_message(server_name, message).await
     }
 
     /// Whether the office still holds the `index`th session started.

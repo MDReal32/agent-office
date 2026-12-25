@@ -169,8 +169,14 @@ impl ClaudeHost for StepHost {
         Box::pin(async move { decision })
     }
 
-    fn answer_mcp_message(&self, server_name: &str, message: &Value) -> Result<Value, String> {
-        Err(json!({ "server": server_name, "unexpected": message["method"] }).to_string())
+    fn answer_mcp_message<'a>(
+        &'a self,
+        server_name: &'a str,
+        message: &'a Value,
+    ) -> BoxFuture<'a, Result<Value, String>> {
+        let refusal = json!({ "server": server_name, "unexpected": message["method"] }).to_string();
+
+        Box::pin(async move { Err(refusal) })
     }
 }
 

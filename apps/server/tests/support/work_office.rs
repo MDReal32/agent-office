@@ -8,13 +8,15 @@ use agent_office::app::build_office_state::build_office_state;
 use agent_office::app::office_state::OfficeState;
 use agent_office::app::office_state_sources::OfficeStateSources;
 use agent_office::database::open_office_database::open_office_database;
+use agent_office::events::office_event::OfficeEvent;
 use agent_office::github::github_service::GithubService;
 use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::work::clock::Clock;
-use agent_office::work::messages::answer_other_messages::answer_other_messages;
 use agent_office::work::messages::answer_plain_messages::answer_plain_messages;
+use agent_office::work::messages::answer_slow_messages::answer_slow_messages;
+use agent_office::work::messages::ask_coordinator::ask_coordinator;
 use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
@@ -148,11 +150,28 @@ impl WorkOffice {
     pub async fn say(&self, text: &str) -> String {
         self.told();
         let work = &self.state.work;
-        work.receive(&uuid::Uuid::new_v4().to_string(), text).unwrap();
+        work.receive(&uuid::Uuid::new_v4().to_string(), text, &[]).unwrap();
         answer_plain_messages(work).await.unwrap();
-        answer_other_messages(work).await.unwrap();
+        answer_slow_messages(work).await.unwrap();
+        self.state.pm.start();
+        ask_coordinator(work, &self.state.pm).await.unwrap();
 
         self.told().join("\n---\n")
+    }
+
+    /// Everything the office's main chat shows, as who said it and what.
+    pub fn chat(&self) -> Vec<(String, String)> {
+        let events = self.state.events.subscribe().replay;
+
+        events
+            .into_iter()
+            .filter_map(|event| match event {
+                OfficeEvent::ChatMessage(message) if message.conversation_id.is_none() => {
+                    Some((message.actor_id, message.text))
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     /// Looks for work once, and lets what it started end.

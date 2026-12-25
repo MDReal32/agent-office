@@ -1,8 +1,9 @@
 //! What the owner tells the office and hears from it, whatever carries the messages.
 
 pub mod answer_message;
-pub mod answer_other_messages;
 pub mod answer_plain_messages;
+pub mod answer_slow_messages;
+pub mod ask_coordinator;
 pub mod attend_messages;
 pub mod cancel_feature;
 pub mod choose_project;
@@ -10,18 +11,23 @@ pub mod command_word;
 pub mod constants;
 pub mod describe_status;
 pub mod describe_unknown;
+pub mod give_up_after_some_tries;
 pub mod keep_rule;
-pub mod message_kind;
+pub mod may_ask_a_model;
 pub mod obey_command;
 pub mod owner_command;
 pub mod pause_work;
 pub mod place_feature;
+pub mod queue_feature;
 pub mod queue_place;
+pub mod queued_feature;
+pub mod quote_messages;
 pub mod read_command;
+pub mod read_message;
+pub mod read_status;
 pub mod resume_work;
 pub mod split_project;
 pub mod take_new_task;
 pub mod tell_details;
-pub mod understand_message;
-pub mod understood_message;
+pub mod tell_later_answers;
 pub mod wait_for_messages;

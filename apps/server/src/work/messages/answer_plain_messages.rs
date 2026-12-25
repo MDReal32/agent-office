@@ -1,5 +1,5 @@
 use super::answer_message::answer_message;
-use super::read_command::read_command;
+use super::read_message::read_message;
 use crate::work::flow::step_error::StepError;
 use crate::work::service::work_service::WorkService;
 
@@ -8,8 +8,7 @@ use crate::work::service::work_service::WorkService;
 pub async fn answer_plain_messages(work: &WorkService) -> Result<(), StepError> {
     let _answering = work.tools.presence.answer();
     for message in work.tools.store.incoming()? {
-        let command = read_command(&message.text, &work.tools.config.projects).filter(|command| !command.is_slow());
-        if let Some(command) = command {
+        if let Some(command) = read_message(&work.tools, &message).filter(|command| !command.is_slow()) {
             answer_message(work, &message, command).await?;
         }
     }

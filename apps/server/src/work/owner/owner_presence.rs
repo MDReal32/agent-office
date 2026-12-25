@@ -6,11 +6,21 @@ use super::answering_guard::AnsweringGuard;
 #[derive(Debug, Default)]
 pub struct OwnerPresence {
     last_sign: AtomicI64,
+    last_message: AtomicI64,
     answering: AtomicUsize,
 }
 
 impl OwnerPresence {
-    /// Notes that the owner wrote something or is typing.
+    pub fn note_message(&self, now: i64) {
+        self.last_message.fetch_max(now, Ordering::Relaxed);
+    }
+
+    pub fn wrote_within(&self, now: i64, seconds: i64) -> bool {
+        now - self.last_message.load(Ordering::Relaxed) < seconds
+    }
+
+    /// Notes that the owner may still be writing in Discord, where one thought often comes in several
+    /// messages.
     pub fn note_sign(&self, now: i64) {
         self.last_sign.fetch_max(now, Ordering::Relaxed);
     }

@@ -15,7 +15,7 @@ pub fn take_message(work: &WorkService, settings: &DiscordSettings, message: &Di
     let id: u64 = message.id.parse().unwrap_or_default();
     let seen: u64 = work.tools.store.value(&key)?.unwrap_or_default();
     if !message.content.trim().is_empty() {
-        work.receive(&format!("discord-{}", message.id), &message.content)?;
+        work.receive(&format!("discord-{}", message.id), &message.content, &[])?;
     } else if id > seen {
         work.tools.tell_owner(OwnerNote::reply(NO_TEXT));
     }

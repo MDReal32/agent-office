@@ -27,6 +27,10 @@ impl SessionActivity {
         }
     }
 
+    pub fn is_in_turn(&self) -> bool {
+        self.in_turn
+    }
+
     pub fn is_idle(&self) -> bool {
         !self.in_turn && self.background_tasks == 0
     }

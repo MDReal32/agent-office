@@ -13,14 +13,19 @@ async fn start() -> ChatOffice {
     office
 }
 
-fn propose(office: &ChatOffice, arguments: Value) -> Value {
+async fn propose(office: &ChatOffice, arguments: Value) -> Value {
     let message = json!({
         "jsonrpc": "2.0",
         "id": 3,
         "method": "tools/call",
         "params": { "name": "propose_agent", "arguments": arguments }
     });
-    let answer = office.office.claude.write_to_mcp_server(0, "office", &message).unwrap();
+    let answer = office
+        .office
+        .claude
+        .write_to_mcp_server(0, "office", &message)
+        .await
+        .unwrap();
 
     answer["result"].clone()
 }
@@ -34,7 +39,8 @@ async fn opens_a_proposed_agent_in_the_founders_editor_and_saves_nothing() {
     let result = propose(
         &office,
         json!({ "roomId": "lab", "changing": null, "note": "Check the tools.", "agent": researcher() }),
-    );
+    )
+    .await;
 
     assert!(
         result["content"][0]["text"]
@@ -64,7 +70,8 @@ async fn keeps_a_changed_agents_id_and_the_room_its_department_sits_in() {
     let result = propose(
         &office,
         json!({ "roomId": "lab", "changing": "ba-assistant", "note": "", "agent": renamed }),
-    );
+    )
+    .await;
 
     assert!(
         result["content"][0]["text"]
@@ -92,17 +99,17 @@ async fn tells_the_agent_what_is_wrong_with_its_proposal() {
         )
     };
 
-    let unknown = propose(&office, proposal(json!({ "changing": "ghost" })));
+    let unknown = propose(&office, proposal(json!({ "changing": "ghost" }))).await;
     assert_eq!(unknown["isError"], true);
     assert_eq!(
         unknown["content"][0]["text"],
         "The office has no agent called ghost to change."
     );
     let taken = with(researcher(), json!({ "id": "ba-assistant" }));
-    let taken = propose(&office, proposal(json!({ "agent": taken })));
+    let taken = propose(&office, proposal(json!({ "agent": taken }))).await;
     assert_eq!(taken["isError"], true);
     let wrong_tools = with(researcher(), json!({ "tools": "Read" }));
-    let wrong = propose(&office, proposal(json!({ "agent": wrong_tools })));
+    let wrong = propose(&office, proposal(json!({ "agent": wrong_tools }))).await;
     assert_eq!(wrong["isError"], true);
     assert!(wrong["content"][0]["text"].as_str().unwrap().contains("agent.tools"));
 }

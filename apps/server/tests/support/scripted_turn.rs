@@ -7,7 +7,7 @@ use agent_office::claude::claude_session_options::ClaudeSessionOptions;
 use agent_office::claude::tool_use_decision::ToolUseDecision;
 use agent_office::claude::tool_use_request::ToolUseRequest;
 use agent_office::work::steps::constants::SAVE_PROMPT;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// One thing an agent was told, with the folder it works in and the host that decides on its tools.
 #[derive(Clone)]
@@ -41,6 +41,21 @@ impl ScriptedTurn {
         let file = self.folder.join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, content).unwrap();
+    }
+
+    /// Whether it is the coordinator who was told this.
+    pub fn is_for_the_coordinator(&self) -> bool {
+        self.options.mcp_servers.iter().any(|name| name == "work")
+    }
+
+    /// What one of the coordinator's `work` tools answers.
+    pub async fn use_work_tool(&self, name: &str, arguments: Value) -> String {
+        let message = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments }
+        });
+        let answer = self.host.answer_mcp_message("work", &message).await.unwrap();
+
+        answer["result"]["content"][0]["text"].as_str().unwrap().to_owned()
     }
 
     pub async fn may_use(&self, tool: &str, input: Value) -> bool {

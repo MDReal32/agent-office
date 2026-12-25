@@ -25,6 +25,7 @@ pub async fn answer_control_request(
         },
         MCP_MESSAGE => host
             .answer_mcp_message(request["server_name"].as_str().unwrap_or_default(), &request["message"])
+            .await
             .map(|answer| json!({ "mcp_response": answer })),
         _ => Err(format!("the office does not answer {subtype} requests")),
     };

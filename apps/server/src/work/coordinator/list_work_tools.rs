@@ -1,0 +1,64 @@
+use serde_json::json;
+
+use super::constants::{ADD_TASK, CHANGE_WORK, GET_STATUS, REMEMBER_RULE};
+use crate::mcp::mcp_tool::McpTool;
+
+pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
+    let project = json!({
+        "type": "string",
+        "enum": projects,
+        "description": "The project it is for. Leave it out only when you can't tell."
+    });
+    let tool = |name: &str, description: &str, input_schema| McpTool {
+        name: name.to_owned(),
+        description: description.to_owned(),
+        input_schema,
+    };
+
+    vec![
+        tool(
+            ADD_TASK,
+            "Queues something to build, change or fix, which the office then does by itself up to a release. Only for the owner.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "project": project,
+                    "text": { "type": "string", "description": "What the owner wants, in their own words, whole." }
+                },
+                "required": ["text"],
+                "additionalProperties": false
+            }),
+        ),
+        tool(
+            GET_STATUS,
+            "Tells what runs, waits and is stuck in every project, and how much of the plan's limits is used.",
+            json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+        ),
+        tool(
+            CHANGE_WORK,
+            "Pauses or resumes the whole office or one feature, cancels a feature, or changes its place in the queue. Only for the owner.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "change": { "type": "string", "enum": ["pause", "resume", "cancel", "first", "usual", "last"] },
+                    "id": { "type": "integer", "description": "The feature's number. Leave it out to pause or resume the whole office." }
+                },
+                "required": ["change"],
+                "additionalProperties": false
+            }),
+        ),
+        tool(
+            REMEMBER_RULE,
+            "Writes a rule into a project's brain, which every later plan, build and review heeds. Only for the owner.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "project": project,
+                    "text": { "type": "string", "description": "The rule, in one or two sentences." }
+                },
+                "required": ["text"],
+                "additionalProperties": false
+            }),
+        ),
+    ]
+}

@@ -10,6 +10,11 @@ pub struct OwnerMessage {
 }
 
 impl OwnerMessage {
+    /// Whether it only repeats what the owner is reading in the office, so it makes no sound.
+    pub fn is_silent(&self) -> bool {
+        self.notes.iter().all(|note| note.quote.is_some())
+    }
+
     /// Names the message by its notes, so sending it twice can be told from sending two.
     pub fn nonce(&self) -> String {
         let ids = || self.notes.iter().map(|note| note.id);

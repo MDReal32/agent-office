@@ -2,8 +2,10 @@
 //! plan's usage limits.
 
 pub mod brain;
+pub mod chat;
 pub mod clock;
 pub mod controller;
+pub mod coordinator;
 pub mod discord;
 pub mod flow;
 pub mod messages;

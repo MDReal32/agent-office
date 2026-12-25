@@ -10,7 +10,7 @@ pub async fn send_due_message(tools: &WorkTools, api: &DiscordApi, connected_sin
         return Ok(());
     };
     let channel_id = api.direct_channel().await?;
-    let message_id = match api.send(channel_id, &message.nonce(), &message.text).await {
+    let message_id = match api.send(channel_id, &message).await {
         Ok(message_id) => Some(message_id),
         Err(SendError::Refused(reason)) => {
             tracing::error!(reason, "a message for the owner was refused and is dropped");

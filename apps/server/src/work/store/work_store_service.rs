@@ -174,6 +174,19 @@ impl WorkStoreService {
         transaction.commit()
     }
 
+    /// Notes that the office's chat shows these, so only Discord still has to.
+    pub fn mark_in_chat(&self, ids: &[i64]) -> rusqlite::Result<()> {
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        for id in ids {
+            change_row(&transaction, "work_notes", *id, |note: &mut OwnerNote| {
+                note.in_chat = true
+            })?;
+        }
+
+        transaction.commit()
+    }
+
     /// Takes back what the owner wasn't told yet about something that no longer matters.
     pub fn forget_note(&self, topic: &str) -> rusqlite::Result<()> {
         let mut notes = self.notes()?;
@@ -185,10 +198,10 @@ impl WorkStoreService {
 
     /// Keeps a message for later, and answers whether it is new: the same may be handed over
     /// twice after a break in the connection.
-    pub fn add_incoming(&self, source_id: &str, text: &str) -> rusqlite::Result<bool> {
+    pub fn add_incoming(&self, source_id: &str, text: &str, image_ids: &[String]) -> rusqlite::Result<bool> {
         let added = self.lock().execute(
-            "INSERT OR IGNORE INTO work_inbox (source_id, text) VALUES (?1, ?2)",
-            [source_id, text],
+            "INSERT OR IGNORE INTO work_inbox (source_id, text, image_ids) VALUES (?1, ?2, ?3)",
+            params![source_id, text, to_json(&image_ids)?],
         )?;
 
         Ok(added > 0)
@@ -196,11 +209,13 @@ impl WorkStoreService {
 
     pub fn incoming(&self) -> rusqlite::Result<Vec<IncomingMessage>> {
         self.lock()
-            .prepare("SELECT id, text FROM work_inbox WHERE handled = 0 ORDER BY id")?
+            .prepare("SELECT id, source_id, text, image_ids FROM work_inbox WHERE handled = 0 ORDER BY id")?
             .query_map([], |row| {
                 Ok(IncomingMessage {
                     id: row.get(0)?,
-                    text: row.get(1)?,
+                    source_id: row.get(1)?,
+                    text: row.get(2)?,
+                    image_ids: parse(&row.get::<_, String>(3)?)?,
                 })
             })?
             .collect()
@@ -365,11 +380,11 @@ mod tests {
     fn takes_a_message_from_the_owner_once() {
         let store = store();
 
-        assert!(store.add_incoming("discord-1", "status").unwrap());
+        assert!(store.add_incoming("discord-1", "status", &[]).unwrap());
         let message = store.incoming().unwrap().remove(0);
         store.finish_incoming(message.id).unwrap();
 
-        assert!(!store.add_incoming("discord-1", "status").unwrap());
+        assert!(!store.add_incoming("discord-1", "status", &[]).unwrap());
         assert!(store.incoming().unwrap().is_empty());
     }
 

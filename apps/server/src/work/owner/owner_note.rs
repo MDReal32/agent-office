@@ -10,8 +10,15 @@ pub struct OwnerNote {
     /// What it is about. A newer note about the same thing takes its place.
     pub topic: Option<String>,
     pub text: String,
-    /// The feature this reply took on, whose progress is then shown in the same message.
-    pub feature_id: Option<i64>,
+    /// Whether the office's chat shows it already, so only Discord still has to.
+    #[serde(default)]
+    pub in_chat: bool,
+    /// What it answers, when the owner wrote that in the office and Discord doesn't show it.
+    #[serde(default)]
+    pub quote: Option<String>,
+    /// The features this reply took on, whose progress is then shown in the same message.
+    #[serde(default)]
+    pub feature_ids: Vec<i64>,
     pub created_at: i64,
 }
 
@@ -38,7 +45,9 @@ impl OwnerNote {
             kind,
             topic: topic.map(str::to_owned),
             text,
-            feature_id: None,
+            in_chat: false,
+            quote: None,
+            feature_ids: Vec::new(),
             created_at: 0,
         }
     }

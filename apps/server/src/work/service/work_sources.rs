@@ -1,11 +1,13 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::auth::superadmin_service::SuperadminService;
 use crate::claude::claude_starter::ClaudeStarter;
 use crate::company::company_facts::CompanyFacts;
 use crate::database::office_database::OfficeDatabase;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
+use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::limits::limits_service::LimitsService;
 use crate::programs::program_runner::ProgramRunner;
 use crate::roster::agent_files_service::AgentFilesService;
@@ -34,4 +36,6 @@ pub struct WorkSources {
     pub floor_plan: Arc<FloorPlanService>,
     pub events: Arc<OfficeEventBus>,
     pub agent_files: Arc<AgentFilesService>,
+    pub images: ChatImageStoreService,
+    pub superadmin: SuperadminService,
 }

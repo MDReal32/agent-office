@@ -7,6 +7,7 @@ use tokio::sync::Notify;
 use super::constants::HTTP_TIMEOUT;
 use super::work_service::WorkService;
 use super::work_sources::WorkSources;
+use crate::work::chat::owner_chat::OwnerChat;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::constants::CLICKUP_API;
@@ -64,6 +65,12 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
 
     Ok(WorkService::new(Arc::new(WorkTools {
         company: sources.company,
+        chat: OwnerChat::new(
+            sources.events.clone(),
+            sources.images,
+            sources.superadmin,
+            sources.coordinator.clone(),
+        ),
         coordinator: sources.coordinator,
         floor_plan: sources.floor_plan.clone(),
         workspace_root: sources.workspace_root,
@@ -91,6 +98,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         http,
         hidden,
         presence: OwnerPresence::default(),
+        noted: Notify::new(),
         outgoing: Notify::new(),
         config: sources.config,
     })))

@@ -5,6 +5,7 @@ use tokio::sync::mpsc;
 
 use super::build_agent_role::build_agent_role;
 use super::run_session_on_demand::run_session_on_demand;
+use super::session_host::SessionHost;
 use super::session_lead::SessionLead;
 use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
@@ -35,12 +36,17 @@ pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, promp
     let stage = SessionStage {
         lead: SessionLead {
             actor_id: agent_id.clone(),
-            conversation_id: Some(agent_id),
+            conversation_id: Some(agent_id.clone()),
         },
         tasks,
         floor_plan: tools.floor_plan.clone(),
         events: tools.events.clone(),
+        turns: None,
+    };
+    let host = SessionHost {
+        approval,
+        servers: vec![Arc::new(tools.office_tools_for(&agent_id))],
     };
 
-    run_session_on_demand(tools, role, approval, stage, prompts).await;
+    run_session_on_demand(tools, role, host, stage, prompts).await;
 }

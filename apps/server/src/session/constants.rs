@@ -4,6 +4,14 @@ use std::time::Duration;
 /// 50 to 100 MB, and resuming the session takes about a second.
 pub const SESSION_IDLE_LIMIT: Duration = Duration::from_mins(2);
 
+/// How long the owner's question may take the coordinator, with everything its agents look up for it.
+pub const ANSWER_LIMIT: Duration = Duration::from_hours(1);
+
+pub const SESSION_ENDED: &str = "the coordinator's session has ended";
+
+/// How many answers nobody waits for are kept until they are told.
+pub const LATER_ANSWERS_KEPT: usize = 16;
+
 /// Native Claude Code builds search through Bash `find` and `grep` unless a session names the
 /// dedicated search tools, and the office denies those commands, so every office session names them.
 pub const SEARCH_TOOLS: [&str; 2] = ["Grep", "Glob"];

@@ -13,23 +13,19 @@ use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
 use super::settle_session_models::settle_session_models;
 use crate::claude::backup_model::BackupModel;
-use crate::claude::claude_host::ClaudeHost;
 
 /// Runs a lead's session while there is something to say in it. A prompt starts Claude Code, resuming
 /// the lead's last session, and the process ends once the session has been idle for a while, so a
-/// quiet office keeps none in memory. After a failure, the next prompt starts it again. `approval`
-/// decides which tool calls that need a person's OK may run.
+/// quiet office keeps none in memory. After a failure, the next prompt starts it again. `host` decides
+/// which tool calls that need a person's OK may run, and gives the session its own tools.
 pub async fn run_session_on_demand(
     tools: SessionTools,
     role: SessionRole,
-    approval: Arc<dyn ClaudeHost>,
+    host: SessionHost,
     stage: SessionStage,
     mut prompts: mpsc::UnboundedReceiver<Value>,
 ) {
-    let host = Arc::new(SessionHost {
-        approval,
-        office_tools: tools.office_tools_for(&stage.lead.actor_id),
-    });
+    let host = Arc::new(host);
     let mut remembered = RememberedSession::read(tools.history.clone(), stage.lead.clone());
     while let Some(prompt) = prompts.recv().await {
         let role = settle_session_models(&role, &tools.agent_files);
@@ -39,6 +35,7 @@ pub async fn run_session_on_demand(
             &tools.agent_environment,
             remembered.find_resumable(&tools.workspace_root, &tools.agent_environment),
             role,
+            &host,
         );
         let outcome = match tools.claude.start(options, host.clone()).await {
             Ok(connection) => {
@@ -54,6 +51,9 @@ pub async fn run_session_on_demand(
             tracing::error!(%error, lead = stage.lead.actor_id, "the session stopped");
             for event in describe_session_failure(&stage, remembered.session_id()) {
                 stage.events.publish(event);
+            }
+            if let Some(turns) = &stage.turns {
+                turns.end(Err(error.to_string()));
             }
         }
     }

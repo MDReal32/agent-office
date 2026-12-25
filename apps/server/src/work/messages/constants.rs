@@ -182,14 +182,15 @@ pub const SILENCE_LOOK: Duration = Duration::from_millis(500);
 /// How often the office looks at messages it couldn't answer yet.
 pub const MESSAGE_LOOK: Duration = Duration::from_secs(10);
 
-pub const UNDERSTANDING_TIMEOUT: Duration = Duration::from_mins(3);
-
-pub const UNDERSTANDING_TRIES: u32 = 3;
+pub const ANSWER_TRIES: u32 = 3;
 
 pub const STATUS_READING_TIMEOUT: Duration = Duration::from_secs(8);
 
 /// How many tries the message being worked on took, as its id and their number.
 pub const MESSAGE_TRIES: &str = "message-tries";
+
+/// How many characters of a message its answer names it by.
+pub const MESSAGE_QUOTE_LENGTH: usize = 80;
 
 /// The last message the owner heard is kept until the plan's limits allow it to be read.
 pub const KEPT_MESSAGE: &str = "kept-message";

@@ -3,6 +3,7 @@ use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 use super::constants::SESSION_IDLE_LIMIT;
+use super::describe_turn_end::describe_turn_end;
 use super::mappers::mapping_context::MappingContext;
 use super::mappers::to_office_events::to_office_events;
 use super::publish_session_event::publish_session_event;
@@ -52,6 +53,9 @@ pub async fn drive_session(
                 };
                 let received = received?;
                 activity.note_message(&received.message);
+                if let Some(turns) = stage.turns.as_ref().filter(|_| activity.is_in_turn()) {
+                    turns.note_going_on();
+                }
                 if let Some(session_id) = &received.session_id {
                     on_session_id(session_id);
                 }
@@ -65,6 +69,9 @@ pub async fn drive_session(
                 }
                 for event in to_office_events(&received.message, &context) {
                     publish_session_event(&stage.events, event);
+                }
+                if let (Some(turns), ClaudeMessage::Result(result)) = (&stage.turns, &received.message) {
+                    turns.end(describe_turn_end(result));
                 }
             }
             () = tokio::time::sleep_until(last_heard + SESSION_IDLE_LIMIT), if activity.is_idle() => {

@@ -20,9 +20,6 @@ pub const OFFICE_TOOLS_SERVER: &str = "office";
 
 pub const PROPOSE_AGENT_TOOL: &str = "propose_agent";
 
-/// The name Claude Code gives the office's tool, which an agent file lists in its `tools` to use it.
-pub const PROPOSE_AGENT_TOOL_NAME: &str = "mcp__office__propose_agent";
-
 pub const PROPOSE_AGENT_DESCRIPTION: &str = "Opens an agent in the founders' Rooms and agents editor on the office page, filled in, for them to check, change and save. Use it instead of pasting an agent into the chat. \
 Give the whole agent: a new one, or with `changing` set to a saved agent's id, that agent as it should be after the change. \
 `roomId` is the room its department belongs to, an existing one or a new one the founders create on save, null for an agent with no department. \

@@ -23,8 +23,6 @@ pub enum OwnerCommand {
         project: Option<String>,
         text: String,
     },
-    /// Something only to answer.
-    Reply(String),
 }
 
 impl OwnerCommand {

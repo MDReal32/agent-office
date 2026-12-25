@@ -1,7 +1,12 @@
 mod support;
 
 use std::sync::Arc;
+use std::time::Duration;
 
+use agent_office::office::send_message::SendMessage;
+use agent_office::work::messages::ask_coordinator::ask_coordinator;
+use agent_office::work::messages::give_up_after_some_tries::give_up_after_some_tries;
+use agent_office::work::store::incoming_message::IncomingMessage;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::task_state::TaskState;
 use futures_util::FutureExt;
@@ -10,6 +15,7 @@ use serde_json::{Value, json};
 use support::play_good_agent::play_good_agent;
 use support::scripted_claude::Script;
 use support::scripted_turn::ScriptedTurn;
+use support::until::until;
 use support::work_office::WorkOffice;
 
 const TWO_PROJECTS: &str = "
@@ -34,16 +40,28 @@ fn good_agents() -> Script {
     Arc::new(|turn| play_good_agent(turn).boxed())
 }
 
-/// Agents that never answer, beside a model that understands a message as `understood`.
-fn silent_agents(understood: Value) -> Script {
+/// Agents that never answer, beside a coordinator that says `answer`.
+fn silent_agents(answer: &'static str) -> Script {
+    Arc::new(move |turn: ScriptedTurn| async move { turn.is_for_the_coordinator().then(|| json!(answer)) }.boxed())
+}
+
+/// Agents that never answer, beside a coordinator that uses one tool and says what it answered.
+fn using(tool: &'static str, arguments: Value) -> Script {
     Arc::new(move |turn: ScriptedTurn| {
-        let understood = understood.clone();
-        async move { turn.prompt.contains("<message>").then_some(understood) }.boxed()
+        let arguments = arguments.clone();
+        async move {
+            if !turn.is_for_the_coordinator() {
+                return None;
+            }
+
+            Some(json!(turn.use_work_tool(tool, arguments).await))
+        }
+        .boxed()
     })
 }
 
-fn understood(kind: &str, feature: i64, text: &str, reply: &str) -> Value {
-    json!({ "kind": kind, "project": "", "feature": feature, "text": text, "reply": reply })
+fn chat_message(text: &str) -> SendMessage {
+    serde_json::from_value(json!({ "text": text })).unwrap()
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -52,7 +70,7 @@ async fn takes_a_line_as_a_task_and_works_on_it() {
 
     assert_eq!(
         office.say("Shop: add a wish list").await,
-        "On it. “add a wish list” is #1 for shop. I'm planning it now, and the plan will show up here."
+        "On it. “add a wish list” is #1 for shop. I'm planning it now."
     );
     office.work_until(|office| office.has_passed(1)).await;
 
@@ -63,7 +81,7 @@ async fn takes_a_line_as_a_task_and_works_on_it() {
 async fn takes_the_most_likely_project_and_says_so() {
     let office = WorkOffice::start_with(
         TWO_PROJECTS,
-        silent_agents(understood("new_task", 0, "let people pay by card", "")),
+        using("add_task", json!({ "text": "let people pay by card" })),
     );
 
     assert!(
@@ -83,7 +101,7 @@ async fn takes_the_most_likely_project_and_says_so() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn answers_and_queues_while_the_limits_stop_the_work() {
-    let office = WorkOffice::start(silent_agents(understood("question", 0, "", "Two weeks.")));
+    let office = WorkOffice::start(silent_agents("Two weeks."));
     office.claude.set_usage(97.0, 40.0);
 
     let status = office.say("status").await;
@@ -136,7 +154,7 @@ async fn pauses_and_resumes_everything_or_one_feature() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn cancels_a_running_feature_and_puts_another_first() {
-    let office = WorkOffice::start(silent_agents(Value::Null));
+    let office = WorkOffice::start(silent_agents("Okay."));
     for text in ["shop: one", "shop: two", "shop: three"] {
         office.say(text).await;
     }
@@ -185,24 +203,133 @@ async fn keeps_a_correction_in_the_brain_and_still_learns_the_project() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn refuses_what_only_the_owner_does() {
-    let office = WorkOffice::start(silent_agents(understood("only_the_owner", 0, "", "")));
+async fn asks_the_coordinator_what_is_not_plain_and_shows_the_talk_in_the_chat() {
+    let office = WorkOffice::start(silent_agents("Two weeks, I think."));
 
-    let said = office.say("merge the release and deploy it to production").await;
+    assert_eq!(office.say("how long will it take").await, "Two weeks, I think.");
 
-    assert!(said.starts_with("That one is only for you"), "{said}");
-    assert!(office.github.calls_to(&["pr", "merge"]).is_empty());
+    assert_eq!(
+        office.chat(),
+        [
+            ("founder-owner".to_owned(), "how long will it take".to_owned()),
+            ("pm-coordinator".to_owned(), "Two weeks, I think.".to_owned()),
+        ]
+    );
+    let turn = &office.claude.turns()[0];
+    assert!(turn.options.allowed_tools.contains(&"mcp__work__add_task".to_owned()));
+    assert!(turn.options.append_system_prompt.contains("Projects:\n- shop"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn takes_what_the_coordinator_adds_once_and_shows_its_progress_under_the_answer() {
+    let office = WorkOffice::start(using("add_task", json!({ "project": "shop", "text": "a wish list" })));
+    let work = &office.state.work;
+    office.state.pm.start();
+
+    for text in ["people want to keep wishes", "you heard me about the wishes"] {
+        work.receive(text, text, &[]).unwrap();
+        ask_coordinator(work, &office.state.pm).await.unwrap();
+    }
+
+    let notes = work.tools.store.notes().unwrap();
+    assert_eq!(notes[0].feature_ids, [1]);
+    assert_eq!(notes[1].feature_ids, [1]);
+    assert_eq!(notes[1].text, "“a wish list” is under way already, as #1.");
+    assert_eq!(work.tools.store.features().unwrap().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_the_coordinator_which_projects_there_are() {
+    let office = WorkOffice::start(using("add_task", json!({ "project": "bakery", "text": "bread" })));
+
+    assert_eq!(
+        office.say("we need bread").await,
+        "There is no project called bakery. There are: shop."
+    );
     assert!(office.state.work.tools.store.features().unwrap().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn says_so_when_a_message_cannot_be_understood() {
-    let office = WorkOffice::start(silent_agents(json!({ "kind": "nonsense" })));
+async fn takes_the_owners_office_messages_and_lets_nobody_else_change_the_work() {
+    let office = WorkOffice::start(using("change_work", json!({ "change": "pause" })));
+    let state = &office.state;
+    state.superadmin.claim("boss").unwrap();
+    state.pm.start();
 
-    assert_eq!(office.say("hmm the thing").await, "");
-    office.say("status").await;
-    let said = office.say("status").await;
+    state.chat.send("founder-guest", &chat_message("pause it all")).unwrap();
+    until("the guest is answered", || office.chat().len() == 2).await;
+    assert!(office.chat()[1].1.starts_with("Only the owner changes"));
+    assert!(!state.work.is_paused().unwrap());
+    assert!(state.work.tools.store.notes().unwrap().is_empty());
 
-    assert!(said.contains("I couldn't do anything with “hmm the thing”"), "{said}");
-    assert!(office.state.work.tools.store.incoming().unwrap().is_empty());
+    state
+        .chat
+        .send("founder-boss", &chat_message("take a break, all of you"))
+        .unwrap();
+    assert_eq!(
+        office.chat()[2],
+        ("founder-boss".to_owned(), "take a break, all of you".to_owned())
+    );
+    ask_coordinator(&state.work, &state.pm).await.unwrap();
+
+    assert!(state.work.is_paused().unwrap());
+    let notes = state.work.tools.store.notes().unwrap();
+    assert_eq!(notes[0].quote.as_deref(), Some("take a break, all of you"));
+    assert!(notes[0].in_chat);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn never_runs_a_guests_message_within_the_owners_turn() {
+    let office = WorkOffice::start(Arc::new(|turn: ScriptedTurn| {
+        async move {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            Some(json!(
+                turn.use_work_tool("change_work", json!({ "change": "pause" })).await
+            ))
+        }
+        .boxed()
+    }));
+    let state = &office.state;
+    state.superadmin.claim("boss").unwrap();
+    state.pm.start();
+
+    state.chat.send("founder-boss", &chat_message("have a rest")).unwrap();
+    let (asked, ()) = tokio::join!(ask_coordinator(&state.work, &state.pm), async {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        state.chat.send("founder-guest", &chat_message("and me")).unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(
+            office.claude.turns().len(),
+            1,
+            "the guest waits for the owner's turn to end"
+        );
+    });
+    asked.unwrap();
+    until("the guest is answered", || office.chat().len() == 4).await;
+
+    assert!(office.chat()[3].1.starts_with("Only the owner changes"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn says_so_when_the_coordinator_cannot_answer() {
+    let office = WorkOffice::start(Arc::new(|_| async { Some(json!("")) }.boxed()));
+    assert_eq!(office.say("hmm the thing").await, "Okay 👍");
+
+    let work = &office.state.work;
+    let message = &IncomingMessage {
+        id: 7,
+        source_id: "office-1".to_owned(),
+        text: "hmm the thing".to_owned(),
+        image_ids: Vec::new(),
+    };
+    for _ in 0..2 {
+        give_up_after_some_tries(work, std::slice::from_ref(message), "no credits").unwrap();
+        assert!(office.told().is_empty());
+    }
+    give_up_after_some_tries(work, std::slice::from_ref(message), "no credits").unwrap();
+
+    assert_eq!(
+        office.told(),
+        ["Sorry, I couldn't do anything with “hmm the thing”: no credits. Can you say it another way?"]
+    );
 }

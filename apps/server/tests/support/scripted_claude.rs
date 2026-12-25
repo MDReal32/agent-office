@@ -16,7 +16,8 @@ use tokio::sync::mpsc;
 
 use super::scripted_turn::ScriptedTurn;
 
-/// What an agent does when it is told something: its answer, or None when it never answers.
+/// What an agent does when it is told something: its answer, which is text where no report is asked
+/// for, or None when it never answers.
 pub type Script = Arc<dyn Fn(ScriptedTurn) -> BoxFuture<'static, Option<Value>> + Send + Sync>;
 
 type Output = mpsc::UnboundedSender<Result<ReceivedMessage, ClaudeError>>;
@@ -160,30 +161,42 @@ impl AgentSession for ScriptedSession {
 
 /// Claude Code's first message of a turn, which carries the session's id.
 fn greet(output: &Output, session_id: &str) {
-    let message = serde_json::from_value(json!({
-        "type": "system",
-        "subtype": "init",
-        "session_id": session_id,
-    }))
-    .unwrap();
-    let is_heard = output.send(Ok(ReceivedMessage {
-        session_id: Some(session_id.to_owned()),
-        message,
-    }));
-    drop(is_heard);
+    send(
+        output,
+        session_id,
+        json!({ "type": "system", "subtype": "init", "session_id": session_id }),
+    );
 }
 
+/// Ends the turn with `answer`, after writing it as a message when it is text.
 fn say(output: &Output, session_id: &str, answer: Option<Value>) {
-    let message = serde_json::from_value(json!({
+    let text = answer.as_ref().and_then(Value::as_str).unwrap_or_default();
+    if !text.is_empty() {
+        send(
+            output,
+            session_id,
+            json!({
+                "type": "assistant",
+                "parent_tool_use_id": null,
+                "message": { "content": [{ "type": "text", "text": text }] },
+                "session_id": session_id,
+            }),
+        );
+    }
+    let message = json!({
         "type": "result",
         "subtype": "success",
         "is_error": false,
         "total_cost_usd": 0.1,
-        "result": "",
+        "result": text,
         "structured_output": answer,
         "session_id": session_id,
-    }))
-    .unwrap();
+    });
+    send(output, session_id, message);
+}
+
+fn send(output: &Output, session_id: &str, message: Value) {
+    let message = serde_json::from_value(message).unwrap();
     let is_heard = output.send(Ok(ReceivedMessage {
         session_id: Some(session_id.to_owned()),
         message,

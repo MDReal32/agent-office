@@ -19,7 +19,7 @@ pub fn settle_message(tools: &WorkTools, message: &OwnerMessage, message_id: Opt
     if let Some(rest) = &message.rest {
         store.set_value(UNTOLD_REST, rest)?;
     }
-    let feature_ids: Vec<i64> = message.notes.iter().filter_map(|note| note.feature_id).collect();
+    let feature_ids: Vec<i64> = message.notes.iter().flat_map(|note| note.feature_ids.clone()).collect();
     let Some(message_id) = message_id.filter(|_| !feature_ids.is_empty()) else {
         return Ok(());
     };

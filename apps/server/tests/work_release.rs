@@ -8,6 +8,7 @@ use serde_json::json;
 
 use support::play_good_agent::{finished, play_good_agent};
 use support::scripted_claude::Script;
+use support::until::until;
 use support::work_office::WorkOffice;
 
 const RELEASE: &str = "agent-office/release";
@@ -205,6 +206,10 @@ async fn settles_the_owners_conflicting_changes_and_tests_again_before_it_releas
     office
         .work_until(|office| office.feature(id).state == FeatureState::Passed)
         .await;
+    until("the release is given up for now", || {
+        !office.state.work.releases.is_busy()
+    })
+    .await;
     office.owner_commits("wishes.txt", "the owner's\n");
     office.github.set_down(false);
 

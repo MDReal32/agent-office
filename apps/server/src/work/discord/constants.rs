@@ -31,6 +31,9 @@ pub const HISTORY_PAGE: usize = 100;
 /// Shows no previews of links.
 pub const SUPPRESS_EMBEDS: u64 = 1 << 2;
 
+/// Shows a message without a notification.
+pub const SUPPRESS_NOTIFICATIONS: u64 = 1 << 12;
+
 /// The newest message seen in a channel, by the channel's id, to find what came while the office was away.
 pub const SEEN_MESSAGE: &str = "discord-seen:";
 

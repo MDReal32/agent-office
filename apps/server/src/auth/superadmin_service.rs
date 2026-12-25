@@ -2,6 +2,7 @@ use std::sync::PoisonError;
 
 use rusqlite::OptionalExtension;
 
+use super::constants::FOUNDER_DESK_PREFIX;
 use crate::database::office_database::OfficeDatabase;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
@@ -35,6 +36,13 @@ impl SuperadminService {
         Ok(self
             .find()?
             .is_some_and(|superadmin| superadmin.eq_ignore_ascii_case(login)))
+    }
+
+    /// Whether a founder desk, which is named after its GitHub login, is the superadmin's.
+    pub fn owns_desk(&self, founder_desk_id: &str) -> Result<bool, HttpException> {
+        Ok(self
+            .find()?
+            .is_some_and(|login| founder_desk_id.eq_ignore_ascii_case(&format!("{FOUNDER_DESK_PREFIX}{login}"))))
     }
 
     /// The superadmin's GitHub login, or None before anyone has signed in.

@@ -6,6 +6,13 @@ pub const DETAILS_OFFER: &str = "\n\nThere's more. Say “details” if you want
 /// What the last cut message left out.
 pub const UNTOLD_REST: &str = "untold-rest";
 
+/// How many characters of what the owner wrote in the office are quoted in Discord.
+pub const QUOTE_LENGTH: usize = 200;
+
+/// How many seconds after the owner's last message an answer waits for the others, so they come as
+/// one. A longer turn of the coordinator's holds up nothing else.
+pub const ANSWER_PATIENCE: i64 = 60;
+
 /// When news last went out.
 pub const LAST_NEWS: &str = "last-news";
 

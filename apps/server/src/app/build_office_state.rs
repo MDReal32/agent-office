@@ -27,6 +27,7 @@ use crate::hiring::hiring_service::HiringService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
 use crate::limits::limits_service::LimitsService;
+use crate::mcp::mcp_server::McpServer;
 use crate::office::chat_service::ChatService;
 use crate::office::founder_desks_service::FounderDesksService;
 use crate::roster::agent_drafter_service::AgentDrafterService;
@@ -35,9 +36,12 @@ use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::agent_conversations_service::AgentConversationsService;
 use crate::session::build_agent_environment::build_agent_environment;
 use crate::session::build_coordinator_role::build_coordinator_role;
+use crate::session::coordinator_turns::CoordinatorTurns;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::session::running_sessions::RunningSessions;
 use crate::session::session_tools::SessionTools;
+use crate::work::coordinator::build_work_instructions::build_work_instructions;
+use crate::work::coordinator::work_server::WorkServer;
 use crate::work::service::build_work_service::build_work_service;
 use crate::work::service::work_sources::WorkSources;
 
@@ -133,25 +137,30 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         floor_plan_loader,
         events: events.clone(),
     });
-    let work = build_work_service(WorkSources {
-        config: sources.config.work.clone(),
-        company: company.clone(),
-        coordinator: sources.config.coordinator.agent.clone(),
-        workspace_root: workspace_root.clone(),
-        work_directory: sources.work_directory,
-        database: sources.database.clone(),
-        clock: sources.clock,
-        environment: sources.environment,
-        agent_environment: agent_environment.clone(),
-        claude: sources.claude.clone(),
-        programs: sources.programs.clone(),
-        running: running.clone(),
-        limits: limits.clone(),
-        floor_plan: floor_plan.clone(),
-        events: events.clone(),
-        agent_files: agent_files.clone(),
-    })
-    .map_err(OfficeStateError::HttpClient)?;
+    let superadmin = Arc::new(SuperadminService::new(sources.database.clone()));
+    let work = Arc::new(
+        build_work_service(WorkSources {
+            config: sources.config.work.clone(),
+            company: company.clone(),
+            coordinator: sources.config.coordinator.agent.clone(),
+            workspace_root: workspace_root.clone(),
+            work_directory: sources.work_directory,
+            database: sources.database.clone(),
+            clock: sources.clock,
+            environment: sources.environment,
+            agent_environment: agent_environment.clone(),
+            claude: sources.claude.clone(),
+            programs: sources.programs.clone(),
+            running: running.clone(),
+            limits: limits.clone(),
+            floor_plan: floor_plan.clone(),
+            events: events.clone(),
+            agent_files: agent_files.clone(),
+            images: images.clone(),
+            superadmin: superadmin.as_ref().clone(),
+        })
+        .map_err(OfficeStateError::HttpClient)?,
+    );
     let session_tools = SessionTools {
         workspace_root: workspace_root.clone(),
         agent_environment,
@@ -165,18 +174,36 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         rooms: rooms.clone(),
         running,
     };
+    let turns = Arc::new(CoordinatorTurns::default());
+    let mut coordinator_role = build_coordinator_role(&workspace_root, &sources.config.coordinator)?;
+    let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
+    let projects = &sources.config.work.projects;
+    if !projects.is_empty() {
+        coordinator_role.instructions = format!(
+            "{}\n\n{}",
+            coordinator_role.instructions,
+            build_work_instructions(projects)
+        );
+        coordinator_tools.push(Arc::new(WorkServer {
+            work: work.clone(),
+            turns: turns.clone(),
+        }));
+    }
     let pm = Arc::new(OfficeSessionService::new(
         session_tools.clone(),
-        build_coordinator_role(&workspace_root, &sources.config.coordinator)?,
+        coordinator_role,
         sources.config.coordinator.agent.clone(),
+        coordinator_tools,
+        turns,
     ));
     let chat = Arc::new(ChatService {
         floor_plan: floor_plan.clone(),
         pm: pm.clone(),
         agents: Arc::new(AgentConversationsService::new(session_tools, sources.programs)),
+        superadmin: superadmin.clone(),
+        work: work.clone(),
     });
     let access_tokens = Arc::new(AccessTokensService::new(sources.database.clone()));
-    let superadmin = Arc::new(SuperadminService::new(sources.database.clone()));
     let auth = Arc::new(AuthService {
         access_tokens: access_tokens.clone(),
         github_sign_ins: Arc::new(GithubSignInsService::default()),
@@ -209,6 +236,6 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         limits,
         pm,
         rooms,
-        work: Arc::new(work),
+        work,
     })
 }

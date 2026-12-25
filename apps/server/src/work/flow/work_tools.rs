@@ -9,6 +9,7 @@ use crate::company::company_facts::CompanyFacts;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
+use crate::work::chat::owner_chat::OwnerChat;
 use crate::work::clock::Clock;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_presence::OwnerPresence;
@@ -42,8 +43,11 @@ pub struct WorkTools {
     pub platform: TaskPlatformService,
     pub secrets: SecretReaderService,
     pub http: reqwest::Client,
+    pub chat: OwnerChat,
     pub presence: OwnerPresence,
-    /// Wakes whoever writes to the owner when there is something to tell.
+    /// Wakes whoever posts to the owner in the chat when there is something to tell.
+    pub noted: Notify,
+    /// Wakes whoever writes to the owner in Discord when the chat has something new.
     pub outgoing: Notify,
     /// What no agent's command may read.
     pub hidden: Vec<PathBuf>,
@@ -74,7 +78,7 @@ impl WorkTools {
         if let Err(error) = self.store.add_note(note) {
             tracing::error!(%error, "a note for the owner can't be kept");
         }
-        self.outgoing.notify_one();
+        self.noted.notify_one();
     }
 
     /// The company's day, as `2026-12-25`.

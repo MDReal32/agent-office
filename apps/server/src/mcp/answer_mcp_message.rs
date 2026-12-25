@@ -5,7 +5,7 @@ use super::mcp_server::McpServer;
 
 /// The server's answer to one JSON-RPC message. A notification needs none, but Claude Code waits for
 /// an answer to every message, so it gets the empty one the Agent SDK gives.
-pub fn answer_mcp_message(server: &dyn McpServer, message: &Value) -> Value {
+pub async fn answer_mcp_message(server: &dyn McpServer, message: &Value) -> Value {
     let Some(id) = message.get("id") else {
         return json!({ "jsonrpc": JSON_RPC_VERSION, "result": {}, "id": 0 });
     };
@@ -20,6 +20,7 @@ pub fn answer_mcp_message(server: &dyn McpServer, message: &Value) -> Value {
         Some("tools/list") => json!({ "tools": server.tools() }),
         Some("tools/call") => server
             .call_tool(params["name"].as_str().unwrap_or_default(), params["arguments"].clone())
+            .await
             .to_json(),
         _ => {
             return json!({
@@ -35,6 +36,8 @@ pub fn answer_mcp_message(server: &dyn McpServer, message: &Value) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use futures_util::FutureExt;
+    use futures_util::future::BoxFuture;
     use serde_json::{Value, json};
 
     use super::answer_mcp_message;
@@ -42,6 +45,7 @@ mod tests {
     use crate::mcp::mcp_tool::McpTool;
     use crate::mcp::mcp_tool_result::McpToolResult;
 
+    #[derive(Debug)]
     struct EchoServer;
 
     impl McpServer for EchoServer {
@@ -57,11 +61,13 @@ mod tests {
             }]
         }
 
-        fn call_tool(&self, name: &str, arguments: Value) -> McpToolResult {
-            match name {
+        fn call_tool<'a>(&'a self, name: &'a str, arguments: Value) -> BoxFuture<'a, McpToolResult> {
+            let result = match name {
                 "echo" => McpToolResult::done(arguments["text"].as_str().unwrap_or_default()),
                 _ => McpToolResult::failed("no such tool"),
-            }
+            };
+
+            async move { result }.boxed()
         }
     }
 
@@ -70,6 +76,8 @@ mod tests {
             &EchoServer,
             &json!({ "jsonrpc": "2.0", "id": 3, "method": method, "params": params }),
         )
+        .now_or_never()
+        .unwrap()
     }
 
     #[test]
@@ -103,7 +111,7 @@ mod tests {
         let notification = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
 
         assert_eq!(
-            answer_mcp_message(&EchoServer, &notification),
+            answer_mcp_message(&EchoServer, &notification).now_or_never().unwrap(),
             json!({ "jsonrpc": "2.0", "result": {}, "id": 0 })
         );
         assert_eq!(ask("resources/list", json!({}))["error"]["code"], -32601);

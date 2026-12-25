@@ -2,12 +2,13 @@ use reqwest::Client;
 use serde_json::json;
 use tokio::sync::OnceCell;
 
-use super::constants::{HISTORY_PAGE, SUPPRESS_EMBEDS};
+use super::constants::{HISTORY_PAGE, SUPPRESS_EMBEDS, SUPPRESS_NOTIFICATIONS};
 use super::discord_client::DiscordClient;
 use super::discord_message::DiscordMessage;
 use super::read_text::read_text;
 use super::send_error::SendError;
 use crate::settings::discord_settings::DiscordSettings;
+use crate::work::owner::owner_message::OwnerMessage;
 
 /// The direct messages between the coordinator's bot and the owner.
 #[derive(Debug)]
@@ -48,15 +49,16 @@ impl DiscordApi {
         Ok(messages)
     }
 
-    /// Sends a message and answers its id. Discord drops a second one with the same `nonce`, so a
+    /// Sends a message and answers its id. Discord drops a second one with the same nonce, so a
     /// message whose answer got lost can be sent again.
-    pub async fn send(&self, channel_id: &str, nonce: &str, text: &str) -> Result<String, SendError> {
+    pub async fn send(&self, channel_id: &str, message: &OwnerMessage) -> Result<String, SendError> {
+        let sound = if message.is_silent() { SUPPRESS_NOTIFICATIONS } else { 0 };
         let body = json!({
-            "content": self.hide_tokens(text),
-            "nonce": nonce,
+            "content": self.hide_tokens(&message.text),
+            "nonce": message.nonce(),
             "enforce_nonce": true,
             "allowed_mentions": { "parse": [] },
-            "flags": SUPPRESS_EMBEDS
+            "flags": SUPPRESS_EMBEDS | sound
         });
 
         read_text(

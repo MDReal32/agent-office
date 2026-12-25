@@ -9,6 +9,7 @@ use super::describe_time::describe_time;
 use super::describe_usage::describe_usage;
 use super::find_standstill::find_standstill;
 use super::running_step::RunningStep;
+use crate::work::chat::constants::OFFICE_SOURCE;
 use crate::work::flow::interrupt_step::interrupt_step;
 use crate::work::flow::run_step::run_step;
 use crate::work::flow::settle_error::settle_error;
@@ -119,10 +120,16 @@ impl WorkService {
         self.lock().values().filter(|step| !step.handle.is_finished()).count()
     }
 
-    /// Takes a message of the owner's, once, by the name it has where it came from.
-    pub fn receive(&self, source_id: &str, text: &str) -> rusqlite::Result<()> {
-        if self.tools.store.add_incoming(source_id, text)? {
-            self.tools.presence.note_sign(self.tools.clock.now());
+    /// Takes a message of the owner's, once, by the name it has where it was written, and shows it in
+    /// the office's chat.
+    pub fn receive(&self, source_id: &str, text: &str, image_ids: &[String]) -> rusqlite::Result<()> {
+        let tools = &self.tools;
+        if tools.store.add_incoming(source_id, text, image_ids)? {
+            tools.presence.note_message(tools.clock.now());
+            if !source_id.starts_with(OFFICE_SOURCE) {
+                tools.presence.note_sign(tools.clock.now());
+            }
+            tools.chat.say_as_owner(text, image_ids);
             self.inbox.send_replace(());
         }
 

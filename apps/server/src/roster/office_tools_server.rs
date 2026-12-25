@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use futures_util::FutureExt;
+use futures_util::future::BoxFuture;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -53,22 +55,8 @@ impl OfficeToolsServer {
             existing: input.changing,
         })
     }
-}
 
-impl McpServer for OfficeToolsServer {
-    fn name(&self) -> &str {
-        OFFICE_TOOLS_SERVER
-    }
-
-    fn tools(&self) -> Vec<McpTool> {
-        vec![McpTool {
-            name: PROPOSE_AGENT_TOOL.to_owned(),
-            description: PROPOSE_AGENT_DESCRIPTION.to_owned(),
-            input_schema: agent_proposal_schema(),
-        }]
-    }
-
-    fn call_tool(&self, name: &str, arguments: Value) -> McpToolResult {
+    fn answer(&self, name: &str, arguments: Value) -> McpToolResult {
         if name != PROPOSE_AGENT_TOOL {
             return McpToolResult::failed(format!("The office has no tool called {name}."));
         }
@@ -85,5 +73,23 @@ impl McpServer for OfficeToolsServer {
             }
             Err(problem) => McpToolResult::failed(problem),
         }
+    }
+}
+
+impl McpServer for OfficeToolsServer {
+    fn name(&self) -> &str {
+        OFFICE_TOOLS_SERVER
+    }
+
+    fn tools(&self) -> Vec<McpTool> {
+        vec![McpTool {
+            name: PROPOSE_AGENT_TOOL.to_owned(),
+            description: PROPOSE_AGENT_DESCRIPTION.to_owned(),
+            input_schema: agent_proposal_schema(),
+        }]
+    }
+
+    fn call_tool<'a>(&'a self, name: &'a str, arguments: Value) -> BoxFuture<'a, McpToolResult> {
+        async move { self.answer(name, arguments) }.boxed()
     }
 }
