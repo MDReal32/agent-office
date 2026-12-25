@@ -6,13 +6,15 @@ import type { FacilityKind } from "./types/facility-kind";
 /**
  * Room ids whose name is not the id with its first letter capitalized.
  */
-export const ROOM_NAME: ReadonlyMap<string, string> = new Map([
+export const WORD_NAME: ReadonlyMap<string, string> = new Map([
   ["ba", "BA"],
   ["devops", "DevOps"],
   ["hr", "HR"],
   ["pm", "PM"],
   ["po", "PO"],
-  ["qa", "QA"]
+  ["qa", "QA"],
+  ["seo", "SEO"],
+  ["ux", "UX"]
 ]);
 
 /**

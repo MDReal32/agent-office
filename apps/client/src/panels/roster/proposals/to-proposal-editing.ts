@@ -13,6 +13,7 @@ export const toProposalEditing = (proposal: AgentProposal, proposerName: string 
     kind: "agent",
     proposalId: proposal.id,
     existing,
+    template: null,
     openedRoomId: existing && findRoomOfAgent(existing, roster.rooms),
     draft: proposal.draft,
     messages: [

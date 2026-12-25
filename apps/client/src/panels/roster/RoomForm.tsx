@@ -1,6 +1,7 @@
 import { ROSTER_ID_MAX_LENGTH, ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
 import { useState } from "react";
 
+import { confirmDiscard } from "./confirm-discard";
 import { FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { splitList } from "./split-list";
@@ -18,7 +19,14 @@ export const RoomForm = ({ room, onSave, onCancel }: RoomFormProps) => {
   const [id, setId] = useState(room?.id ?? "");
   const [departments, setDepartments] = useState(openedDepartments);
   const { saving, error, submit } = useFormSubmit(() => onSave({ id, departments: splitList(departments) }));
-  useUnsavedWarning(id !== (room?.id ?? "") || departments !== openedDepartments);
+  const unsaved = id !== (room?.id ?? "") || departments !== openedDepartments;
+  useUnsavedWarning(unsaved);
+
+  const cancel = () => {
+    if (confirmDiscard(unsaved)) {
+      onCancel();
+    }
+  };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
@@ -45,7 +53,7 @@ export const RoomForm = ({ room, onSave, onCancel }: RoomFormProps) => {
           className={FIELD_CLASS}
         />
       </label>
-      <FormActions saving={saving} error={error} onCancel={onCancel} />
+      <FormActions saving={saving} error={error} onCancel={cancel} />
     </form>
   );
 };

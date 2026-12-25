@@ -13,6 +13,7 @@ import { type ReactNode, useState } from "react";
 import { AgentChat } from "./AgentChat";
 import { AgentModelFields } from "./AgentModelFields";
 import { AgentPlacementFields } from "./AgentPlacementFields";
+import { confirmDiscard } from "./confirm-discard";
 import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { hasDraftChanged } from "./has-draft-changed";
@@ -25,6 +26,7 @@ import { useUnsavedWarning } from "./use-unsaved-warning";
 
 interface AgentFormProps {
   existing: RosterAgent | null;
+  template: RosterAgent | null;
   openedRoomId: string | null;
   initial: AgentDraft;
   messages: AgentDraftMessage[];
@@ -41,6 +43,7 @@ interface AgentFormProps {
  */
 export const AgentForm = ({
   existing,
+  template,
   openedRoomId,
   initial,
   messages,
@@ -63,7 +66,14 @@ export const AgentForm = ({
   };
   const chat = useAgentDraftChat(messages, existing?.id ?? null, onAsk, fill);
   const { saving, error, submit } = useFormSubmit(() => onSave(current));
-  useUnsavedWarning(hasDraftChanged(current, initial, existing));
+  const unsaved = hasDraftChanged(current, initial, existing ?? template);
+  useUnsavedWarning(unsaved);
+
+  const cancel = () => {
+    if (confirmDiscard(unsaved)) {
+      onCancel();
+    }
+  };
 
   const place = (nextRoomId: string, department: string) => {
     setRoomId(nextRoomId);
@@ -143,7 +153,7 @@ export const AgentForm = ({
         <FormActions
           saving={saving}
           error={error}
-          onCancel={onCancel}
+          onCancel={cancel}
           submitLabel={existing ? "Save" : "Hire"}
           savingLabel={existing ? "Saving…" : "HR is opening the pull request…"}
         />

@@ -91,6 +91,7 @@ export const RosterPanel = ({
       kind: "agent",
       proposalId: null,
       existing: agent,
+      template: null,
       openedRoomId: roomId,
       draft: { roomId, agent: agent ?? NEW_AGENT },
       messages: []
@@ -109,6 +110,7 @@ export const RosterPanel = ({
     return (
       <AgentForm
         existing={editing.existing}
+        template={editing.template}
         openedRoomId={editing.openedRoomId}
         initial={editing.draft}
         messages={editing.messages}
@@ -126,7 +128,7 @@ export const RosterPanel = ({
 
   return (
     <div className="flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[80vh]">
-      <RosterHeader />
+      <RosterHeader key={editing?.kind ?? "list"} />
       {loadError && <p className="wrap-anywhere text-red-400 text-sm">{loadError}</p>}
       {removeError && <p className="wrap-anywhere text-red-400 text-sm">{removeError}</p>}
       {!roster && !loadError && <p className="text-sm text-neutral-400">Reading the workspace…</p>}
@@ -147,7 +149,15 @@ export const RosterPanel = ({
                 onAskingChange={setDrafting}
                 onAsk={draftAgent}
                 onDrafted={(draft, messages) =>
-                  setDrafted({ kind: "agent", proposalId: null, existing: null, openedRoomId: null, draft, messages })
+                  setDrafted({
+                    kind: "agent",
+                    proposalId: null,
+                    existing: null,
+                    template: null,
+                    openedRoomId: null,
+                    draft,
+                    messages
+                  })
                 }
               />
             }
@@ -160,6 +170,7 @@ export const RosterPanel = ({
                     kind: "agent",
                     proposalId: null,
                     existing: null,
+                    template,
                     openedRoomId: null,
                     draft: toTemplateDraft(template, roster.rooms),
                     messages: []
