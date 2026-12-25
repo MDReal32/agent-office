@@ -33,8 +33,10 @@ pub enum LaunchError {
         .0.display()
     )]
     AlreadyRunning(PathBuf),
-    #[error("the office can't use its folder `.claude/office/run`: {0}")]
+    #[error("the office can't use its folders `.claude/office/run` and `~/.agent-office`: {0}")]
     RunDirectory(std::io::Error),
+    #[error("the office can't find your home folder")]
+    NoHome,
     #[error("couldn't run the office in the background: {0}")]
     Background(std::io::Error),
     #[error("the office didn't open:\n{printed}")]

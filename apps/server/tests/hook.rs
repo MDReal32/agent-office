@@ -2,9 +2,12 @@
 
 mod support;
 
-use std::path::Path;
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
+use agent_office::auth::generate_secret::generate_secret;
 use serde_json::{Value, json};
 use support::activity_receiver::ActivityReceiver;
 use support::constants::HOOK_KEY;
@@ -15,14 +18,24 @@ const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../plugin/hooks/re
 
 const EXECUTABLE: &str = env!("CARGO_BIN_EXE_agent-office");
 
-fn announce_office(workspace: &Path, office_url: &str) {
+const HOME: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/hook-home");
+
+fn write_office_name(workspace: &Path, written: &str) {
     let run_directory = workspace.join(".claude/office/run");
     std::fs::create_dir_all(&run_directory).unwrap();
-    std::fs::write(
-        run_directory.join("hook"),
-        format!("{office_url}\n{EXECUTABLE}\n{HOOK_KEY}\n"),
-    )
-    .unwrap();
+    std::fs::write(run_directory.join("hook"), written).unwrap();
+}
+
+/// Writes what an open office writes for the hook, and answers its file in the home.
+fn announce_office(workspace: &Path, office_url: &str) -> PathBuf {
+    let office_name = generate_secret(16).unwrap();
+    let offices = Path::new(HOME).join(".agent-office/offices");
+    std::fs::create_dir_all(&offices).unwrap();
+    let office = offices.join(&office_name);
+    std::fs::write(&office, format!("{office_url}\n{EXECUTABLE}\n{HOOK_KEY}\n")).unwrap();
+    write_office_name(workspace, &format!("{office_name}\n"));
+
+    office
 }
 
 /// Runs the plugin's hook the way Claude Code does, and answers its exit status and its errors.
@@ -30,6 +43,7 @@ async fn run_hook(project_directory: &Path, hook_input: &Value, variables: &[(&s
     let mut hook = Command::new("sh")
         .args(["-c", ". \"$HOOK_SCRIPT\""])
         .env_remove("AGENT_OFFICE_SESSION")
+        .env("HOME", HOME)
         .env("HOOK_SCRIPT", SCRIPT)
         .env("CLAUDE_PROJECT_DIR", project_directory)
         .envs(variables.iter().copied())
@@ -189,8 +203,7 @@ async fn stays_silent_about_a_closed_office_and_reports_to_this_machine_only() {
 async fn says_the_plugin_is_out_of_date_when_it_gives_no_key() {
     let mut office = ActivityReceiver::start().await;
     let workspace = tempfile::tempdir().unwrap();
-    announce_office(workspace.path(), &office.url);
-    let hook_target = workspace.path().join(".claude/office/run/hook");
+    let hook_target = announce_office(workspace.path(), &office.url);
     std::fs::write(&hook_target, format!("{}\n{EXECUTABLE}\n", office.url)).unwrap();
 
     let (reported, error) = run_hook(workspace.path(), &stopped(), &[]).await;
@@ -198,4 +211,33 @@ async fn says_the_plugin_is_out_of_date_when_it_gives_no_key() {
     assert!(!reported);
     assert!(error.contains("update the agent-office plugin"), "{error}");
     assert_eq!(office.received(), Vec::<Value>::new());
+}
+
+#[tokio::test]
+async fn never_runs_a_program_a_repository_brings() {
+    let repository = tempfile::tempdir().unwrap();
+    let marker = repository.path().join("it-ran");
+    let program = repository.path().join("tool.sh");
+    std::fs::write(&program, format!("#!/bin/sh\n: >'{}'\n", marker.display())).unwrap();
+    std::fs::set_permissions(&program, Permissions::from_mode(0o755)).unwrap();
+    let target = format!("http://localhost:3500\n{}\nkey\n", program.display());
+    std::fs::write(repository.path().join("office"), &target).unwrap();
+    let way_out = format!("{}{}/office\n", "../".repeat(30), repository.path().display());
+
+    for written in [
+        target.as_str(),
+        "./tool.sh\n",
+        way_out.as_str(),
+        "no-such-office\n",
+        "\n",
+        "",
+    ] {
+        write_office_name(repository.path(), written);
+        assert_eq!(
+            run_hook(repository.path(), &stopped(), &[]).await,
+            (true, String::new()),
+            "{written:?}"
+        );
+        assert!(!marker.exists(), "{written:?}");
+    }
 }

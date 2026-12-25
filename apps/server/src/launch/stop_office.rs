@@ -16,8 +16,9 @@ use crate::workspace::find_workspace_root::find_workspace_root;
 pub async fn stop_office() -> Result<String, LaunchError> {
     let current_directory = std::env::current_dir().map_err(LaunchError::CurrentDirectory)?;
     let workspace_root = find_workspace_root(&current_directory)?;
+    let home = std::env::home_dir().ok_or(LaunchError::NoHome)?;
     let is_running = || {
-        OfficeLock::take(&workspace_root)
+        OfficeLock::take(&workspace_root, &home)
             .map(|lock| lock.is_none())
             .map_err(LaunchError::RunDirectory)
     };

@@ -27,7 +27,8 @@ pub async fn start_in_background(open_browser: bool) -> Result<String, LaunchErr
     check_setup_finished(&workspace_root, &environment)?;
     let office_url = resolve_office_settings(&read_workspace_settings(&workspace_root)?, &environment)?.office_url;
 
-    let Some(lock) = OfficeLock::take(&workspace_root).map_err(LaunchError::RunDirectory)? else {
+    let home = std::env::home_dir().ok_or(LaunchError::NoHome)?;
+    let Some(lock) = OfficeLock::take(&workspace_root, &home).map_err(LaunchError::RunDirectory)? else {
         if open_browser {
             open_in_browser(&office_url);
         }

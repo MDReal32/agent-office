@@ -10,10 +10,17 @@ pub const LOCK_FILE_NAME: &str = "lock";
 
 pub const PROCESS_ID_FILE_NAME: &str = "pid";
 
-/// What the plugin's hook reads to find the open office: the office's address, its executable
-/// and the key its reports need, a line each. It is there only while the office is, so sessions without
-/// an office start no program.
-pub const HOOK_TARGET_FILE_NAME: &str = "hook";
+/// Holds the open office's name, by which the plugin's hook finds its file among the `OFFICES_DIRECTORY`.
+/// It is there only while the office is, so sessions without an office start no program.
+pub const OFFICE_NAME_FILE_NAME: &str = "hook";
+
+/// The folder in the office's home folder with a file for each open office on the machine: its address,
+/// its executable and the key its reports need, a line each. The hook runs that executable, so it is
+/// never read from the workspace, whose files a repository may bring.
+pub const OFFICES_DIRECTORY: &str = "offices";
+
+/// Enough that no repository can guess the name of an open office.
+pub const OFFICE_NAME_BYTES: usize = 16;
 
 pub const LOG_FILE_NAME: &str = "office.log";
 

@@ -122,7 +122,9 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 ## 2026-12-24: the hook shows the office a key
 
-**The office takes activity only with a key it writes for its hook.** The route took any report made on this machine, so any program there could put words in the chat, in a founder's or an agent's name. The office now draws a key at each start and writes it beside its address in the run folder, where only the person who runs the office can read it, and a report speaks for its own session alone. A key saved by setup lost because every person who clones the workspace would need it, while the hook already reads the run folder. It doesn't stop a program run by that same person, who could read the key; nothing the office can store would.
+**The office takes activity only with a key it writes for its hook.** The route took any report made on this machine, so any program there could put words in the chat, in a founder's or an agent's name. The office now draws a key at each start and writes it beside its address in the person's home, where only they can read it, and a report speaks for its own session alone. A key saved by setup lost because every person who clones the workspace would need it, while the hook already looks for the open office. It doesn't stop a program run by that same person, who could read the key; nothing the office can store would.
+
+**The hook runs no program the workspace names.** The run folder held the path of the executable the hook runs, so a repository that brought such a file chose the program. The run folder now holds a random name, and the executable is read from the file of that name in the person's home. Checking that git doesn't track the file lost because an archive has no git.
 
 ## Open questions
 

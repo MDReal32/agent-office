@@ -1,6 +1,8 @@
 # Reports a Claude Code event to the office that is open in the session's workspace. It runs for every
-# tool call, so it starts no program unless an office is open. The office writes its address, its
-# executable and the key its reports need into its workspace's run folder while it is.
+# tool call, so it starts no program unless an office is open. While it is, the office writes a name
+# into its workspace's run folder, and its address, its executable and the key its reports need into the
+# file of that name in the person's home. The program to run is never taken from the workspace, whose
+# files a repository may bring.
 
 find_open_office() {
   directory=$1
@@ -33,11 +35,18 @@ if ! find_open_office "$CLAUDE_PROJECT_DIR"; then
   find_open_office "$main_checkout${CLAUDE_PROJECT_DIR#"$worktree"}" || exit 0
 fi
 
+read -r office_name <"$directory/.claude/office/run/hook"
+case $office_name in
+  '' | *[!A-Za-z0-9_-]*) exit 0 ;;
+esac
+office=$HOME/.agent-office/offices/$office_name
+[ -f "$office" ] || exit 0
+
 {
   read -r office_url
   read -r executable
   read -r AGENT_OFFICE_HOOK_KEY
-} <"$directory/.claude/office/run/hook"
+} <"$office"
 
 if [ -x "$executable" ]; then
   export AGENT_OFFICE_HOOK_KEY

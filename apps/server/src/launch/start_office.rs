@@ -21,7 +21,8 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
     let current_directory = std::env::current_dir().map_err(LaunchError::CurrentDirectory)?;
     let workspace_root = find_workspace_root(&current_directory)?;
     check_setup_finished(&workspace_root, &environment)?;
-    let lock = OfficeLock::take(&workspace_root)
+    let home = std::env::home_dir().ok_or(LaunchError::NoHome)?;
+    let lock = OfficeLock::take(&workspace_root, &home)
         .map_err(LaunchError::RunDirectory)?
         .ok_or_else(|| LaunchError::AlreadyRunning(workspace_root.clone()))?;
     let claude_executable = bring_claude_code().await?;
