@@ -12,6 +12,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { describeError } from "../connection/describe-error";
 import { composerPlaceholder } from "./composer-placeholder";
+import { useUnsavedWarning } from "./form/use-unsaved-warning";
 import { ImageIcon } from "./ImageIcon";
 import { AttachedImages } from "./images/AttachedImages";
 import { readMessageImage } from "./images/read-message-image";
@@ -41,6 +42,7 @@ export const ChatComposer = ({ occupants, coordinator, addressee, onSend, onFocu
   const [mentionDismissed, setMentionDismissed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useUnsavedWarning(draft.trim() !== "" || attached.length > 0);
   const mention = mentionDismissed || addressee !== null ? null : findActiveMention(draft, caret);
   const candidates = mention ? listMentionCandidates(occupants, coordinator, mention.query) : [];
 

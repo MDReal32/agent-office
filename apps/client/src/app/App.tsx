@@ -51,9 +51,9 @@ export const App = () => {
   }
 
   return (
-    <>
-      <OfficePage keeper={keeper} />
+    <div className="flex h-full flex-col">
       {endedReason && <SignInNotice reason={endedReason} onLeave={() => end(null)} />}
-    </>
+      <OfficePage keeper={keeper} />
+    </div>
   );
 };

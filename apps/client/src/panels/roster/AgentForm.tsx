@@ -84,7 +84,7 @@ export const AgentForm = ({
   };
 
   return (
-    <div className={`${DOCK_FORM_HEIGHT_CLASS} flex flex-col sm:flex-row`}>
+    <div className={`${DOCK_FORM_HEIGHT_CLASS} flex flex-col beside:flex-row`}>
       <AgentChat
         text={request}
         onTextChange={setRequest}

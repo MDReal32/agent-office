@@ -49,7 +49,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   };
 
   return (
-    <div className="relative h-full overflow-clip">
+    <div className="@container-size relative min-h-0 flex-1 overflow-clip">
       <main className="absolute inset-0">
         {office ? (
           <OfficeCanvas office={office} selectedId={selectedId} onSelect={setSelectedId} />
@@ -62,7 +62,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
           <StatusBar status={status} office={office} limits={limits} onLeave={leave} />
           {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
         </div>
-        <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">
+        <div className="flex max-h-[calc(100cqh-2rem)] min-h-0 flex-col items-end gap-3 self-end beside:absolute beside:top-0 beside:right-0">
           <RosterDock
             keeper={keeper}
             open={openDock === "roster"}

@@ -27,18 +27,18 @@ export const FLOATING_CARD_CLASS =
  * The chat's two sizes. Both are limits on the card, never a change of position, so it grows between
  * them from where it stands at the bottom of the page instead of jumping.
  */
-export const CHAT_COMPACT_CLASS = "min-h-0 max-h-[60vh] max-w-xl";
+export const CHAT_COMPACT_CLASS = "min-h-0 max-h-[60cqh] max-w-xl";
 
 /**
- * How tall the conversation may grow in the compact card: the card's 60vh less its one-line field. The
+ * How tall the conversation may grow in the compact card: the card's 60cqh less its one-line field. The
  * cap sits on the conversation, not only on the card, because the row that opens it is sized from its
  * content, which is the whole chat history: capped only on the card, the card reached its full height
  * in the first frame and the conversation then slid down inside it.
  */
-export const CHAT_CONVERSATION_COMPACT_CLASS = "max-h-[calc(60vh-4rem)]";
+export const CHAT_CONVERSATION_COMPACT_CLASS = "max-h-[calc(60cqh-4rem)]";
 
 export const CHAT_FULLSCREEN_CLASS =
-  "relative z-20 min-h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]";
+  "relative z-20 min-h-[calc(100cqh-2rem)] max-h-[calc(100cqh-2rem)] max-w-[calc(100vw-2rem)]";
 
 /**
  * How close to its end the conversation must be scrolled to keep following new text; scrolled up

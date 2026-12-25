@@ -41,7 +41,7 @@ export const AgentChat = ({ text, onTextChange, entries, asking, error, onAsk }:
   };
 
   return (
-    <aside className="flex min-h-48 flex-col border-white/10 border-b bg-white/[0.03] sm:w-64 sm:shrink-0 sm:border-r sm:border-b-0">
+    <aside className="flex min-h-48 flex-col border-white/10 border-b bg-white/[0.03] beside:min-h-0 beside:w-64 beside:shrink-0 beside:border-r beside:border-b-0">
       <div className="px-4 pt-4 pb-2">
         <h3 className="text-sm font-medium text-neutral-100">Claude</h3>
         <p className="text-xs text-neutral-500">Says what to change, and the form follows.</p>

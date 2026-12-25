@@ -16,9 +16,11 @@ export const DOCK_CONTENT_SHOWN_CLASS = "visible opacity-100 delay-200 duration-
 export const DOCK_CONTENT_HIDDEN_CLASS = "invisible opacity-0 duration-100";
 
 /**
- * A panel ends above the chat's field, with room for the other docks' icons.
+ * A panel ends above the chat's field, with room for the other docks' icons. Its height is a share of
+ * the office page, which is shorter than the screen while a notice stands above it.
  */
 export const DOCK_SCROLL_CLASS =
-  "flex max-h-[calc(100dvh-17rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[min(80vh,calc(100dvh-10rem))]";
+  "flex max-h-[calc(100cqh-17rem)] flex-col gap-4 overflow-y-auto p-4 beside:max-h-[min(80cqh,calc(100cqh-10rem))]";
 
-export const DOCK_FORM_HEIGHT_CLASS = "h-[min(calc(100dvh-17rem),46rem)] sm:h-[min(80vh,calc(100dvh-10rem),46rem)]";
+export const DOCK_FORM_HEIGHT_CLASS =
+  "h-[min(calc(100cqh-17rem),46rem)] beside:h-[min(80cqh,calc(100cqh-10rem),46rem)]";
