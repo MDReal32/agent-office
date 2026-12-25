@@ -1,9 +1,9 @@
-use super::constants::{ANSWER_TRIES, MESSAGE_QUOTE_LENGTH, MESSAGE_TRIES};
+use super::constants::{ANSWER_TRIES, MESSAGE_TRIES};
+use super::name_message::name_message;
 use super::quote_messages::quote_messages;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::service::work_service::WorkService;
 use crate::work::store::incoming_message::IncomingMessage;
-use crate::work::text::shorten::shorten;
 
 /// Counts a try to answer `messages` that failed, and after the last one says so and puts them away.
 pub fn give_up_after_some_tries(work: &WorkService, messages: &[IncomingMessage], error: &str) -> rusqlite::Result<()> {
@@ -21,8 +21,8 @@ pub fn give_up_after_some_tries(work: &WorkService, messages: &[IncomingMessage]
     work.tools.tell_owner(OwnerNote {
         quote: quote_messages(messages),
         ..OwnerNote::reply(format!(
-            "Sorry, I couldn't do anything with “{}”: {error}. Can you say it another way?",
-            shorten(&first.text, MESSAGE_QUOTE_LENGTH)
+            "Sorry, I couldn't do anything with {}: {error}. Can you say it another way?",
+            name_message(first)
         ))
     });
     for message in messages {

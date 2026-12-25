@@ -14,6 +14,7 @@ pub mod describe_unknown;
 pub mod give_up_after_some_tries;
 pub mod keep_rule;
 pub mod may_ask_a_model;
+pub mod name_message;
 pub mod obey_command;
 pub mod owner_command;
 pub mod pause_work;

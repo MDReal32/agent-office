@@ -330,6 +330,6 @@ async fn says_so_when_the_coordinator_cannot_answer() {
 
     assert_eq!(
         office.told(),
-        ["Sorry, I couldn't do anything with “hmm the thing”: no credits. Can you say it another way?"]
+        ["Sorry, I couldn't do anything with that: no credits. Can you say it another way?"]
     );
 }
