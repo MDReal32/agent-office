@@ -135,7 +135,7 @@ export const AgentForm = ({
           <input
             type="checkbox"
             checked={agent.person !== null}
-            onChange={event => edit({ person: event.target.checked ? DEFAULT_PERSON : null })}
+            onChange={event => edit({ person: event.target.checked ? (initial.agent.person ?? DEFAULT_PERSON) : null })}
           />
           Drawn as a person
         </label>

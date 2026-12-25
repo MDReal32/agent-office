@@ -11,6 +11,8 @@ import { describeError } from "../../connection/describe-error";
 import { SendIcon } from "../SendIcon";
 
 interface AgentPromptProps {
+  text: string;
+  onTextChange: (text: string) => void;
   asking: boolean;
   onAskingChange: (asking: boolean) => void;
   onAsk: (request: AgentDraftRequest) => Promise<AgentDraftAnswer>;
@@ -21,8 +23,7 @@ interface AgentPromptProps {
  * Where a new agent starts: the founder says what agent they want, and Claude's draft opens in the
  * agent form, room and department included.
  */
-export const AgentPrompt = ({ asking, onAskingChange, onAsk, onDrafted }: AgentPromptProps) => {
-  const [text, setText] = useState("");
+export const AgentPrompt = ({ text, onTextChange, asking, onAskingChange, onAsk, onDrafted }: AgentPromptProps) => {
   const [error, setError] = useState<string | null>(null);
 
   const draft = async (event: FormEvent) => {
@@ -32,6 +33,7 @@ export const AgentPrompt = ({ asking, onAskingChange, onAsk, onDrafted }: AgentP
     setError(null);
     try {
       const { reply, ...drafted } = await onAsk({ messages: asked, current: null, editing: null });
+      onTextChange("");
       onDrafted(drafted, [...asked, { author: AGENT_DRAFT_AUTHOR.claude, text: reply }]);
     } catch (failure) {
       setError(describeError(failure));
@@ -45,7 +47,7 @@ export const AgentPrompt = ({ asking, onAskingChange, onAsk, onDrafted }: AgentP
       <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-800/80 py-1 pr-1 pl-3 focus-within:border-sky-500">
         <input
           value={text}
-          onChange={event => setText(event.target.value)}
+          onChange={event => onTextChange(event.target.value)}
           disabled={asking}
           required
           placeholder="I want an agent that…"

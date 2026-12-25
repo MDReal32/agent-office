@@ -48,6 +48,7 @@ export const RosterPanel = ({
 }: RosterPanelProps) => {
   const { roster, loadError, change, draftAgent } = useRoster(keeper, open, plannedRooms);
   const [editing, setEditing] = useState<RosterEditing | null>(null);
+  const [promptText, setPromptText] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [drafted, setDrafted] = useState<AgentEditing | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -128,7 +129,7 @@ export const RosterPanel = ({
 
   return (
     <div className="flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[80vh]">
-      <RosterHeader key={editing?.kind ?? "list"} />
+      <RosterHeader key={`${editing?.kind} ${roster?.rooms.length} ${roster?.agents.length}`} />
       {loadError && <p className="wrap-anywhere text-red-400 text-sm">{loadError}</p>}
       {removeError && <p className="wrap-anywhere text-red-400 text-sm">{removeError}</p>}
       {!roster && !loadError && <p className="text-sm text-neutral-400">Reading the workspace…</p>}
@@ -145,6 +146,8 @@ export const RosterPanel = ({
             agents={roster.agents}
             prompt={
               <AgentPrompt
+                text={promptText}
+                onTextChange={setPromptText}
                 asking={drafting}
                 onAskingChange={setDrafting}
                 onAsk={draftAgent}
