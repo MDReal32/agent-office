@@ -19,7 +19,7 @@ export const MentionMenu = ({ candidates, highlighted, onPick }: MentionMenuProp
           onClick={() => onPick(occupant.id)}
           className={`flex w-full items-baseline gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ${index === highlighted ? "bg-white/10 text-neutral-100" : "text-neutral-300 hover:bg-white/5"}`}
         >
-          <span className="font-medium">{formatPersonName(occupant)}</span>
+          <span className="truncate font-medium">{formatPersonName(occupant)}</span>
           {occupant.person && <span className="text-xs text-neutral-500">{formatOccupantName(occupant)}</span>}
           <span className="ml-auto truncate text-xs text-neutral-500">@{occupant.id}</span>
         </button>

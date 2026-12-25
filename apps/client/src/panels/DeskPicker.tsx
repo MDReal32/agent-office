@@ -21,7 +21,7 @@ export const DeskPicker = ({ office, selectedId, onSelect }: DeskPickerProps) =>
       aria-label="Desk to look at"
       value={selectedId ?? ""}
       onChange={event => onSelect(event.target.value || null)}
-      className={`${FLOATING_CARD_CLASS} sr-only rounded-xl text-sm text-neutral-100 focus:not-sr-only focus:px-3 focus:py-2`}
+      className={`${FLOATING_CARD_CLASS} sr-only rounded-xl text-sm text-neutral-100 focus:not-sr-only focus:max-w-72 focus:px-3 focus:py-2`}
     >
       <option value="">Choose a desk</option>
       {office.rooms.map(room => (

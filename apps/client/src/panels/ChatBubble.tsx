@@ -24,7 +24,7 @@ export const ChatBubble = ({ entry, author, streaming = false }: ChatBubbleProps
         {formatInitials(name)}
       </span>
       <div className={`flex min-w-0 max-w-[85%] flex-col gap-0.5 ${fromPerson ? "items-end" : "items-start"}`}>
-        <span className="text-xs font-medium text-neutral-300">
+        <span className="wrap-anywhere text-xs font-medium text-neutral-300">
           {name}
           {role && <span className="font-normal text-neutral-500"> · {role}</span>}
         </span>

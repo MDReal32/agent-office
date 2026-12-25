@@ -16,7 +16,7 @@ export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
     className={`${FLOATING_CARD_CLASS} flex max-h-[45vh] min-h-0 w-full flex-col gap-3 overflow-y-auto p-4 sm:w-80`}
   >
     <div className="flex items-start justify-between gap-2">
-      <div>
+      <div className="wrap-anywhere">
         <h2 className="font-semibold text-neutral-100">{formatPersonName(desk.occupant)}</h2>
         <p className="text-xs text-neutral-400">
           {desk.occupant.person && `${formatOccupantName(desk.occupant)}, `}
@@ -37,7 +37,7 @@ export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
         Close
       </button>
     </div>
-    <dl className="flex flex-col gap-3">
+    <dl className="wrap-anywhere flex flex-col gap-3">
       {desk.assignment && <DetailRow label="Assignment">{desk.assignment}</DetailRow>}
       {desk.tool && <DetailRow label="Tool">{desk.tool}</DetailRow>}
       {desk.progress && <DetailRow label="Progress">{desk.progress}</DetailRow>}
