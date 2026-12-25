@@ -24,6 +24,10 @@ interface OfficePageProps {
   keeper: OfficeSessionKeeper;
 }
 
+/**
+ * The office with its panels. A picked desk's panel and an open dock take turns, since on a small
+ * screen only one of them fits above the chat; a closed dock keeps what was typed in it.
+ */
 export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,6 +46,13 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
+  const select = (occupantId: string | null) => {
+    setSelectedId(occupantId);
+    if (occupantId) {
+      setOpenDock(null);
+    }
+  };
+
   const leave = () => {
     if (unsavedForms.size === 0 || window.confirm("Sign out? What you typed and didn't save will be lost.")) {
       keeper.end(null);
@@ -52,7 +63,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
     <div className="@container-size relative min-h-0 flex-1 overflow-clip">
       <main className="absolute inset-0">
         {office ? (
-          <OfficeCanvas office={office} selectedId={selectedId} onSelect={setSelectedId} />
+          <OfficeCanvas office={office} selectedId={selectedId} onSelect={select} />
         ) : (
           <p className="flex h-full items-center justify-center text-neutral-400">Opening the office…</p>
         )}
@@ -60,7 +71,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-3">
         <div className="relative max-w-full">
           <StatusBar status={status} office={office} limits={limits} onLeave={leave} />
-          {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
+          {office && <DeskPicker office={office} selectedId={selectedId} onSelect={select} />}
         </div>
         <div className="flex max-h-[calc(100cqh-2rem)] min-h-0 flex-col items-end gap-3 self-end beside:absolute beside:top-0 beside:right-0">
           <RosterDock
@@ -78,7 +89,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
             change={office?.briefChange ?? null}
             onOpenChange={open => setOpenDock(open ? "brief" : null)}
           />
-          {selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
+          {selectedDesk && openDock === null && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
         </div>
       </div>
       {office && (
