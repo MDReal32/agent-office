@@ -12,6 +12,8 @@ use super::room_edit::RoomEdit;
 use super::roster::Roster;
 use super::roster_agent::RosterAgent;
 use super::roster_room::RosterRoom;
+use crate::access::check_superadmin::check_superadmin;
+use crate::access::founder_desk_id::FounderDeskId;
 use crate::access::superadmin_desk_id::SuperadminDeskId;
 use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
@@ -19,7 +21,9 @@ use crate::exceptions::internal_server_error::internal_server_error;
 use crate::floor_plan::pull_request_link::PullRequestLink;
 use crate::validation::valid_json::ValidJson;
 
-/// The superadmin edits the workspace's rooms and agents from the page, under `/v1/roster`.
+/// The workspace's rooms and agents on the page, under `/v1/roster`. Anyone signed in reads them and
+/// hires a new agent, whose pull request is reviewed before it joins. Only the superadmin writes to the
+/// workspace directly: changing or removing an agent, and everything about rooms.
 pub fn roster_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/roster", get(roster))
@@ -32,10 +36,7 @@ pub fn roster_controller() -> Router<OfficeState> {
         .route("/v1/roster/rooms/{room_id}", put(update_room).delete(remove_room))
 }
 
-async fn roster(
-    State(state): State<OfficeState>,
-    _superadmin: SuperadminDeskId,
-) -> Result<Json<Roster>, HttpException> {
+async fn roster(State(state): State<OfficeState>, _founder: FounderDeskId) -> Result<Json<Roster>, HttpException> {
     Ok(Json(Roster {
         rooms: state.rooms.list()?,
         agents: state.agent_files.list()?,
@@ -43,7 +44,7 @@ async fn roster(
     }))
 }
 
-async fn agent_templates(_superadmin: SuperadminDeskId) -> Result<Json<Vec<RosterAgent>>, HttpException> {
+async fn agent_templates(_founder: FounderDeskId) -> Result<Json<Vec<RosterAgent>>, HttpException> {
     Ok(Json(list_agent_templates().map_err(internal_server_error)?))
 }
 
@@ -57,15 +58,19 @@ async fn create_agent(
 
 async fn draft_agent(
     State(state): State<OfficeState>,
-    _superadmin: SuperadminDeskId,
+    founder_desk_id: FounderDeskId,
     ValidJson(request): ValidJson<AgentDraftRequest>,
 ) -> Result<Json<AgentDraftAnswer>, HttpException> {
+    if request.editing.is_some() {
+        check_superadmin(&state, &founder_desk_id)?;
+    }
+
     Ok(Json(state.drafter.draft(request).await?))
 }
 
 async fn hire_agent(
     State(state): State<OfficeState>,
-    _superadmin: SuperadminDeskId,
+    _founder: FounderDeskId,
     ValidJson(draft): ValidJson<AgentDraft>,
 ) -> Result<(StatusCode, Json<PullRequestLink>), HttpException> {
     Ok((StatusCode::CREATED, Json(state.hiring.hire(draft).await?)))

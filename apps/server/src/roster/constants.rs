@@ -26,9 +26,11 @@ pub const PROPOSE_AGENT_TOOL_NAME: &str = "mcp__office__propose_agent";
 pub const PROPOSE_AGENT_DESCRIPTION: &str = "Opens an agent in the founders' Rooms and agents editor on the office page, filled in, for them to check, change and save. Use it instead of pasting an agent into the chat. \
 Give the whole agent: a new one, or with `changing` set to a saved agent's id, that agent as it should be after the change. \
 `roomId` is the room its department belongs to, an existing one or a new one the founders create on save, null for an agent with no department. \
-`note` says in a sentence or two what to check before saving. Nothing is saved until a founder saves it.";
+`note` says in a sentence or two what to check before saving. Nothing is saved until a founder saves it, and only the superadmin sees and saves a change to a saved agent.";
 
 pub const AGENT_PROPOSED_ANSWER: &str = "The agent is open in the founders' Rooms and agents editor, filled in. Nothing is saved until a founder checks and saves it, so tell them it is waiting there.";
+
+pub const AGENT_CHANGE_PROPOSED_ANSWER: &str = "The change is open in the superadmin's Rooms and agents editor, filled in. Nothing is saved until the superadmin checks and saves it, and nobody else sees it, so tell the founder it is waiting for the superadmin.";
 
 /// `ROSTER_ID_PATTERN` in `@agent-office/api`, which `is_roster_id` checks here.
 pub const ROSTER_ID_PATTERN: &str = "^[a-z0-9]+(?:-[a-z0-9]+)*$";

@@ -99,14 +99,8 @@ async fn seats_the_agent_as_being_hired_and_has_hr_announce_the_pull_request() {
 }
 
 #[tokio::test]
-async fn refuses_hiring_an_agent_twice_an_agent_the_workspace_has_and_anyone_but_the_superadmin() {
+async fn refuses_hiring_an_agent_twice_and_an_agent_the_workspace_has() {
     let office = start().await;
-    let member = office
-        .office
-        .request(Method::POST, &format!("{API}{HIRES}"), &office.member, Some(&draft()))
-        .await;
-    assert_eq!(member.status, StatusCode::FORBIDDEN);
-
     let (first, second) = tokio::join!(hire(&office), hire(&office));
     let mut statuses = [first.0, second.0];
     statuses.sort();
@@ -181,4 +175,22 @@ async fn seats_a_hire_as_any_agent_once_its_file_is_in_the_workspace() {
     let floor_plan = office.floor_plan().await;
     let seated = occupant(&floor_plan, "researcher").unwrap();
     assert_eq!(seated.get("hiring"), None);
+}
+
+#[tokio::test]
+async fn hires_an_agent_for_anyone_signed_in_and_nobody_else() {
+    let office = start().await;
+    let path = format!("{API}{HIRES}");
+
+    let stranger = office
+        .office
+        .request(Method::POST, &path, "Bearer made-up", Some(&draft()))
+        .await;
+    assert_eq!(stranger.status, StatusCode::UNAUTHORIZED);
+    let member = office
+        .office
+        .request(Method::POST, &path, &office.member, Some(&draft()))
+        .await;
+    assert_eq!(member.status, StatusCode::CREATED);
+    assert!(occupant(&office.floor_plan().await, "researcher").is_some());
 }

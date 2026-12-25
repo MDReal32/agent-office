@@ -83,7 +83,7 @@ async fn keeps_a_department_in_the_room_that_holds_it_and_a_saved_agents_id() {
 }
 
 #[tokio::test]
-async fn refuses_a_wrong_answer_an_unknown_agent_a_wrong_request_and_anyone_but_the_superadmin() {
+async fn refuses_a_wrong_answer_an_unknown_agent_and_a_wrong_request() {
     let office = start().await;
     let send = |body: Value| {
         let office = &office;
@@ -106,17 +106,6 @@ async fn refuses_a_wrong_answer_an_unknown_agent_a_wrong_request_and_anyone_but_
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(office.office.claude.started().is_empty());
 
-    let member = office
-        .office
-        .request(
-            Method::POST,
-            &format!("{API}{DRAFTS}"),
-            &office.member,
-            Some(&ask("I want a researcher.")),
-        )
-        .await;
-    assert_eq!(member.status, StatusCode::FORBIDDEN);
-
     let wrong = with(researcher(), json!({ "tools": "Read" }));
     office
         .office
@@ -128,4 +117,28 @@ async fn refuses_a_wrong_answer_an_unknown_agent_a_wrong_request_and_anyone_but_
         answer["message"].as_str().unwrap().contains("agent.tools"),
         "it says which field is wrong: {answer}"
     );
+}
+
+#[tokio::test]
+async fn drafts_a_new_agent_for_everyone_and_a_saved_ones_change_for_the_superadmin_only() {
+    let office = start().await;
+    office
+        .office
+        .claude
+        .set_answer(json!({ "reply": "Done.", "roomId": "lab", "agent": researcher() }));
+    let as_member = |body: Value| {
+        let office = &office;
+        async move {
+            office
+                .office
+                .request(Method::POST, &format!("{API}{DRAFTS}"), &office.member, Some(&body))
+                .await
+                .status
+        }
+    };
+
+    let change = with(ask("Change it."), json!({ "editing": "ba-assistant" }));
+    assert_eq!(as_member(change).await, StatusCode::FORBIDDEN);
+    assert!(office.office.claude.started().is_empty());
+    assert_eq!(as_member(ask("I want a researcher.")).await, StatusCode::OK);
 }

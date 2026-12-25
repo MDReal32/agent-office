@@ -7,7 +7,10 @@ use super::agent_files_service::AgentFilesService;
 use super::agent_proposal::AgentProposal;
 use super::agent_proposal_input::AgentProposalInput;
 use super::agent_proposal_schema::agent_proposal_schema;
-use super::constants::{AGENT_PROPOSED_ANSWER, OFFICE_TOOLS_SERVER, PROPOSE_AGENT_DESCRIPTION, PROPOSE_AGENT_TOOL};
+use super::constants::{
+    AGENT_CHANGE_PROPOSED_ANSWER, AGENT_PROPOSED_ANSWER, OFFICE_TOOLS_SERVER, PROPOSE_AGENT_DESCRIPTION,
+    PROPOSE_AGENT_TOOL,
+};
 use super::office_rooms_service::OfficeRoomsService;
 use crate::events::office_event::OfficeEvent;
 use crate::events::office_event_bus::OfficeEventBus;
@@ -17,7 +20,8 @@ use crate::mcp::mcp_tool_result::McpToolResult;
 use crate::validation::read_checked::read_checked;
 
 /// The tools the office gives one of its agents' sessions, `proposed_by` being whose session it is.
-/// `propose_agent` saves nothing: it opens the agent in the superadmin's editor on the page.
+/// `propose_agent` saves nothing: it opens the agent in the editor on the page, a
+/// new one for everyone and a change to a saved one for the superadmin.
 #[derive(Debug, Clone)]
 pub struct OfficeToolsServer {
     pub proposed_by: String,
@@ -34,6 +38,10 @@ impl OfficeToolsServer {
             if !agents.iter().any(|agent| agent.id == *changing) {
                 return Err(format!("The office has no agent called {changing} to change."));
             }
+        } else {
+            self.agent_files
+                .check_new_id(&input.agent.id)
+                .map_err(|error| error.message)?;
         }
         let rooms = self.rooms.list().map_err(|error| error.message)?;
 
@@ -67,8 +75,13 @@ impl McpServer for OfficeToolsServer {
 
         match self.propose(arguments) {
             Ok(proposal) => {
+                let answer = if proposal.existing.is_some() {
+                    AGENT_CHANGE_PROPOSED_ANSWER
+                } else {
+                    AGENT_PROPOSED_ANSWER
+                };
                 self.events.publish(OfficeEvent::AgentProposed { proposal });
-                McpToolResult::done(AGENT_PROPOSED_ANSWER)
+                McpToolResult::done(answer)
             }
             Err(problem) => McpToolResult::failed(problem),
         }

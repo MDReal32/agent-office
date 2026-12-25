@@ -1,9 +1,11 @@
 //! Who may use the office: a loopback host for every request, an office access token for every API
-//! route but sign-in, the office's key for the hooks' activity, and the superadmin for changing rooms and agents.
+//! route but sign-in, the office's key for the hooks' activity, and the superadmin for changing or removing rooms and
+//! agents.
 
 pub mod authorize_api_request;
 pub mod check_activity_access;
 pub mod check_office_access;
+pub mod check_superadmin;
 pub mod constants;
 pub mod exceptions;
 pub mod founder_desk_id;

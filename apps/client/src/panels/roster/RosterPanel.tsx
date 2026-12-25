@@ -30,8 +30,8 @@ interface RosterPanelProps {
 }
 
 /**
- * Where the superadmin adds, changes and removes the office's rooms and agents. Each change is written
- * to the workspace and shows on the floor plan at once. Closing it only hides it, so a form left open
+ * The office's rooms and agents. Anyone hires a new agent here; only the superadmin changes or removes
+ * one and edits rooms, which is written to the workspace and shows on the floor plan at once. Closing it only hides it, so a form left open
  * keeps what was typed until it is saved or cancelled. An agent's form widens the card for Claude's
  * chat beside it. An agent another agent proposes, such as HR's, opens in that form with the proposer's
  * note. A form is never replaced: a proposal, `proposal` being the first one waiting, and an agent Claude
@@ -116,7 +116,7 @@ export const RosterPanel = ({
         initial={editing.draft}
         messages={editing.messages}
         rooms={roster.rooms}
-        header={<RosterHeader />}
+        header={<RosterHeader canEdit={keeper.superadmin} />}
         onAsk={draftAgent}
         onSave={async draft => {
           await saveAgentDraft({ draft, existing: editing.existing, openedRoomId: editing.openedRoomId, change });
@@ -129,7 +129,10 @@ export const RosterPanel = ({
 
   return (
     <div className="flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[80vh]">
-      <RosterHeader key={`${editing?.kind} ${roster?.rooms.length} ${roster?.agents.length}`} />
+      <RosterHeader
+        key={`${editing?.kind} ${roster?.rooms.length} ${roster?.agents.length}`}
+        canEdit={keeper.superadmin}
+      />
       {loadError && <p className="wrap-anywhere text-red-400 text-sm">{loadError}</p>}
       {removeError && <p className="wrap-anywhere text-red-400 text-sm">{removeError}</p>}
       {!roster && !loadError && <p className="text-sm text-neutral-400">Reading the workspace…</p>}
@@ -138,12 +141,14 @@ export const RosterPanel = ({
         <>
           <RoomList
             rooms={roster.rooms}
+            canEdit={keeper.superadmin}
             onAdd={() => setEditing({ kind: "room", room: null })}
             onEdit={room => setEditing({ kind: "room", room })}
             onRemove={room => remove(`/rooms/${room.id}`, `the ${room.id} room`)}
           />
           <AgentList
             agents={roster.agents}
+            canEdit={keeper.superadmin}
             prompt={
               <AgentPrompt
                 text={promptText}

@@ -21,8 +21,8 @@ use crate::exceptions::internal_server_error::internal_server_error;
 use crate::settings::environment::Environment;
 use crate::validation::read_checked::read_checked;
 
-/// Shapes an agent with Claude in a conversation with the superadmin: a new one from their own words,
-/// or a saved one they want changed. The answer is only shown, never saved: the page holds it in the
+/// Shapes an agent with Claude in a conversation: a new one from a person's own words, or a saved one
+/// the superadmin wants changed. The answer is only shown, never saved: the page holds it in the
 /// agent form to be checked and saved. A department another room already holds keeps that room, and a
 /// saved agent keeps its id.
 #[derive(Debug)]

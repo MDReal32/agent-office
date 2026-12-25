@@ -8,6 +8,7 @@ import { DeskPicker } from "../panels/DeskPicker";
 import { ChatImageLoaderContext } from "../panels/images/chat-image-loader-context";
 import { createChatImageLoader } from "../panels/images/create-chat-image-loader";
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
+import { listOpenProposals } from "../panels/roster/proposals/list-open-proposals";
 import { useWaitingProposals } from "../panels/roster/proposals/use-waiting-proposals";
 import { RosterDock } from "../panels/roster/RosterDock";
 import { StatusBar } from "../panels/StatusBar";
@@ -24,16 +25,16 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingRoster, setEditingRoster] = useState(false);
-  const { waiting, finish } = useWaitingProposals(office?.agentProposals ?? NO_PROPOSALS);
+  const { waiting, finish } = useWaitingProposals(office ? listOpenProposals(office, keeper.superadmin) : NO_PROPOSALS);
   const proposal = waiting[0] ?? null;
   const proposer = proposal ? office?.desks.get(proposal.proposedBy)?.occupant : undefined;
   const newestProposalId = waiting.at(-1)?.id ?? null;
 
   useEffect(() => {
-    if (newestProposalId && keeper.superadmin) {
+    if (newestProposalId) {
       setEditingRoster(true);
     }
-  }, [newestProposalId, keeper]);
+  }, [newestProposalId]);
   const selectedDesk = selectedId ? office?.desks.get(selectedId) : undefined;
   const limits = usePlanLimits(keeper);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
@@ -53,17 +54,15 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
           {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
         </div>
         <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">
-          {keeper.superadmin && (
-            <RosterDock
-              keeper={keeper}
-              open={editingRoster}
-              plannedRooms={office?.rooms ?? null}
-              proposal={proposal}
-              proposerName={proposer ? formatPersonName(proposer) : null}
-              onProposalFinished={finish}
-              onOpenChange={setEditingRoster}
-            />
-          )}
+          <RosterDock
+            keeper={keeper}
+            open={editingRoster}
+            plannedRooms={office?.rooms ?? null}
+            proposal={proposal}
+            proposerName={proposer ? formatPersonName(proposer) : null}
+            onProposalFinished={finish}
+            onOpenChange={setEditingRoster}
+          />
           {selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
         </div>
       </div>

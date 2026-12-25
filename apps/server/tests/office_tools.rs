@@ -61,9 +61,16 @@ async fn keeps_a_changed_agents_id_and_the_room_its_department_sits_in() {
     let mut office = start().await;
     let renamed = with(researcher(), json!({ "id": "renamed", "department": "ba" }));
 
-    propose(
+    let result = propose(
         &office,
         json!({ "roomId": "lab", "changing": "ba-assistant", "note": "", "agent": renamed }),
+    );
+
+    assert!(
+        result["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("waiting for the superadmin")
     );
 
     let event = office
@@ -91,6 +98,9 @@ async fn tells_the_agent_what_is_wrong_with_its_proposal() {
         unknown["content"][0]["text"],
         "The office has no agent called ghost to change."
     );
+    let taken = with(researcher(), json!({ "id": "ba-assistant" }));
+    let taken = propose(&office, proposal(json!({ "agent": taken })));
+    assert_eq!(taken["isError"], true);
     let wrong_tools = with(researcher(), json!({ "tools": "Read" }));
     let wrong = propose(&office, proposal(json!({ "agent": wrong_tools })));
     assert_eq!(wrong["isError"], true);

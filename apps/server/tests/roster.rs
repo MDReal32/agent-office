@@ -37,7 +37,7 @@ async fn shows_the_superadmin_the_workspace_rooms_agents_and_coordinator() {
 }
 
 #[tokio::test]
-async fn refuses_anyone_but_the_superadmin() {
+async fn shows_the_rooms_agents_and_templates_to_everyone_and_takes_changes_from_the_superadmin_only() {
     let office = RosterOffice::start().await;
     let as_member = |method: Method, path: &str, body: Option<Value>| {
         let path = format!("{API}{path}");
@@ -46,13 +46,44 @@ async fn refuses_anyone_but_the_superadmin() {
         async move { office.request(method, &path, &member, body.as_ref()).await.status }
     };
 
-    assert_eq!(as_member(Method::GET, "/roster", None).await, StatusCode::FORBIDDEN);
+    assert_eq!(as_member(Method::GET, "/roster", None).await, StatusCode::OK);
+    assert_eq!(as_member(Method::GET, "/roster/templates", None).await, StatusCode::OK);
     assert_eq!(
-        as_member(Method::GET, "/roster/templates", None).await,
+        as_member(Method::POST, "/roster/agents", Some(researcher())).await,
         StatusCode::FORBIDDEN
     );
     assert_eq!(
-        as_member(Method::POST, "/roster/agents", Some(researcher())).await,
+        as_member(
+            Method::PUT,
+            "/roster/agents/ba-assistant",
+            Some(json!({ "roomId": "lab", "agent": researcher(), "replaces": { "roomId": "lab", "agent": researcher() } }))
+        )
+        .await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        as_member(Method::DELETE, "/roster/agents/ba-assistant", None).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        as_member(
+            Method::POST,
+            "/roster/rooms",
+            Some(json!({ "id": "attic", "departments": [] }))
+        )
+        .await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        as_member(
+            Method::PUT,
+            "/roster/rooms/lab",
+            Some(json!({
+                "room": { "id": "lab", "departments": ["research"] },
+                "replaces": { "id": "lab", "departments": [] }
+            }))
+        )
+        .await,
         StatusCode::FORBIDDEN
     );
     assert_eq!(
