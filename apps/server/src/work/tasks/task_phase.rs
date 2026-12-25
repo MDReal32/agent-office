@@ -1,0 +1,59 @@
+use serde::{Deserialize, Serialize};
+
+use super::task_kind::TaskKind;
+
+/// Which step of its task comes next, or runs now. One agent does one step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TaskPhase {
+    Learn,
+    Plan,
+    Build,
+    Review,
+    Fix,
+    TestLocally,
+    TestAlpha,
+    TestMobile,
+}
+
+impl TaskPhase {
+    pub fn first_of(kind: TaskKind) -> Self {
+        match kind {
+            TaskKind::Learn => Self::Learn,
+            TaskKind::Plan => Self::Plan,
+            TaskKind::Build => Self::Build,
+            TaskKind::Test => Self::TestLocally,
+        }
+    }
+
+    /// How near the task is to its end, the nearest first.
+    pub fn steps_left(self) -> u8 {
+        match self {
+            Self::TestMobile => 0,
+            Self::TestAlpha => 1,
+            Self::TestLocally => 2,
+            Self::Review => 3,
+            Self::Fix => 4,
+            Self::Build => 5,
+            Self::Plan => 6,
+            Self::Learn => 7,
+        }
+    }
+
+    pub fn is_test(self) -> bool {
+        matches!(self, Self::TestLocally | Self::TestAlpha | Self::TestMobile)
+    }
+
+    pub fn describe(self) -> &'static str {
+        match self {
+            Self::Learn => "learning the project",
+            Self::Plan => "planning",
+            Self::Build => "building",
+            Self::Review => "in review",
+            Self::Fix => "fixing",
+            Self::TestLocally => "testing locally",
+            Self::TestAlpha => "testing on alpha",
+            Self::TestMobile => "testing the mobile app",
+        }
+    }
+}

@@ -22,6 +22,7 @@ pub fn to_office_events(message: &ClaudeMessage, context: &MappingContext) -> Ve
             map_task_notification(notification, context)
         }
         ClaudeMessage::System(SystemMessage::BackgroundTasksChanged(_) | SystemMessage::Other)
+        | ClaudeMessage::RateLimitEvent(_)
         | ClaudeMessage::Other => Vec::new(),
     }
 }

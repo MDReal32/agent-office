@@ -2,6 +2,7 @@ use super::is_program_name::is_program_name;
 use super::office_config::OfficeConfig;
 use super::require_workspace_path::require_workspace_path as check_path;
 use super::validate_company_config::validate_company_config;
+use super::validate_work_config::validate_work_config;
 use crate::validation::require_filled::require_filled as check_filled;
 
 /// Checks what serde can't, and names the first wrong field the way `office.yml` writes it, such as
@@ -58,5 +59,5 @@ pub fn validate_office_config(config: &OfficeConfig) -> Result<(), String> {
         }
     }
 
-    Ok(())
+    validate_work_config(&config.work)
 }

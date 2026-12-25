@@ -42,7 +42,11 @@ mod tests {
     use crate::workspace::constants::OFFICE_CONFIG_FILE;
     use crate::workspace::coordinator_config::CoordinatorConfig;
     use crate::workspace::office_config::OfficeConfig;
+    use crate::workspace::project_config::ProjectConfig;
     use crate::workspace::sign_in_config::SignInConfig;
+    use crate::workspace::task_platform_config::TaskPlatformConfig;
+    use crate::workspace::usage_thresholds::UsageThresholds;
+    use crate::workspace::work_config::WorkConfig;
     use crate::workspace::workspace_error::WorkspaceError;
     use crate::workspace::writer_config::WriterConfig;
 
@@ -77,6 +81,18 @@ writers:
     programs: [git, gh]
     commands: [yarn nx run docs:check]
     clean-checkout: true
+work:
+  usage:
+    no-new-tasks-from: 75
+  release-time: '19:30'
+  projects:
+    shop:
+      directory: ../shop
+      also-called: [the shop]
+      tasks:
+        platform: clickup
+        list: '901'
+        done-status: done
 ";
 
     fn workspace_with(text: &str) -> tempfile::TempDir {
@@ -144,6 +160,27 @@ writers:
                         clean_checkout: true,
                     },
                 )]),
+                work: WorkConfig {
+                    usage: UsageThresholds {
+                        no_new_tasks_from: 75,
+                        ..UsageThresholds::default()
+                    },
+                    release_time: "19:30".to_owned(),
+                    projects: IndexMap::from([(
+                        "shop".to_owned(),
+                        ProjectConfig {
+                            directory: "../shop".to_owned(),
+                            also_called: strings(&["the shop"]),
+                            tasks: Some(TaskPlatformConfig::Clickup {
+                                list: "901".to_owned(),
+                                token_variable: "CLICKUP_TOKEN".to_owned(),
+                                done_status: "done".to_owned(),
+                            }),
+                            ..ProjectConfig::default()
+                        },
+                    )]),
+                    ..WorkConfig::default()
+                },
             }
         );
     }
@@ -230,6 +267,22 @@ writers:
             (
                 "coordinator:\n  agent: pm-coordinator\ncompany:\n  country: Afghanistan\n",
                 "company.country: must be a country's two-letter code",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  usage:\n    pause-from: 70\n",
+                "work.usage: few-agents-from, no-new-tasks-from and pause-from must rise",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  release-time: late\n",
+                "work.release-time: must be a time",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  agents:\n    builder: dev\n    reviewer: dev\n",
+                "work.agents.builder: must be another agent",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  projects:\n    shop:\n      base-branch: main\n      integration-branch: main\n",
+                "work.projects.shop.integration-branch: must be another branch",
             ),
             (
                 "departments: docs\ncoordinator:\n  agent: pm-coordinator\n",

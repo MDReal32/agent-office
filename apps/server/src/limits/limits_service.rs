@@ -45,18 +45,33 @@ impl LimitsService {
             .as_ref()
             .filter(|reading| reading.read_at.elapsed() < kept_for)
         {
-            return reading.limits.clone();
+            return reading.limits.clone().unwrap_or_default();
         }
 
+        self.ask_and_keep(running, &mut last_reading).await.unwrap_or_default()
+    }
+
+    /// Reads the limits now, whatever the last reading said, and answers None when they can't be read.
+    pub async fn read_fresh(&self) -> Option<PlanLimits> {
+        let mut last_reading = self.last_reading.lock().await;
+
+        self.ask_and_keep(self.running.any(), &mut last_reading).await
+    }
+
+    async fn ask_and_keep(
+        &self,
+        running: Option<Arc<dyn AgentSession>>,
+        last_reading: &mut Option<LimitsReading>,
+    ) -> Option<PlanLimits> {
         let limits = match tokio::time::timeout(LIMITS_TIMEOUT, self.ask(running)).await {
-            Ok(Ok(limits)) => limits,
+            Ok(Ok(limits)) => Some(limits),
             Ok(Err(reason)) => {
                 tracing::warn!(reason, "the plan's limits can't be read");
-                PlanLimits::default()
+                None
             }
             Err(_) => {
                 tracing::warn!("the plan's limits can't be read in time");
-                PlanLimits::default()
+                None
             }
         };
         *last_reading = Some(LimitsReading {

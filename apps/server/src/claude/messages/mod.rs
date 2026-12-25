@@ -7,6 +7,7 @@ pub mod background_tasks_changed;
 pub mod claude_message;
 pub mod content_block;
 pub mod content_delta;
+pub mod rate_limit_event;
 pub mod result_message;
 pub mod stream_event;
 pub mod stream_event_message;

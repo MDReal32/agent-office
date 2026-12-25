@@ -33,4 +33,5 @@ pub mod session;
 pub mod settings;
 pub mod setup;
 pub mod validation;
+pub mod work;
 pub mod workspace;

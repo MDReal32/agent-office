@@ -1,0 +1,95 @@
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use super::platform_task::PlatformTask;
+use super::step_note::StepNote;
+use super::task_kind::TaskKind;
+use super::task_phase::TaskPhase;
+use super::task_state::TaskState;
+
+/// One task of a project's queue, with all a step needs to go on after the office was stopped.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WorkTask {
+    pub id: i64,
+    pub feature_id: i64,
+    pub project: String,
+    pub kind: TaskKind,
+    pub phase: TaskPhase,
+    pub state: TaskState,
+    pub title: String,
+    pub description: String,
+    pub acceptance: Vec<String>,
+    pub depends_on: Vec<i64>,
+    /// Whether the tester found it, so it goes before new tasks.
+    pub is_bug: bool,
+    pub priority: i64,
+    /// How often in a row it failed.
+    pub failures: u32,
+    /// Whether it had its one try with a fresh agent after three failures.
+    pub had_last_try: bool,
+    /// How often the tester sent the feature back.
+    pub test_rounds: u32,
+    pub branch: Option<String>,
+    /// The commit its branch started from, or the one a test looks at.
+    pub base_commit: Option<String>,
+    /// The folder and session of the step under way or interrupted.
+    pub clone: Option<PathBuf>,
+    pub session_id: Option<String>,
+    /// The builder's own session, which a fix goes on with.
+    pub builder_session_id: Option<String>,
+    pub builder_clone: Option<PathBuf>,
+    pub note: Option<StepNote>,
+    /// What the last review, check or failure said to put right.
+    pub feedback: Vec<String>,
+    /// Not before this time, in seconds since 1970.
+    pub waits_until: Option<i64>,
+    pub platform_task: Option<PlatformTask>,
+    pub pull_request_url: Option<String>,
+    /// Why it is parked.
+    pub reason: Option<String>,
+}
+
+impl WorkTask {
+    pub fn new(feature_id: i64, project: &str, kind: TaskKind, title: impl Into<String>) -> Self {
+        Self {
+            id: 0,
+            feature_id,
+            project: project.to_owned(),
+            kind,
+            phase: TaskPhase::first_of(kind),
+            state: TaskState::Waiting,
+            title: title.into(),
+            description: String::new(),
+            acceptance: Vec::new(),
+            depends_on: Vec::new(),
+            is_bug: false,
+            priority: 0,
+            failures: 0,
+            had_last_try: false,
+            test_rounds: 0,
+            branch: None,
+            base_commit: None,
+            clone: None,
+            session_id: None,
+            builder_session_id: None,
+            builder_clone: None,
+            note: None,
+            feedback: Vec::new(),
+            waits_until: None,
+            platform_task: None,
+            pull_request_url: None,
+            reason: None,
+        }
+    }
+
+    /// Goes on with another step, which starts with a session and a folder of its own.
+    pub fn enter(&mut self, phase: TaskPhase) {
+        self.phase = phase;
+        self.state = TaskState::Waiting;
+        self.clone = None;
+        self.session_id = None;
+        self.note = None;
+        self.waits_until = None;
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "rate_limit_event",
+  "rate_limit_info": {
+    "status": "allowed",
+    "resetsAt": 1798221600,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": { "utilization": 0.06, "resetsAt": 1798221600, "status": "allowed" },
+      "seven_day": { "utilization": 0.67, "resetsAt": 1798351200, "status": "allowed" }
+    },
+    "usageScopes": { "others": {} }
+  },
+  "uuid": "00000000-0000-4000-8000-000000000001",
+  "session_id": "00000000-0000-4000-8000-000000000002",
+  "written_at": "2026-12-25T13:33:08.454Z"
+}

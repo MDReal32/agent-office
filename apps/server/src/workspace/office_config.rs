@@ -6,6 +6,7 @@ use super::company_config::CompanyConfig;
 use super::coordinator_config::CoordinatorConfig;
 use super::default_agents_path::default_agents_path;
 use super::sign_in_config::SignInConfig;
+use super::work_config::WorkConfig;
 use super::writer_config::WriterConfig;
 
 /// How a workspace describes itself to the office, as `office.yml` writes it, its rooms and writers
@@ -26,4 +27,6 @@ pub struct OfficeConfig {
     pub sign_in: SignInConfig,
     #[serde(default)]
     pub writers: IndexMap<String, WriterConfig>,
+    #[serde(default)]
+    pub work: WorkConfig,
 }

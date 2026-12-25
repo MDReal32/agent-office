@@ -1,0 +1,22 @@
+use serde::Serialize;
+
+/// What the plan's usage lets the office do now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Allowance {
+    Normal,
+    /// Work goes on with few agents side by side.
+    FewAgents,
+    /// Running tasks may finish, and nothing starts.
+    NoNewTasks,
+    /// Running agents save and stop.
+    Pause,
+    /// The usage isn't known, so nothing starts until it is.
+    Unknown,
+}
+
+impl Allowance {
+    pub fn may_start(self) -> bool {
+        matches!(self, Self::Normal | Self::FewAgents)
+    }
+}

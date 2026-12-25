@@ -1,7 +1,7 @@
 /// The database's schema, one migration per version, applied in order from the version it is at. A
 /// migration is never changed once it has shipped; a change to the schema is a new one at the end.
-/// They are the Nest server's, so either server opens the other's database.
-pub const MIGRATIONS: [&str; 3] = [
+/// The first three are the Nest server's, whose databases the office still opens.
+pub const MIGRATIONS: [&str; 4] = [
     "
   CREATE TABLE superadmin (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -46,6 +46,30 @@ pub const MIGRATIONS: [&str; 3] = [
   CREATE TABLE settings (
     name TEXT PRIMARY KEY,
     value TEXT NOT NULL
+  );
+  ",
+    "
+  CREATE TABLE work_features (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    body TEXT NOT NULL
+  );
+  CREATE TABLE work_tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    body TEXT NOT NULL
+  );
+  CREATE TABLE work_values (
+    name TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  CREATE TABLE work_outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL
+  );
+  CREATE TABLE work_inbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id TEXT NOT NULL UNIQUE,
+    text TEXT NOT NULL,
+    handled INTEGER NOT NULL DEFAULT 0
   );
   ",
 ];

@@ -1,0 +1,52 @@
+use serde::Deserialize;
+
+use super::alpha_config::AlphaConfig;
+use super::app_config::AppConfig;
+use super::mobile_config::MobileConfig;
+use super::program_server_config::ProgramServerConfig;
+use super::task_platform_config::TaskPlatformConfig;
+
+/// A repository the office works on by itself.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
+pub struct ProjectConfig {
+    /// The project's checkout, relative to the workspace's root. The office only reads where it is
+    /// cloned from and never works in it.
+    pub directory: String,
+    pub also_called: Vec<String>,
+    /// The branch only the owner merges to; the remote's default branch without one.
+    pub base_branch: Option<String>,
+    pub integration_branch: String,
+    pub brain: String,
+    /// The folders and files of the tester's tests, which a builder can't change.
+    pub qa_tests: Vec<String>,
+    pub app: Option<AppConfig>,
+    /// The hosts an agent's commands may reach, such as the package registry.
+    pub domains: Vec<String>,
+    pub browser: ProgramServerConfig,
+    pub alpha: Option<AlphaConfig>,
+    pub mobile: Option<MobileConfig>,
+    pub tasks: Option<TaskPlatformConfig>,
+    /// Lets a project that has no alpha be released on the local test alone, and the release says so.
+    pub release_without_alpha: bool,
+}
+
+impl Default for ProjectConfig {
+    fn default() -> Self {
+        Self {
+            directory: ".".to_owned(),
+            also_called: Vec::new(),
+            base_branch: None,
+            integration_branch: "agent-office/integration".to_owned(),
+            brain: ".claude/office/project-brain.md".to_owned(),
+            qa_tests: vec!["e2e".to_owned()],
+            app: None,
+            domains: Vec::new(),
+            browser: ProgramServerConfig::playwright(),
+            alpha: None,
+            mobile: None,
+            tasks: None,
+            release_without_alpha: false,
+        }
+    }
+}
