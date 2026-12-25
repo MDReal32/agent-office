@@ -17,6 +17,7 @@ use crate::constants::OFFICE_HOME_DIRECTORY;
 #[derive(Debug)]
 pub struct OfficeLock {
     file: File,
+    workspace_root: PathBuf,
     directory: PathBuf,
     home: PathBuf,
 }
@@ -35,10 +36,11 @@ impl OfficeLock {
             Err(TryLockError::WouldBlock) => return Ok(None),
             Err(TryLockError::Error(error)) => return Err(error),
         }
-        clear_announcement(&directory, home)?;
+        clear_announcement(workspace_root, home)?;
 
         Ok(Some(Self {
             file,
+            workspace_root: workspace_root.canonicalize()?,
             directory,
             home: home.to_path_buf(),
         }))
@@ -54,7 +56,12 @@ impl OfficeLock {
         write_private_file(&self.directory.join(OFFICE_NAME_FILE_NAME), &format!("{office_name}\n"))?;
         write_private_file(
             &offices.join(office_name),
-            &format!("{office_url}\n{}\n{}\n", executable.display(), hook_key.as_str()),
+            &format!(
+                "{office_url}\n{}\n{}\n{}\n",
+                executable.display(),
+                hook_key.as_str(),
+                self.workspace_root.display()
+            ),
         )?;
 
         std::fs::write(
@@ -67,7 +74,7 @@ impl OfficeLock {
 impl Drop for OfficeLock {
     /// Closing the file isn't enough: a program being started at that moment holds a copy of it.
     fn drop(&mut self) {
-        if let Err(error) = clear_announcement(&self.directory, &self.home) {
+        if let Err(error) = clear_announcement(&self.workspace_root, &self.home) {
             tracing::warn!(%error, "couldn't clear the closed office's files");
         }
         if let Err(error) = self.file.unlock() {
@@ -80,7 +87,7 @@ impl Drop for OfficeLock {
 mod tests {
     use super::OfficeLock;
     use crate::access::hook_key::HookKey;
-    use crate::launch::constants::RUN_DIRECTORY;
+    use crate::launch::constants::{OFFICE_NAME_FILE_NAME, RUN_DIRECTORY};
     use crate::launch::find_hook_target::find_hook_target;
     use crate::launch::read_office_process_id::read_office_process_id;
 
@@ -101,9 +108,10 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(&hook_target).unwrap(),
             format!(
-                "http://localhost:4100\n{}\n{}\n",
+                "http://localhost:4100\n{}\n{}\n{}\n",
                 executable.display(),
-                hook_key.as_str()
+                hook_key.as_str(),
+                workspace.path().canonicalize().unwrap().display()
             )
         );
 
@@ -112,6 +120,30 @@ mod tests {
         assert_eq!(read_office_process_id(workspace.path()), None);
         assert!(!hook_target.exists());
         assert!(OfficeLock::take(workspace.path(), home.path()).unwrap().is_some());
+    }
+
+    #[test]
+    fn leaves_the_office_of_another_workspace_its_file_however_a_run_folder_names_it() {
+        let workspace = tempfile::tempdir().unwrap();
+        let other_workspace = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let open = OfficeLock::take(workspace.path(), home.path()).unwrap().unwrap();
+        open.announce("http://localhost:4100", &HookKey::generate().unwrap())
+            .unwrap();
+        let run_directory = workspace.path().join(RUN_DIRECTORY);
+        let hook_target = find_hook_target(&run_directory, home.path()).unwrap().unwrap();
+        let other_run_directory = other_workspace.path().join(RUN_DIRECTORY);
+        std::fs::create_dir_all(&other_run_directory).unwrap();
+        std::fs::copy(
+            run_directory.join(OFFICE_NAME_FILE_NAME),
+            other_run_directory.join(OFFICE_NAME_FILE_NAME),
+        )
+        .unwrap();
+
+        drop(OfficeLock::take(other_workspace.path(), home.path()).unwrap().unwrap());
+
+        assert!(hook_target.exists());
+        assert!(!other_run_directory.join(OFFICE_NAME_FILE_NAME).exists());
     }
 
     #[test]

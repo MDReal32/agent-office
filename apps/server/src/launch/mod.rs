@@ -10,6 +10,7 @@ pub mod create_run_directory;
 pub mod find_browser_command;
 pub mod find_hook_target;
 pub mod find_stop_command;
+pub mod is_office_of_workspace;
 pub mod launch_error;
 pub mod listen_address;
 pub mod office_listener;
