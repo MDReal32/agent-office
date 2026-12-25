@@ -1,3 +1,5 @@
+use serde_json::json;
+
 use super::claude_session_options::ClaudeSessionOptions;
 use super::constants::{PERMISSION_PROMPT_TOOL, STREAM_JSON};
 
@@ -46,9 +48,17 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
     if let Some(settings) = &options.settings {
         push("--settings", settings.to_string());
     }
+    if !options.program_servers.is_empty() {
+        push(
+            "--mcp-config",
+            json!({ "mcpServers": options.program_servers }).to_string(),
+        );
+    }
     args.push(format!("--setting-sources={}", options.setting_sources.join(",")));
-    if options.is_one_off {
+    if options.is_one_off || !options.program_servers.is_empty() {
         args.push("--strict-mcp-config".to_owned());
+    }
+    if options.is_one_off {
         args.push("--no-session-persistence".to_owned());
     }
     if options.include_partial_messages {
@@ -60,11 +70,13 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use indexmap::IndexMap;
     use serde_json::json;
 
     use super::build_claude_args;
     use crate::claude::claude_session_options::ClaudeSessionOptions;
     use crate::claude::effort_level::EffortLevel;
+    use crate::claude::program_server::ProgramServer;
 
     #[test]
     fn runs_claude_code_over_stream_json_with_the_session_options() {
@@ -137,6 +149,29 @@ mod tests {
                 "--setting-sources=",
                 "--strict-mcp-config",
                 "--no-session-persistence",
+            ]
+        );
+    }
+    #[test]
+    fn starts_the_sessions_own_mcp_servers_and_no_others() {
+        let options = ClaudeSessionOptions {
+            program_servers: IndexMap::from([(
+                "browser".to_owned(),
+                ProgramServer {
+                    command: "npx".to_owned(),
+                    args: vec!["a-browser".to_owned()],
+                },
+            )]),
+            ..ClaudeSessionOptions::default()
+        };
+
+        assert_eq!(
+            build_claude_args(&options)[9..],
+            [
+                "--mcp-config",
+                r#"{"mcpServers":{"browser":{"command":"npx","args":["a-browser"]}}}"#,
+                "--setting-sources=",
+                "--strict-mcp-config",
             ]
         );
     }

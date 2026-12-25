@@ -1,9 +1,11 @@
 use std::path::PathBuf;
 
+use indexmap::IndexMap;
 use serde_json::Value;
 
 use super::constants::DEFAULT_PERMISSION_MODE;
 use super::effort_level::EffortLevel;
+use super::program_server::ProgramServer;
 use crate::settings::environment::Environment;
 
 /// How a Claude Code session runs: where, with which environment, as whom, and what it may do
@@ -29,6 +31,9 @@ pub struct ClaudeSessionOptions {
     pub settings: Option<Value>,
     /// The MCP servers the session's host answers for.
     pub mcp_servers: Vec<String>,
+    /// The MCP servers Claude Code starts as programs of their own, by name. A session with some gets
+    /// none of the workspace's.
+    pub program_servers: IndexMap<String, ProgramServer>,
     /// The JSON Schema of the session's closing answer, when it answers in JSON.
     pub output_schema: Option<Value>,
     pub max_turns: Option<u32>,
@@ -56,6 +61,7 @@ impl Default for ClaudeSessionOptions {
             resume: None,
             settings: None,
             mcp_servers: Vec::new(),
+            program_servers: IndexMap::new(),
             output_schema: None,
             max_turns: None,
             is_one_off: false,

@@ -8,3 +8,10 @@ pub struct RateLimitEvent {
     #[serde(default)]
     pub rate_limit_info: Value,
 }
+
+impl RateLimitEvent {
+    /// Whether the answer was paid for beyond the plan.
+    pub fn is_using_overage(&self) -> bool {
+        self.rate_limit_info["isUsingOverage"] == true
+    }
+}

@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::follow_links::follow_links;
 use super::resolve_path::resolve_path;
 
 /// Whether a file lies inside one of the folders a writer may change. The path resolves against the
@@ -19,22 +20,6 @@ pub fn is_writer_file_allowed(workspace_root: &Path, paths: &[String], file_path
 
 fn is_inside(folder: &Path, file: &Path) -> bool {
     file != folder && file.starts_with(folder)
-}
-
-/// The path with the links of its deepest part that is on the disk followed, since a file about to be
-/// written is not there yet.
-fn follow_links(path: &Path) -> std::path::PathBuf {
-    path.ancestors()
-        .find_map(|existing| {
-            let real = existing.canonicalize().ok()?;
-            let rest = path.strip_prefix(existing).ok()?;
-            Some(if rest.as_os_str().is_empty() {
-                real
-            } else {
-                real.join(rest)
-            })
-        })
-        .unwrap_or_else(|| path.to_path_buf())
 }
 
 #[cfg(test)]

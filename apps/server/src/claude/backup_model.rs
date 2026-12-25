@@ -40,8 +40,18 @@ impl BackupModel {
     /// Carries the turn that reached the limit on with the backup model.
     pub async fn take_over(&mut self, session: &dyn AgentSession) -> Result<(), ClaudeError> {
         self.is_limited = false;
-        let Some(model) = self.model.take() else {
+        if !self.switch(session).await? {
             return Ok(());
+        }
+
+        session.send_prompt(user_message(BACKUP_MODEL_PROMPT, &[]))
+    }
+
+    /// Changes the session to the backup model in the middle of its turn, and answers whether it still
+    /// had one to change to.
+    pub async fn switch(&mut self, session: &dyn AgentSession) -> Result<bool, ClaudeError> {
+        let Some(model) = self.model.take() else {
+            return Ok(false);
         };
         tracing::info!(
             model,
@@ -49,7 +59,7 @@ impl BackupModel {
         );
         session.request(set_model(&model)).await?;
 
-        session.send_prompt(user_message(BACKUP_MODEL_PROMPT, &[]))
+        Ok(true)
     }
 }
 

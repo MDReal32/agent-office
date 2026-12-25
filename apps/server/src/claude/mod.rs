@@ -27,6 +27,7 @@ pub mod log_claude_errors;
 pub mod messages;
 pub mod one_off_host;
 pub mod pending_control_requests;
+pub mod program_server;
 pub mod read_claude_output;
 pub mod received_message;
 pub mod save_claude_code;

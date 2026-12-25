@@ -5,6 +5,7 @@ pub mod build_writer_instructions;
 pub mod constants;
 pub mod describe_busy_actors;
 pub mod describe_writer_wait;
+pub mod follow_links;
 pub mod heredoc;
 pub mod is_writer_command_allowed;
 pub mod is_writer_file_allowed;
