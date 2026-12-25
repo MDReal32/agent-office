@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
+use super::find_work_directory::find_work_directory;
 use super::launch_error::LaunchError;
 use crate::app::build_office_state::build_office_state;
 use crate::app::office_state::OfficeState;
@@ -16,6 +17,7 @@ use crate::settings::environment::Environment;
 use crate::settings::read_saved_settings::read_saved_settings;
 use crate::settings::read_time_zone::read_time_zone;
 use crate::settings::resolve_office_settings::resolve_office_settings;
+use crate::work::clock::Clock;
 use crate::workspace::load_office_config::load_office_config;
 
 /// Reads what the routes share: the workspace's `office.yml`, its database, opened and migrated, and
@@ -25,6 +27,7 @@ pub fn open_office_state(
     workspace_root: &Path,
     environment: &Environment,
     claude_executable: PathBuf,
+    home: &Path,
 ) -> Result<OfficeState, LaunchError> {
     let config = load_office_config(workspace_root)?;
     let database = open_office_database(&workspace_root.join(DATABASE_FILE_NAME))?;
@@ -46,5 +49,7 @@ pub fn open_office_state(
         time_zone: read_time_zone(),
         claude: claude_process_starter(claude_executable),
         programs: ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory))),
+        work_directory: find_work_directory(workspace_root, home),
+        clock: Clock::default(),
     })?)
 }

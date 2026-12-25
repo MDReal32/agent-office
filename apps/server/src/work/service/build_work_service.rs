@@ -1,0 +1,91 @@
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use super::constants::HTTP_TIMEOUT;
+use super::work_service::WorkService;
+use super::work_sources::WorkSources;
+use crate::work::flow::work_tools::WorkTools;
+use crate::work::platform::constants::CLICKUP_API;
+use crate::work::platform::task_platform_service::TaskPlatformService;
+use crate::work::repository::project_repository::ProjectRepository;
+use crate::work::secrets::secret_reader_service::SecretReaderService;
+use crate::work::steps::find_hidden_paths::find_hidden_paths;
+use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::work_store_service::WorkStoreService;
+use crate::work::usage::usage_state::UsageState;
+use crate::work::usage::usage_watch_service::UsageWatchService;
+
+/// Wires the office's own work together, with a repository of its own for each project.
+pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::Error> {
+    let http = reqwest::Client::builder().timeout(HTTP_TIMEOUT).build()?;
+    let usage = Arc::new(UsageWatchService {
+        thresholds: sources.config.usage,
+        clock: sources.clock.clone(),
+        limits: sources.limits,
+        claude: sources.claude.clone(),
+        workspace_root: sources.workspace_root.clone(),
+        agent_environment: sources.agent_environment.clone(),
+        state: Mutex::new(UsageState::default()),
+        last_failure: Mutex::default(),
+    });
+    let repositories = sources
+        .config
+        .projects
+        .iter()
+        .map(|(name, config)| {
+            let repository = ProjectRepository {
+                name: name.clone(),
+                config: config.clone(),
+                project_directory: sources.workspace_root.join(&config.directory),
+                folder: sources.work_directory.join(name),
+                programs: sources.programs.clone(),
+                hub_lock: tokio::sync::Mutex::default(),
+            };
+            (name.clone(), Arc::new(repository))
+        })
+        .collect::<indexmap::IndexMap<_, _>>();
+    let checkouts: Vec<&Path> = std::iter::once(sources.workspace_root.as_path())
+        .chain(
+            repositories
+                .values()
+                .map(|repository| repository.project_directory.as_path()),
+        )
+        .collect();
+    let hidden = find_hidden_paths(&sources.environment, &checkouts);
+    let secrets = SecretReaderService {
+        environment: Arc::new(sources.environment),
+        workspace_root: sources.workspace_root.clone(),
+        programs: sources.programs,
+    };
+
+    Ok(WorkService::new(Arc::new(WorkTools {
+        company: sources.company,
+        coordinator: sources.coordinator,
+        workspace_root: sources.workspace_root,
+        store: WorkStoreService::new(sources.database),
+        usage: usage.clone(),
+        clock: sources.clock,
+        repositories,
+        driver: StepDriverService {
+            claude: sources.claude.clone(),
+            running: sources.running,
+            usage,
+            floor_plan: sources.floor_plan,
+            events: sources.events,
+            save_grace: Duration::from_secs(sources.config.save_minutes * 60),
+        },
+        claude: sources.claude,
+        agent_files: sources.agent_files,
+        agent_environment: sources.agent_environment,
+        platform: TaskPlatformService {
+            http: http.clone(),
+            secrets: secrets.clone(),
+            clickup_url: CLICKUP_API.to_owned(),
+        },
+        secrets,
+        http,
+        hidden,
+        config: sources.config,
+    })))
+}

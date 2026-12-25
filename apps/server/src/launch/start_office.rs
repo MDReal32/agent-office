@@ -26,7 +26,7 @@ pub async fn start_office(open_browser: bool) -> Result<(), LaunchError> {
         .map_err(LaunchError::RunDirectory)?
         .ok_or_else(|| LaunchError::AlreadyRunning(workspace_root.clone()))?;
     let claude_executable = bring_claude_code().await?;
-    let state = open_office_state(&workspace_root, &environment, claude_executable)?;
+    let state = open_office_state(&workspace_root, &environment, claude_executable, &home)?;
     start_office_tasks(&state)?;
     let office_url = state.settings.office_url.clone();
     let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());

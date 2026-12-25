@@ -3,12 +3,14 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 
+use crate::claude::claude_starter::ClaudeStarter;
 use crate::company::company_facts::CompanyFacts;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
 use crate::work::clock::Clock;
 use crate::work::platform::task_platform_service::TaskPlatformService;
 use crate::work::repository::project_repository::ProjectRepository;
+use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::step_driver_service::StepDriverService;
 use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::tasks::task_state::TaskState;
@@ -29,9 +31,11 @@ pub struct WorkTools {
     pub clock: Clock,
     pub repositories: IndexMap<String, Arc<ProjectRepository>>,
     pub driver: StepDriverService,
+    pub claude: ClaudeStarter,
     pub agent_files: Arc<AgentFilesService>,
     pub agent_environment: Arc<Environment>,
     pub platform: TaskPlatformService,
+    pub secrets: SecretReaderService,
     pub http: reqwest::Client,
     /// What no agent's command may read.
     pub hidden: Vec<PathBuf>,

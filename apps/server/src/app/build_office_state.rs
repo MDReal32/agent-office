@@ -38,6 +38,8 @@ use crate::session::build_coordinator_role::build_coordinator_role;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::session::running_sessions::RunningSessions;
 use crate::session::session_tools::SessionTools;
+use crate::work::service::build_work_service::build_work_service;
+use crate::work::service::work_sources::WorkSources;
 
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
 /// the floor plan read from the workspace and the chat from the database.
@@ -131,6 +133,25 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         floor_plan_loader,
         events: events.clone(),
     });
+    let work = build_work_service(WorkSources {
+        config: sources.config.work.clone(),
+        company: company.clone(),
+        coordinator: sources.config.coordinator.agent.clone(),
+        workspace_root: workspace_root.clone(),
+        work_directory: sources.work_directory,
+        database: sources.database.clone(),
+        clock: sources.clock,
+        environment: sources.environment,
+        agent_environment: agent_environment.clone(),
+        claude: sources.claude.clone(),
+        programs: sources.programs.clone(),
+        running: running.clone(),
+        limits: limits.clone(),
+        floor_plan: floor_plan.clone(),
+        events: events.clone(),
+        agent_files: agent_files.clone(),
+    })
+    .map_err(OfficeStateError::HttpClient)?;
     let session_tools = SessionTools {
         workspace_root: workspace_root.clone(),
         agent_environment,
@@ -188,5 +209,6 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         limits,
         pm,
         rooms,
+        work: Arc::new(work),
     })
 }

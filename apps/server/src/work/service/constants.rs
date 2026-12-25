@@ -8,3 +8,6 @@ pub const PAUSED: &str = "paused";
 
 /// Whether the owner knows that the work waits for the plan's usage.
 pub const TOLD_OF_LIMITS: &str = "told-of-limits";
+
+/// How long another service, such as the task platform, has to answer.
+pub const HTTP_TIMEOUT: Duration = Duration::from_secs(30);

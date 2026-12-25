@@ -1,0 +1,255 @@
+mod support;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use agent_office::work::tasks::feature_state::FeatureState;
+use agent_office::work::tasks::task_state::TaskState;
+use futures_util::FutureExt;
+use serde_json::{Value, json};
+
+use support::play_good_agent::{build_report, finished, play_good_agent};
+use support::scripted_claude::Script;
+use support::work_office::WorkOffice;
+
+const INTEGRATION: &str = "agent-office/integration";
+
+const BRAIN: &str = "agent-office/integration:.claude/office/project-brain.md";
+
+fn good_agents() -> Script {
+    Arc::new(|turn| play_good_agent(turn).boxed())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
+    let office = WorkOffice::start(good_agents());
+    let main = office.remote(&["rev-parse", "main"]);
+    let id = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(id).state == FeatureState::Passed)
+        .await;
+
+    assert_eq!(
+        office.claude.steps(),
+        ["learn", "plan", "build", "review", "test"],
+        "each part is done once, by another agent"
+    );
+    assert_eq!(office.remote(&["rev-parse", "main"]), main);
+    let files = office.remote(&["ls-tree", "-r", "--name-only", INTEGRATION]);
+    assert!(files.contains("wishes-"), "{files}");
+    assert!(
+        files.contains("e2e/wishes.spec.ts"),
+        "the tester's test is kept: {files}"
+    );
+    let brain = office.remote(&["show", BRAIN]);
+    assert!(brain.contains("A shop for books."), "{brain}");
+    assert!(brain.contains("Keep it in a file"), "{brain}");
+    let pull_requests = office.github.calls_to(&["pr", "create"]);
+    assert_eq!(pull_requests.len(), 1);
+    assert!(pull_requests[0].contains(&INTEGRATION.to_owned()), "{pull_requests:?}");
+    assert!(office.github.calls_to(&["pr", "merge"]).is_empty());
+    assert_eq!(office.told(), [format!("#{id} shop: Adds a wish list in one step.")]);
+    let feature = office.feature(id);
+    assert_eq!(
+        feature.risks,
+        [
+            "A list of a thousand wishes.",
+            "It was tested on the office's machine only: the project has no alpha.",
+        ]
+    );
+    assert_eq!(feature.tests[0].screenshots.len(), 1);
+
+    let test = &office.claude.turns()[4];
+    assert!(
+        !test.prompt.contains("The list is kept."),
+        "the builder's words stay away"
+    );
+    let sessions: Vec<_> = office
+        .claude
+        .turns()
+        .iter()
+        .map(|turn| turn.session_id.clone())
+        .collect();
+    assert_ne!(sessions[2], sessions[3], "nobody reviews their own work");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn keeps_each_rejection_as_a_rule_the_builder_must_check() {
+    let reviews = Arc::new(AtomicUsize::new(0));
+    let office = WorkOffice::start(Arc::new(move |turn| {
+        let is_first = turn.step() == "review" && reviews.fetch_add(1, Ordering::Relaxed) == 0;
+        async move {
+            if is_first {
+                return finished(&json!({
+                    "verdict": "reject",
+                    "reasons": [{ "problem": "An empty wish is kept.", "rule": "Refuse empty input.", "file": "wishes.txt" }],
+                    "red_flags": [],
+                    "summary": "Not yet.",
+                }));
+            }
+            play_good_agent(turn).await
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(id).state == FeatureState::Passed)
+        .await;
+
+    assert_eq!(
+        office.claude.steps(),
+        ["learn", "plan", "build", "review", "build", "review", "test"]
+    );
+    assert!(office.remote(&["show", BRAIN]).contains("Refuse empty input."));
+    let fix = office.claude.turns()[4].clone();
+    assert!(fix.prompt.contains("An empty wish is kept."), "{}", fix.prompt);
+    assert!(fix.prompt.contains("Refuse empty input."), "{}", fix.prompt);
+    assert_eq!(office.github.calls_to(&["pr", "comment"]).len(), 1);
+    assert_eq!(office.github.calls_to(&["pr", "create"]).len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn keeps_the_builder_off_the_testers_tests() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            if turn.step() != "build" {
+                return play_good_agent(turn).await;
+            }
+            let test = turn.folder.join("e2e/first.spec.ts");
+            assert!(!turn.may_use("Write", json!({ "file_path": test })).await);
+            let sandbox = turn.options.settings.as_ref().unwrap()["sandbox"].to_string();
+            assert!(sandbox.contains("e2e"), "{sandbox}");
+            if test.exists() {
+                std::fs::remove_file(test).unwrap();
+            }
+            turn.write("app.txt", "a wish\n");
+
+            finished(&build_report(&turn.prompt))
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(id).state == FeatureState::Parked)
+        .await;
+
+    let task = office.task("Keep the list");
+    assert_eq!(task.state, TaskState::Parked);
+    assert!(!office.claude.steps().contains(&"review"));
+    let second = office
+        .claude
+        .turns()
+        .into_iter()
+        .filter(|turn| turn.step() == "build")
+        .nth(1)
+        .unwrap();
+    assert!(
+        second
+            .prompt
+            .contains("only the tester changes them: e2e/first.spec.ts")
+    );
+    let files = office.remote(&["ls-tree", "-r", "--name-only", INTEGRATION]);
+    assert!(files.contains("e2e/first.spec.ts"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn parks_a_task_that_keeps_failing_and_goes_on_with_the_next_feature() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            if turn.folder.ends_with("2-build") {
+                return Some(json!({ "outcome": "stuck", "note": { "done": "", "next": "no stamps", "failed_attempts": [] }, "report": {} }));
+            }
+            let is_stamps = turn.step() == "plan" && turn.prompt.contains("add stamps");
+            let mut answer = play_good_agent(turn).await?;
+            if is_stamps {
+                answer["report"]["tasks"][0]["title"] = Value::from("Keep the stamps");
+            }
+
+            Some(answer)
+        }
+        .boxed()
+    }));
+    let stamps = office.ask_for("add stamps");
+    let wishes = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(wishes).state == FeatureState::Passed)
+        .await;
+
+    assert_eq!(office.feature(stamps).state, FeatureState::Parked);
+    let tries: Vec<_> = office
+        .claude
+        .turns()
+        .into_iter()
+        .filter(|turn| turn.folder.ends_with("2-build"))
+        .collect();
+    assert_eq!(tries.len(), 4);
+    assert_eq!(tries[3].options.resume, None, "the last try is a fresh agent's");
+    let told = office.told();
+    let parked: Vec<_> = told
+        .iter()
+        .filter(|text| text.contains("is parked and needs you"))
+        .collect();
+    assert_eq!(parked.len(), 1, "{told:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sends_a_bug_back_to_a_builder_and_tests_again() {
+    let tests = Arc::new(AtomicUsize::new(0));
+    let office = WorkOffice::start(Arc::new(move |turn| {
+        let is_first = turn.step() == "test" && tests.fetch_add(1, Ordering::Relaxed) == 0;
+        async move {
+            let answer = play_good_agent(turn).await?;
+            if !is_first {
+                return Some(answer);
+            }
+
+            finished(&json!({
+                "verdict": "fail",
+                "tried": ["Added two wishes."],
+                "bugs": [{ "title": "The second wish is lost", "steps": "Add two.", "expected": "Both stay.", "actual": "One stays." }],
+                "not_verified": [],
+                "blocked_by": "",
+            }))
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(id).state == FeatureState::Passed)
+        .await;
+
+    assert_eq!(
+        office.claude.steps(),
+        ["learn", "plan", "build", "review", "test", "build", "review", "test"]
+    );
+    assert!(office.task("The second wish is lost").is_bug);
+    let passed: Vec<bool> = office.feature(id).tests.iter().map(|test| test.passed).collect();
+    assert_eq!(passed, [false, true]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn takes_no_pass_from_a_tester_who_never_used_the_app() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            if turn.step() == "test" {
+                return finished(&json!({
+                    "verdict": "pass", "tried": ["Ran the test suite."], "bugs": [], "not_verified": [], "blocked_by": "",
+                }));
+            }
+            play_good_agent(turn).await
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(id).state == FeatureState::Parked)
+        .await;
+
+    assert_eq!(office.feature(id).passed_commit, None);
+}

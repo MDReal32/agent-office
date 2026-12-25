@@ -13,6 +13,8 @@ pub enum OfficeStateError {
     Session(#[from] SessionError),
     #[error("couldn't tell where the company works from: {0}")]
     Company(String),
+    #[error("the office can't make requests to other services: {0}")]
+    HttpClient(reqwest::Error),
     #[error("couldn't draw the hook's key: {0}")]
     HookKey(getrandom::Error),
 }

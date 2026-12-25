@@ -18,6 +18,7 @@ use agent_office::page::page_source::PageSource;
 use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
+use agent_office::work::clock::Clock;
 use agent_office::workspace::load_office_config::load_office_config;
 use axum::Router;
 use axum::body::Body;
@@ -111,6 +112,8 @@ impl TestOffice {
             time_zone: Some("Asia/Baku".to_owned()),
             claude: claude.starter(),
             programs: programs.runner(),
+            work_directory: claude_config.path().join("work"),
+            clock: Clock::default(),
         })
         .unwrap();
 

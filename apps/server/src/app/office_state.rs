@@ -22,6 +22,7 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::settings::office_settings::OfficeSettings;
+use crate::work::service::work_service::WorkService;
 use crate::workspace::office_config::OfficeConfig;
 
 /// What the routes share, read once at start: the workspace, its `office.yml`, the settings, the
@@ -51,4 +52,5 @@ pub struct OfficeState {
     pub limits: Arc<LimitsService>,
     pub pm: Arc<OfficeSessionService>,
     pub rooms: Arc<OfficeRoomsService>,
+    pub work: Arc<WorkService>,
 }

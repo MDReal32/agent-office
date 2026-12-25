@@ -1,0 +1,214 @@
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::time::{Duration, Instant};
+
+use agent_office::app::build_office_state::build_office_state;
+use agent_office::app::office_state::OfficeState;
+use agent_office::app::office_state_sources::OfficeStateSources;
+use agent_office::database::open_office_database::open_office_database;
+use agent_office::github::github_service::GithubService;
+use agent_office::settings::environment::Environment;
+use agent_office::settings::resolve_office_settings::resolve_office_settings;
+use agent_office::settings::saved_settings::SavedSettings;
+use agent_office::work::clock::Clock;
+use agent_office::work::tasks::feature::Feature;
+use agent_office::work::tasks::work_task::WorkTask;
+use agent_office::workspace::load_office_config::load_office_config;
+use tempfile::TempDir;
+
+use super::constants::{OFFICE_CONFIG_FILE, TEST_WORKSPACE};
+use super::copy_test_workspace::copy_directory;
+use super::fake_pull_requests::FakePullRequests;
+use super::scripted_claude::{Script, ScriptedClaude};
+
+/// 2026-12-28, a Monday, at noon in the test company's time zone.
+pub const NOON: i64 = 1_798_444_800;
+
+const PATIENCE: Duration = Duration::from_secs(60);
+
+pub const SHOP: &str = "
+work:
+  projects:
+    shop:
+      app:
+        start: open index.html
+        url: http://localhost:4000
+      release-without-alpha: true
+";
+
+/// The office working by itself on a project with a real git repository and remote, with a script for
+/// its agents, a stand-in for GitHub's pull requests and a clock that only the test moves.
+pub struct WorkOffice {
+    pub claude: ScriptedClaude,
+    pub github: FakePullRequests,
+    pub state: OfficeState,
+    folder: Arc<TempDir>,
+    time: Arc<AtomicI64>,
+}
+
+impl WorkOffice {
+    pub fn start(script: Script) -> Self {
+        Self::start_with(SHOP, script)
+    }
+
+    pub fn start_with(work: &str, script: Script) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        git(root, &["init", "--quiet", "--bare", "-b", "main", "remote.git"]);
+        git(root, &["clone", "--quiet", "remote.git", "workspace"]);
+        let workspace = root.join("workspace");
+        copy_directory(Path::new(TEST_WORKSPACE), &workspace);
+        let config_file = workspace.join(OFFICE_CONFIG_FILE);
+        let config = std::fs::read_to_string(&config_file).unwrap();
+        std::fs::write(&config_file, format!("{config}{work}")).unwrap();
+        std::fs::create_dir_all(workspace.join("e2e")).unwrap();
+        std::fs::write(workspace.join("e2e/first.spec.ts"), "test('it opens');\n").unwrap();
+        git(&workspace, &["add", "--all"]);
+        git(&workspace, &["commit", "--quiet", "-m", "first"]);
+        git(&workspace, &["push", "--quiet", "origin", "HEAD:main"]);
+        let claude = ScriptedClaude::new(script);
+        let github = FakePullRequests::default();
+        let time = Arc::new(AtomicI64::new(NOON));
+
+        Self {
+            state: open(root, &claude, &github, &time),
+            claude,
+            github,
+            folder: Arc::new(folder),
+            time,
+        }
+    }
+
+    /// Kills the office where it is and starts it again over the same files, with its first look at
+    /// what the last one left behind.
+    pub async fn restart(&mut self) {
+        for (_, step) in self.state.work.running.lock().unwrap().drain() {
+            step.handle.abort();
+        }
+        self.state = open(self.folder.path(), &self.claude, &self.github, &self.time);
+        self.state.work.recover().await;
+    }
+
+    pub fn workspace(&self) -> PathBuf {
+        self.folder.path().join("workspace")
+    }
+
+    /// What git answers in the remote.
+    pub fn remote(&self, arguments: &[&str]) -> String {
+        git(&self.folder.path().join("remote.git"), arguments)
+    }
+
+    pub fn pass_time(&self, seconds: i64) {
+        self.time.fetch_add(seconds, Ordering::Relaxed);
+    }
+
+    pub fn ask_for(&self, request: &str) -> i64 {
+        self.state
+            .work
+            .tools
+            .store
+            .add_feature(Feature::new("shop", request))
+            .unwrap()
+            .id
+    }
+
+    pub fn tasks(&self) -> Vec<WorkTask> {
+        self.state.work.tools.store.tasks().unwrap()
+    }
+
+    pub fn task(&self, title: &str) -> WorkTask {
+        self.tasks().into_iter().find(|task| task.title == title).unwrap()
+    }
+
+    pub fn feature(&self, id: i64) -> Feature {
+        self.state.work.tools.store.feature(id).unwrap().unwrap()
+    }
+
+    /// Looks for work once, and lets what it started end.
+    pub async fn tick(&self) {
+        self.state.work.tick().await.unwrap();
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    /// Lets the office work until `is_done`, moving the clock on a little each time nothing runs, as
+    /// after a failure.
+    pub async fn work_until(&self, is_done: impl Fn(&Self) -> bool) {
+        let started = Instant::now();
+        while !is_done(self) {
+            assert!(started.elapsed() < PATIENCE, "still waiting: {:#?}", self.tasks());
+            self.tick().await;
+            if self.state.work.running_count() == 0 {
+                self.pass_time(10);
+            }
+        }
+    }
+
+    /// Everything the owner was told and no messenger has sent yet, taken off the list.
+    pub fn told(&self) -> Vec<String> {
+        let store = &self.state.work.tools.store;
+        let mut texts = Vec::new();
+        while let Some(message) = store.next_outgoing().unwrap() {
+            store.remove_outgoing(message.id).unwrap();
+            texts.push(message.text);
+        }
+
+        texts
+    }
+}
+
+fn open(root: &Path, claude: &ScriptedClaude, github: &FakePullRequests, time: &Arc<AtomicI64>) -> OfficeState {
+    let workspace_root = root.join("workspace");
+    let environment = Environment::from([
+        (
+            "CLAUDE_CONFIG_DIR".to_owned(),
+            root.join("claude").to_string_lossy().into_owned(),
+        ),
+        ("AGENT_OFFICE_GITHUB_CLIENT_ID".to_owned(), "Iv1.test-app".to_owned()),
+        (
+            "AGENT_OFFICE_GITHUB_CLIENT_SECRET".to_owned(),
+            "test-app-secret".to_owned(),
+        ),
+    ]);
+    let time = time.clone();
+
+    build_office_state(OfficeStateSources {
+        config: load_office_config(&workspace_root).unwrap(),
+        settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
+        workspace_root,
+        database: open_office_database(&root.join("office.db")).unwrap(),
+        github: GithubService::new("github.com").unwrap(),
+        environment,
+        time_zone: Some("Asia/Baku".to_owned()),
+        claude: claude.starter(),
+        programs: github.runner(),
+        work_directory: root.join("work"),
+        clock: Clock::new(move || time.load(Ordering::Relaxed)),
+    })
+    .unwrap()
+}
+
+pub fn git(directory: &Path, arguments: &[&str]) -> String {
+    let identity = [
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "user.name=Owner",
+        "-c",
+        "user.email=owner@example.com",
+    ];
+    let output = Command::new("git")
+        .args(identity)
+        .args(arguments)
+        .current_dir(directory)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {arguments:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}

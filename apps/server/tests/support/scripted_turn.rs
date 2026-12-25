@@ -1,0 +1,76 @@
+use std::fmt;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use agent_office::claude::claude_host::ClaudeHost;
+use agent_office::claude::claude_session_options::ClaudeSessionOptions;
+use agent_office::claude::tool_use_decision::ToolUseDecision;
+use agent_office::claude::tool_use_request::ToolUseRequest;
+use agent_office::work::steps::constants::SAVE_PROMPT;
+use serde_json::Value;
+
+/// One thing an agent was told, with the folder it works in and the host that decides on its tools.
+#[derive(Clone)]
+pub struct ScriptedTurn {
+    pub prompt: String,
+    pub folder: PathBuf,
+    pub options: ClaudeSessionOptions,
+    pub host: Arc<dyn ClaudeHost>,
+    pub session_id: String,
+}
+
+impl ScriptedTurn {
+    /// Which step the agent is in, by its folder and the report it is asked for.
+    pub fn step(&self) -> &'static str {
+        if self.prompt == SAVE_PROMPT {
+            return "save";
+        }
+        let schema = self.options.output_schema.as_ref().map(Value::to_string);
+        let folder = self.folder.to_string_lossy().into_owned();
+        match folder.rsplit('-').next() {
+            Some("plan") if schema.is_some_and(|schema| schema.contains("never_do_this")) => "learn",
+            Some("plan") => "plan",
+            Some("build") => "build",
+            Some("review") => "review",
+            Some("test") => "test",
+            _ => "other",
+        }
+    }
+
+    pub fn write(&self, path: &str, content: &str) {
+        let file = self.folder.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, content).unwrap();
+    }
+
+    pub async fn may_use(&self, tool: &str, input: Value) -> bool {
+        let decision = self
+            .host
+            .decide_tool_use(ToolUseRequest {
+                tool_name: tool.to_owned(),
+                input,
+                agent_id: None,
+            })
+            .await;
+
+        matches!(decision, ToolUseDecision::Allow { .. })
+    }
+
+    /// The folder its browser keeps screenshots in.
+    pub fn evidence(&self) -> PathBuf {
+        let args = &self.options.program_servers["browser"].args;
+        let index = args.iter().position(|arg| arg == "--output-dir").unwrap();
+
+        PathBuf::from(&args[index + 1])
+    }
+}
+
+impl fmt::Debug for ScriptedTurn {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ScriptedTurn")
+            .field("step", &self.step())
+            .field("folder", &self.folder)
+            .finish_non_exhaustive()
+    }
+}

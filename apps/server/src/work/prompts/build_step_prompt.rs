@@ -1,4 +1,5 @@
 use super::step_brief::StepBrief;
+use crate::work::brain::project_brain::ProjectBrain;
 use crate::work::repository::constants::{CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH};
 use crate::work::tasks::task_phase::TaskPhase;
 
@@ -27,8 +28,23 @@ pub fn build_resume_prompt(brief: &StepBrief<'_>) -> String {
         "The office can't take your work yet. Put right what follows, then end with the whole answer again.".to_owned()
     }];
     parts.extend(describe_progress(brief));
+    parts.extend(describe_rules(brief));
 
     parts.join("\n\n")
+}
+
+/// A builder that goes on may not have seen the rules its own rejection added.
+fn describe_rules(brief: &StepBrief<'_>) -> Option<String> {
+    if !brief.task.phase.is_building() {
+        return None;
+    }
+    let rules: Vec<String> = ProjectBrain::read(brief.brain)
+        .rules()
+        .iter()
+        .map(|rule| format!("{}: {}", rule.id, rule.text))
+        .collect();
+
+    list("The rules as they are now, to check your work against", &rules)
 }
 
 fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
@@ -226,13 +242,14 @@ mod tests {
     }
 
     #[test]
-    fn gives_a_builder_the_rules_and_one_that_goes_on_only_what_is_new() {
+    fn gives_a_builder_the_rules_even_when_it_goes_on_with_the_rest_already_known() {
         let fresh = write(TaskPhase::Fix, build_step_prompt);
         assert!(fresh.contains("R1: Never show an empty page."));
         assert!(fresh.contains("- The list is empty after a reload."));
 
         let resumed = write(TaskPhase::Fix, build_resume_prompt);
-        assert!(!resumed.contains("R1"));
+        assert!(resumed.contains("- R1: Never show an empty page."));
+        assert!(!resumed.contains("Use the drawer component."));
         assert!(resumed.contains("- The list is empty after a reload."));
     }
 }

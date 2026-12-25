@@ -34,3 +34,6 @@ pub const LAUNCH_POLL: Duration = Duration::from_millis(50);
 
 /// How many of the log's last lines say why an office ended before it opened.
 pub const LOG_TAIL_LINES: usize = 10;
+
+/// Holds, in the office's folder in the home, a folder for each workspace whose office works by itself.
+pub const WORK_DIRECTORY: &str = "work";
