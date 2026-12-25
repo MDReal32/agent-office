@@ -1,0 +1,44 @@
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::review_reason::ReviewReason;
+use super::review_verdict::ReviewVerdict;
+use super::texts_schema::texts_schema;
+
+/// What a reviewer made of a task's code.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ReviewReport {
+    pub verdict: ReviewVerdict,
+    pub reasons: Vec<ReviewReason>,
+    pub red_flags: Vec<String>,
+    pub summary: String,
+}
+
+impl ReviewReport {
+    pub fn schema() -> Value {
+        json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["verdict", "reasons", "red_flags", "summary"],
+            "properties": {
+                "verdict": { "type": "string", "enum": ["approve", "reject"] },
+                "reasons": {
+                    "type": "array",
+                    "description": "Why it is rejected, each a thing to put right. Empty when it is approved.",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["problem", "rule", "file"],
+                        "properties": {
+                            "problem": { "type": "string", "description": "What is wrong, where, and what it leads to." },
+                            "rule": { "type": "string", "description": "One general sentence that would have prevented it, for every later task." },
+                            "file": { "type": "string", "description": "The file, or an empty string." }
+                        }
+                    }
+                },
+                "red_flags": texts_schema("What touches signing in, payments, stored data or permissions."),
+                "summary": { "type": "string" }
+            }
+        })
+    }
+}

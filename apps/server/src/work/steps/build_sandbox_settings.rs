@@ -1,0 +1,31 @@
+use std::path::{Path, PathBuf};
+
+use serde_json::{Value, json};
+
+use super::step_access::StepAccess;
+use super::write_scope::WriteScope;
+use crate::work::repository::constants::PROTECTED_PATHS;
+
+/// The settings that hold an agent's commands in: they write only in the clone, outside the paths that
+/// aren't the agent's, read none of the `hidden` places, and reach only the hosts the project names.
+/// Claude Code runs no command it can't hold in.
+pub fn build_sandbox_settings(access: &StepAccess, hidden: &[PathBuf]) -> Value {
+    let text = |path: &Path| path.to_string_lossy().into_owned();
+    let protected: Vec<String> = match &access.writes {
+        WriteScope::AllBut(paths) => paths.clone(),
+        WriteScope::Only(_) | WriteScope::Nothing => PROTECTED_PATHS.map(str::to_owned).to_vec(),
+    };
+    let deny_write: Vec<String> = protected.iter().map(|path| text(&access.clone.join(path))).collect();
+    let deny_read: Vec<String> = hidden.iter().map(|path| text(path)).collect();
+
+    json!({
+        "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "autoAllowBashIfSandboxed": true,
+            "allowUnsandboxedCommands": false,
+            "filesystem": { "denyWrite": deny_write, "denyRead": deny_read },
+            "network": { "allowedDomains": access.domains, "allowLocalBinding": true }
+        }
+    })
+}

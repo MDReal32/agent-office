@@ -1,0 +1,5 @@
+//! Text from agents and people made fit to be kept in a line or sent on.
+
+pub mod hide_secrets;
+pub mod one_line;
+pub mod shorten;
