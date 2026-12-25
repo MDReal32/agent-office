@@ -14,7 +14,9 @@ export const ROSTER_ROUTE = "roster";
  */
 export const HR_AGENT_ID = "hr";
 
-export const AGENT_MODELS = ["opus", "sonnet", "haiku"] as const;
+export const AGENT_MODELS = ["fable", "opus", "sonnet", "haiku"] as const;
+
+export const AGENT_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 export const AGENT_DRAFT_AUTHOR = {
   founder: "founder",

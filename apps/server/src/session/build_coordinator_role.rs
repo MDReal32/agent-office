@@ -30,6 +30,8 @@ pub fn build_coordinator_role(
     Ok(SessionRole {
         agent: None,
         model: coordinator.model.clone(),
+        backup_model: coordinator.backup_model.clone(),
+        effort: coordinator.effort,
         instructions,
         settings: None,
     })

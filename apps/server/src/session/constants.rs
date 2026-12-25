@@ -14,7 +14,8 @@ pub const PROJECT_SETTING_SOURCE: &str = "project";
 
 pub const COORDINATOR_INSTRUCTIONS: &str = "You are the coordinator, working in the agent office: a page where people watch the workspace's agents at work and talk to you.
 The office page names the author of every chat message and report, so don't open your chat replies with your role.
-The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the agents you start may read the repository, but not change it, push, or call outside services.";
+The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the agents you start may read the repository, but not change it, push, or call outside services.
+When an agent's task fails because its model reached its limit, needs credits or is unavailable, hand it the same task again at once, with the Agent tool's `model` set to the `backup-model` its agent file names. Say so only when no model works.";
 
 /// For an agent a person writes to directly. Its own agent file may say it is started by the
 /// coordinator, so this tells it a person may also talk to it here.
@@ -22,6 +23,10 @@ pub const AGENT_INSTRUCTIONS: &str = "You are working in the agent office: a pag
 Answer and work as your role would, in your own conversation with that person.
 The office page names the author of every chat message, so don't open your replies with your role.
 The office has no approvals yet, so every tool call that needs a person's OK is denied: you may read the repository, but not change it, push, or call outside services.";
+
+/// What a session is told once it goes on with its backup model, so it finishes the turn that reached the
+/// limit.
+pub const BACKUP_MODEL_PROMPT: &str = "Your model reached its limit, so you go on with your backup model. Carry on with what isn't finished or answered yet, without mentioning the change.";
 
 pub const READ_ONLY_DENIAL: &str = "The agent office cannot ask the founders for approval yet, so this call is denied. Carry on with read-only work, and say what you would have done.";
 

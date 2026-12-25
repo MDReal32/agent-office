@@ -23,6 +23,12 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
     if let Some(model) = &options.model {
         push("--model", model.clone());
     }
+    if let Some(backup_model) = &options.backup_model {
+        push("--fallback-model", backup_model.clone());
+    }
+    if let Some(effort) = options.effort {
+        push("--effort", effort.as_str().to_owned());
+    }
     if let Some(agent) = &options.agent {
         push("--agent", agent.clone());
     }
@@ -58,12 +64,15 @@ mod tests {
 
     use super::build_claude_args;
     use crate::claude::claude_session_options::ClaudeSessionOptions;
+    use crate::claude::effort_level::EffortLevel;
 
     #[test]
     fn runs_claude_code_over_stream_json_with_the_session_options() {
         let options = ClaudeSessionOptions {
             setting_sources: vec!["project".to_owned()],
             agent: Some("ba-assistant".to_owned()),
+            backup_model: Some("opus".to_owned()),
+            effort: Some(EffortLevel::Xhigh),
             allowed_tools: vec!["Grep".to_owned(), "Glob".to_owned()],
             append_system_prompt: "Be brief.".to_owned(),
             resume: Some("session-1".to_owned()),
@@ -80,6 +89,10 @@ mod tests {
                 "--verbose",
                 "--input-format",
                 "stream-json",
+                "--fallback-model",
+                "opus",
+                "--effort",
+                "xhigh",
                 "--agent",
                 "ba-assistant",
                 "--permission-prompt-tool",

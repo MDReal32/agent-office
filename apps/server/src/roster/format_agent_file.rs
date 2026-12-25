@@ -13,6 +13,8 @@ pub fn format_agent_file(agent: &RosterAgent, frontmatter: &Mapping) -> Result<S
         ("description", Some(Value::from(agent.description.clone()))),
         ("department", agent.department.clone().map(Value::from)),
         ("model", agent.model.clone().map(Value::from)),
+        ("backup-model", agent.backup_model.clone().map(Value::from)),
+        ("effort", agent.effort.map(|effort| Value::from(effort.as_str()))),
         ("tools", tools.map(Value::from)),
         ("person", agent.person.as_ref().map(serde_norway::to_value).transpose()?),
     ];

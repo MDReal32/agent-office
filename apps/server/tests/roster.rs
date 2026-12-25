@@ -86,6 +86,8 @@ async fn adds_an_agent_file_and_seats_it_at_once_on_every_open_page() {
             "description: Reads papers and sums them up.",
             "department: research",
             "model: sonnet",
+            "backup-model: opus",
+            "effort: xhigh",
             "tools: Read, Grep, WebSearch",
             "person:",
             "  name: Leyla",
@@ -155,6 +157,10 @@ async fn changes_an_agent_keeping_the_settings_the_page_does_not_edit() {
     let text = office.read_file(agent_file);
     assert!(
         text.starts_with("---\ndisallowedTools: mcp__*\nname: ba-assistant\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\nmodel: sonnet\nbackup-model: opus\neffort: xhigh\n"),
         "{text}"
     );
     assert!(!text.contains("person:"), "{text}");
@@ -458,6 +464,8 @@ async fn refuses_an_agent_that_exists_takes_the_coordinator_name_or_an_office_de
         (json!({"id": "a".repeat(300)}), StatusCode::BAD_REQUEST),
         (json!({"id": "bearded", "person": bearded}), StatusCode::BAD_REQUEST),
         (json!({"id": "extra", "extra": true}), StatusCode::BAD_REQUEST),
+        (json!({"id": "same", "backupModel": "sonnet"}), StatusCode::BAD_REQUEST),
+        (json!({"id": "eager", "effort": "extreme"}), StatusCode::BAD_REQUEST),
         (
             json!({"id": "wordy", "description": "a".repeat(5001)}),
             StatusCode::BAD_REQUEST,

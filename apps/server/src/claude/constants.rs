@@ -49,3 +49,5 @@ pub const TURN_SUCCEEDED: &str = "success";
 pub const ONE_OFF_DENIAL: &str = "This session may only use the tools it was started with.";
 
 pub const GET_USAGE: &str = "get_usage";
+
+pub const RATE_LIMIT_ERROR: &str = "rate_limit";

@@ -40,6 +40,7 @@ export type { MessageImage } from "./messages/types/message-image";
 export type { SendMessageResponse } from "./messages/types/send-message-response";
 export {
   AGENT_DRAFT_AUTHOR,
+  AGENT_EFFORTS,
   AGENT_MODELS,
   HR_AGENT_ID,
   ROSTER_ID_MAX_LENGTH,
@@ -53,6 +54,7 @@ export type { AgentDraftAuthor } from "./roster/types/agent-draft-author";
 export type { AgentDraftMessage } from "./roster/types/agent-draft-message";
 export type { AgentDraftRequest } from "./roster/types/agent-draft-request";
 export type { AgentEdit } from "./roster/types/agent-edit";
+export type { AgentEffort } from "./roster/types/agent-effort";
 export type { AgentProposal } from "./roster/types/agent-proposal";
 export type { OpenedAgent } from "./roster/types/opened-agent";
 export type { RoomEdit } from "./roster/types/room-edit";

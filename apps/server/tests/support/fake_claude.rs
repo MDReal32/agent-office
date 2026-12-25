@@ -1,6 +1,6 @@
 use std::fmt;
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use agent_office::claude::agent_session::AgentSession;
@@ -22,7 +22,8 @@ type WeakOutput = mpsc::WeakUnboundedSender<Result<ReceivedMessage, ClaudeError>
 
 /// Stands in for Claude Code: it keeps each session's options and every prompt, and answers each
 /// prompt with `Heard: <text>` and the end of the turn, as Claude Code writes them. `HANG` starts a
-/// turn that never ends. A session asked for an answer in a form gets `set_answer`'s, and one asked for
+/// turn that never ends, and `LIMITED` ends one at the model's limit until the session has another model.
+/// A session asked for an answer in a form gets `set_answer`'s, and one asked for
 /// the plan's usage `set_usage`'s. Sessions are kept in `CLAUDE_CONFIG_DIR`, so they can be resumed.
 #[derive(Clone, Default)]
 pub struct FakeClaude {
@@ -33,9 +34,14 @@ pub struct FakeClaude {
     answer: Arc<Mutex<Value>>,
     usage: Arc<Mutex<Value>>,
     usage_requests: Arc<AtomicUsize>,
+    models: Arc<Mutex<Vec<String>>>,
 }
 
 pub const HANG: &str = "hang";
+
+pub const LIMITED: &str = "limited";
+
+pub const LIMIT_TEXT: &str = "You're out of usage credits.";
 
 struct FakeSession {
     session_id: String,
@@ -44,6 +50,8 @@ struct FakeSession {
     answer: Option<Value>,
     usage: Value,
     usage_requests: Arc<AtomicUsize>,
+    models: Arc<Mutex<Vec<String>>>,
+    is_changed: AtomicBool,
 }
 
 impl FakeClaude {
@@ -74,6 +82,8 @@ impl FakeClaude {
                 answer,
                 usage: fake.usage.lock().unwrap().clone(),
                 usage_requests: fake.usage_requests.clone(),
+                models: fake.models.clone(),
+                is_changed: AtomicBool::new(false),
             };
             Box::pin(async move {
                 Ok(SessionConnection {
@@ -90,6 +100,11 @@ impl FakeClaude {
 
     pub fn prompts(&self) -> Vec<Value> {
         self.prompts.lock().unwrap().clone()
+    }
+
+    /// Every model a session was changed to.
+    pub fn changed_models(&self) -> Vec<String> {
+        self.models.lock().unwrap().clone()
     }
 
     /// The structured answer every one-off session gives from now on.
@@ -166,6 +181,24 @@ impl AgentSession for FakeSession {
         if text == HANG {
             return Ok(());
         }
+        if text == LIMITED && !self.is_changed.load(Ordering::Relaxed) {
+            self.say(json!({
+                "type": "assistant",
+                "message": { "role": "assistant", "content": [{ "type": "text", "text": LIMIT_TEXT }] },
+                "parent_tool_use_id": null,
+                "error": "rate_limit",
+                "session_id": self.session_id,
+            }));
+            self.say(json!({
+                "type": "result",
+                "subtype": "success",
+                "is_error": true,
+                "total_cost_usd": 0.0,
+                "result": LIMIT_TEXT,
+                "session_id": self.session_id,
+            }));
+            return Ok(());
+        }
         if let Some(answer) = &self.answer {
             self.say(json!({
                 "type": "result",
@@ -202,7 +235,13 @@ impl AgentSession for FakeSession {
         Ok(())
     }
 
-    fn request(&self, _request: Value) -> BoxFuture<'static, Result<Value, ClaudeError>> {
+    fn request(&self, request: Value) -> BoxFuture<'static, Result<Value, ClaudeError>> {
+        if request["subtype"] == "set_model" {
+            let model = request["model"].as_str().unwrap().to_owned();
+            self.models.lock().unwrap().push(model.clone());
+            self.is_changed.store(true, Ordering::Relaxed);
+            return Box::pin(async move { Ok(json!({ "model": model })) });
+        }
         self.usage_requests.fetch_add(1, Ordering::Relaxed);
         let usage = self.usage.clone();
 

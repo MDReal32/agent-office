@@ -11,6 +11,8 @@ pub fn build_agent_role(agent_id: &str, writer: Option<&WriterConfig>) -> Sessio
     SessionRole {
         agent: Some(agent_id.to_owned()),
         model: None,
+        backup_model: None,
+        effort: None,
         instructions: writer.map_or_else(|| AGENT_INSTRUCTIONS.to_owned(), build_writer_instructions),
         settings: Some(json!({ "env": { MAX_SUBAGENT_SPAWN_DEPTH_VARIABLE: CALLED_ROLE_SPAWN_DEPTH } })),
     }

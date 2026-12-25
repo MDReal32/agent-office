@@ -36,6 +36,7 @@ mod tests {
     use std::fs;
 
     use super::load_office_config;
+    use crate::claude::effort_level::EffortLevel;
     use crate::workspace::assistant_config::AssistantConfig;
     use crate::workspace::constants::OFFICE_CONFIG_FILE;
     use crate::workspace::coordinator_config::CoordinatorConfig;
@@ -49,7 +50,9 @@ agents: .claude/agents
 coordinator:
   agent: pm-coordinator
   department: pm
-  model: opus
+  model: fable
+  backup-model: opus
+  effort: xhigh
   person: .claude/office/coordinator.md
   instructions: .claude/office/coordinator-instructions.md
 assistant:
@@ -98,7 +101,9 @@ writers:
                 coordinator: CoordinatorConfig {
                     agent: "pm-coordinator".to_owned(),
                     department: Some("pm".to_owned()),
-                    model: Some("opus".to_owned()),
+                    model: Some("fable".to_owned()),
+                    backup_model: Some("opus".to_owned()),
+                    effort: Some(EffortLevel::Xhigh),
                     person: Some(".claude/office/coordinator.md".to_owned()),
                     instructions: Some(".claude/office/coordinator-instructions.md".to_owned()),
                 },

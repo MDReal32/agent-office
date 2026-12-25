@@ -33,12 +33,14 @@ pub fn roster_agent_schema() -> Value {
     json!({
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "description", "department", "model", "tools", "person", "instructions"],
+        "required": ["id", "description", "department", "model", "backupModel", "effort", "tools", "person", "instructions"],
         "properties": {
             "id": { "type": "string", "pattern": ROSTER_ID_PATTERN },
             "description": { "type": "string", "minLength": 1 },
             "department": nullable(json!({ "type": "string", "pattern": ROSTER_ID_PATTERN })),
             "model": nullable(json!({ "type": "string", "minLength": 1 })),
+            "backupModel": nullable(json!({ "type": "string", "minLength": 1 })),
+            "effort": nullable(json!({ "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"] })),
             "tools": { "type": "array", "items": { "type": "string", "minLength": 1 } },
             "person": nullable(person),
             "instructions": { "type": "string" },

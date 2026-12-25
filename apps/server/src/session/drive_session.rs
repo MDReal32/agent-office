@@ -2,6 +2,7 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
 
+use super::backup_model::BackupModel;
 use super::constants::SESSION_IDLE_LIMIT;
 use super::mappers::mapping_context::MappingContext;
 use super::mappers::to_office_events::to_office_events;
@@ -9,10 +10,12 @@ use super::publish_session_event::publish_session_event;
 use super::session_activity::SessionActivity;
 use super::session_stage::SessionStage;
 use crate::claude::claude_error::ClaudeError;
+use crate::claude::messages::claude_message::ClaudeMessage;
 use crate::claude::session_connection::SessionConnection;
 
 /// Hands the session its first prompt and each later one, and draws everything it reports, passing on
-/// each session id it gives so the caller can resume it. It returns, letting the session go, when
+/// each session id it gives so the caller can resume it. A turn its model's limit ends goes on with
+/// `backup_model`. It returns, letting the session go, when
 /// there are no more prompts or nothing has happened for `SESSION_IDLE_LIMIT`, and fails when the
 /// session stops in the middle of its work.
 pub async fn drive_session(
@@ -20,6 +23,7 @@ pub async fn drive_session(
     first_prompt: Value,
     prompts: &mut mpsc::UnboundedReceiver<Value>,
     stage: &SessionStage,
+    mut backup_model: BackupModel,
     mut on_session_id: impl FnMut(&str),
 ) -> Result<(), ClaudeError> {
     let SessionConnection { session, mut messages } = connection;
@@ -50,6 +54,14 @@ pub async fn drive_session(
                 activity.note_message(&received.message);
                 if let Some(session_id) = &received.session_id {
                     on_session_id(session_id);
+                }
+                if backup_model.takes(&received.message) {
+                    if matches!(received.message, ClaudeMessage::Result(_)) {
+                        activity.note_prompt();
+                        backup_model.take_over(session.as_ref()).await?;
+                    }
+                    last_heard = Instant::now();
+                    continue;
                 }
                 for event in to_office_events(&received.message, &context) {
                     publish_session_event(&stage.events, event);

@@ -75,6 +75,8 @@ describe("reduceOfficeEvent", () => {
           description: "Writes the end-to-end specs.",
           department: "qa",
           model: null,
+          backupModel: null,
+          effort: null,
           tools: [],
           person: null,
           instructions: ""

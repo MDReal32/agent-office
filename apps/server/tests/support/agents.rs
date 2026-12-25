@@ -22,6 +22,8 @@ pub fn researcher() -> Value {
         "description": "Reads papers and sums them up.",
         "department": "research",
         "model": "sonnet",
+        "backupModel": "opus",
+        "effort": "xhigh",
         "tools": ["Read", "Grep", "WebSearch"],
         "person": leyla(),
         "instructions": "You are the office's researcher."

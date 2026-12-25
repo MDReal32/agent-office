@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 use super::constants::DEFAULT_PERMISSION_MODE;
+use super::effort_level::EffortLevel;
 use crate::settings::environment::Environment;
 
 /// How a Claude Code session runs: where, with which environment, as whom, and what it may do
@@ -15,6 +16,9 @@ pub struct ClaudeSessionOptions {
     pub permission_mode: String,
     pub agent: Option<String>,
     pub model: Option<String>,
+    /// The model Claude Code changes to when `model` is overloaded or gone.
+    pub backup_model: Option<String>,
+    pub effort: Option<EffortLevel>,
     /// The only tools the session has, or None for every tool Claude Code has.
     pub tools: Option<Vec<String>>,
     pub allowed_tools: Vec<String>,
@@ -43,6 +47,8 @@ impl Default for ClaudeSessionOptions {
             permission_mode: DEFAULT_PERMISSION_MODE.to_owned(),
             agent: None,
             model: None,
+            backup_model: None,
+            effort: None,
             tools: None,
             allowed_tools: Vec::new(),
             system_prompt: None,

@@ -126,6 +126,12 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The hook runs no program the workspace names.** The run folder held the path of the executable the hook runs, so a repository that brought such a file chose the program. The run folder now holds a random name, and the executable is read from the file of that name in the person's home. Checking that git doesn't track the file lost because an archive has no git.
 
+## 2026-12-25: an agent has a backup model
+
+**The office changes to the backup model itself.** The best model for a job may be one the plan only covers with paid credits or limits by the week, and an agent working unattended must not stop there. Claude Code's `--fallback-model` steps in when a model is overloaded or gone, and the office passes it, but at a limit it only prints that the limit is reached. The office then sets the running session to the backup model and tells it to carry on, so nothing said in the conversation is lost. Starting another session lost because it loses the unfinished turn, and telling one kind of limit from another because trying the backup model once costs nothing when the whole plan is used up.
+
+**The office passes an agent's effort to its session.** Claude Code reads `effort` from an agent's file only when it runs as a subagent; as a session's main thread, the agent would think at the default. The key is still Claude Code's own, and `backup-model` is the office's, since Claude Code has none for one agent.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

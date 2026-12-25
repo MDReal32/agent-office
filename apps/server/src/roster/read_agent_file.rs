@@ -40,6 +40,8 @@ pub fn read_agent_file(path: &Path) -> Result<AgentFile, FloorPlanError> {
             description: read.description.unwrap_or_default(),
             department: trimmed("department", read.department)?,
             model: trimmed("model", read.model)?,
+            backup_model: trimmed("backup-model", read.backup_model)?,
+            effort: read.effort,
             tools: parse_tools(read.tools),
             person: read.person.map(checked_person).transpose().map_err(invalid)?,
             instructions: split.body.trim_start().to_owned(),

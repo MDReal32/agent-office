@@ -20,6 +20,8 @@ pub fn build_session_options(
         setting_sources: vec![PROJECT_SETTING_SOURCE.to_owned()],
         agent: role.agent,
         model: role.model,
+        backup_model: role.backup_model,
+        effort: role.effort,
         allowed_tools: SEARCH_TOOLS
             .into_iter()
             .chain([PROPOSE_AGENT_TOOL_NAME])

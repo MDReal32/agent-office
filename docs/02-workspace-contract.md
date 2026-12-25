@@ -19,7 +19,9 @@ Everything else the agents read, such as `CLAUDE.md`, the rules and the workspac
 
 ## Agent files and desks
 
-The office's agents are the agent files in the `agents` folder, and nothing else: Claude Code's own agents, such as Explore, and agents from plugins get a desk in the lobby only when they work. An agent is known by the `name` in its file, or by the file's name when it has none. Its frontmatter's `department` gives it its desk: the agent sits in the room `office.yml` lists that department under, and in the lobby when no room lists it or it names none. The `person` block is who the agent is drawn as. Claude Code ignores both keys.
+The office's agents are the agent files in the `agents` folder, and nothing else: Claude Code's own agents, such as Explore, and agents from plugins get a desk in the lobby only when they work. An agent is known by the `name` in its file, or by the file's name when it has none. Its frontmatter's `department` gives it its desk: the agent sits in the room `office.yml` lists that department under, and in the lobby when no room lists it or it names none. The `person` block is who the agent is drawn as. Claude Code ignores both keys, and `backup-model` too.
+
+`model`, `backup-model` and `effort` say what the agent thinks with. It goes on with the backup model when its own is unavailable, when its limit is reached, or when the plan has no credit for it, and tries its own again when its session next starts. An agent the coordinator hands a task gets the task again with its backup model. `effort` is `low`, `medium`, `high`, `xhigh` or `max`; the backup model gets the same.
 
 ```yaml
 ---
@@ -50,11 +52,14 @@ The schema, with example values. The service checks it at start and names what i
 agents: .claude/agents
 
 # The agent people chat with. It sits in the room that holds its department, or in the lobby.
-# Its department, model, person and starting instructions are optional.
+# Everything but its name is optional. It goes on with the backup model when its own is unavailable or
+# its limit is reached; effort is low, medium, high, xhigh or max.
 coordinator:
   agent: coordinator
   department: management
-  model: opus
+  model: fable
+  backup-model: opus
+  effort: xhigh
   person: .claude/office/coordinator.md
   instructions: .claude/office/coordinator-instructions.md
 

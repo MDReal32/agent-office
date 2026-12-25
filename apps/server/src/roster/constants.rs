@@ -72,7 +72,9 @@ roomId: the office room the agent's department belongs to, an existing one when 
 department: one of that room's departments when one fits, otherwise a new short lowercase hyphenated id such as frontend.
 id: a short lowercase hyphenated role name, such as frontend-programmer, unlike any agent the office already has. When the founder is changing a saved agent, keep its id.
 description: one or two sentences saying what the agent does and when Claude Code should hand it work, since Claude Code reads it to choose an agent.
-model: null to use the session's model, or opus for hard reasoning, sonnet for everyday work, haiku for quick simple work.
+model: fable for the hardest design, judgement and review, opus for programming and other demanding work, sonnet for everyday work, haiku for quick simple work, or null for the session's model. When unsure, pick the more capable one.
+backupModel: the model the agent goes on with when its own is unavailable or its limit is reached, always another one: opus behind fable, sonnet behind opus, opus behind sonnet or haiku; null only when model is null.
+effort: how hard it thinks: xhigh for programming, design and review, high for other work that needs care, medium or low for quick simple work, or null for the model's own default.
 tools: the fewest Claude Code tools the role needs, from Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch, NotebookEdit, TodoWrite; an empty list gives it every tool. A role that only reads and reports gets no Edit, Write or Bash.
 person: a believable first name unlike the other agents' names, a gender, and a look: hex colours for skin, hair, top and bottom, a hair style, glasses, and a beard only for a man.
 instructions: the agent's system prompt in Markdown, written to the agent as \"You are…\": its role, what it owns, how it works in this workspace, what it hands back, and what it leaves to others. Ground it in the workspace's own notes when they are given.";

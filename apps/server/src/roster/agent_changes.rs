@@ -4,6 +4,7 @@ use super::check_roster_person::check_roster_person;
 use super::check_tools::check_tools;
 use super::constants::{AGENT_DESCRIPTION_MAX_LENGTH, AGENT_INSTRUCTIONS_MAX_LENGTH, AGENT_NAME_MAX_LENGTH};
 use super::is_roster_id::is_roster_id;
+use crate::claude::effort_level::EffortLevel;
 use crate::floor_plan::person::Person;
 use crate::validation::is_blank::is_blank;
 use crate::validation::require_at_most::require_at_most;
@@ -11,11 +12,13 @@ use crate::validation::validate::Validate;
 
 /// An agent as the page edits it, without its id.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AgentChanges {
     pub description: String,
     pub department: Option<String>,
     pub model: Option<String>,
+    pub backup_model: Option<String>,
+    pub effort: Option<EffortLevel>,
     pub tools: Vec<String>,
     pub person: Option<Person>,
     pub instructions: String,
@@ -27,6 +30,7 @@ impl AgentChanges {
         Self {
             description: self.description.trim().to_owned(),
             model: self.model.map(|model| model.trim().to_owned()),
+            backup_model: self.backup_model.map(|model| model.trim().to_owned()),
             tools: self.tools.iter().map(|tool| tool.trim().to_owned()).collect(),
             person: self.person.map(|person| Person {
                 name: person.name.trim().to_owned(),
@@ -50,11 +54,15 @@ impl Validate for AgentChanges {
         {
             return Err("department: must be lowercase words joined by hyphens, at most 64 characters".to_owned());
         }
-        if let Some(model) = &self.model {
+        for (field, model) in [("model", &self.model), ("backupModel", &self.backup_model)] {
+            let Some(model) = model else { continue };
             if is_blank(model) {
-                return Err("model: must not be empty".to_owned());
+                return Err(format!("{field}: must not be empty"));
             }
-            require_at_most("model", model, AGENT_NAME_MAX_LENGTH)?;
+            require_at_most(field, model, AGENT_NAME_MAX_LENGTH)?;
+        }
+        if self.backup_model.is_some() && self.backup_model == self.model {
+            return Err("backupModel: must be another model than model".to_owned());
         }
         check_tools(&self.tools)?;
         require_at_most("instructions", &self.instructions, AGENT_INSTRUCTIONS_MAX_LENGTH)?;

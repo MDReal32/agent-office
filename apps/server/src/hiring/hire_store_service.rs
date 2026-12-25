@@ -108,6 +108,8 @@ mod tests {
                 description: "Reads papers.".to_owned(),
                 department: Some("research".to_owned()),
                 model: None,
+                backup_model: None,
+                effort: None,
                 tools: vec!["Read".to_owned()],
                 person: None,
                 instructions: "You read papers.".to_owned(),

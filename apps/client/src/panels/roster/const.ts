@@ -51,6 +51,8 @@ export const NEW_AGENT: RosterAgent = {
   description: "",
   department: null,
   model: null,
+  backupModel: null,
+  effort: null,
   tools: [],
   person: DEFAULT_PERSON,
   instructions: ""

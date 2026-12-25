@@ -11,12 +11,12 @@ import {
 import { type ReactNode, useState } from "react";
 
 import { AgentChat } from "./AgentChat";
+import { AgentModelFields } from "./AgentModelFields";
 import { AgentPlacementFields } from "./AgentPlacementFields";
 import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
 import { FormActions } from "./FormActions";
 import { hasDraftChanged } from "./has-draft-changed";
 import { hasPlacementChanged } from "./has-placement-changed";
-import { listModelChoices } from "./list-model-choices";
 import { PersonFields } from "./PersonFields";
 import { splitList } from "./split-list";
 import { useAgentDraftChat } from "./use-agent-draft-chat";
@@ -111,32 +111,16 @@ export const AgentForm = ({
           moved={hasPlacementChanged(current, existing, openedRoomId)}
           onChange={place}
         />
-        <div className="grid grid-cols-2 gap-2">
-          <label className={LABEL_CLASS}>
-            Model
-            <select
-              value={agent.model ?? ""}
-              onChange={event => edit({ model: event.target.value || null })}
-              className={FIELD_CLASS}
-            >
-              <option value="">The session's</option>
-              {listModelChoices(agent.model ?? existing?.model ?? null).map(model => (
-                <option key={model} value={model}>
-                  {model}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={LABEL_CLASS}>
-            Tools; empty for every tool
-            <input
-              value={tools}
-              onChange={event => setTools(event.target.value)}
-              placeholder="Read, Grep, Glob"
-              className={FIELD_CLASS}
-            />
-          </label>
-        </div>
+        <AgentModelFields models={agent} saved={existing} onChange={edit} />
+        <label className={LABEL_CLASS}>
+          Tools; empty for every tool
+          <input
+            value={tools}
+            onChange={event => setTools(event.target.value)}
+            placeholder="Read, Grep, Glob"
+            className={FIELD_CLASS}
+          />
+        </label>
         <label className="flex items-center gap-2 text-xs text-neutral-300">
           <input
             type="checkbox"

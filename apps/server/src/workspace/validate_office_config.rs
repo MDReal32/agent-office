@@ -11,10 +11,14 @@ pub fn validate_office_config(config: &OfficeConfig) -> Result<(), String> {
     for (field, value) in [
         ("coordinator.department", &config.coordinator.department),
         ("coordinator.model", &config.coordinator.model),
+        ("coordinator.backup-model", &config.coordinator.backup_model),
     ] {
         if let Some(value) = value {
             check_filled(field, value)?;
         }
+    }
+    if config.coordinator.backup_model.is_some() && config.coordinator.backup_model == config.coordinator.model {
+        return Err("coordinator.backup-model: must be another model than coordinator.model".to_owned());
     }
     for (field, value) in [
         ("coordinator.person", &config.coordinator.person),

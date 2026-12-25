@@ -3,6 +3,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
+use super::backup_model::BackupModel;
 use super::build_session_options::build_session_options;
 use super::describe_session_failure::describe_session_failure;
 use super::drive_session::drive_session;
@@ -11,6 +12,7 @@ use super::session_host::SessionHost;
 use super::session_role::SessionRole;
 use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
+use super::settle_session_models::settle_session_models;
 use crate::claude::claude_host::ClaudeHost;
 
 /// Runs a lead's session while there is something to say in it. A prompt starts Claude Code, resuming
@@ -30,16 +32,18 @@ pub async fn run_session_on_demand(
     });
     let mut remembered = RememberedSession::read(tools.history.clone(), stage.lead.clone());
     while let Some(prompt) = prompts.recv().await {
+        let role = settle_session_models(&role, &tools.agent_files);
+        let backup_model = BackupModel::new(role.backup_model.clone());
         let options = build_session_options(
             &tools.workspace_root,
             &tools.agent_environment,
             remembered.find_resumable(&tools.workspace_root, &tools.agent_environment),
-            role.clone(),
+            role,
         );
         let outcome = match tools.claude.start(options, host.clone()).await {
             Ok(connection) => {
                 tools.running.note(&connection.session);
-                drive_session(connection, prompt, &mut prompts, &stage, |session_id| {
+                drive_session(connection, prompt, &mut prompts, &stage, backup_model, |session_id| {
                     remembered.remember(session_id);
                 })
                 .await
