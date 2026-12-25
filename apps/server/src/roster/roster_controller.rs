@@ -44,8 +44,22 @@ async fn roster(State(state): State<OfficeState>, _founder: FounderDeskId) -> Re
     }))
 }
 
-async fn agent_templates(_founder: FounderDeskId) -> Result<Json<Vec<RosterAgent>>, HttpException> {
-    Ok(Json(list_agent_templates().map_err(internal_server_error)?))
+async fn agent_templates(
+    State(state): State<OfficeState>,
+    _founder: FounderDeskId,
+) -> Result<Json<Vec<RosterAgent>>, HttpException> {
+    let names_in_office = state
+        .floor_plan
+        .current()
+        .occupants
+        .into_iter()
+        .filter_map(|occupant| occupant.person)
+        .map(|person| person.name)
+        .collect();
+
+    Ok(Json(
+        list_agent_templates(&state.company, &names_in_office).map_err(internal_server_error)?,
+    ))
 }
 
 async fn create_agent(

@@ -16,6 +16,7 @@ use super::read_project_notes::read_project_notes;
 use crate::claude::ask_claude::ask_claude;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::claude::claude_starter::ClaudeStarter;
+use crate::company::company_facts::CompanyFacts;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::settings::environment::Environment;
@@ -31,6 +32,7 @@ pub struct AgentDrafterService {
     pub agent_environment: Arc<Environment>,
     pub claude: ClaudeStarter,
     pub coordinator: String,
+    pub company: Arc<CompanyFacts>,
     pub agent_files: Arc<AgentFilesService>,
     pub rooms: Arc<OfficeRoomsService>,
 }
@@ -55,6 +57,7 @@ impl AgentDrafterService {
             rooms: &rooms,
             agents: &others,
             coordinator: &self.coordinator,
+            company: &self.company,
             project_notes: project_notes.as_deref(),
         })
         .map_err(internal_server_error)?;

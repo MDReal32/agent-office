@@ -5,6 +5,7 @@ use super::setup_error::SetupError;
 use super::terminal::terminal_prompter::TerminalPrompter;
 use crate::github::build_github_endpoints::build_github_endpoints;
 use crate::settings::read_environment::read_environment;
+use crate::settings::read_time_zone::read_time_zone;
 
 const TITLE: &str = "Agent office setup";
 
@@ -18,6 +19,7 @@ pub async fn setup_in_terminal() -> Result<bool, SetupError> {
         start_directory: std::env::current_dir().map_err(SetupError::CurrentDirectory)?,
         office_source: OfficeSource::of(&executable),
         environment: read_environment(),
+        time_zone: read_time_zone(),
         find_github: Box::new(build_github_endpoints),
     };
     let mut prompter = TerminalPrompter::open(TITLE)?;

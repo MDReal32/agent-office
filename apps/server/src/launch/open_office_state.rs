@@ -14,6 +14,7 @@ use crate::programs::program_runner::ProgramRunner;
 use crate::programs::run_program::run_program;
 use crate::settings::environment::Environment;
 use crate::settings::read_saved_settings::read_saved_settings;
+use crate::settings::read_time_zone::read_time_zone;
 use crate::settings::resolve_office_settings::resolve_office_settings;
 use crate::workspace::load_office_config::load_office_config;
 
@@ -42,6 +43,7 @@ pub fn open_office_state(
         database,
         github,
         environment: environment.clone(),
+        time_zone: read_time_zone(),
         claude: claude_process_starter(claude_executable),
         programs: ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory))),
     })?)

@@ -10,6 +10,7 @@ use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::github_sign_ins_service::GithubSignInsService;
 use crate::auth::superadmin_service::SuperadminService;
+use crate::company::read_company_facts::read_company_facts;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
@@ -38,6 +39,10 @@ use crate::session::session_tools::SessionTools;
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
 /// the floor plan read from the workspace and the chat from the database.
 pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, OfficeStateError> {
+    let company = Arc::new(
+        read_company_facts(&sources.config, &sources.workspace_root, sources.time_zone.as_deref())
+            .map_err(OfficeStateError::Company)?,
+    );
     let events = Arc::new(OfficeEventBus::default());
     let hires = HireStoreService::new(sources.database.clone());
     let floor_plan = Arc::new(FloorPlanService::new(load_floor_plan(
@@ -86,6 +91,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         agent_environment: agent_environment.clone(),
         claude: sources.claude.clone(),
         coordinator: sources.config.coordinator.agent.clone(),
+        company: company.clone(),
         agent_files: agent_files.clone(),
         rooms: rooms.clone(),
     });
@@ -146,6 +152,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
     Ok(OfficeState {
         workspace_root,
         config: Arc::new(sources.config),
+        company,
         settings: Arc::new(sources.settings),
         database: sources.database,
         access_tokens,

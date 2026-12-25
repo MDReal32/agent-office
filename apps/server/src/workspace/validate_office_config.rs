@@ -1,6 +1,7 @@
 use super::is_program_name::is_program_name;
 use super::office_config::OfficeConfig;
 use super::require_workspace_path::require_workspace_path as check_path;
+use super::validate_company_config::validate_company_config;
 use crate::validation::require_filled::require_filled as check_filled;
 
 /// Checks what serde can't, and names the first wrong field the way `office.yml` writes it, such as
@@ -29,6 +30,7 @@ pub fn validate_office_config(config: &OfficeConfig) -> Result<(), String> {
             check_path(field, value)?;
         }
     }
+    validate_company_config(&config.company)?;
     if let Some(org) = &config.sign_in.github_org {
         check_filled("sign-in.github-org", org)?;
     }

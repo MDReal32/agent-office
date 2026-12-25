@@ -10,5 +10,6 @@ pub struct SetupContext {
     pub start_directory: PathBuf,
     pub office_source: OfficeSource,
     pub environment: Environment,
+    pub time_zone: Option<String>,
     pub find_github: Box<dyn Fn(&str) -> GithubEndpoints>,
 }

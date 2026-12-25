@@ -2,6 +2,7 @@
 //! describes itself in `.claude/office/office.yml`, read once at start.
 
 pub mod assistant_config;
+pub mod company_config;
 pub mod constants;
 pub mod coordinator_config;
 pub mod default_agents_path;
@@ -14,6 +15,7 @@ pub mod office_config;
 pub mod read_quoted_field;
 pub mod require_workspace_path;
 pub mod sign_in_config;
+pub mod validate_company_config;
 pub mod validate_office_config;
 pub mod workspace_error;
 pub mod writer_config;

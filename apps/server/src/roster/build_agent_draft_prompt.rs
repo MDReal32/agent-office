@@ -1,4 +1,5 @@
 use super::agent_draft_context::AgentDraftContext;
+use super::describe_company::describe_company;
 use super::describe_draft_message::describe_draft_message;
 use super::describe_office_agent::describe_office_agent;
 use super::describe_office_room::describe_office_room;
@@ -22,6 +23,7 @@ pub fn build_agent_draft_prompt(context: &AgentDraftContext) -> Result<String, s
             let agents = lines(context.agents.iter().map(describe_office_agent).collect());
             format!("The office's other agents:\n{agents}")
         },
+        describe_company(context.company),
     ];
     if let Some(notes) = context.project_notes {
         parts.push(format!(
@@ -47,13 +49,18 @@ pub fn build_agent_draft_prompt(context: &AgentDraftContext) -> Result<String, s
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use serde_json::{Value, json};
 
     use super::build_agent_draft_prompt;
+    use crate::company::company_facts::CompanyFacts;
+    use crate::company::read_company_facts::read_company_facts;
     use crate::roster::agent_draft_context::AgentDraftContext;
     use crate::roster::agent_draft_request::AgentDraftRequest;
     use crate::roster::roster_agent::RosterAgent;
     use crate::roster::roster_room::RosterRoom;
+    use crate::workspace::office_config::OfficeConfig;
 
     fn api_programmer() -> Value {
         json!({
@@ -65,6 +72,12 @@ mod tests {
             "person": null,
             "instructions": ""
         })
+    }
+
+    fn company() -> CompanyFacts {
+        let config: OfficeConfig = serde_norway::from_str("coordinator: {agent: coordinator}").unwrap();
+
+        read_company_facts(&config, Path::new("/work/example-shop"), Some("Asia/Kabul")).unwrap()
     }
 
     fn request(value: Value) -> AgentDraftRequest {
@@ -94,6 +107,7 @@ mod tests {
             ],
             agents: &[agent],
             coordinator: "coordinator",
+            company: &company(),
             project_notes: Some("Use Yarn."),
         })
         .unwrap();
@@ -101,6 +115,7 @@ mod tests {
         assert!(prompt.contains("- engineering: frontend, backend\n- lab: no departments yet"));
         assert!(prompt.contains("The office's coordinator is coordinator"));
         assert!(prompt.contains("- api-programmer (not drawn, backend): Builds the API."));
+        assert!(prompt.contains("example-shop works from Afghanistan"));
         assert!(prompt.contains("<workspace-notes>\nUse Yarn.\n</workspace-notes>"));
         assert!(prompt.contains("Founder: I want someone for the React page."));
         assert!(!prompt.contains("as it stands now"));
@@ -123,6 +138,7 @@ mod tests {
             rooms: &[],
             agents: &[],
             coordinator: "coordinator",
+            company: &company(),
             project_notes: None,
         })
         .unwrap();

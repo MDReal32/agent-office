@@ -13,7 +13,7 @@ This page is what a repository must provide to be an agent office workspace. Eve
 | The assistant's person file    | `assistant.person`         |
 | `.claude/settings.json`        | Claude Code's own          |
 
-`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
+`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, with a name people have in the company's country, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
@@ -66,6 +66,18 @@ coordinator:
 # The person drawn for Claude Code sessions outside the office, which sit in the coordinator's room; optional
 assistant:
   person: .claude/office/assistant.md
+
+# What the agents the office ships know of the company; optional. Without a country the office takes the
+# one its computer's time zone belongs to, and the rest follows from the country. The name defaults to
+# the GitHub organization, and the market, where the customers are, to the country.
+company:
+  name: Example
+  country: DE
+  market: Germany and Austria
+  language: German
+  currency: Euro (EUR)
+  time-zone: Europe/Berlin
+  weekend: Saturday and Sunday
 
 # The office's rooms, each with the departments it holds, in seating order; a room may hold none yet; default none
 rooms:

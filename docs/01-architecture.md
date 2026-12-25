@@ -13,34 +13,35 @@ The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Bio
 | `libs/api`    | `@agent-office/api`    | `libs/office-api`               | The HTTP contract both share: auth, events, floor plan, limits, messages, activity |
 | `plugin/`     | `agent-office` plugin  | `.claude/hooks/office-activity` | The Claude Code plugin a workspace enables; its hook reports sessions              |
 
-`apps/server/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder, and `apps/server/agent-templates` the roles a new agent can start from, which are written there only when one is saved. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), lives in the service's own `http_headers` module, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
+`apps/server/starting-agents` holds the agents the office starts a workspace with, HR for now, which setup writes into the workspace's agents folder, and `apps/server/agent-templates` the roles a new agent can start from, which are written there only when one is saved. Both are written with variables such as `{{country}}`, which the `company` module fills in. `libs/api` is internal to this repository and is never published. The service's one dependency on another library of the source monorepo, its HTTP headers setup (Helmet and CORS, about twenty lines), lives in the service's own `http_headers` module, and the source monorepo's shared Vite helper is replaced by the office's own Vite configs.
 
 ## The service
 
 The service has a module for each of its concerns:
 
-| Module                     | Does                                                                                                                                                        |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                      |
-| `floor_plan`               | Builds the rooms and desks from `office.yml`'s rooms and the agent files' departments, and again whenever the office changes them                           |
-| `session`                  | Runs the coordinator and directly addressed agents as Claude Code processes, with the workspace as `cwd`; the tool-approval gate and the writer queue       |
-| `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                             |
-| `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                        |
-| `events`                   | The event stream the page subscribes to                                                                                                                     |
-| `office`                   | Chat messages, founder desks, images                                                                                                                        |
-| `roster`                   | The rooms in `office.yml` and the agent files on the page: anyone's new agents, the superadmin's changes, Claude's drafts, and the office's own agent tools |
-| `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                           |
-| `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root, and its schema migrations                                                          |
-| `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                        |
-| `launch`                   | `agent-office` itself: refuses to start before setup has finished, holds the workspace's lock, serves the office, starts it in the background and stops it  |
-| `setup`                    | `agent-office setup`, the terminal questions that save those settings, create a missing `office.yml`, enable the plugin and write the starting agents       |
-| `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                      |
-| `limits`                   | The subscription's usage limits                                                                                                                             |
-| `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                        |
-| `claude`                   | The client for Claude Code: downloads the pinned version, starts its processes and speaks their stream-json protocol                                        |
-| `mcp`                      | The tools the office gives its agents, served to Claude Code over that same protocol                                                                        |
-| `hook`                     | `agent-office hook`, which the plugin runs: reads a session's event and reports it to the open office                                                       |
-| `http_headers`, `page`     | The security headers on every answer, and the page's build, held in the executable                                                                          |
+| Module                     | Does                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                         |
+| `company`                  | Works out the company's country, language, currency, weekend and people's names from `office.yml` or the computer's time zone, for the agents the office ships |
+| `floor_plan`               | Builds the rooms and desks from `office.yml`'s rooms and the agent files' departments, and again whenever the office changes them                              |
+| `session`                  | Runs the coordinator and directly addressed agents as Claude Code processes, with the workspace as `cwd`; the tool-approval gate and the writer queue          |
+| `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                                |
+| `activity`                 | Receives the plugin hook's reports and turns them into office events                                                                                           |
+| `events`                   | The event stream the page subscribes to                                                                                                                        |
+| `office`                   | Chat messages, founder desks, images                                                                                                                           |
+| `roster`                   | The rooms in `office.yml` and the agent files on the page: anyone's new agents, the superadmin's changes, Claude's drafts, and the office's own agent tools    |
+| `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), loopback-only listening                                              |
+| `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root, and its schema migrations                                                             |
+| `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                           |
+| `launch`                   | `agent-office` itself: refuses to start before setup has finished, holds the workspace's lock, serves the office, starts it in the background and stops it     |
+| `setup`                    | `agent-office setup`, the terminal questions that save those settings, create a missing `office.yml`, enable the plugin and write the starting agents          |
+| `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                         |
+| `limits`                   | The subscription's usage limits                                                                                                                                |
+| `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                           |
+| `claude`                   | The client for Claude Code: downloads the pinned version, starts its processes and speaks their stream-json protocol                                           |
+| `mcp`                      | The tools the office gives its agents, served to Claude Code over that same protocol                                                                           |
+| `hook`                     | `agent-office hook`, which the plugin runs: reads a session's event and reports it to the open office                                                          |
+| `http_headers`, `page`     | The security headers on every answer, and the page's build, held in the executable                                                                             |
 
 Agent sessions sign in to Claude with a person's subscription, not an API key, so their use counts against that subscription: with the token setup saved, when it chose one, and otherwise with the Claude Code login of the machine the office runs on. The office drops a `CLAUDE_CODE_OAUTH_TOKEN` left in its environment, so the agents never sign in with one setup didn't choose.
 

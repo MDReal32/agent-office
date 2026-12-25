@@ -11,6 +11,7 @@ use super::steps::locate_workspace::locate_workspace;
 use super::steps::save_answers::save_answers;
 use super::tone::Tone;
 use super::write_starting_agents::write_starting_agents;
+use crate::company::read_company_facts::read_company_facts;
 use crate::launch::read_workspace_settings::read_workspace_settings;
 use crate::workspace::load_office_config::load_office_config;
 
@@ -26,8 +27,11 @@ pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> 
     let answers = ask_settings(prompter, context, &saved, workspace.github_org.as_deref()).await?;
     save_answers(prompter, &workspace, &answers).await?;
 
-    let agents_path = load_office_config(&workspace.root)?.agents;
-    for (file_name, is_written) in write_starting_agents(&workspace.root.join(&agents_path))? {
+    let config = load_office_config(&workspace.root)?;
+    let company = read_company_facts(&config, &workspace.root, context.time_zone.as_deref())
+        .map_err(SetupError::StartingAgents)?;
+    let agents_path = config.agents;
+    for (file_name, is_written) in write_starting_agents(&workspace.root.join(&agents_path), &company)? {
         if is_written {
             prompter.say(Tone::Success, &format!("Wrote {file_name} to {agents_path}"))?;
         } else {

@@ -140,6 +140,12 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **Anyone signed in creates agents; changing and removing them is the superadmin's.** Everyone sees the rooms and agents, starts an agent from a template, from Claude's draft or by hand, and hires it, because a hire is only a pull request that somebody reviews and merges before the agent joins. Changing or removing an agent, and everything about rooms, writes to the workspace at once with no review, so it stays with the superadmin, and so does creating an agent's file without a pull request. A new agent that HR proposes opens for everyone until somebody hires it, and a change HR proposes opens for the superadmin only. The office checks this itself; the page only hides what a person can't do.
 
+## 2026-12-25: the agents the office ships fit the company's country
+
+**Templates are written with variables, which the office fills in for each company.** A name, a currency or a weekend that is right in one country is wrong in the next, so a template and HR's file say `{{name}}`, `{{company}}`, `{{country}}`, `{{market}}`, `{{language}}`, `{{currency}}`, `{{time-zone}}` and `{{weekend}}` instead. The office takes the country from the time zone of the computer it runs on, which needs no question and no request to anybody, and a workspace whose team sits elsewhere says so under `company` in `office.yml`. Where nothing tells the country, as on a server in UTC, the text stays neutral and the names international. An agent is filled in when a person opens the template, so its file in the workspace holds plain text that they can read and change. Asking for the country at setup lost, because the computer nearly always knows it.
+
+The countries' languages, currencies and weekends come from the Unicode CLDR 49.1, their time zones from the tz database, and both are built into the executable. The first names are the office's own list, one for each part of the world.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

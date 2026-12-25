@@ -9,7 +9,7 @@ use crate::settings::office_settings::OfficeSettings;
 use crate::workspace::office_config::OfficeConfig;
 
 /// What the office's state is built from: what it read at start, the environment it was started
-/// in, the GitHub it signs people in with, and how it starts Claude Code and runs git and `gh`.
+/// in, the computer's time zone, the GitHub it signs people in with, and how it starts Claude Code and runs git and `gh`.
 #[derive(Debug)]
 pub struct OfficeStateSources {
     pub workspace_root: PathBuf,
@@ -18,6 +18,7 @@ pub struct OfficeStateSources {
     pub database: OfficeDatabase,
     pub github: GithubService,
     pub environment: Environment,
+    pub time_zone: Option<String>,
     pub claude: ClaudeStarter,
     pub programs: ProgramRunner,
 }

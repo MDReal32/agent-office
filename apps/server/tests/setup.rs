@@ -72,6 +72,7 @@ async fn set_up_from(
             .iter()
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect::<Environment>(),
+        time_zone: Some("Asia/Baku".to_owned()),
         find_github: Box::new(move |_| endpoints.clone()),
     };
     let mut prompter = ScriptedPrompter::new(answers);

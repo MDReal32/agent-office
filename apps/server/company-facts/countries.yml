@@ -1,0 +1,2354 @@
+"AD":
+  {
+    name: "Andorra",
+    languages: ["Catalan"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [Europe/Andorra],
+  }
+"AE":
+  {
+    name: "United Arab Emirates",
+    languages: ["Arabic"],
+    currency: "United Arab Emirates Dirham (AED)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Asia/Dubai],
+  }
+"AF":
+  {
+    name: "Afghanistan",
+    languages: ["Dari", "Pashto"],
+    currency: "Afghan Afghani (AFN)",
+    weekend: [Thursday, Friday],
+    names: afghan,
+    time-zones: [Asia/Kabul],
+  }
+"AG":
+  {
+    name: "Antigua & Barbuda",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Antigua],
+  }
+"AI":
+  {
+    name: "Anguilla",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Anguilla],
+  }
+"AL":
+  {
+    name: "Albania",
+    languages: ["Albanian"],
+    currency: "Albanian Lek (ALL)",
+    weekend: [Saturday, Sunday],
+    names: albanian,
+    time-zones: [Europe/Tirane],
+  }
+"AM":
+  {
+    name: "Armenia",
+    languages: ["Armenian"],
+    currency: "Armenian Dram (AMD)",
+    weekend: [Saturday, Sunday],
+    names: armenian,
+    time-zones: [Asia/Yerevan],
+  }
+"AO":
+  {
+    name: "Angola",
+    languages: ["Portuguese"],
+    currency: "Angolan Kwanza (AOA)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Africa/Luanda],
+  }
+"AR":
+  {
+    name: "Argentina",
+    languages: ["Spanish"],
+    currency: "Argentine Peso (ARS)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones:
+      [
+        America/Argentina/Buenos_Aires,
+        America/Argentina/Cordoba,
+        America/Argentina/Salta,
+        America/Argentina/Jujuy,
+        America/Argentina/Tucuman,
+        America/Argentina/Catamarca,
+        America/Argentina/La_Rioja,
+        America/Argentina/San_Juan,
+        America/Argentina/Mendoza,
+        America/Argentina/San_Luis,
+        America/Argentina/Rio_Gallegos,
+        America/Argentina/Ushuaia,
+        America/Buenos_Aires,
+      ],
+  }
+"AS":
+  {
+    name: "American Samoa",
+    languages: ["Samoan", "English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Pago_Pago],
+  }
+"AT":
+  {
+    name: "Austria",
+    languages: ["German"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: german,
+    time-zones: [Europe/Vienna],
+  }
+"AU":
+  {
+    name: "Australia",
+    languages: ["English"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones:
+      [
+        Australia/Lord_Howe,
+        Antarctica/Macquarie,
+        Australia/Hobart,
+        Australia/Melbourne,
+        Australia/Sydney,
+        Australia/Broken_Hill,
+        Australia/Brisbane,
+        Australia/Lindeman,
+        Australia/Adelaide,
+        Australia/Darwin,
+        Australia/Perth,
+        Australia/Eucla,
+      ],
+  }
+"AW":
+  {
+    name: "Aruba",
+    languages: ["Dutch", "Papiamento"],
+    currency: "Aruban Florin (AWG)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [America/Aruba],
+  }
+"AX":
+  {
+    name: "Åland Islands",
+    languages: ["Swedish"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Europe/Mariehamn],
+  }
+"AZ":
+  {
+    name: "Azerbaijan",
+    languages: ["Azerbaijani"],
+    currency: "Azerbaijani Manat (AZN)",
+    weekend: [Saturday, Sunday],
+    names: azerbaijani,
+    time-zones: [Asia/Baku],
+  }
+"BA":
+  {
+    name: "Bosnia & Herzegovina",
+    languages: ["Bosnian", "Croatian"],
+    currency: "Bosnia-Herzegovina Convertible Mark (BAM)",
+    weekend: [Saturday, Sunday],
+    names: south-slavic,
+    time-zones: [Europe/Sarajevo],
+  }
+"BB":
+  {
+    name: "Barbados",
+    languages: ["English"],
+    currency: "Barbadian Dollar (BBD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Barbados],
+  }
+"BD":
+  {
+    name: "Bangladesh",
+    languages: ["Bangla"],
+    currency: "Bangladeshi Taka (BDT)",
+    weekend: [Saturday, Sunday],
+    names: bengali,
+    time-zones: [Asia/Dhaka, Asia/Dacca],
+  }
+"BE":
+  {
+    name: "Belgium",
+    languages: ["Dutch", "French", "German"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [Europe/Brussels],
+  }
+"BF":
+  {
+    name: "Burkina Faso",
+    languages: ["French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Ouagadougou],
+  }
+"BG":
+  {
+    name: "Bulgaria",
+    languages: ["Bulgarian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: bulgarian,
+    time-zones: [Europe/Sofia],
+  }
+"BH":
+  {
+    name: "Bahrain",
+    languages: ["Arabic"],
+    currency: "Bahraini Dinar (BHD)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Bahrain],
+  }
+"BI":
+  {
+    name: "Burundi",
+    languages: ["Rundi", "French", "English"],
+    currency: "Burundian Franc (BIF)",
+    weekend: [Saturday, Sunday],
+    names: east-african,
+    time-zones: [Africa/Bujumbura],
+  }
+"BJ":
+  {
+    name: "Benin",
+    languages: ["French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Porto-Novo],
+  }
+"BL":
+  {
+    name: "St. Barthélemy",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/St_Barthelemy],
+  }
+"BM":
+  {
+    name: "Bermuda",
+    languages: ["English"],
+    currency: "Bermudan Dollar (BMD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Atlantic/Bermuda],
+  }
+"BN":
+  {
+    name: "Brunei",
+    languages: ["Malay"],
+    currency: "Brunei Dollar (BND)",
+    weekend: [Saturday, Sunday],
+    names: indonesian,
+    time-zones: [Asia/Brunei],
+  }
+"BO":
+  {
+    name: "Bolivia",
+    languages: ["Spanish", "Quechua", "Aymara"],
+    currency: "Bolivian Boliviano (BOB)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/La_Paz],
+  }
+"BQ":
+  {
+    name: "Caribbean Netherlands",
+    languages: ["Dutch"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [America/Kralendijk],
+  }
+"BR":
+  {
+    name: "Brazil",
+    languages: ["Portuguese"],
+    currency: "Brazilian Real (BRL)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones:
+      [
+        America/Noronha,
+        America/Belem,
+        America/Fortaleza,
+        America/Recife,
+        America/Araguaina,
+        America/Maceio,
+        America/Bahia,
+        America/Sao_Paulo,
+        America/Campo_Grande,
+        America/Cuiaba,
+        America/Santarem,
+        America/Porto_Velho,
+        America/Boa_Vista,
+        America/Manaus,
+        America/Eirunepe,
+        America/Rio_Branco,
+      ],
+  }
+"BS":
+  {
+    name: "Bahamas",
+    languages: ["English"],
+    currency: "Bahamian Dollar (BSD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Nassau],
+  }
+"BT":
+  {
+    name: "Bhutan",
+    languages: ["Dzongkha"],
+    currency: "Bhutanese Ngultrum (BTN)",
+    weekend: [Saturday, Sunday],
+    names: indian,
+    time-zones: [Asia/Thimphu, Asia/Thimbu],
+  }
+"BW":
+  {
+    name: "Botswana",
+    languages: ["English", "Tswana"],
+    currency: "Botswanan Pula (BWP)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Gaborone],
+  }
+"BY":
+  {
+    name: "Belarus",
+    languages: ["Russian", "Belarusian"],
+    currency: "Belarusian Ruble (BYN)",
+    weekend: [Saturday, Sunday],
+    names: russian,
+    time-zones: [Europe/Minsk],
+  }
+"BZ":
+  {
+    name: "Belize",
+    languages: ["English"],
+    currency: "Belize Dollar (BZD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Belize],
+  }
+"CA":
+  {
+    name: "Canada",
+    languages: ["English", "French"],
+    currency: "Canadian Dollar (CAD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones:
+      [
+        America/St_Johns,
+        America/Halifax,
+        America/Glace_Bay,
+        America/Moncton,
+        America/Goose_Bay,
+        America/Blanc-Sablon,
+        America/Toronto,
+        America/Iqaluit,
+        America/Atikokan,
+        America/Winnipeg,
+        America/Resolute,
+        America/Rankin_Inlet,
+        America/Regina,
+        America/Swift_Current,
+        America/Edmonton,
+        America/Cambridge_Bay,
+        America/Inuvik,
+        America/Vancouver,
+        America/Creston,
+        America/Dawson_Creek,
+        America/Fort_Nelson,
+        America/Whitehorse,
+        America/Dawson,
+      ],
+  }
+"CC":
+  {
+    name: "Cocos (Keeling) Islands",
+    languages: ["English"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Indian/Cocos],
+  }
+"CD":
+  {
+    name: "Congo - Kinshasa",
+    languages: ["French"],
+    currency: "Congolese Franc (CDF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Kinshasa, Africa/Lubumbashi],
+  }
+"CF":
+  {
+    name: "Central African Republic",
+    languages: ["Sango", "French"],
+    currency: "Central African CFA Franc (XAF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Bangui],
+  }
+"CG":
+  {
+    name: "Congo - Brazzaville",
+    languages: ["French"],
+    currency: "Central African CFA Franc (XAF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Brazzaville],
+  }
+"CH":
+  {
+    name: "Switzerland",
+    languages: ["German", "Swiss German", "French"],
+    currency: "Swiss Franc (CHF)",
+    weekend: [Saturday, Sunday],
+    names: german,
+    time-zones: [Europe/Zurich],
+  }
+"CI":
+  {
+    name: "Côte d’Ivoire",
+    languages: ["French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Abidjan],
+  }
+"CK":
+  {
+    name: "Cook Islands",
+    languages: ["English"],
+    currency: "New Zealand Dollar (NZD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Rarotonga],
+  }
+"CL":
+  {
+    name: "Chile",
+    languages: ["Spanish"],
+    currency: "Chilean Peso (CLP)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Santiago, America/Coyhaique, America/Punta_Arenas, Pacific/Easter],
+  }
+"CM":
+  {
+    name: "Cameroon",
+    languages: ["French", "English"],
+    currency: "Central African CFA Franc (XAF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Douala],
+  }
+"CN":
+  {
+    name: "China",
+    languages: ["Chinese"],
+    currency: "Chinese Yuan (CNY)",
+    weekend: [Saturday, Sunday],
+    names: chinese,
+    time-zones: [Asia/Shanghai, Asia/Urumqi, PRC],
+  }
+"CO":
+  {
+    name: "Colombia",
+    languages: ["Spanish"],
+    currency: "Colombian Peso (COP)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Bogota],
+  }
+"CR":
+  {
+    name: "Costa Rica",
+    languages: ["Spanish"],
+    currency: "Costa Rican Colón (CRC)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Costa_Rica],
+  }
+"CU":
+  {
+    name: "Cuba",
+    languages: ["Spanish"],
+    currency: "Cuban Peso (CUP)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Havana],
+  }
+"CV":
+  {
+    name: "Cape Verde",
+    languages: ["Portuguese"],
+    currency: "Cape Verdean Escudo (CVE)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Atlantic/Cape_Verde],
+  }
+"CW":
+  {
+    name: "Curaçao",
+    languages: ["Papiamento", "Dutch"],
+    currency: "Caribbean guilder (XCG)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [America/Curacao],
+  }
+"CX":
+  {
+    name: "Christmas Island",
+    languages: ["English"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Indian/Christmas],
+  }
+"CY":
+  {
+    name: "Cyprus",
+    languages: ["Greek", "Turkish"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: greek,
+    time-zones: [Asia/Nicosia, Asia/Famagusta],
+  }
+"CZ":
+  {
+    name: "Czechia",
+    languages: ["Czech"],
+    currency: "Czech Koruna (CZK)",
+    weekend: [Saturday, Sunday],
+    names: czech,
+    time-zones: [Europe/Prague],
+  }
+"DE":
+  {
+    name: "Germany",
+    languages: ["German"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: german,
+    time-zones: [Europe/Berlin, Europe/Busingen],
+  }
+"DJ":
+  {
+    name: "Djibouti",
+    languages: ["French", "Arabic"],
+    currency: "Djiboutian Franc (DJF)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Africa/Djibouti],
+  }
+"DK":
+  {
+    name: "Denmark",
+    languages: ["Danish"],
+    currency: "Danish Krone (DKK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Europe/Copenhagen],
+  }
+"DM":
+  {
+    name: "Dominica",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Dominica],
+  }
+"DO":
+  {
+    name: "Dominican Republic",
+    languages: ["Spanish"],
+    currency: "Dominican Peso (DOP)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Santo_Domingo],
+  }
+"DZ":
+  {
+    name: "Algeria",
+    languages: ["Arabic", "French"],
+    currency: "Algerian Dinar (DZD)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Africa/Algiers],
+  }
+"EC":
+  {
+    name: "Ecuador",
+    languages: ["Spanish", "Quechua"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Guayaquil, Pacific/Galapagos],
+  }
+"EE":
+  {
+    name: "Estonia",
+    languages: ["Estonian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: baltic,
+    time-zones: [Europe/Tallinn],
+  }
+"EG":
+  {
+    name: "Egypt",
+    languages: ["Arabic"],
+    currency: "Egyptian Pound (EGP)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Africa/Cairo],
+  }
+"EH":
+  {
+    name: "Western Sahara",
+    languages: ["Arabic"],
+    currency: "Moroccan Dirham (MAD)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Africa/El_Aaiun],
+  }
+"ER":
+  {
+    name: "Eritrea",
+    languages: ["Tigrinya", "English", "Arabic"],
+    currency: "Eritrean Nakfa (ERN)",
+    weekend: [Saturday, Sunday],
+    names: horn-african,
+    time-zones: [Africa/Asmara],
+  }
+"ES":
+  {
+    name: "Spain",
+    languages: ["Spanish"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [Europe/Madrid, Africa/Ceuta, Atlantic/Canary],
+  }
+"ET":
+  {
+    name: "Ethiopia",
+    languages: ["Amharic"],
+    currency: "Ethiopian Birr (ETB)",
+    weekend: [Saturday, Sunday],
+    names: horn-african,
+    time-zones: [Africa/Addis_Ababa],
+  }
+"FI":
+  {
+    name: "Finland",
+    languages: ["Finnish", "Swedish"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Europe/Helsinki],
+  }
+"FJ":
+  {
+    name: "Fiji",
+    languages: ["English", "Fiji Hindi", "Fijian"],
+    currency: "Fijian Dollar (FJD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Fiji],
+  }
+"FK":
+  {
+    name: "Falkland Islands",
+    languages: ["English"],
+    currency: "Falkland Islands Pound (FKP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Atlantic/Stanley],
+  }
+"FM":
+  {
+    name: "Micronesia",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Chuuk, Pacific/Pohnpei, Pacific/Kosrae],
+  }
+"FO":
+  {
+    name: "Faroe Islands",
+    languages: ["Faroese"],
+    currency: "Danish Krone (DKK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Atlantic/Faroe],
+  }
+"FR":
+  {
+    name: "France",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Europe/Paris],
+  }
+"GA":
+  {
+    name: "Gabon",
+    languages: ["French"],
+    currency: "Central African CFA Franc (XAF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Libreville],
+  }
+"GB":
+  {
+    name: "United Kingdom",
+    languages: ["English"],
+    currency: "British Pound (GBP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Europe/London, GB],
+  }
+"GD":
+  {
+    name: "Grenada",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Grenada],
+  }
+"GE":
+  {
+    name: "Georgia",
+    languages: ["Georgian"],
+    currency: "Georgian Lari (GEL)",
+    weekend: [Saturday, Sunday],
+    names: georgian,
+    time-zones: [Asia/Tbilisi],
+  }
+"GF":
+  {
+    name: "French Guiana",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/Cayenne],
+  }
+"GG":
+  {
+    name: "Guernsey",
+    languages: ["English"],
+    currency: "British Pound (GBP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Europe/Guernsey],
+  }
+"GH":
+  {
+    name: "Ghana",
+    languages: ["English"],
+    currency: "Ghanaian Cedi (GHS)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Accra],
+  }
+"GI":
+  {
+    name: "Gibraltar",
+    languages: ["English"],
+    currency: "Gibraltar Pound (GIP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Europe/Gibraltar],
+  }
+"GL":
+  {
+    name: "Greenland",
+    languages: ["Kalaallisut"],
+    currency: "Danish Krone (DKK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [America/Nuuk, America/Danmarkshavn, America/Scoresbysund, America/Thule, America/Godthab],
+  }
+"GM":
+  {
+    name: "Gambia",
+    languages: ["English"],
+    currency: "Gambian Dalasi (GMD)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Banjul],
+  }
+"GN":
+  {
+    name: "Guinea",
+    languages: ["French"],
+    currency: "Guinean Franc (GNF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Conakry],
+  }
+"GP":
+  {
+    name: "Guadeloupe",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/Guadeloupe],
+  }
+"GQ":
+  {
+    name: "Equatorial Guinea",
+    languages: ["Spanish", "French", "Portuguese"],
+    currency: "Central African CFA Franc (XAF)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [Africa/Malabo],
+  }
+"GR":
+  {
+    name: "Greece",
+    languages: ["Greek"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: greek,
+    time-zones: [Europe/Athens],
+  }
+"GS":
+  {
+    name: "South Georgia & South Sandwich Islands",
+    languages: ["English"],
+    currency: "British Pound (GBP)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Atlantic/South_Georgia],
+  }
+"GT":
+  {
+    name: "Guatemala",
+    languages: ["Spanish"],
+    currency: "Guatemalan Quetzal (GTQ)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Guatemala],
+  }
+"GU":
+  {
+    name: "Guam",
+    languages: ["English", "Chamorro"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Guam],
+  }
+"GW":
+  {
+    name: "Guinea-Bissau",
+    languages: ["Portuguese"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Africa/Bissau],
+  }
+"GY":
+  {
+    name: "Guyana",
+    languages: ["English"],
+    currency: "Guyanaese Dollar (GYD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Guyana],
+  }
+"HK":
+  {
+    name: "Hong Kong SAR China",
+    languages: ["Chinese", "English"],
+    currency: "Hong Kong Dollar (HKD)",
+    weekend: [Saturday, Sunday],
+    names: chinese,
+    time-zones: [Asia/Hong_Kong],
+  }
+"HN":
+  {
+    name: "Honduras",
+    languages: ["Spanish"],
+    currency: "Honduran Lempira (HNL)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Tegucigalpa],
+  }
+"HR":
+  {
+    name: "Croatia",
+    languages: ["Croatian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: south-slavic,
+    time-zones: [Europe/Zagreb],
+  }
+"HT":
+  {
+    name: "Haiti",
+    languages: ["Haitian Creole", "French"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/Port-au-Prince],
+  }
+"HU":
+  {
+    name: "Hungary",
+    languages: ["Hungarian"],
+    currency: "Hungarian Forint (HUF)",
+    weekend: [Saturday, Sunday],
+    names: hungarian,
+    time-zones: [Europe/Budapest],
+  }
+"ID":
+  {
+    name: "Indonesia",
+    languages: ["Indonesian"],
+    currency: "Indonesian Rupiah (IDR)",
+    weekend: [Saturday, Sunday],
+    names: indonesian,
+    time-zones: [Asia/Jakarta, Asia/Pontianak, Asia/Makassar, Asia/Jayapura],
+  }
+"IE":
+  {
+    name: "Ireland",
+    languages: ["English", "Irish"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Europe/Dublin],
+  }
+"IL":
+  {
+    name: "Israel",
+    languages: ["Hebrew", "Arabic"],
+    currency: "Israeli New Shekel (ILS)",
+    weekend: [Friday, Saturday],
+    names: hebrew,
+    time-zones: [Asia/Jerusalem, Israel, Asia/Tel_Aviv],
+  }
+"IM":
+  {
+    name: "Isle of Man",
+    languages: ["English", "Manx"],
+    currency: "British Pound (GBP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Europe/Isle_of_Man],
+  }
+"IN":
+  {
+    name: "India",
+    languages: ["Hindi", "English"],
+    currency: "Indian Rupee (INR)",
+    weekend: [Sunday],
+    names: indian,
+    time-zones: [Asia/Kolkata, Asia/Calcutta],
+  }
+"IO":
+  {
+    name: "British Indian Ocean Territory",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Indian/Chagos],
+  }
+"IQ":
+  {
+    name: "Iraq",
+    languages: ["Arabic"],
+    currency: "Iraqi Dinar (IQD)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Baghdad],
+  }
+"IR":
+  {
+    name: "Iran",
+    languages: ["Persian"],
+    currency: "Iranian Rial (IRR)",
+    weekend: [Friday],
+    names: persian,
+    time-zones: [Asia/Tehran, Iran],
+  }
+"IS":
+  {
+    name: "Iceland",
+    languages: ["Icelandic"],
+    currency: "Icelandic Króna (ISK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Atlantic/Reykjavik],
+  }
+"IT":
+  {
+    name: "Italy",
+    languages: ["Italian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: italian,
+    time-zones: [Europe/Rome],
+  }
+"JE":
+  {
+    name: "Jersey",
+    languages: ["English"],
+    currency: "British Pound (GBP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Europe/Jersey],
+  }
+"JM":
+  {
+    name: "Jamaica",
+    languages: ["English"],
+    currency: "Jamaican Dollar (JMD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Jamaica],
+  }
+"JO":
+  {
+    name: "Jordan",
+    languages: ["Arabic"],
+    currency: "Jordanian Dinar (JOD)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Amman],
+  }
+"JP":
+  {
+    name: "Japan",
+    languages: ["Japanese"],
+    currency: "Japanese Yen (JPY)",
+    weekend: [Saturday, Sunday],
+    names: japanese,
+    time-zones: [Asia/Tokyo, Japan],
+  }
+"KE":
+  {
+    name: "Kenya",
+    languages: ["Swahili", "English"],
+    currency: "Kenyan Shilling (KES)",
+    weekend: [Saturday, Sunday],
+    names: east-african,
+    time-zones: [Africa/Nairobi],
+  }
+"KG":
+  {
+    name: "Kyrgyzstan",
+    languages: ["Kyrgyz", "Russian"],
+    currency: "Kyrgyz Som (KGS)",
+    weekend: [Saturday, Sunday],
+    names: kazakh,
+    time-zones: [Asia/Bishkek],
+  }
+"KH":
+  {
+    name: "Cambodia",
+    languages: ["Khmer"],
+    currency: "Cambodian Riel (KHR)",
+    weekend: [Saturday, Sunday],
+    names: khmer,
+    time-zones: [Asia/Phnom_Penh],
+  }
+"KI":
+  {
+    name: "Kiribati",
+    languages: ["English", "Gilbertese"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Tarawa, Pacific/Kanton, Pacific/Kiritimati],
+  }
+"KM":
+  {
+    name: "Comoros",
+    languages: ["Arabic", "zdj", "wni"],
+    currency: "Comorian Franc (KMF)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Indian/Comoro],
+  }
+"KN":
+  {
+    name: "St. Kitts & Nevis",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/St_Kitts],
+  }
+"KP":
+  {
+    name: "North Korea",
+    languages: ["Korean"],
+    currency: "North Korean Won (KPW)",
+    weekend: [Saturday, Sunday],
+    names: korean,
+    time-zones: [Asia/Pyongyang],
+  }
+"KR":
+  {
+    name: "South Korea",
+    languages: ["Korean"],
+    currency: "South Korean Won (KRW)",
+    weekend: [Saturday, Sunday],
+    names: korean,
+    time-zones: [Asia/Seoul, ROK],
+  }
+"KW":
+  {
+    name: "Kuwait",
+    languages: ["Arabic"],
+    currency: "Kuwaiti Dinar (KWD)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Kuwait],
+  }
+"KY":
+  {
+    name: "Cayman Islands",
+    languages: ["English"],
+    currency: "Cayman Islands Dollar (KYD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Cayman],
+  }
+"KZ":
+  {
+    name: "Kazakhstan",
+    languages: ["Russian", "Kazakh"],
+    currency: "Kazakhstani Tenge (KZT)",
+    weekend: [Saturday, Sunday],
+    names: kazakh,
+    time-zones: [Asia/Almaty, Asia/Qyzylorda, Asia/Qostanay, Asia/Aqtobe, Asia/Aqtau, Asia/Atyrau, Asia/Oral],
+  }
+"LA":
+  {
+    name: "Laos",
+    languages: ["Lao"],
+    currency: "Laotian Kip (LAK)",
+    weekend: [Saturday, Sunday],
+    names: thai,
+    time-zones: [Asia/Vientiane],
+  }
+"LB":
+  {
+    name: "Lebanon",
+    languages: ["Arabic"],
+    currency: "Lebanese Pound (LBP)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Asia/Beirut],
+  }
+"LC":
+  {
+    name: "St. Lucia",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/St_Lucia],
+  }
+"LI":
+  {
+    name: "Liechtenstein",
+    languages: ["German", "Swiss German"],
+    currency: "Swiss Franc (CHF)",
+    weekend: [Saturday, Sunday],
+    names: german,
+    time-zones: [Europe/Vaduz],
+  }
+"LK":
+  {
+    name: "Sri Lanka",
+    languages: ["Sinhala", "Tamil"],
+    currency: "Sri Lankan Rupee (LKR)",
+    weekend: [Saturday, Sunday],
+    names: indian,
+    time-zones: [Asia/Colombo],
+  }
+"LR":
+  {
+    name: "Liberia",
+    languages: ["English"],
+    currency: "Liberian Dollar (LRD)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Monrovia],
+  }
+"LS":
+  {
+    name: "Lesotho",
+    languages: ["Southern Sotho", "English"],
+    currency: "Lesotho Loti (LSL)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Maseru],
+  }
+"LT":
+  {
+    name: "Lithuania",
+    languages: ["Lithuanian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: baltic,
+    time-zones: [Europe/Vilnius],
+  }
+"LU":
+  {
+    name: "Luxembourg",
+    languages: ["French", "Luxembourgish", "German"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: german,
+    time-zones: [Europe/Luxembourg],
+  }
+"LV":
+  {
+    name: "Latvia",
+    languages: ["Latvian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: baltic,
+    time-zones: [Europe/Riga],
+  }
+"LY":
+  {
+    name: "Libya",
+    languages: ["Arabic"],
+    currency: "Libyan Dinar (LYD)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Africa/Tripoli],
+  }
+"MA":
+  {
+    name: "Morocco",
+    languages: ["Arabic", "French", "Central Atlas Tamazight"],
+    currency: "Moroccan Dirham (MAD)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Africa/Casablanca],
+  }
+"MC":
+  {
+    name: "Monaco",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Europe/Monaco],
+  }
+"MD":
+  {
+    name: "Moldova",
+    languages: ["Romanian"],
+    currency: "Moldovan Leu (MDL)",
+    weekend: [Saturday, Sunday],
+    names: romanian,
+    time-zones: [Europe/Chisinau],
+  }
+"ME":
+  {
+    name: "Montenegro",
+    languages: ["Serbian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: south-slavic,
+    time-zones: [Europe/Podgorica],
+  }
+"MF":
+  {
+    name: "St. Martin",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/Marigot],
+  }
+"MG":
+  {
+    name: "Madagascar",
+    languages: ["Malagasy", "French", "English"],
+    currency: "Malagasy Ariary (MGA)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Indian/Antananarivo],
+  }
+"MH":
+  {
+    name: "Marshall Islands",
+    languages: ["English", "Marshallese"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Majuro, Pacific/Kwajalein],
+  }
+"MK":
+  {
+    name: "North Macedonia",
+    languages: ["Macedonian"],
+    currency: "Macedonian Denar (MKD)",
+    weekend: [Saturday, Sunday],
+    names: bulgarian,
+    time-zones: [Europe/Skopje],
+  }
+"ML":
+  {
+    name: "Mali",
+    languages: ["French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Bamako],
+  }
+"MM":
+  {
+    name: "Myanmar (Burma)",
+    languages: ["Burmese"],
+    currency: "Myanmar Kyat (MMK)",
+    weekend: [Saturday, Sunday],
+    names: burmese,
+    time-zones: [Asia/Yangon, Asia/Rangoon],
+  }
+"MN":
+  {
+    name: "Mongolia",
+    languages: ["Mongolian"],
+    currency: "Mongolian Tugrik (MNT)",
+    weekend: [Saturday, Sunday],
+    names: mongolian,
+    time-zones: [Asia/Ulaanbaatar, Asia/Hovd],
+  }
+"MO":
+  {
+    name: "Macao SAR China",
+    languages: ["Chinese", "Cantonese", "Portuguese"],
+    currency: "Macanese Pataca (MOP)",
+    weekend: [Saturday, Sunday],
+    names: chinese,
+    time-zones: [Asia/Macau],
+  }
+"MP":
+  {
+    name: "Northern Mariana Islands",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Saipan],
+  }
+"MQ":
+  {
+    name: "Martinique",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/Martinique],
+  }
+"MR":
+  {
+    name: "Mauritania",
+    languages: ["Arabic"],
+    currency: "Mauritanian Ouguiya (MRU)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Africa/Nouakchott],
+  }
+"MS":
+  {
+    name: "Montserrat",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Montserrat],
+  }
+"MT":
+  {
+    name: "Malta",
+    languages: ["Maltese", "English"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: italian,
+    time-zones: [Europe/Malta],
+  }
+"MU":
+  {
+    name: "Mauritius",
+    languages: ["French", "English"],
+    currency: "Mauritian Rupee (MUR)",
+    weekend: [Saturday, Sunday],
+    names: indian,
+    time-zones: [Indian/Mauritius],
+  }
+"MV":
+  {
+    name: "Maldives",
+    languages: ["Divehi"],
+    currency: "Maldivian Rufiyaa (MVR)",
+    weekend: [Saturday, Sunday],
+    names: pakistani,
+    time-zones: [Indian/Maldives],
+  }
+"MW":
+  {
+    name: "Malawi",
+    languages: ["English", "Nyanja"],
+    currency: "Malawian Kwacha (MWK)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Blantyre],
+  }
+"MX":
+  {
+    name: "Mexico",
+    languages: ["Spanish"],
+    currency: "Mexican Peso (MXN)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones:
+      [
+        America/Mexico_City,
+        America/Cancun,
+        America/Merida,
+        America/Monterrey,
+        America/Matamoros,
+        America/Chihuahua,
+        America/Ciudad_Juarez,
+        America/Ojinaga,
+        America/Mazatlan,
+        America/Bahia_Banderas,
+        America/Hermosillo,
+        America/Tijuana,
+      ],
+  }
+"MY":
+  {
+    name: "Malaysia",
+    languages: ["Malay"],
+    currency: "Malaysian Ringgit (MYR)",
+    weekend: [Saturday, Sunday],
+    names: indonesian,
+    time-zones: [Asia/Kuala_Lumpur, Asia/Kuching],
+  }
+"MZ":
+  {
+    name: "Mozambique",
+    languages: ["Portuguese"],
+    currency: "Mozambican Metical (MZN)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Africa/Maputo],
+  }
+"NA":
+  {
+    name: "Namibia",
+    languages: ["English"],
+    currency: "Namibian Dollar (NAD)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Windhoek],
+  }
+"NC":
+  {
+    name: "New Caledonia",
+    languages: ["French"],
+    currency: "CFP Franc (XPF)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Pacific/Noumea],
+  }
+"NE":
+  {
+    name: "Niger",
+    languages: ["French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Niamey],
+  }
+"NF":
+  {
+    name: "Norfolk Island",
+    languages: ["English"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Norfolk],
+  }
+"NG":
+  {
+    name: "Nigeria",
+    languages: ["English", "Yoruba"],
+    currency: "Nigerian Naira (NGN)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Lagos],
+  }
+"NI":
+  {
+    name: "Nicaragua",
+    languages: ["Spanish"],
+    currency: "Nicaraguan Córdoba (NIO)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Managua],
+  }
+"NL":
+  {
+    name: "Netherlands",
+    languages: ["Dutch"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [Europe/Amsterdam],
+  }
+"NO":
+  {
+    name: "Norway",
+    languages: ["Norwegian Bokmål", "Norwegian", "Norwegian Nynorsk"],
+    currency: "Norwegian Krone (NOK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Europe/Oslo],
+  }
+"NP":
+  {
+    name: "Nepal",
+    languages: ["Nepali"],
+    currency: "Nepalese Rupee (NPR)",
+    weekend: [Saturday, Sunday],
+    names: indian,
+    time-zones: [Asia/Kathmandu, Asia/Katmandu],
+  }
+"NR":
+  {
+    name: "Nauru",
+    languages: ["English", "Nauru"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Nauru],
+  }
+"NU":
+  {
+    name: "Niue",
+    languages: ["English", "Niuean"],
+    currency: "New Zealand Dollar (NZD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Niue],
+  }
+"NZ":
+  {
+    name: "New Zealand",
+    languages: ["English", "Māori"],
+    currency: "New Zealand Dollar (NZD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Auckland, Pacific/Chatham],
+  }
+"OM":
+  {
+    name: "Oman",
+    languages: ["Arabic"],
+    currency: "Omani Rial (OMR)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Muscat],
+  }
+"PA":
+  {
+    name: "Panama",
+    languages: ["Spanish"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Panama],
+  }
+"PE":
+  {
+    name: "Peru",
+    languages: ["Spanish", "Quechua"],
+    currency: "Peruvian Sol (PEN)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Lima],
+  }
+"PF":
+  {
+    name: "French Polynesia",
+    languages: ["French", "Tahitian"],
+    currency: "CFP Franc (XPF)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Pacific/Tahiti, Pacific/Marquesas, Pacific/Gambier],
+  }
+"PG":
+  {
+    name: "Papua New Guinea",
+    languages: ["Tok Pisin", "English", "Hiri Motu"],
+    currency: "Papua New Guinean Kina (PGK)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Port_Moresby, Pacific/Bougainville],
+  }
+"PH":
+  {
+    name: "Philippines",
+    languages: ["English", "Filipino"],
+    currency: "Philippine Peso (PHP)",
+    weekend: [Saturday, Sunday],
+    names: filipino,
+    time-zones: [Asia/Manila],
+  }
+"PK":
+  {
+    name: "Pakistan",
+    languages: ["Urdu", "English"],
+    currency: "Pakistani Rupee (PKR)",
+    weekend: [Saturday, Sunday],
+    names: pakistani,
+    time-zones: [Asia/Karachi],
+  }
+"PL":
+  {
+    name: "Poland",
+    languages: ["Polish"],
+    currency: "Polish Zloty (PLN)",
+    weekend: [Saturday, Sunday],
+    names: polish,
+    time-zones: [Europe/Warsaw, Poland],
+  }
+"PM":
+  {
+    name: "St. Pierre & Miquelon",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [America/Miquelon],
+  }
+"PN":
+  {
+    name: "Pitcairn Islands",
+    languages: ["English"],
+    currency: "New Zealand Dollar (NZD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Pitcairn],
+  }
+"PR":
+  {
+    name: "Puerto Rico",
+    languages: ["Spanish", "English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Puerto_Rico],
+  }
+"PS":
+  {
+    name: "Palestinian Territories",
+    languages: ["Arabic"],
+    currency: "Jordanian Dinar (JOD)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Asia/Gaza, Asia/Hebron],
+  }
+"PT":
+  {
+    name: "Portugal",
+    languages: ["Portuguese"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Europe/Lisbon, Atlantic/Madeira, Atlantic/Azores, Portugal],
+  }
+"PW":
+  {
+    name: "Palau",
+    languages: ["Palauan", "English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Palau],
+  }
+"PY":
+  {
+    name: "Paraguay",
+    languages: ["Guarani", "Spanish"],
+    currency: "Paraguayan Guarani (PYG)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Asuncion],
+  }
+"QA":
+  {
+    name: "Qatar",
+    languages: ["Arabic"],
+    currency: "Qatari Riyal (QAR)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Qatar],
+  }
+"RE":
+  {
+    name: "Réunion",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Indian/Reunion],
+  }
+"RO":
+  {
+    name: "Romania",
+    languages: ["Romanian"],
+    currency: "Romanian Leu (RON)",
+    weekend: [Saturday, Sunday],
+    names: romanian,
+    time-zones: [Europe/Bucharest],
+  }
+"RS":
+  {
+    name: "Serbia",
+    languages: ["Serbian"],
+    currency: "Serbian Dinar (RSD)",
+    weekend: [Saturday, Sunday],
+    names: south-slavic,
+    time-zones: [Europe/Belgrade],
+  }
+"RU":
+  {
+    name: "Russia",
+    languages: ["Russian"],
+    currency: "Russian Ruble (RUB)",
+    weekend: [Saturday, Sunday],
+    names: russian,
+    time-zones:
+      [
+        Europe/Kaliningrad,
+        Europe/Moscow,
+        Europe/Kirov,
+        Europe/Volgograd,
+        Europe/Astrakhan,
+        Europe/Saratov,
+        Europe/Ulyanovsk,
+        Europe/Samara,
+        Asia/Yekaterinburg,
+        Asia/Omsk,
+        Asia/Novosibirsk,
+        Asia/Barnaul,
+        Asia/Tomsk,
+        Asia/Novokuznetsk,
+        Asia/Krasnoyarsk,
+        Asia/Irkutsk,
+        Asia/Chita,
+        Asia/Yakutsk,
+        Asia/Khandyga,
+        Asia/Vladivostok,
+        Asia/Ust-Nera,
+        Asia/Magadan,
+        Asia/Sakhalin,
+        Asia/Srednekolymsk,
+        Asia/Kamchatka,
+        Asia/Anadyr,
+      ],
+  }
+"RW":
+  {
+    name: "Rwanda",
+    languages: ["Kinyarwanda", "English", "French"],
+    currency: "Rwandan Franc (RWF)",
+    weekend: [Saturday, Sunday],
+    names: east-african,
+    time-zones: [Africa/Kigali],
+  }
+"SA":
+  {
+    name: "Saudi Arabia",
+    languages: ["Arabic"],
+    currency: "Saudi Riyal (SAR)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Riyadh],
+  }
+"SB":
+  {
+    name: "Solomon Islands",
+    languages: ["English"],
+    currency: "Solomon Islands Dollar (SBD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Guadalcanal],
+  }
+"SC":
+  {
+    name: "Seychelles",
+    languages: ["French", "English"],
+    currency: "Seychellois Rupee (SCR)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Indian/Mahe],
+  }
+"SD":
+  {
+    name: "Sudan",
+    languages: ["Arabic", "English"],
+    currency: "Sudanese Pound (SDG)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Africa/Khartoum],
+  }
+"SE":
+  {
+    name: "Sweden",
+    languages: ["Swedish"],
+    currency: "Swedish Krona (SEK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Europe/Stockholm],
+  }
+"SG":
+  {
+    name: "Singapore",
+    languages: ["English", "Chinese", "Malay"],
+    currency: "Singapore Dollar (SGD)",
+    weekend: [Saturday, Sunday],
+    names: chinese,
+    time-zones: [Asia/Singapore],
+  }
+"SH":
+  {
+    name: "St. Helena",
+    languages: ["English"],
+    currency: "St. Helena Pound (SHP)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Atlantic/St_Helena],
+  }
+"SI":
+  {
+    name: "Slovenia",
+    languages: ["Slovenian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: south-slavic,
+    time-zones: [Europe/Ljubljana],
+  }
+"SJ":
+  {
+    name: "Svalbard & Jan Mayen",
+    languages: ["Norwegian Bokmål"],
+    currency: "Norwegian Krone (NOK)",
+    weekend: [Saturday, Sunday],
+    names: nordic,
+    time-zones: [Arctic/Longyearbyen],
+  }
+"SK":
+  {
+    name: "Slovakia",
+    languages: ["Slovak"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: czech,
+    time-zones: [Europe/Bratislava],
+  }
+"SL":
+  {
+    name: "Sierra Leone",
+    languages: ["English"],
+    currency: "Sierra Leonean Leone (SLE)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Freetown],
+  }
+"SM":
+  {
+    name: "San Marino",
+    languages: ["Italian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: italian,
+    time-zones: [Europe/San_Marino],
+  }
+"SN":
+  {
+    name: "Senegal",
+    languages: ["Wolof", "French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Dakar],
+  }
+"SO":
+  {
+    name: "Somalia",
+    languages: ["Somali", "Arabic"],
+    currency: "Somali Shilling (SOS)",
+    weekend: [Saturday, Sunday],
+    names: horn-african,
+    time-zones: [Africa/Mogadishu],
+  }
+"SR":
+  {
+    name: "Suriname",
+    languages: ["Dutch"],
+    currency: "Surinamese Dollar (SRD)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [America/Paramaribo],
+  }
+"SS":
+  {
+    name: "South Sudan",
+    languages: ["English"],
+    currency: "South Sudanese Pound (SSP)",
+    weekend: [Saturday, Sunday],
+    names: east-african,
+    time-zones: [Africa/Juba],
+  }
+"ST":
+  {
+    name: "São Tomé & Príncipe",
+    languages: ["Portuguese"],
+    currency: "São Tomé & Príncipe Dobra (STN)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Africa/Sao_Tome],
+  }
+"SV":
+  {
+    name: "El Salvador",
+    languages: ["Spanish"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/El_Salvador],
+  }
+"SX":
+  {
+    name: "Sint Maarten",
+    languages: ["English", "Dutch"],
+    currency: "Caribbean guilder (XCG)",
+    weekend: [Saturday, Sunday],
+    names: dutch,
+    time-zones: [America/Lower_Princes],
+  }
+"SY":
+  {
+    name: "Syria",
+    languages: ["Arabic"],
+    currency: "Syrian Pound (SYP)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Damascus],
+  }
+"SZ":
+  {
+    name: "Eswatini",
+    languages: ["English", "Swati"],
+    currency: "Swazi Lilangeni (SZL)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Mbabane],
+  }
+"TC":
+  {
+    name: "Turks & Caicos Islands",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Grand_Turk],
+  }
+"TD":
+  {
+    name: "Chad",
+    languages: ["Arabic", "French"],
+    currency: "Central African CFA Franc (XAF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Ndjamena],
+  }
+"TG":
+  {
+    name: "Togo",
+    languages: ["French"],
+    currency: "West African CFA Franc (XOF)",
+    weekend: [Saturday, Sunday],
+    names: west-african,
+    time-zones: [Africa/Lome],
+  }
+"TH":
+  {
+    name: "Thailand",
+    languages: ["Thai"],
+    currency: "Thai Baht (THB)",
+    weekend: [Saturday, Sunday],
+    names: thai,
+    time-zones: [Asia/Bangkok],
+  }
+"TJ":
+  {
+    name: "Tajikistan",
+    languages: ["Tajik"],
+    currency: "Tajikistani Somoni (TJS)",
+    weekend: [Saturday, Sunday],
+    names: persian,
+    time-zones: [Asia/Dushanbe],
+  }
+"TK":
+  {
+    name: "Tokelau",
+    languages: ["Tokelauan", "English"],
+    currency: "New Zealand Dollar (NZD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Fakaofo],
+  }
+"TL":
+  {
+    name: "Timor-Leste",
+    languages: ["Portuguese", "Tetum"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: portuguese,
+    time-zones: [Asia/Dili],
+  }
+"TM":
+  {
+    name: "Turkmenistan",
+    languages: ["Turkmen"],
+    currency: "Turkmenistani Manat (TMT)",
+    weekend: [Saturday, Sunday],
+    names: uzbek,
+    time-zones: [Asia/Ashgabat, Asia/Ashkhabad],
+  }
+"TN":
+  {
+    name: "Tunisia",
+    languages: ["Arabic", "French"],
+    currency: "Tunisian Dinar (TND)",
+    weekend: [Saturday, Sunday],
+    names: arabic,
+    time-zones: [Africa/Tunis],
+  }
+"TO":
+  {
+    name: "Tonga",
+    languages: ["Tongan", "English"],
+    currency: "Tongan Paʻanga (TOP)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Tongatapu],
+  }
+"TR":
+  {
+    name: "Türkiye",
+    languages: ["Turkish"],
+    currency: "Turkish Lira (TRY)",
+    weekend: [Saturday, Sunday],
+    names: turkish,
+    time-zones: [Europe/Istanbul, Turkey, Asia/Istanbul],
+  }
+"TT":
+  {
+    name: "Trinidad & Tobago",
+    languages: ["English"],
+    currency: "Trinidad & Tobago Dollar (TTD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Port_of_Spain],
+  }
+"TV":
+  {
+    name: "Tuvalu",
+    languages: ["Tuvalu", "English"],
+    currency: "Australian Dollar (AUD)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Funafuti],
+  }
+"TW":
+  {
+    name: "Taiwan",
+    languages: ["Chinese", "Min Nan Chinese", "Hakka Chinese"],
+    currency: "New Taiwan Dollar (TWD)",
+    weekend: [Saturday, Sunday],
+    names: chinese,
+    time-zones: [Asia/Taipei],
+  }
+"TZ":
+  {
+    name: "Tanzania",
+    languages: ["Swahili", "English"],
+    currency: "Tanzanian Shilling (TZS)",
+    weekend: [Saturday, Sunday],
+    names: east-african,
+    time-zones: [Africa/Dar_es_Salaam],
+  }
+"UA":
+  {
+    name: "Ukraine",
+    languages: ["Ukrainian", "Russian"],
+    currency: "Ukrainian Hryvnia (UAH)",
+    weekend: [Saturday, Sunday],
+    names: ukrainian,
+    time-zones: [Europe/Simferopol, Europe/Kyiv, Europe/Kiev],
+  }
+"UG":
+  {
+    name: "Uganda",
+    languages: ["Swahili", "English"],
+    currency: "Ugandan Shilling (UGX)",
+    weekend: [Sunday],
+    names: east-african,
+    time-zones: [Africa/Kampala],
+  }
+"UM":
+  {
+    name: "U.S. Outlying Islands",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [Pacific/Midway, Pacific/Wake],
+  }
+"US":
+  {
+    name: "United States",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones:
+      [
+        America/New_York,
+        America/Detroit,
+        America/Kentucky/Louisville,
+        America/Kentucky/Monticello,
+        America/Indiana/Indianapolis,
+        America/Indiana/Vincennes,
+        America/Indiana/Winamac,
+        America/Indiana/Marengo,
+        America/Indiana/Petersburg,
+        America/Indiana/Vevay,
+        America/Chicago,
+        America/Indiana/Tell_City,
+        America/Indiana/Knox,
+        America/Menominee,
+        America/North_Dakota/Center,
+        America/North_Dakota/New_Salem,
+        America/North_Dakota/Beulah,
+        America/Denver,
+        America/Boise,
+        America/Phoenix,
+        America/Los_Angeles,
+        America/Anchorage,
+        America/Juneau,
+        America/Sitka,
+        America/Metlakatla,
+        America/Yakutat,
+        America/Nome,
+        America/Adak,
+        Pacific/Honolulu,
+        US/Eastern,
+        US/Central,
+        US/Mountain,
+        US/Pacific,
+      ],
+  }
+"UY":
+  {
+    name: "Uruguay",
+    languages: ["Spanish"],
+    currency: "Uruguayan Peso (UYU)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Montevideo],
+  }
+"UZ":
+  {
+    name: "Uzbekistan",
+    languages: ["Uzbek"],
+    currency: "Uzbekistani Som (UZS)",
+    weekend: [Saturday, Sunday],
+    names: uzbek,
+    time-zones: [Asia/Samarkand, Asia/Tashkent],
+  }
+"VA":
+  {
+    name: "Vatican City",
+    languages: ["Italian"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: italian,
+    time-zones: [Europe/Vatican],
+  }
+"VC":
+  {
+    name: "St. Vincent & Grenadines",
+    languages: ["English"],
+    currency: "East Caribbean Dollar (XCD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/St_Vincent],
+  }
+"VE":
+  {
+    name: "Venezuela",
+    languages: ["Spanish"],
+    currency: "Venezuelan Bolívar (VES)",
+    weekend: [Saturday, Sunday],
+    names: spanish,
+    time-zones: [America/Caracas],
+  }
+"VG":
+  {
+    name: "British Virgin Islands",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/Tortola],
+  }
+"VI":
+  {
+    name: "U.S. Virgin Islands",
+    languages: ["English"],
+    currency: "US Dollar (USD)",
+    weekend: [Saturday, Sunday],
+    names: english,
+    time-zones: [America/St_Thomas],
+  }
+"VN":
+  {
+    name: "Vietnam",
+    languages: ["Vietnamese"],
+    currency: "Vietnamese Dong (VND)",
+    weekend: [Saturday, Sunday],
+    names: vietnamese,
+    time-zones: [Asia/Ho_Chi_Minh, Asia/Saigon],
+  }
+"VU":
+  {
+    name: "Vanuatu",
+    languages: ["Bislama", "English", "French"],
+    currency: "Vanuatu Vatu (VUV)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Efate],
+  }
+"WF":
+  {
+    name: "Wallis & Futuna",
+    languages: ["French"],
+    currency: "CFP Franc (XPF)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Pacific/Wallis],
+  }
+"WS":
+  {
+    name: "Samoa",
+    languages: ["Samoan", "English"],
+    currency: "Samoan Tala (WST)",
+    weekend: [Saturday, Sunday],
+    names: international,
+    time-zones: [Pacific/Apia],
+  }
+"YE":
+  {
+    name: "Yemen",
+    languages: ["Arabic"],
+    currency: "Yemeni Rial (YER)",
+    weekend: [Friday, Saturday],
+    names: arabic,
+    time-zones: [Asia/Aden],
+  }
+"YT":
+  {
+    name: "Mayotte",
+    languages: ["French"],
+    currency: "Euro (EUR)",
+    weekend: [Saturday, Sunday],
+    names: french,
+    time-zones: [Indian/Mayotte],
+  }
+"ZA":
+  {
+    name: "South Africa",
+    languages: ["English"],
+    currency: "South African Rand (ZAR)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Johannesburg],
+  }
+"ZM":
+  {
+    name: "Zambia",
+    languages: ["English"],
+    currency: "Zambian Kwacha (ZMW)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Lusaka],
+  }
+"ZW":
+  {
+    name: "Zimbabwe",
+    languages: ["Shona", "English", "North Ndebele"],
+    currency: "Zimbabwean Gold (ZWG)",
+    weekend: [Saturday, Sunday],
+    names: southern-african,
+    time-zones: [Africa/Harare],
+  }

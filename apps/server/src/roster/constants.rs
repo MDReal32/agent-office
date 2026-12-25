@@ -78,7 +78,7 @@ model: fable for the hardest design, judgement and review, opus for programming 
 backupModel: the model the agent goes on with when its own is unavailable or its limit is reached, always another one: opus behind fable, sonnet behind opus, opus behind sonnet or haiku; null only when model is null.
 effort: how hard it thinks: xhigh for programming, design and review, high for other work that needs care, medium or low for quick simple work, or null for the model's own default.
 tools: the fewest Claude Code tools the role needs, from Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch, NotebookEdit, TodoWrite; an empty list gives it every tool. A role that only reads and reports gets no Edit, Write or Bash.
-person: a believable first name unlike the other agents' names, a gender, and a look: hex colours for skin, hair, top and bottom, a hair style, glasses, and a beard only for a man.
+person: a believable first name, common where the company is and unlike the other agents' names, a gender, and a look: hex colours for skin, hair, top and bottom, a hair style, glasses, and a beard only for a man.
 instructions: the agent's system prompt in Markdown, written to the agent as \"You are…\": its role, what it owns, how it works in this workspace, what it hands back, and what it leaves to others. Ground it in the workspace's own notes when they are given.";
 
 /// What every agent template's instructions end with, after those of its role.

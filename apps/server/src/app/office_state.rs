@@ -6,6 +6,7 @@ use crate::activity::activity_service::ActivityService;
 use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::superadmin_service::SuperadminService;
+use crate::company::company_facts::CompanyFacts;
 use crate::database::office_database::OfficeDatabase;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
@@ -28,6 +29,7 @@ use crate::workspace::office_config::OfficeConfig;
 pub struct OfficeState {
     pub workspace_root: Arc<PathBuf>,
     pub config: Arc<OfficeConfig>,
+    pub company: Arc<CompanyFacts>,
     pub settings: Arc<OfficeSettings>,
     pub database: OfficeDatabase,
     pub access_tokens: Arc<AccessTokensService>,

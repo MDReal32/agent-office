@@ -1,0 +1,293 @@
+international:
+  female: [Maya, Nina, Sara, Lina, Emma, Anna, Julia, Elena, Mira, Nora, Sofia, Clara, Eva, Lena]
+  male: [Leo, Adam, Daniel, Alex, Max, Noah, David, Martin, Oscar, Felix, Simon, Victor, Thomas, Marcus]
+azerbaijani:
+  female: [Nadia, Sevda, Leyla, Nigar, Aylin, Lala, Rena, Gunel, Fidan, Selin, Aysel, Narmin, Sabina, Konul]
+  male: [Orkhan, Kamran, Samir, Elvin, Farid, Rashad, Tural, Emin, Murad, Zaur, Vugar, Anar, Ilgar, Ramin]
+turkish:
+  female: [Zeynep, Elif, Ayşe, Selin, Merve, Esra, Defne, Ceren, Derya, Ebru, Melis, Pınar, Gizem, Aslı]
+  male: [Mehmet, Emre, Can, Burak, Murat, Kerem, Ozan, Serkan, Tolga, Onur, Kaan, Cem, Barış, Hakan]
+persian:
+  female: [Maryam, Shirin, Parisa, Niloufar, Yasaman, Laleh, Roya, Sahar, Azadeh, Mina, Golnaz, Setareh, Nasrin, Leila]
+  male: [Reza, Dariush, Kaveh, Arash, Behnam, Farhad, Siavash, Navid, Babak, Omid, Kian, Mehdi, Hamid, Saeed]
+afghan:
+  female:
+    [
+      Zarghona,
+      Farzana,
+      Malalai,
+      Shabnam,
+      Laila,
+      Nilofar,
+      Freshta,
+      Palwasha,
+      Storai,
+      Hosna,
+      Mursal,
+      Zohra,
+      Wajiha,
+      Spozhmai,
+    ]
+  male: [Ahmad, Najib, Zmarai, Farhad, Hamid, Wahid, Jawid, Rahim, Khalid, Mirwais, Naweed, Fawad, Tariq, Baryalai]
+arabic:
+  female: [Layla, Fatima, Noor, Mariam, Huda, Salma, Amina, Rania, Yasmin, Dalia, Hanan, Samira, Zainab, Reem]
+  male: [Omar, Khalid, Youssef, Ahmed, Tariq, Karim, Hassan, Ali, Faisal, Sami, Nabil, Rami, Mahmoud, Ziad]
+hebrew:
+  female: [Noa, Tamar, Yael, Maya, Shira, Michal, Adi, Talia, Hila, Rotem, Efrat, Liat, Avigail, Inbar]
+  male: [Yossi, Amit, Daniel, Eitan, Noam, Ori, Itai, Gal, Uri, Yonatan, Ariel, Nir, Omer, Tomer]
+russian:
+  female: [Anna, Olga, Ekaterina, Maria, Irina, Svetlana, Tatiana, Natalia, Daria, Elena, Polina, Ksenia, Alina, Yulia]
+  male: [Ivan, Dmitry, Sergey, Alexey, Mikhail, Andrey, Nikolay, Pavel, Maxim, Artyom, Kirill, Roman, Oleg, Viktor]
+ukrainian:
+  female:
+    [
+      Oksana,
+      Olena,
+      Iryna,
+      Kateryna,
+      Natalia,
+      Yulia,
+      Sofiia,
+      Daryna,
+      Larysa,
+      Tetiana,
+      Solomiia,
+      Halyna,
+      Bohdana,
+      Anastasiia,
+    ]
+  male: [Taras, Andriy, Oleksandr, Bohdan, Dmytro, Mykola, Serhiy, Yuriy, Vasyl, Ostap, Roman, Petro, Maksym, Ihor]
+kazakh:
+  female: [Aigerim, Dana, Aliya, Zhanna, Saule, Madina, Ainur, Gulnara, Asel, Kamila, Aizhan, Botagoz, Dinara, Zarina]
+  male: [Nurlan, Arman, Timur, Daniyar, Yerlan, Askar, Ruslan, Aidos, Marat, Bauyrzhan, Sanzhar, Kairat, Olzhas, Alibek]
+uzbek:
+  female:
+    [Dilnoza, Nilufar, Gulnora, Madina, Zulfiya, Malika, Feruza, Kamola, Shahnoza, Nargiza, Sevara, Lola, Umida, Barno]
+  male: [Jasur, Aziz, Sherzod, Bobur, Rustam, Otabek, Farrukh, Sardor, Ulugbek, Timur, Akmal, Davron, Jamshid, Botir]
+georgian:
+  female: [Nino, Tamar, Ana, Mariam, Ketevan, Natia, Salome, Eka, Lika, Maka, Teona, Nana, Khatia, Sopho]
+  male: [Giorgi, Levan, Irakli, Davit, Luka, Zurab, Nika, Vakhtang, Lasha, Sandro, Tornike, Beka, Otar, Archil]
+armenian:
+  female: [Ani, Lilit, Mariam, Anahit, Narine, Gayane, Nare, Hasmik, Lusine, Karine, Astghik, Tatev, Sona, Shushan]
+  male: [Armen, Tigran, Hayk, Aram, Davit, Gor, Narek, Vahan, Karen, Ara, Suren, Levon, Artur, Samvel]
+indian:
+  female: [Priya, Ananya, Kavya, Neha, Pooja, Divya, Shreya, Meera, Isha, Anjali, Lakshmi, Ritu, Sunita, Nandini]
+  male: [Arjun, Rahul, Vikram, Rohan, Amit, Karthik, Sanjay, Aditya, Nikhil, Ravi, Suresh, Manish, Varun, Deepak]
+pakistani:
+  female: [Ayesha, Fatima, Sana, Hina, Zainab, Maryam, Amna, Sadia, Rabia, Nida, Mehwish, Bushra, Iqra, Saima]
+  male: [Ali, Usman, Bilal, Hamza, Imran, Faisal, Asad, Kamran, Saad, Zeeshan, Adnan, Fahad, Junaid, Waqas]
+bengali:
+  female: [Nusrat, Farzana, Tahmina, Sharmin, Sadia, Tania, Rumana, Shirin, Mitu, Sumaiya, Nasrin, Jannat, Ruma, Afsana]
+  male: [Rafiq, Tanvir, Arif, Sohel, Imran, Mahmud, Shakib, Rashed, Kamal, Nayeem, Fahim, Jahid, Masud, Rubel]
+chinese:
+  female: [Mei, Xiu, Ling, Fang, Yan, Jing, Na, Hui, Lan, Qing, Yu, Xia, Ying, Dan]
+  male: [Wei, Jun, Ming, Hao, Lei, Bo, Tao, Feng, Jian, Peng, Gang, Kai, Chao, Long]
+japanese:
+  female: [Yuki, Sakura, Haruka, Aoi, Naomi, Keiko, Emi, Ayaka, Misaki, Yui, Rina, Akiko, Mai, Kaori]
+  male: [Haruto, Kenji, Takumi, Hiroshi, Daiki, Ryo, Shota, Kenta, Yuto, Satoshi, Naoki, Kazuki, Makoto, Akira]
+korean:
+  female:
+    [Ji-woo, Seo-yeon, Min-ji, Ha-eun, Soo-jin, Yuna, Eun-ji, Hye-jin, Ji-min, Da-eun, So-hee, Na-yeon, Bo-ra, Yeon-woo]
+  male:
+    [
+      Min-jun,
+      Ji-ho,
+      Seung-ho,
+      Hyun-woo,
+      Joon,
+      Dong-hyun,
+      Sung-min,
+      Tae-yang,
+      Jin-woo,
+      Woo-jin,
+      Jae-hyun,
+      Young-ho,
+      Ki-tae,
+      Sang-woo,
+    ]
+mongolian:
+  female:
+    [
+      Oyuna,
+      Altantsetseg,
+      Bolormaa,
+      Narantuya,
+      Sarnai,
+      Enkhtuya,
+      Solongo,
+      Tuya,
+      Nomin,
+      Khulan,
+      Uyanga,
+      Ariunaa,
+      Zaya,
+      Munkhtsetseg,
+    ]
+  male:
+    [Bat, Temuulen, Ganbaatar, Bold, Batbayar, Tuguldur, Enkhbat, Naran, Anand, Bilguun, Munkh, Sukhbat, Ganzorig, Dorj]
+vietnamese:
+  female: [Linh, Lan, Huong, Mai, Thao, Trang, Ngoc, Hoa, Phuong, Thu, Hanh, Yen, Nhung, Quynh]
+  male: [Minh, Tuan, Duc, Hung, Nam, Long, Khoa, Quang, Huy, Son, Thanh, Phong, Hai, Bao]
+thai:
+  female: [Ploy, Nok, Fah, Kanya, Malee, Suda, Ratana, Dao, Pim, Araya, Nicha, Lamai, Siriporn, Wanida]
+  male: [Somchai, Anan, Niran, Krit, Chai, Somsak, Prasert, Arthit, Tawan, Nattapong, Kittisak, Wichai, Surasak, Pong]
+khmer:
+  female:
+    [Sophea, Bopha, Channary, Kunthea, Sreymom, Rachana, Chanthou, Sokha, Leakena, Thida, Maly, Romdoul, Vanna, Dara]
+  male: [Sovann, Rithy, Vuthy, Samnang, Sopheap, Virak, Chan, Makara, Bunthoeun, Kosal, Piseth, Phirun, Seyha, Narith]
+burmese:
+  female: [Thida, Khin, Su, Aye, Hnin, May, Phyu, Wai, Nilar, Ei, Moe, Yadanar, Zin, Thandar]
+  male: [Aung, Kyaw, Zaw, Min, Htet, Thura, Naing, Ko, Myo, Hein, Win, Soe, Tun, Nyan]
+indonesian:
+  female: [Siti, Dewi, Putri, Ayu, Rina, Indah, Wulan, Ratna, Fitri, Lestari, Nur, Kartika, Maya, Intan]
+  male: [Budi, Agus, Rizky, Andi, Dimas, Bayu, Arif, Hendra, Eko, Fajar, Joko, Yusuf, Adi, Reza]
+filipino:
+  female: [Maria, Angelica, Liza, Grace, Jasmine, Rosa, Cristina, Joy, Bea, Camille, Tala, Lourdes, Marisol, Althea]
+  male: [Jose, Miguel, Paolo, Rafael, Carlo, Jun, Marco, Emilio, Ramon, Angelo, Dante, Gabriel, Rico, Andres]
+german:
+  female: [Anna, Lena, Katharina, Julia, Laura, Hannah, Sophie, Lea, Claudia, Johanna, Franziska, Greta, Miriam, Ute]
+  male: [Lukas, Jonas, Felix, Stefan, Matthias, Tobias, Florian, Jan, Markus, Andreas, Philipp, Moritz, Sebastian, Karl]
+french:
+  female: [Camille, Léa, Chloé, Manon, Claire, Sophie, Juliette, Élodie, Margaux, Inès, Amélie, Céline, Hélène, Louise]
+  male: [Lucas, Hugo, Antoine, Julien, Mathieu, Nicolas, Pierre, Thomas, Louis, Benoît, Olivier, Maxime, Étienne, Rémi]
+dutch:
+  female: [Sanne, Lotte, Anouk, Fleur, Eva, Femke, Maud, Iris, Marieke, Roos, Noor, Annelies, Tess, Merel]
+  male: [Daan, Sem, Bram, Thijs, Jeroen, Lars, Sander, Ruben, Pieter, Joost, Maarten, Niels, Koen, Wouter]
+english:
+  female: [Emily, Olivia, Charlotte, Grace, Sophie, Hannah, Lucy, Alice, Rachel, Megan, Claire, Zoe, Abigail, Laura]
+  male: [James, Oliver, Jack, Harry, William, Ben, Sam, Matthew, Ryan, Luke, Ethan, Andrew, Nathan, Peter]
+spanish:
+  female: [Lucía, María, Carmen, Paula, Laura, Marta, Elena, Sofía, Valentina, Camila, Isabel, Ana, Claudia, Daniela]
+  male: [Carlos, Javier, Alejandro, Diego, Miguel, Pablo, Luis, Andrés, Sergio, Mateo, Fernando, Álvaro, Jorge, Ricardo]
+portuguese:
+  female:
+    [Ana, Beatriz, Mariana, Inês, Carolina, Joana, Sofia, Catarina, Larissa, Fernanda, Camila, Rita, Luísa, Helena]
+  male: [João, Pedro, Tiago, Rafael, Miguel, Gustavo, Bruno, Lucas, André, Diogo, Felipe, Rui, Nuno, Caio]
+italian:
+  female:
+    [
+      Giulia,
+      Francesca,
+      Chiara,
+      Sara,
+      Martina,
+      Elisa,
+      Valentina,
+      Alessia,
+      Federica,
+      Paola,
+      Ilaria,
+      Silvia,
+      Bianca,
+      Sofia,
+    ]
+  male:
+    [
+      Marco,
+      Luca,
+      Matteo,
+      Alessandro,
+      Andrea,
+      Davide,
+      Lorenzo,
+      Giovanni,
+      Paolo,
+      Stefano,
+      Simone,
+      Riccardo,
+      Pietro,
+      Fabio,
+    ]
+polish:
+  female:
+    [
+      Zofia,
+      Agnieszka,
+      Katarzyna,
+      Magdalena,
+      Julia,
+      Ewa,
+      Joanna,
+      Maja,
+      Karolina,
+      Monika,
+      Aleksandra,
+      Dorota,
+      Hanna,
+      Natalia,
+    ]
+  male: [Jakub, Piotr, Tomasz, Krzysztof, Michał, Paweł, Marek, Adam, Kamil, Wojciech, Mateusz, Bartosz, Jan, Grzegorz]
+czech:
+  female: [Tereza, Jana, Lucie, Kateřina, Petra, Eva, Markéta, Barbora, Veronika, Klára, Hana, Lenka, Zuzana, Adéla]
+  male: [Jakub, Tomáš, Jan, Petr, Martin, Ondřej, Lukáš, Pavel, Marek, David, Filip, Vojtěch, Michal, Radek]
+hungarian:
+  female: [Zsófia, Eszter, Anna, Katalin, Réka, Judit, Dóra, Nóra, Ágnes, Boglárka, Lilla, Ildikó, Orsolya, Emese]
+  male: [Bence, Gábor, László, Balázs, Máté, Zoltán, András, Péter, Tamás, István, Dávid, Ádám, Attila, Gergő]
+romanian:
+  female:
+    [Ioana, Maria, Andreea, Elena, Alexandra, Raluca, Cristina, Ana, Diana, Mihaela, Simona, Irina, Corina, Roxana]
+  male: [Andrei, Mihai, Alexandru, Ștefan, Radu, Bogdan, Cristian, Vlad, Ionuț, Gabriel, Florin, Dan, Călin, Răzvan]
+bulgarian:
+  female:
+    [
+      Elena,
+      Maria,
+      Desislava,
+      Ivana,
+      Gergana,
+      Radostina,
+      Milena,
+      Petya,
+      Viktoria,
+      Nadezhda,
+      Tsvetelina,
+      Daniela,
+      Yana,
+      Ralitsa,
+    ]
+  male: [Georgi, Ivan, Dimitar, Nikolay, Petar, Stoyan, Hristo, Boris, Plamen, Kiril, Martin, Aleksandar, Todor, Vasil]
+south-slavic:
+  female: [Ana, Marija, Jelena, Milica, Ivana, Katarina, Maja, Tijana, Lejla, Petra, Sanja, Dunja, Nataša, Tea]
+  male: [Marko, Nikola, Stefan, Luka, Ivan, Milan, Petar, Filip, Damir, Goran, Dejan, Vedran, Adnan, Jovan]
+albanian:
+  female: [Arta, Besa, Elira, Drita, Teuta, Vjosa, Blerta, Ermira, Liridona, Mimoza, Albana, Jonida, Era, Valbona]
+  male: [Arben, Ilir, Driton, Besnik, Agron, Artan, Genti, Fatos, Luan, Bledar, Endrit, Altin, Dardan, Erion]
+greek:
+  female:
+    [Maria, Eleni, Katerina, Sofia, Dimitra, Ioanna, Anna, Georgia, Vasiliki, Christina, Despina, Danae, Zoe, Irini]
+  male:
+    [
+      Giorgos,
+      Nikos,
+      Yannis,
+      Kostas,
+      Dimitris,
+      Alexandros,
+      Christos,
+      Panagiotis,
+      Stavros,
+      Vasilis,
+      Petros,
+      Thanasis,
+      Michalis,
+      Spyros,
+    ]
+nordic:
+  female: [Ingrid, Astrid, Freja, Sigrid, Maja, Linnea, Elin, Signe, Kirsten, Hanna, Karin, Solveig, Aino, Ida]
+  male: [Erik, Lars, Magnus, Anders, Nils, Bjørn, Oskar, Henrik, Johan, Mikkel, Sven, Axel, Jonas, Olav]
+baltic:
+  female: [Laura, Liga, Anna, Kristina, Ieva, Marta, Inese, Rasa, Kadri, Liis, Egle, Daina, Ruta, Maarja]
+  male: [Janis, Andris, Tomas, Martin, Mantas, Juris, Jonas, Rein, Karlis, Lukas, Tanel, Edgars, Paulius, Urmas]
+west-african:
+  female: [Amina, Aisha, Ama, Chioma, Fatou, Ngozi, Efua, Aminata, Abena, Folake, Mariam, Adaeze, Akosua, Kadiatou]
+  male: [Kwame, Chinedu, Emeka, Kofi, Ibrahim, Moussa, Tunde, Mamadou, Kwesi, Obinna, Sekou, Yaw, Femi, Ousmane]
+east-african:
+  female: [Wanjiku, Amina, Neema, Achieng, Zawadi, Grace, Rehema, Aline, Nakato, Asha, Njeri, Diane, Halima, Imani]
+  male: [Juma, Kamau, Baraka, Otieno, Joseph, Hamisi, Mugisha, Kiprop, Emmanuel, Daudi, Okello, Eric, Mwangi, Salim]
+horn-african:
+  female: [Hanna, Selam, Tigist, Hodan, Meron, Bethlehem, Amina, Rahel, Hirut, Ifrah, Saba, Almaz, Ayan, Helen]
+  male: [Dawit, Yonas, Abdi, Tesfaye, Samuel, Bereket, Mohamed, Henok, Kebede, Yusuf, Mulugeta, Elias, Farah, Abel]
+southern-african:
+  female:
+    [Thandiwe, Naledi, Lerato, Zanele, Nomsa, Palesa, Ayanda, Rudo, Precious, Tariro, Lindiwe, Annelie, Kagiso, Chipo]
+  male: [Sipho, Thabo, Mandla, Tendai, Bongani, Kabelo, Lwazi, Tatenda, Johan, Themba, Mpho, Farai, Pieter, Siyabonga]

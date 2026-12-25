@@ -1,3 +1,7 @@
+## Where we are
+
+{{company}} works from {{country}}, in the time zone {{time-zone}}. Its customers are in {{market}}, people around it speak {{language}}, it counts in {{currency}} and its weekend is {{weekend}}. This is what the office could tell by itself: where the company brief, the project or a founder says otherwise, they are right.
+
 ## Before you start
 
 - Read the company brief, `.claude/office/company-brief.md`, when there is one: who the customers are, how the company earns its money, how it speaks, and which rules it has to keep. Then read the project's `CLAUDE.md` and those of its rules, docs and past decisions that touch the task.

@@ -22,6 +22,8 @@ pub enum SetupError {
     Read { file: PathBuf, problem: String },
     #[error("Couldn't write {}: {problem}", .file.display())]
     Write { file: PathBuf, problem: String },
+    #[error("Couldn't prepare the office's starting agents: {0}")]
+    StartingAgents(String),
     #[error("Couldn't find the folder setup runs in: {0}")]
     CurrentDirectory(#[source] std::io::Error),
     #[error("Couldn't find the office's own executable: {0}")]

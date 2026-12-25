@@ -108,6 +108,7 @@ impl TestOffice {
             database,
             github: GithubService::with_endpoints(github).unwrap(),
             environment,
+            time_zone: Some("Asia/Baku".to_owned()),
             claude: claude.starter(),
             programs: programs.runner(),
         })

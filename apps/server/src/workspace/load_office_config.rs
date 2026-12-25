@@ -38,6 +38,7 @@ mod tests {
     use super::load_office_config;
     use crate::claude::effort_level::EffortLevel;
     use crate::workspace::assistant_config::AssistantConfig;
+    use crate::workspace::company_config::CompanyConfig;
     use crate::workspace::constants::OFFICE_CONFIG_FILE;
     use crate::workspace::coordinator_config::CoordinatorConfig;
     use crate::workspace::office_config::OfficeConfig;
@@ -57,6 +58,14 @@ coordinator:
   instructions: .claude/office/coordinator-instructions.md
 assistant:
   person: .claude/office/assistant.md
+company:
+  name: Example
+  country: AF
+  market: Central Asia
+  language: Dari
+  currency: AFN
+  time-zone: Asia/Kabul
+  weekend: Friday
 rooms:
   management: [pm, ba]
   lab: []
@@ -109,6 +118,15 @@ writers:
                 },
                 assistant: AssistantConfig {
                     person: Some(".claude/office/assistant.md".to_owned()),
+                },
+                company: CompanyConfig {
+                    name: Some("Example".to_owned()),
+                    country: Some("AF".to_owned()),
+                    market: Some("Central Asia".to_owned()),
+                    language: Some("Dari".to_owned()),
+                    currency: Some("AFN".to_owned()),
+                    time_zone: Some("Asia/Kabul".to_owned()),
+                    weekend: Some("Friday".to_owned()),
                 },
                 rooms: IndexMap::from([
                     ("management".to_owned(), strings(&["pm", "ba"])),
@@ -208,6 +226,10 @@ writers:
             (
                 "coordinator:\n  agent: pm-coordinator\nroom: {}\n",
                 "room: is not a setting the office reads",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\ncompany:\n  country: Afghanistan\n",
+                "company.country: must be a country's two-letter code",
             ),
             (
                 "departments: docs\ncoordinator:\n  agent: pm-coordinator\n",

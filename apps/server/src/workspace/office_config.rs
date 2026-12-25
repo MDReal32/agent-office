@@ -2,6 +2,7 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 
 use super::assistant_config::AssistantConfig;
+use super::company_config::CompanyConfig;
 use super::coordinator_config::CoordinatorConfig;
 use super::default_agents_path::default_agents_path;
 use super::sign_in_config::SignInConfig;
@@ -17,6 +18,8 @@ pub struct OfficeConfig {
     pub coordinator: CoordinatorConfig,
     #[serde(default)]
     pub assistant: AssistantConfig,
+    #[serde(default)]
+    pub company: CompanyConfig,
     #[serde(default)]
     pub rooms: IndexMap<String, Vec<String>>,
     #[serde(default, rename = "sign-in")]

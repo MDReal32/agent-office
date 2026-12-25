@@ -11,6 +11,7 @@ pub mod is_bare_host;
 pub mod office_settings;
 pub mod read_environment;
 pub mod read_saved_settings;
+pub mod read_time_zone;
 pub mod resolve_office_settings;
 pub mod save_settings;
 pub mod saved_settings;

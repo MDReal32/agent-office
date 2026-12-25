@@ -59,7 +59,7 @@ async fn has_hr_write_the_pull_request_opens_it_and_leaves_the_checkout_alone() 
     assert!(programs.read_committed(OFFICE_CONFIG_FILE).contains("lab: [research]"));
     let options = office.office.claude.started().pop().unwrap();
     assert_eq!(options.setting_sources, ["project"]);
-    assert!(options.append_system_prompt.contains("You are Nadia"));
+    assert!(options.append_system_prompt.contains("You look after that team"));
     assert_eq!(options.system_prompt, None);
     assert_eq!(options.tools.unwrap(), ["Read", "Grep", "Glob"]);
     assert_eq!(

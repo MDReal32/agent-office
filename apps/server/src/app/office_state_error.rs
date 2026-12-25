@@ -11,6 +11,8 @@ pub enum OfficeStateError {
     Database(#[from] DatabaseError),
     #[error(transparent)]
     Session(#[from] SessionError),
+    #[error("couldn't tell where the company works from: {0}")]
+    Company(String),
     #[error("couldn't draw the hook's key: {0}")]
     HookKey(getrandom::Error),
 }
