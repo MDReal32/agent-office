@@ -1,10 +1,10 @@
 use serde_json::{Value, json};
 
+use super::agent_session::AgentSession;
+use super::claude_error::ClaudeError;
 use super::constants::BACKUP_MODEL_PROMPT;
-use crate::claude::agent_session::AgentSession;
-use crate::claude::claude_error::ClaudeError;
-use crate::claude::messages::claude_message::ClaudeMessage;
-use crate::claude::user_message::user_message;
+use super::messages::claude_message::ClaudeMessage;
+use super::user_message::user_message;
 
 /// Moves a session to its backup model, once, when a turn ends because its model's limit is reached or
 /// the plan doesn't cover it. Claude Code changes models by itself only when one is overloaded or gone.

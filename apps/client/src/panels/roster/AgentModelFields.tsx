@@ -1,6 +1,6 @@
 import { AGENT_EFFORTS, type RosterAgent } from "@agent-office/api";
 
-import { FIELD_CLASS, LABEL_CLASS } from "./const";
+import { FIELD_CLASS, LABEL_CLASS } from "../form/const";
 import { listModelChoices } from "./list-model-choices";
 
 type AgentModels = Pick<RosterAgent, "model" | "backupModel" | "effort">;

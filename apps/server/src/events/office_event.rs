@@ -88,6 +88,9 @@ pub enum OfficeEvent {
     /// An agent of the office proposed an agent for the founders to check and save.
     #[serde(rename = "roster.agent-proposed")]
     AgentProposed { proposal: AgentProposal },
+    /// The company brief or the study for it stands differently now, so an open page reads it again.
+    #[serde(rename = "brief.changed")]
+    BriefChanged,
 }
 
 #[cfg(test)]

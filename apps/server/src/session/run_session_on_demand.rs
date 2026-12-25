@@ -3,7 +3,6 @@ use std::sync::Arc;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
-use super::backup_model::BackupModel;
 use super::build_session_options::build_session_options;
 use super::describe_session_failure::describe_session_failure;
 use super::drive_session::drive_session;
@@ -13,6 +12,7 @@ use super::session_role::SessionRole;
 use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
 use super::settle_session_models::settle_session_models;
+use crate::claude::backup_model::BackupModel;
 use crate::claude::claude_host::ClaudeHost;
 
 /// Runs a lead's session while there is something to say in it. A prompt starts Claude Code, resuming

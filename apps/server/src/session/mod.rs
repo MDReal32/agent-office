@@ -5,7 +5,6 @@ pub mod agent_conversation_registry;
 pub mod agent_conversations_service;
 pub mod agent_message;
 pub mod agent_message_delivery;
-pub mod backup_model;
 pub mod build_agent_environment;
 pub mod build_agent_role;
 pub mod build_coordinator_role;

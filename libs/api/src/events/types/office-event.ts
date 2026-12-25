@@ -1,4 +1,5 @@
 import type { AgentProposedEvent } from "./agent-proposed-event";
+import type { BriefChangedEvent } from "./brief-changed-event";
 import type { ChatDeltaEvent } from "./chat-delta-event";
 import type { ChatMessageEvent } from "./chat-message-event";
 import type { ChatRestoredEvent } from "./chat-restored-event";
@@ -24,6 +25,7 @@ export type OfficeEvent =
   | OccupantLeftEvent
   | FloorPlanChangedEvent
   | AgentProposedEvent
+  | BriefChangedEvent
   | ChatMessageEvent
   | ChatRestoredEvent
   | ChatDeltaEvent

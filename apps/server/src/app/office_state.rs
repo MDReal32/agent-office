@@ -6,6 +6,7 @@ use crate::activity::activity_service::ActivityService;
 use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::superadmin_service::SuperadminService;
+use crate::brief::company_brief_service::CompanyBriefService;
 use crate::company::company_facts::CompanyFacts;
 use crate::database::office_database::OfficeDatabase;
 use crate::events::office_event_bus::OfficeEventBus;
@@ -38,6 +39,7 @@ pub struct OfficeState {
     pub agent_files: Arc<AgentFilesService>,
     pub superadmin: Arc<SuperadminService>,
     pub auth: Arc<AuthService>,
+    pub brief: Arc<CompanyBriefService>,
     pub chat: Arc<ChatService>,
     pub events: Arc<OfficeEventBus>,
     pub floor_plan: Arc<FloorPlanService>,

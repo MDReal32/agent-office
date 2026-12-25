@@ -1,8 +1,8 @@
-import type { AgentDraftAnswer, AgentDraftRequest, Room, Roster } from "@agent-office/api";
+import { type AgentDraftAnswer, type AgentDraftRequest, ROSTER_ROUTE, type Room, type Roster } from "@agent-office/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
-import { requestRoster } from "../../connection/request-roster";
+import { requestOffice } from "../../connection/request-office";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 
 /**
@@ -17,7 +17,7 @@ export const useRoster = (keeper: OfficeSessionKeeper, open: boolean, plannedRoo
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const response = await requestRoster(keeper, "");
+    const response = await requestOffice(keeper, ROSTER_ROUTE);
     const loaded: Roster = await response.json();
     setRoster(loaded);
   }, [keeper]);
@@ -38,7 +38,7 @@ export const useRoster = (keeper: OfficeSessionKeeper, open: boolean, plannedRoo
   const change = useCallback(
     async (path: string, method: string, body?: unknown) => {
       try {
-        await requestRoster(keeper, path, method, body);
+        await requestOffice(keeper, `${ROSTER_ROUTE}${path}`, method, body);
       } catch (refusal) {
         await reload().catch(error => setLoadError(describeError(error)));
         throw refusal;
@@ -50,7 +50,7 @@ export const useRoster = (keeper: OfficeSessionKeeper, open: boolean, plannedRoo
 
   const draftAgent = useCallback(
     async (request: AgentDraftRequest) => {
-      const response = await requestRoster(keeper, "/agent-drafts", "POST", request);
+      const response = await requestOffice(keeper, `${ROSTER_ROUTE}/agent-drafts`, "POST", request);
       const answer: AgentDraftAnswer = await response.json();
       return answer;
     },

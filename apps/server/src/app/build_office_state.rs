@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use super::office_state::OfficeState;
 use super::office_state_error::OfficeStateError;
@@ -10,6 +10,9 @@ use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::github_sign_ins_service::GithubSignInsService;
 use crate::auth::superadmin_service::SuperadminService;
+use crate::brief::brief_study::BriefStudy;
+use crate::brief::brief_study_service::BriefStudyService;
+use crate::brief::company_brief_service::CompanyBriefService;
 use crate::company::read_company_facts::read_company_facts;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
@@ -95,6 +98,18 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         agent_files: agent_files.clone(),
         rooms: rooms.clone(),
     });
+    let brief = Arc::new(CompanyBriefService {
+        workspace_root: workspace_root.clone(),
+        events: events.clone(),
+        studies: BriefStudyService {
+            workspace_root: workspace_root.clone(),
+            agent_environment: agent_environment.clone(),
+            claude: sources.claude.clone(),
+            programs: sources.programs.clone(),
+            company: company.clone(),
+        },
+        study: Mutex::new(BriefStudy::default()),
+    });
     let hiring = Arc::new(HiringService {
         workspace_root: workspace_root.clone(),
         agents_directory: PathBuf::from(&sources.config.agents),
@@ -161,6 +176,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         agent_files,
         superadmin,
         auth,
+        brief,
         chat,
         drafter,
         events,

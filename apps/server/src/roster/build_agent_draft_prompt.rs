@@ -25,6 +25,11 @@ pub fn build_agent_draft_prompt(context: &AgentDraftContext) -> Result<String, s
         },
         describe_company(context.company),
     ];
+    if let Some(brief) = context.company_brief {
+        parts.push(format!(
+            "The company brief:\n<company-brief>\n{brief}\n</company-brief>"
+        ));
+    }
     if let Some(notes) = context.project_notes {
         parts.push(format!(
             "The workspace's CLAUDE.md:\n<workspace-notes>\n{notes}\n</workspace-notes>"
@@ -108,6 +113,7 @@ mod tests {
             agents: &[agent],
             coordinator: "coordinator",
             company: &company(),
+            company_brief: None,
             project_notes: Some("Use Yarn."),
         })
         .unwrap();
@@ -139,6 +145,7 @@ mod tests {
             agents: &[],
             coordinator: "coordinator",
             company: &company(),
+            company_brief: None,
             project_notes: None,
         })
         .unwrap();

@@ -12,5 +12,6 @@ pub struct AgentDraftContext<'a> {
     pub agents: &'a [RosterAgent],
     pub coordinator: &'a str,
     pub company: &'a CompanyFacts,
+    pub company_brief: Option<&'a str>,
     pub project_notes: Option<&'a str>,
 }

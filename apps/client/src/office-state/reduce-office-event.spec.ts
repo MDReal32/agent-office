@@ -13,6 +13,14 @@ const replay = (count: number) =>
 const indexAfter = (type: string) => CAPTURED_OFFICE_EVENTS.findIndex(event => event.type === type) + 1;
 
 describe("reduceOfficeEvent", () => {
+  it("tells whoever shows the company brief each time it changes", () => {
+    const office = createOfficeState(CAPTURED_FLOOR_PLAN);
+    const changed = reduceOfficeEvent(office, { type: OFFICE_EVENT.briefChanged });
+    const changedAgain = reduceOfficeEvent(changed, { type: OFFICE_EVENT.briefChanged });
+
+    expect(new Set([office.briefChange, changed.briefChange, changedAgain.briefChange]).size).toBe(3);
+  });
+
   it("gives every occupant of the floor plan an idle desk", () => {
     const office = createOfficeState(CAPTURED_FLOOR_PLAN);
 

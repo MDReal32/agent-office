@@ -1,7 +1,7 @@
 import type { RosterRoom } from "@agent-office/api";
 
 import { formatRoomName } from "../../scene/format-room-name";
-import { BUTTON_CLASS } from "./const";
+import { BUTTON_CLASS } from "../form/const";
 
 interface RoomListProps {
   rooms: RosterRoom[];

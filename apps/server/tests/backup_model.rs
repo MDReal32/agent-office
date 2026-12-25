@@ -1,7 +1,7 @@
 mod support;
 
+use agent_office::claude::constants::BACKUP_MODEL_PROMPT;
 use agent_office::events::office_event::OfficeEvent;
-use agent_office::session::constants::BACKUP_MODEL_PROMPT;
 use serde_json::{Value, json};
 use support::chat_office::ChatOffice;
 use support::copy_test_workspace::copy_test_workspace;

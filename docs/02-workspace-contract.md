@@ -4,14 +4,15 @@ This page is what a repository must provide to be an agent office workspace. Eve
 
 ## What the workspace holds
 
-| Path                           | Fixed or configured        |
-| ------------------------------ | -------------------------- |
-| `.claude/office/office.yml`    | Fixed path                 |
-| `.claude/agents/*.md`          | `agents`                   |
-| The coordinator's person file  | `coordinator.person`       |
-| The coordinator's instructions | `coordinator.instructions` |
-| The assistant's person file    | `assistant.person`         |
-| `.claude/settings.json`        | Claude Code's own          |
+| Path                              | Fixed or configured        |
+| --------------------------------- | -------------------------- |
+| `.claude/office/office.yml`       | Fixed path                 |
+| `.claude/office/company-brief.md` | Fixed path, optional       |
+| `.claude/agents/*.md`             | `agents`                   |
+| The coordinator's person file     | `coordinator.person`       |
+| The coordinator's instructions    | `coordinator.instructions` |
+| The assistant's person file       | `assistant.person`         |
+| `.claude/settings.json`           | Claude Code's own          |
 
 `agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, with a name people have in the company's country, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
@@ -102,6 +103,29 @@ writers:
 
 An agent listed under `writers` may use the file tools inside its `paths`, run its `programs` with any arguments and its `commands` exactly as written; with `clean-checkout: true`, a request to it waits until no other agent or session is working and the checkout is clean, pushed and on a branch with an upstream. Listing a program trusts the agent with everything that program can do, and `git` or a shell can run any other, so list only what the agent needs. Narrower checks on those programs, such as which git and `gh` subcommands an agent may run, belong to the workspace's own hooks, not to the office.
 
+## The company brief
+
+`.claude/office/company-brief.md` says what everyone working for the company must know: what it does, its customers, how it earns money, its market, its rules, its brand, how it builds, where it stands, its risks and what comes next. Every statement names its source and says whether it is a fact, a founder's word or a guess. Commit it, so the whole team and every session have it. Each of the office's sessions is told to read it before work that depends on it.
+
+The superadmin has it written from the page, which takes three Claude sessions and reads the whole workspace, or writes it by hand; the office takes any Markdown file. What only a founder can answer stands above the text, with what the office goes by until then:
+
+```markdown
+---
+questions:
+- question: Who pays, the shop or its guest?
+  why: It decides where the prices are shown.
+  guess: The shop.
+  answer: null
+changes: null
+---
+
+# What we do
+```
+
+An answer can be typed on the page or into the file, and the next study writes the brief with it and asks no more. A study keeps what a person added or changed, and when the file changes while it runs, it writes nothing and says so.
+
+A study's sessions don't open files that commonly hold secrets: `.env` files, `*.pem`, `*.key`, the office's database and `.git`. A secret kept anywhere else in the workspace can be read by it, as by any agent.
+
 ## The plugin
 
 The office ships its activity hook as a Claude Code plugin, `agent-office`. It reports every session in the workspace to the open office: its prompts, tools and subagents, and when a turn or the session ends.
@@ -163,4 +187,4 @@ The office marks its own sessions with `AGENT_OFFICE_SESSION`, so the hook doesn
 
 ## What stays out of the workspace
 
-The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. What a running office keeps in `.claude/office/run` is ignored too. The office's settings, its secrets and its sign-in are its own, in that database; it never reads the workspace's `.env`. The office writes to the workspace in two ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files, and an agent the workspace lists under `writers`.
+The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. What a running office keeps in `.claude/office/run` is ignored too. The office's settings, its secrets and its sign-in are its own, in that database; it never reads the workspace's `.env`. The office writes to the workspace in three ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files; the company brief, when the superadmin has the company studied, answers a question or edits the text; and an agent the workspace lists under `writers`.

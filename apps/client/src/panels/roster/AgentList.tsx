@@ -1,7 +1,7 @@
 import { HR_AGENT_ID, type RosterAgent } from "@agent-office/api";
 import type { ReactNode } from "react";
 
-import { BUTTON_CLASS } from "./const";
+import { BUTTON_CLASS } from "../form/const";
 
 interface AgentListProps {
   agents: RosterAgent[];

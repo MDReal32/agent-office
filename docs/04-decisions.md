@@ -146,6 +146,14 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 The countries' languages, currencies and weekends come from the Unicode CLDR 49.1, their time zones from the tz database, and both are built into the executable. The first names are the office's own list, one for each part of the world.
 
+## 2026-12-25: the office studies the company it works for
+
+**The company brief is a file in the workspace.** An agent that knows only the code builds what is right as code and wrong for the business, so the office writes down who the customers are, how money is earned, which rules hold and what comes next, and every session reads it. In the workspace it is reviewed, corrected and kept like any other document, and it stays when the office goes. The office's database lost because no person and no session outside the office would see it there.
+
+**A study is three sessions, and none of them has both the workspace and the web.** The first reads the workspace and names what to look up, the second looks it up and sees nothing but those topics, and the third reads the workspace again and writes the brief with what was found. A web page can hold text that tells Claude what to do, and a session that could read private files and also fetch an address could be talked into sending one there. What still leaves the workspace is the list of topics, which the first session is told to fill only with what the company says in public. One session with every tool lost for that reason, although it would be shorter.
+
+**What can't be found is asked once, and nothing waits for the answer.** The study puts every question for the founders in one list with the guess the office goes by meanwhile, so agents working unattended don't stop to ask. Statements carry their source, because a guess that reads like a fact would steer a whole night's work.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

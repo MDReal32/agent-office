@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
+import { DOCK_SCROLL_CLASS } from "../dock/const";
 import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
 import { AgentPrompt } from "./AgentPrompt";
@@ -128,7 +129,7 @@ export const RosterPanel = ({
   }
 
   return (
-    <div className="flex max-h-[calc(100dvh-13rem)] flex-col gap-4 overflow-y-auto p-4 sm:max-h-[80vh]">
+    <div className={DOCK_SCROLL_CLASS}>
       <RosterHeader
         key={`${editing?.kind} ${roster?.rooms.length} ${roster?.agents.length}`}
         canEdit={keeper.superadmin}

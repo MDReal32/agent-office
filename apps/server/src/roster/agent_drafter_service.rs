@@ -13,6 +13,7 @@ use super::exceptions::agent_draft_failed::agent_draft_failed;
 use super::exceptions::agent_not_found::agent_not_found;
 use super::office_rooms_service::OfficeRoomsService;
 use super::read_project_notes::read_project_notes;
+use crate::brief::read_company_brief::read_company_brief;
 use crate::claude::ask_claude::ask_claude;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::claude::claude_starter::ClaudeStarter;
@@ -52,12 +53,14 @@ impl AgentDrafterService {
 
         let rooms = self.rooms.list()?;
         let project_notes = read_project_notes(&self.workspace_root).map_err(internal_server_error)?;
+        let company_brief = read_company_brief(&self.workspace_root)?;
         let prompt = build_agent_draft_prompt(&AgentDraftContext {
             request: &request,
             rooms: &rooms,
             agents: &others,
             coordinator: &self.coordinator,
             company: &self.company,
+            company_brief: company_brief.as_ref().map(|brief| brief.text.as_str()),
             project_notes: project_notes.as_deref(),
         })
         .map_err(internal_server_error)?;

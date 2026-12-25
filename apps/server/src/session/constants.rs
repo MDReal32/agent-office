@@ -24,9 +24,8 @@ Answer and work as your role would, in your own conversation with that person.
 The office page names the author of every chat message, so don't open your replies with your role.
 The office has no approvals yet, so every tool call that needs a person's OK is denied: you may read the repository, but not change it, push, or call outside services.";
 
-/// What a session is told once it goes on with its backup model, so it finishes the turn that reached the
-/// limit.
-pub const BACKUP_MODEL_PROMPT: &str = "Your model reached its limit, so you go on with your backup model. Carry on with what isn't finished or answered yet, without mentioning the change.";
+/// What every session is told of the company brief, which it reads only when its work needs it.
+pub const COMPANY_BRIEF_INSTRUCTIONS: &str = "The company brief, .claude/office/company-brief.md, says who the company's customers are, how it earns its money, which rules it has to keep and what it wants next. When there is one, read it before work that touches any of that, tell an agent you hand such work to to read it, and judge the result by it.";
 
 pub const READ_ONLY_DENIAL: &str = "The agent office cannot ask the founders for approval yet, so this call is denied. Carry on with read-only work, and say what you would have done.";
 

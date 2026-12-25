@@ -1,12 +1,13 @@
 import { ROSTER_ID_MAX_LENGTH, ROSTER_ID_PATTERN, type RosterRoom } from "@agent-office/api";
 import { useState } from "react";
 
-import { confirmDiscard } from "./confirm-discard";
-import { FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
-import { FormActions } from "./FormActions";
+import { confirmDiscard } from "../form/confirm-discard";
+import { FIELD_CLASS, LABEL_CLASS } from "../form/const";
+import { FormActions } from "../form/FormActions";
+import { useFormSubmit } from "../form/use-form-submit";
+import { useUnsavedWarning } from "../form/use-unsaved-warning";
+import { ROSTER_ID_FORMAT } from "./const";
 import { splitList } from "./split-list";
-import { useFormSubmit } from "./use-form-submit";
-import { useUnsavedWarning } from "./use-unsaved-warning";
 
 interface RoomFormProps {
   room: RosterRoom | null;

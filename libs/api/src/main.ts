@@ -2,8 +2,24 @@ export { GITHUB_CALLBACK_PATH, OFFICE_AUTH_ROUTE } from "./auth/const";
 export type { GithubSignIn } from "./auth/types/github-sign-in";
 export type { GithubTokenRequest } from "./auth/types/github-token-request";
 export type { OfficeSession } from "./auth/types/office-session";
+export {
+  BRIEF_ANSWER_MAX_LENGTH,
+  BRIEF_MAX_LENGTH,
+  BRIEF_ROUTE,
+  BRIEF_STUDIES_ROUTE,
+  BRIEF_STUDY_STEPS
+} from "./brief/const";
+export type { BriefAnswer } from "./brief/types/brief-answer";
+export type { BriefAnswers } from "./brief/types/brief-answers";
+export type { BriefEdit } from "./brief/types/brief-edit";
+export type { BriefOverview } from "./brief/types/brief-overview";
+export type { BriefQuestion } from "./brief/types/brief-question";
+export type { BriefStudy } from "./brief/types/brief-study";
+export type { BriefStudyStep } from "./brief/types/brief-study-step";
+export type { CompanyBrief } from "./brief/types/company-brief";
 export { OFFICE_EVENT, PLAN_ITEM_STATUS } from "./events/const";
 export type { AgentProposedEvent } from "./events/types/agent-proposed-event";
+export type { BriefChangedEvent } from "./events/types/brief-changed-event";
 export type { ChatDeltaEvent } from "./events/types/chat-delta-event";
 export type { ChatMessageEvent } from "./events/types/chat-message-event";
 export type { ChatRestoredEvent } from "./events/types/chat-restored-event";

@@ -1,6 +1,7 @@
 import { GENDER, HAIR_STYLE, type Person } from "@agent-office/api";
 
-import { FIELD_CLASS, LABEL_CLASS, LOOK_COLORS } from "./const";
+import { FIELD_CLASS, LABEL_CLASS } from "../form/const";
+import { LOOK_COLORS } from "./const";
 import { findGender } from "./find-gender";
 import { findHairStyle } from "./find-hair-style";
 import { withGender } from "./with-gender";

@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use super::backup_model::BackupModel;
 use super::claude_session_options::ClaudeSessionOptions;
 use super::claude_starter::ClaudeStarter;
 use super::constants::TURN_SUCCEEDED;
@@ -11,7 +12,8 @@ use super::one_off_host::OneOffHost;
 use super::user_message::user_message;
 
 /// Asks Claude one thing in a one-off session, and answers its structured output or why there is
-/// none. The session ends with the answer, or once `timeout` is over.
+/// none. When its model's limit ends the turn, the session goes on with its backup model. It ends with
+/// the answer, or once `timeout` is over.
 pub async fn ask_claude(
     claude: &ClaudeStarter,
     options: ClaudeSessionOptions,
@@ -22,6 +24,7 @@ pub async fn ask_claude(
         is_one_off: true,
         ..options
     };
+    let mut backup_model = BackupModel::new(options.backup_model.clone());
     let answer = async {
         let mut connection = claude
             .start(options, Arc::new(OneOffHost))
@@ -32,7 +35,17 @@ pub async fn ask_claude(
             .send_prompt(user_message(prompt, &[]))
             .map_err(|error| error.to_string())?;
         while let Some(received) = connection.messages.recv().await {
-            let ClaudeMessage::Result(result) = received.map_err(|error| error.to_string())?.message else {
+            let message = received.map_err(|error| error.to_string())?.message;
+            if backup_model.takes(&message) {
+                if matches!(message, ClaudeMessage::Result(_)) {
+                    backup_model
+                        .take_over(connection.session.as_ref())
+                        .await
+                        .map_err(|error| error.to_string())?;
+                }
+                continue;
+            }
+            let ClaudeMessage::Result(result) = message else {
                 continue;
             };
             if result.subtype != TURN_SUCCEEDED {

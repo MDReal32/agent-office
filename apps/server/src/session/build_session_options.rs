@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::constants::{PROJECT_SETTING_SOURCE, SEARCH_TOOLS};
+use super::constants::{COMPANY_BRIEF_INSTRUCTIONS, PROJECT_SETTING_SOURCE, SEARCH_TOOLS};
 use super::session_role::SessionRole;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::roster::constants::{OFFICE_TOOLS_SERVER, PROPOSE_AGENT_TOOL_NAME};
@@ -27,7 +27,7 @@ pub fn build_session_options(
             .chain([PROPOSE_AGENT_TOOL_NAME])
             .map(str::to_owned)
             .collect(),
-        append_system_prompt: role.instructions,
+        append_system_prompt: format!("{}\n{COMPANY_BRIEF_INSTRUCTIONS}", role.instructions),
         resume,
         settings: role.settings,
         mcp_servers: vec![OFFICE_TOOLS_SERVER.to_owned()],

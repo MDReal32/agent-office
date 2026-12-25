@@ -3,6 +3,7 @@ export const OFFICE_EVENT = {
   occupantLeft: "occupant.left",
   floorPlanChanged: "floor-plan.changed",
   agentProposed: "roster.agent-proposed",
+  briefChanged: "brief.changed",
   presenceChanged: "presence.changed",
   chatMessage: "chat.message",
   chatRestored: "chat.restored",

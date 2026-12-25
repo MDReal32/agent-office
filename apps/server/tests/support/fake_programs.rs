@@ -91,6 +91,7 @@ impl FakePrograms {
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
         match (program, words.as_slice()) {
             ("git", ["status", ..]) => Ok(self.checkout_status.lock().unwrap().clone()),
+            ("git", ["log", ..]) => Ok("2026-12-01 feat: sell tea by the box".to_owned()),
             ("git", ["symbolic-ref", ..]) => Ok("origin/main".to_owned()),
             ("git", ["worktree", "add", "-b", _, worktree, _]) => {
                 copy_directory(directory, &PathBuf::from(worktree));

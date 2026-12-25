@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { postOfficeMessage } from "../connection/post-office-message";
 import { useOfficeConnection } from "../connection/use-office-connection";
+import { BriefDock } from "../panels/brief/BriefDock";
 import { ChatPanel } from "../panels/ChatPanel";
 import { DeskPanel } from "../panels/DeskPanel";
 import { DeskPicker } from "../panels/DeskPicker";
@@ -16,6 +17,7 @@ import { formatPersonName } from "../scene/format-person-name";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { NO_PROPOSALS } from "./const";
+import type { OfficeDock } from "./types/office-dock";
 
 interface OfficePageProps {
   keeper: OfficeSessionKeeper;
@@ -24,7 +26,7 @@ interface OfficePageProps {
 export const OfficePage = ({ keeper }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [editingRoster, setEditingRoster] = useState(false);
+  const [openDock, setOpenDock] = useState<OfficeDock | null>(null);
   const { waiting, finish } = useWaitingProposals(office ? listOpenProposals(office, keeper.superadmin) : NO_PROPOSALS);
   const proposal = waiting[0] ?? null;
   const proposer = proposal ? office?.desks.get(proposal.proposedBy)?.occupant : undefined;
@@ -32,7 +34,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
 
   useEffect(() => {
     if (newestProposalId) {
-      setEditingRoster(true);
+      setOpenDock("roster");
     }
   }, [newestProposalId]);
   const selectedDesk = selectedId ? office?.desks.get(selectedId) : undefined;
@@ -56,12 +58,18 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
         <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">
           <RosterDock
             keeper={keeper}
-            open={editingRoster}
+            open={openDock === "roster"}
             plannedRooms={office?.rooms ?? null}
             proposal={proposal}
             proposerName={proposer ? formatPersonName(proposer) : null}
             onProposalFinished={finish}
-            onOpenChange={setEditingRoster}
+            onOpenChange={open => setOpenDock(open ? "roster" : null)}
+          />
+          <BriefDock
+            keeper={keeper}
+            open={openDock === "brief"}
+            change={office?.briefChange ?? null}
+            onOpenChange={open => setOpenDock(open ? "brief" : null)}
           />
           {selectedDesk && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
         </div>

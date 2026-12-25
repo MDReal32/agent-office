@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::fmt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -32,6 +33,7 @@ pub struct FakeClaude {
     prompts: Arc<Mutex<Vec<Value>>>,
     outputs: Arc<Mutex<Vec<WeakOutput>>>,
     answer: Arc<Mutex<Value>>,
+    next_answers: Arc<Mutex<VecDeque<Value>>>,
     usage: Arc<Mutex<Value>>,
     usage_requests: Arc<AtomicUsize>,
     models: Arc<Mutex<Vec<String>>>,
@@ -71,7 +73,8 @@ impl FakeClaude {
             let answer = options
                 .output_schema
                 .is_some()
-                .then(|| fake.answer.lock().unwrap().clone());
+                .then(|| fake.next_answers.lock().unwrap().pop_front())
+                .map(|next| next.unwrap_or_else(|| fake.answer.lock().unwrap().clone()));
             started.push(options);
             let (output, messages) = mpsc::unbounded_channel();
             fake.outputs.lock().unwrap().push(output.downgrade());
@@ -110,6 +113,11 @@ impl FakeClaude {
     /// The structured answer every one-off session gives from now on.
     pub fn set_answer(&self, answer: Value) {
         *self.answer.lock().unwrap() = answer;
+    }
+
+    /// The structured answers of the next one-off sessions, one each, before `set_answer`'s.
+    pub fn set_next_answers(&self, answers: impl IntoIterator<Item = Value>) {
+        *self.next_answers.lock().unwrap() = answers.into_iter().collect();
     }
 
     /// What every session started from now on answers when asked for the plan's usage.
@@ -178,6 +186,7 @@ impl AgentSession for FakeSession {
     fn send_prompt(&self, message: Value) -> Result<(), ClaudeError> {
         let text = message["message"]["content"].as_str().unwrap_or("an image").to_owned();
         self.prompts.lock().unwrap().push(message);
+        let text = text.strip_prefix("- ").unwrap_or(&text);
         if text == HANG {
             return Ok(());
         }

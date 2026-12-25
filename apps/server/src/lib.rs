@@ -6,6 +6,7 @@ pub mod access;
 pub mod activity;
 pub mod app;
 pub mod auth;
+pub mod brief;
 pub mod checkout;
 pub mod claude;
 pub mod cli;

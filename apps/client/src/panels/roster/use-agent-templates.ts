@@ -1,8 +1,8 @@
-import type { RosterAgent } from "@agent-office/api";
+import { ROSTER_ROUTE, type RosterAgent } from "@agent-office/api";
 import { useEffect, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
-import { requestRoster } from "../../connection/request-roster";
+import { requestOffice } from "../../connection/request-office";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 
 /**
@@ -14,7 +14,7 @@ export const useAgentTemplates = (keeper: OfficeSessionKeeper) => {
 
   useEffect(() => {
     const read = async () => {
-      const response = await requestRoster(keeper, "/templates");
+      const response = await requestOffice(keeper, `${ROSTER_ROUTE}/templates`);
       const loaded: RosterAgent[] = await response.json();
       setTemplates(loaded);
     };

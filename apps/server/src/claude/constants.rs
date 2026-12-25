@@ -51,3 +51,7 @@ pub const ONE_OFF_DENIAL: &str = "This session may only use the tools it was sta
 pub const GET_USAGE: &str = "get_usage";
 
 pub const RATE_LIMIT_ERROR: &str = "rate_limit";
+
+/// What a session is told once it goes on with its backup model, so it finishes the turn that reached the
+/// limit.
+pub const BACKUP_MODEL_PROMPT: &str = "Your model reached its limit, so you go on with your backup model. Carry on with what isn't finished or answered yet, without mentioning the change.";

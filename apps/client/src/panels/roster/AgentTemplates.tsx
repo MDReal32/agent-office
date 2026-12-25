@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 import { formatOccupantName } from "../../scene/format-occupant-name";
 import { formatRoomName } from "../../scene/format-room-name";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
-import { BUTTON_CLASS, FIELD_CLASS } from "./const";
+import { BUTTON_CLASS, FIELD_CLASS } from "../form/const";
 import { useAgentTemplates } from "./use-agent-templates";
 
 interface AgentTemplatesProps {

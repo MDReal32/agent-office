@@ -10,19 +10,20 @@ import {
 } from "@agent-office/api";
 import { type ReactNode, useState } from "react";
 
+import { confirmDiscard } from "../form/confirm-discard";
+import { FIELD_CLASS, LABEL_CLASS } from "../form/const";
+import { FormActions } from "../form/FormActions";
+import { useFormSubmit } from "../form/use-form-submit";
+import { useUnsavedWarning } from "../form/use-unsaved-warning";
 import { AgentChat } from "./AgentChat";
 import { AgentModelFields } from "./AgentModelFields";
 import { AgentPlacementFields } from "./AgentPlacementFields";
-import { confirmDiscard } from "./confirm-discard";
-import { DEFAULT_PERSON, FIELD_CLASS, LABEL_CLASS, ROSTER_ID_FORMAT } from "./const";
-import { FormActions } from "./FormActions";
+import { DEFAULT_PERSON, ROSTER_ID_FORMAT } from "./const";
 import { hasDraftChanged } from "./has-draft-changed";
 import { hasPlacementChanged } from "./has-placement-changed";
 import { PersonFields } from "./PersonFields";
 import { splitList } from "./split-list";
 import { useAgentDraftChat } from "./use-agent-draft-chat";
-import { useFormSubmit } from "./use-form-submit";
-import { useUnsavedWarning } from "./use-unsaved-warning";
 
 interface AgentFormProps {
   existing: RosterAgent | null;

@@ -23,6 +23,7 @@ The service has a module for each of its concerns:
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspace`                | Finds the workspace it runs inside, the nearest folder holding `.claude/office/office.yml`, and loads its `office.yml`                                         |
 | `company`                  | Works out the company's country, language, currency, weekend and people's names from `office.yml` or the computer's time zone, for the agents the office ships |
+| `brief`                    | Has Claude study the company and write its brief, keeps the founders' answers and edits, and tells the page how far a study is                                 |
 | `floor_plan`               | Builds the rooms and desks from `office.yml`'s rooms and the agent files' departments, and again whenever the office changes them                              |
 | `session`                  | Runs the coordinator and directly addressed agents as Claude Code processes, with the workspace as `cwd`; the tool-approval gate and the writer queue          |
 | `checkout`                 | Reads the workspace's git state for the writer queue's clean-checkout condition                                                                                |
