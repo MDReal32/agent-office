@@ -6,6 +6,7 @@ import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { AgentForm } from "./AgentForm";
 import { AgentList } from "./AgentList";
 import { AgentPrompt } from "./AgentPrompt";
+import { AgentTemplates } from "./AgentTemplates";
 import { NEW_AGENT } from "./const";
 import { findRoomOfAgent } from "./find-room-of-agent";
 import { toProposalEditing } from "./proposals/to-proposal-editing";
@@ -13,6 +14,7 @@ import { RoomForm } from "./RoomForm";
 import { RoomList } from "./RoomList";
 import { RosterHeader } from "./RosterHeader";
 import { saveAgentDraft } from "./save-agent-draft";
+import { toTemplateDraft } from "./to-template-draft";
 import type { AgentEditing } from "./types/agent-editing";
 import type { RosterEditing } from "./types/roster-editing";
 import { useRoster } from "./use-roster";
@@ -146,6 +148,22 @@ export const RosterPanel = ({
                 onAsk={draftAgent}
                 onDrafted={(draft, messages) =>
                   setDrafted({ kind: "agent", proposalId: null, existing: null, openedRoomId: null, draft, messages })
+                }
+              />
+            }
+            templates={
+              <AgentTemplates
+                keeper={keeper}
+                agents={roster.agents}
+                onPick={template =>
+                  setEditing({
+                    kind: "agent",
+                    proposalId: null,
+                    existing: null,
+                    openedRoomId: null,
+                    draft: toTemplateDraft(template, roster.rooms),
+                    messages: []
+                  })
                 }
               />
             }

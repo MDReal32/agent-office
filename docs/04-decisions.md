@@ -132,6 +132,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The office passes an agent's effort to its session.** Claude Code reads `effort` from an agent's file only when it runs as a subagent; as a session's main thread, the agent would think at the default. The key is still Claude Code's own, and `backup-model` is the office's, since Claude Code has none for one agent.
 
+## 2026-12-25: a new agent can start from a template
+
+**The office ships a template for each common role of a company.** Business roles such as analysis, marketing, sales, support, finance and legal are there beside the engineering ones, because work that is only right as code isn't finished. A template is a whole agent, with its department, person, models, effort, tools and instructions, and opens in the agent form, where the superadmin changes it and saves it as any new agent. The templates are agent files in `apps/server/agent-templates/roles`, built into the executable. What every role shares, such as naming sources, deciding instead of asking, and leaving publishing and payments to the founders, is written once in `every-role.md` and added to each. Writing them all into the workspace at setup, as HR is, lost because a team would start with twenty agents it hasn't chosen.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

@@ -48,6 +48,10 @@ async fn refuses_anyone_but_the_superadmin() {
 
     assert_eq!(as_member(Method::GET, "/roster", None).await, StatusCode::FORBIDDEN);
     assert_eq!(
+        as_member(Method::GET, "/roster/templates", None).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
         as_member(Method::POST, "/roster/agents", Some(researcher())).await,
         StatusCode::FORBIDDEN
     );
@@ -631,4 +635,18 @@ async fn names_a_file_broken_by_hand_and_saves_no_edit_until_it_is_mended() {
     let (mended_status, _) = office.send(Method::POST, "/roster/rooms", Some(&room)).await;
 
     assert_eq!(mended_status, StatusCode::CREATED);
+}
+
+#[tokio::test]
+async fn offers_templates_that_are_created_as_they_are() {
+    let office = RosterOffice::start().await;
+
+    let (status, templates) = office.send(Method::GET, "/roster/templates", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    for template in templates.as_array().unwrap() {
+        let (status, created) = office.send(Method::POST, "/roster/agents", Some(template)).await;
+        assert_eq!(status, StatusCode::CREATED, "{created}");
+        assert_eq!(created["id"], template["id"]);
+    }
 }

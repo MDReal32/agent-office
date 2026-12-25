@@ -7,6 +7,7 @@ use super::agent_draft::AgentDraft;
 use super::agent_draft_answer::AgentDraftAnswer;
 use super::agent_draft_request::AgentDraftRequest;
 use super::agent_edit::AgentEdit;
+use super::list_agent_templates::list_agent_templates;
 use super::room_edit::RoomEdit;
 use super::roster::Roster;
 use super::roster_agent::RosterAgent;
@@ -14,6 +15,7 @@ use super::roster_room::RosterRoom;
 use crate::access::superadmin_desk_id::SuperadminDeskId;
 use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
+use crate::exceptions::internal_server_error::internal_server_error;
 use crate::floor_plan::pull_request_link::PullRequestLink;
 use crate::validation::valid_json::ValidJson;
 
@@ -21,6 +23,7 @@ use crate::validation::valid_json::ValidJson;
 pub fn roster_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/roster", get(roster))
+        .route("/v1/roster/templates", get(agent_templates))
         .route("/v1/roster/agents", post(create_agent))
         .route("/v1/roster/agent-drafts", post(draft_agent))
         .route("/v1/roster/hires", post(hire_agent))
@@ -38,6 +41,10 @@ async fn roster(
         agents: state.agent_files.list()?,
         coordinator: state.config.coordinator.agent.clone(),
     }))
+}
+
+async fn agent_templates(_superadmin: SuperadminDeskId) -> Result<Json<Vec<RosterAgent>>, HttpException> {
+    Ok(Json(list_agent_templates().map_err(internal_server_error)?))
 }
 
 async fn create_agent(

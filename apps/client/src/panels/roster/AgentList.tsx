@@ -6,12 +6,13 @@ import { BUTTON_CLASS } from "./const";
 interface AgentListProps {
   agents: RosterAgent[];
   prompt: ReactNode;
+  templates: ReactNode;
   onAdd: () => void;
   onEdit: (agent: RosterAgent) => void;
   onRemove: (agent: RosterAgent) => void;
 }
 
-export const AgentList = ({ agents, prompt, onAdd, onEdit, onRemove }: AgentListProps) => (
+export const AgentList = ({ agents, prompt, templates, onAdd, onEdit, onRemove }: AgentListProps) => (
   <section className="flex flex-col gap-2">
     <div className="flex items-center justify-between">
       <h3 className="text-xs font-medium text-neutral-500 uppercase">Agents</h3>
@@ -20,6 +21,7 @@ export const AgentList = ({ agents, prompt, onAdd, onEdit, onRemove }: AgentList
       </button>
     </div>
     {prompt}
+    {templates}
     {agents.length === 0 && <p className="text-sm text-neutral-500">No agents yet.</p>}
     <ul className="flex flex-col gap-1">
       {agents.map(agent => (
