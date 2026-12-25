@@ -38,7 +38,7 @@ impl FloorPlanLoaderService {
 
     pub fn reload(&self) -> Result<(), HttpException> {
         self.floor_plan.refurnish(self.load()?);
-        self.events.publish(OfficeEvent::FloorPlanChanged {
+        self.events.publish_live(OfficeEvent::FloorPlanChanged {
             floor_plan: self.floor_plan.current(),
         });
 

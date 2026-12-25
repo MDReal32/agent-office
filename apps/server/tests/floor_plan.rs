@@ -39,7 +39,7 @@ async fn open_event_stream(office: &TestOffice, authorization: &str) -> Response
     response
 }
 
-async fn read_first_frame(stream: &mut Response) -> String {
+async fn read_frame(stream: &mut Response) -> String {
     let frame = stream.body_mut().frame().await.unwrap().unwrap().into_data().unwrap();
 
     String::from_utf8_lossy(&frame).into_owned()
@@ -102,14 +102,19 @@ async fn starts_with_an_empty_founders_room_and_seats_each_member_at_a_desk_of_t
     let second_authorization = format!("Bearer {}", second["accessToken"].as_str().unwrap());
 
     let mut first_page = open_event_stream(&office, &authorization).await;
-    let first_event = read_first_frame(&mut first_page).await;
+    let first_event = read_frame(&mut first_page).await;
+    let second_event = read_frame(&mut first_page).await;
     let second_page = open_event_stream(&office, &second_authorization).await;
     let floor_plan = read_floor_plan(&office, &authorization).await;
     drop((first_page, second_page));
 
     assert!(
-        first_event.starts_with("data: {\"type\":\"occupant.arrived\""),
+        first_event.starts_with("data: {\"type\":\"floor-plan.changed\""),
         "{first_event}"
+    );
+    assert!(
+        second_event.starts_with("data: {\"type\":\"occupant.arrived\""),
+        "{second_event}"
     );
     assert_eq!(
         founders(&floor_plan),

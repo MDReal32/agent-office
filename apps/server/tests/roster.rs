@@ -126,6 +126,13 @@ async fn adds_an_agent_file_and_seats_it_at_once_on_every_open_page() {
         panic!("the floor plan's change was not published");
     };
     assert_eq!(serde_json::to_value(published).unwrap(), floor_plan);
+    let replay = office.office.events().subscribe().replay;
+    assert!(
+        !replay
+            .iter()
+            .any(|event| matches!(event, OfficeEvent::FloorPlanChanged { .. })),
+        "a page that connects later would get this plan in place of a newer one"
+    );
 }
 
 #[tokio::test]
