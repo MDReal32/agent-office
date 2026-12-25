@@ -472,6 +472,18 @@ async fn refuses_an_agent_that_exists_takes_the_coordinator_name_or_an_office_de
         (json!({"id": "bearded", "person": bearded}), StatusCode::BAD_REQUEST),
         (json!({"id": "extra", "extra": true}), StatusCode::BAD_REQUEST),
         (json!({"id": "same", "backupModel": "sonnet"}), StatusCode::BAD_REQUEST),
+        (
+            json!({"id": "same", "backupModel": " sonnet "}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"id": "option", "backupModel": "--verbose"}),
+            StatusCode::BAD_REQUEST,
+        ),
+        (
+            json!({"id": "option", "model": "opus\neffort: low"}),
+            StatusCode::BAD_REQUEST,
+        ),
         (json!({"id": "eager", "effort": "extreme"}), StatusCode::BAD_REQUEST),
         (
             json!({"id": "wordy", "description": "a".repeat(5001)}),

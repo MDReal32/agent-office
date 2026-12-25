@@ -19,6 +19,7 @@ pub mod agent_proposal_input;
 pub mod agent_proposal_schema;
 pub mod agent_tools;
 pub mod build_agent_draft_prompt;
+pub mod check_model;
 pub mod check_picked_room;
 pub mod check_roster_person;
 pub mod check_tools;

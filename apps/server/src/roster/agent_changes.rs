@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
+use super::check_model::check_model;
 use super::check_roster_person::check_roster_person;
 use super::check_tools::check_tools;
-use super::constants::{AGENT_DESCRIPTION_MAX_LENGTH, AGENT_INSTRUCTIONS_MAX_LENGTH, AGENT_NAME_MAX_LENGTH};
+use super::constants::{AGENT_DESCRIPTION_MAX_LENGTH, AGENT_INSTRUCTIONS_MAX_LENGTH};
 use super::is_roster_id::is_roster_id;
 use crate::claude::effort_level::EffortLevel;
 use crate::floor_plan::person::Person;
@@ -55,13 +56,11 @@ impl Validate for AgentChanges {
             return Err("department: must be lowercase words joined by hyphens, at most 64 characters".to_owned());
         }
         for (field, model) in [("model", &self.model), ("backupModel", &self.backup_model)] {
-            let Some(model) = model else { continue };
-            if is_blank(model) {
-                return Err(format!("{field}: must not be empty"));
-            }
-            require_at_most(field, model, AGENT_NAME_MAX_LENGTH)?;
+            model.as_deref().map_or(Ok(()), |model| check_model(field, model))?;
         }
-        if self.backup_model.is_some() && self.backup_model == self.model {
+        if self.backup_model.is_some()
+            && self.backup_model.as_deref().map(str::trim) == self.model.as_deref().map(str::trim)
+        {
             return Err("backupModel: must be another model than model".to_owned());
         }
         check_tools(&self.tools)?;
