@@ -34,7 +34,7 @@ export const AgentModelFields = ({ models, saved, onChange }: AgentModelFieldsPr
         </select>
       </label>
       <label className={LABEL_CLASS}>
-        Backup, when it's unavailable
+        Backup model
         <select
           value={backupModel ?? ""}
           onChange={event => onChange({ backupModel: event.target.value || null })}
