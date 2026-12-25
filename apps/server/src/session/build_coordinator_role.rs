@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::constants::COORDINATOR_INSTRUCTIONS;
+use super::constants::{COORDINATOR_INSTRUCTIONS, COORDINATOR_PERSONALITY};
 use super::session_error::SessionError;
 use super::session_role::SessionRole;
 use crate::workspace::coordinator_config::CoordinatorConfig;
@@ -21,11 +21,15 @@ pub fn build_coordinator_role(
         }
         None => String::new(),
     };
-    let instructions = [COORDINATOR_INSTRUCTIONS, workspace_instructions.as_str()]
-        .into_iter()
-        .filter(|text| !text.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n\n");
+    let instructions = [
+        COORDINATOR_INSTRUCTIONS,
+        COORDINATOR_PERSONALITY,
+        workspace_instructions.as_str(),
+    ]
+    .into_iter()
+    .filter(|text| !text.is_empty())
+    .collect::<Vec<_>>()
+    .join("\n\n");
 
     Ok(SessionRole {
         agent: None,

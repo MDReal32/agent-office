@@ -3,4 +3,5 @@
 pub mod cut_lines;
 pub mod hide_secrets;
 pub mod one_line;
+pub mod parse_time_of_day;
 pub mod shorten;

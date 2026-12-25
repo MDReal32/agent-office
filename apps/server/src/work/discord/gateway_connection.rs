@@ -11,10 +11,10 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 use super::catch_up::catch_up;
 use super::connection_end::ConnectionEnd;
 use super::constants::{
-    ANSWER_TIMEOUT, CLOSE_TO_RESUME, GATEWAY_QUERY, INTENT_DIRECT_MESSAGES, INTENT_GUILD_MESSAGES,
-    INTENT_MESSAGE_CONTENT,
+    ANSWER_TIMEOUT, CLOSE_TO_RESUME, GATEWAY_QUERY, INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES,
 };
 use super::discord_api::DiscordApi;
+use super::discord_link::DiscordLink;
 use super::discord_message::DiscordMessage;
 use super::gateway_opcode::{
     DISPATCH, HEARTBEAT, HEARTBEAT_ACKNOWLEDGED, HELLO, IDENTIFY, INVALID_SESSION, RECONNECT, RESUME,
@@ -23,12 +23,14 @@ use super::gateway_payload::GatewayPayload;
 use super::gateway_session::GatewaySession;
 use super::random_part::random_part;
 use super::take_message::take_message;
+use super::take_typing::take_typing;
 use crate::work::service::work_service::WorkService;
 
 /// One connection to Discord's gateway, from its greeting to its end.
 pub struct GatewayConnection<'a> {
     work: &'a WorkService,
     api: &'a DiscordApi,
+    link: &'a DiscordLink,
     session: &'a mut Option<GatewaySession>,
     socket: WebSocketStream<MaybeTlsStream<TcpStream>>,
     is_acknowledged: bool,
@@ -38,6 +40,7 @@ impl<'a> GatewayConnection<'a> {
     pub async fn open(
         work: &'a WorkService,
         api: &'a DiscordApi,
+        link: &'a DiscordLink,
         session: &'a mut Option<GatewaySession>,
     ) -> Result<Self, String> {
         let address = match session {
@@ -53,6 +56,7 @@ impl<'a> GatewayConnection<'a> {
         Ok(Self {
             work,
             api,
+            link,
             session,
             socket,
             is_acknowledged: true,
@@ -60,7 +64,7 @@ impl<'a> GatewayConnection<'a> {
     }
 
     /// Listens until the connection ends, and answers how to go on.
-    pub async fn listen(mut self, with_content: bool) -> Result<ConnectionEnd, String> {
+    pub async fn listen(mut self) -> Result<ConnectionEnd, String> {
         let hello = timeout(ANSWER_TIMEOUT, self.next())
             .await
             .map_err(|_| "Discord's gateway doesn't greet".to_owned())??;
@@ -74,7 +78,7 @@ impl<'a> GatewayConnection<'a> {
             .filter(|&interval| interval > 0)
             .map(Duration::from_millis)
             .ok_or("Discord's greeting has no heartbeat")?;
-        self.introduce(with_content).await?;
+        self.introduce().await?;
 
         let mut next_beat = Instant::now() + interval.mul_f64(random_part());
         loop {
@@ -102,34 +106,25 @@ impl<'a> GatewayConnection<'a> {
         }
     }
 
-    async fn introduce(&mut self, with_content: bool) -> Result<(), String> {
+    async fn introduce(&mut self) -> Result<(), String> {
         let token = &self.api.settings.token;
         let payload = match &self.session {
             Some(session) => json!({
                 "op": RESUME,
                 "d": { "token": token, "session_id": session.id, "seq": session.sequence }
             }),
-            None => {
-                let mut intents = INTENT_DIRECT_MESSAGES;
-                if self.api.settings.channel_id.is_some() {
-                    intents |= INTENT_GUILD_MESSAGES;
-                }
-                if self.api.settings.channel_id.is_some() && with_content {
-                    intents |= INTENT_MESSAGE_CONTENT;
-                }
-                json!({
-                    "op": IDENTIFY,
-                    "d": {
-                        "token": token,
-                        "intents": intents,
-                        "properties": {
-                            "os": std::env::consts::OS,
-                            "browser": "agent-office",
-                            "device": "agent-office"
-                        }
+            None => json!({
+                "op": IDENTIFY,
+                "d": {
+                    "token": token,
+                    "intents": INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING,
+                    "properties": {
+                        "os": std::env::consts::OS,
+                        "browser": "agent-office",
+                        "device": "agent-office"
                     }
-                })
-            }
+                }
+            }),
         };
 
         self.send(&payload).await
@@ -169,9 +164,10 @@ impl<'a> GatewayConnection<'a> {
                     return Ok(Some(ConnectionEnd::StartAnew));
                 }
                 tracing::info!("connected to Discord");
-                self.work.tools.outgoing.notify_one();
+                self.note_connected();
             }
-            Some("RESUMED") => self.work.tools.outgoing.notify_one(),
+            Some("RESUMED") => self.note_connected(),
+            Some("TYPING_START") => take_typing(&self.work.tools, &self.api.settings, &payload.d),
             Some("MESSAGE_CREATE") => match serde_json::from_value::<DiscordMessage>(payload.d) {
                 Ok(message) => {
                     take_message(self.work, &self.api.settings, &message).map_err(|error| error.to_string())?;
@@ -182,6 +178,11 @@ impl<'a> GatewayConnection<'a> {
         }
 
         Ok(None)
+    }
+
+    fn note_connected(&self) {
+        self.link.connect(self.work.tools.clock.now());
+        self.work.tools.outgoing.notify_one();
     }
 
     /// The next payload, or how the connection ended.

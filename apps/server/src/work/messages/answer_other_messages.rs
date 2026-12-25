@@ -1,9 +1,10 @@
 use super::answer_message::answer_message;
-use super::constants::{HELP, KEPT_MESSAGE, MESSAGE_TRIES, UNDERSTANDING_TRIES};
+use super::constants::{KEPT_MESSAGE, MESSAGE_TRIES, UNDERSTANDING_TRIES};
 use super::owner_command::OwnerCommand;
 use super::read_command::read_command;
 use super::understand_message::understand_message;
 use crate::work::flow::step_error::StepError;
+use crate::work::owner::owner_note::OwnerNote;
 use crate::work::service::work_service::WorkService;
 use crate::work::store::incoming_message::IncomingMessage;
 use crate::work::text::shorten::shorten;
@@ -47,10 +48,10 @@ async fn may_ask_a_model(work: &WorkService, message: &IncomingMessage) -> rusql
     let last_kept: i64 = tools.store.value(KEPT_MESSAGE)?.unwrap_or_default();
     if message.id > last_kept {
         tools.store.set_value(KEPT_MESSAGE, &message.id)?;
-        tools.tell_owner(&format!(
-            "I keep “{}” and read it when the plan's limits allow, because I need a model to understand it. {HELP}",
+        tools.tell_owner(OwnerNote::reply(format!(
+            "I have to think about “{}”, and our Claude limit is used up for now. I'll answer as soon as I can. “status”, “pause” and “project: what you want” work right away.",
             shorten(&message.text, QUOTE_LENGTH)
-        ));
+        )));
     }
 
     Ok(false)
@@ -66,10 +67,10 @@ fn give_up_after_some_tries(work: &WorkService, message: &IncomingMessage, error
         return Ok(());
     }
     store.finish_incoming(message.id)?;
-    work.tools.tell_owner(&format!(
-        "I couldn't take “{}”: {error}. {HELP}",
+    work.tools.tell_owner(OwnerNote::reply(format!(
+        "Sorry, I couldn't do anything with “{}”: {error}. Can you say it another way?",
         shorten(&message.text, QUOTE_LENGTH)
-    ));
+    )));
 
     Ok(())
 }

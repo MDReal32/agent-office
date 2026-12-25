@@ -2,7 +2,7 @@ use super::project_config::ProjectConfig;
 use super::require_workspace_path::require_workspace_path;
 use super::work_config::WorkConfig;
 use crate::validation::require_filled::require_filled;
-use crate::work::release::parse_release_time::parse_release_time;
+use crate::work::text::parse_time_of_day::parse_time_of_day;
 
 /// Checks the `work` section, naming the first wrong field.
 pub fn validate_work_config(work: &WorkConfig) -> Result<(), String> {
@@ -18,8 +18,19 @@ pub fn validate_work_config(work: &WorkConfig) -> Result<(), String> {
     if work.parallel_agents == 0 || work.few_agents == 0 {
         return Err("work.parallel-agents: and few-agents must be at least 1".to_owned());
     }
-    if parse_release_time(&work.release_time).is_none() {
+    if parse_time_of_day(&work.release_time).is_none() {
         return Err("work.release-time: must be a time such as 18:00".to_owned());
+    }
+    let chat = &work.owner_chat;
+    if chat.wait_for_more_seconds < 0 || chat.news_every_minutes < 0 {
+        return Err("work.owner-chat: wait-for-more-seconds and news-every-minutes must not be less than 0".to_owned());
+    }
+    for (name, time) in [("from", &chat.quiet_hours.from), ("to", &chat.quiet_hours.to)] {
+        if parse_time_of_day(time).is_none() {
+            return Err(format!(
+                "work.owner-chat.quiet-hours.{name}: must be a time such as 09:00"
+            ));
+        }
     }
     require_filled("work.model", &work.model)?;
     let agents = &work.agents;

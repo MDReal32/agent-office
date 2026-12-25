@@ -5,14 +5,15 @@ use std::time::{Duration, Instant};
 
 use agent_office::work::discord::connection_end::ConnectionEnd;
 use agent_office::work::discord::constants::DISCORD_API;
+use agent_office::work::discord::coordinator_bot::CoordinatorBot;
 use agent_office::work::discord::discord_api::DiscordApi;
-use agent_office::work::discord::discord_messenger::DiscordMessenger;
+use agent_office::work::discord::discord_link::DiscordLink;
 use agent_office::work::discord::discord_settings::DiscordSettings;
 use agent_office::work::discord::gateway_connection::GatewayConnection;
 use agent_office::work::discord::gateway_session::GatewaySession;
+use agent_office::work::discord::send_error::SendError;
 use agent_office::work::messages::attend_messages::attend_messages;
-use agent_office::work::messages::attend_messenger::attend_messenger;
-use agent_office::work::messages::send_error::SendError;
+use agent_office::work::owner::owner_note::OwnerNote;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::sync::OnceCell;
@@ -20,26 +21,56 @@ use tokio::sync::OnceCell;
 use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, OWNER};
 use support::play_good_agent::play_good_agent;
 use support::scripted_claude::Script;
-use support::work_office::WorkOffice;
-
-const CHANNEL: &str = "700";
+use support::work_office::{SHOP, WorkOffice};
 
 fn good_agents() -> Script {
     Arc::new(|turn| play_good_agent(turn).boxed())
 }
 
-fn settings(channel_id: Option<&str>) -> DiscordSettings {
+fn settings() -> DiscordSettings {
     DiscordSettings {
         token: BOT_TOKEN.to_owned(),
         owner_id: OWNER.to_owned(),
-        channel_id: channel_id.map(str::to_owned),
     }
 }
 
+/// An office that answers at once, without waiting for more messages.
+fn quick_office() -> WorkOffice {
+    let config = format!("{SHOP}  owner-chat:\n    wait-for-more-seconds: 0\n");
+
+    WorkOffice::start_with(&config, good_agents())
+}
+
 fn connect(office: &WorkOffice, discord: &FakeDiscord, settings: DiscordSettings) {
-    let messenger = DiscordMessenger::new(reqwest::Client::new(), &discord.address, settings);
-    tokio::spawn(attend_messages(office.state.work.clone()));
-    tokio::spawn(attend_messenger(office.state.work.clone(), Arc::new(messenger)));
+    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
+    let work = office.state.work.clone();
+    tokio::spawn(attend_messages(work.clone()));
+    tokio::spawn(async move { bot.run(&work).await });
+}
+
+/// Connects, and waits until the office listens.
+async fn connect_and_listen(office: &WorkOffice) -> FakeDiscord {
+    let discord = FakeDiscord::start().await;
+    connect(office, &discord, settings());
+    until("it listens", || !discord.introductions().is_empty()).await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    discord
+}
+
+fn tell(office: &WorkOffice, note: OwnerNote) {
+    office.state.work.tools.tell_owner(note);
+}
+
+/// Moves the clock, and lets the office see what is due by then.
+async fn pass(office: &WorkOffice, seconds: i64) {
+    office.pass_time(seconds);
+    office.state.work.tools.outgoing.notify_one();
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+}
+
+fn texts(discord: &FakeDiscord) -> Vec<String> {
+    discord.sent().into_iter().map(|(_, text)| text).collect()
 }
 
 async fn until(what: &str, is_done: impl Fn() -> bool) {
@@ -65,11 +96,9 @@ fn requests(office: &WorkOffice) -> Vec<String> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn takes_tasks_from_the_owner_and_from_nobody_else() {
-    let office = WorkOffice::start(good_agents());
-    let discord = FakeDiscord::start().await;
-    connect(&office, &discord, settings(None));
-    until("it listens", || !discord.introductions().is_empty()).await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
+    assert_eq!(discord.introductions()[0]["d"]["intents"], 20_480);
 
     discord.write("shop: steal the money", json!({ "author": { "id": "43" } }));
     discord.write("shop: a bot's task", json!({ "author": { "id": "44", "bot": true } }));
@@ -79,7 +108,7 @@ async fn takes_tasks_from_the_owner_and_from_nobody_else() {
         json!({ "guild_id": "1", "channel_id": "8" }),
     );
     discord.write("shop: add a wish list", json!({}));
-    until("it answers", || has_sent(&discord, "Taken as #1 for shop.")).await;
+    until("it answers", || has_sent(&discord, "“add a wish list” is #1 for shop.")).await;
 
     assert_eq!(requests(&office), ["add a wish list"]);
     assert_eq!(
@@ -93,46 +122,154 @@ async fn takes_tasks_from_the_owner_and_from_nobody_else() {
     assert_eq!(body["allowed_mentions"], json!({ "parse": [] }));
     assert_eq!(body["enforce_nonce"], true);
 
-    office.work_until(|office| office.has_passed(1)).await;
-    until("the plan is sent", || has_sent(&discord, "#1 shop: Adds a wish list")).await;
+    discord.write("", json!({}));
+    until("it says it can't read", || has_sent(&discord, "I can only read text")).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn works_on_while_discord_is_down_and_sends_everything_afterwards() {
+async fn shows_a_tasks_progress_in_the_message_that_took_it() {
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
+    discord.write("shop: add a wish list", json!({}));
+    until("it answers", || has_sent(&discord, "is #1 for shop.")).await;
+
+    office.work_until(|office| office.has_passed(1)).await;
+    pass(&office, 60).await;
+    until("the message shows it", || has_sent(&discord, "✅ ready to release")).await;
+    let sent = texts(&discord);
+    assert_eq!(sent.len(), 1, "an edit, and no new message: {sent:?}");
+    assert!(sent[0].contains("Adds a wish list in one step."), "{sent:?}");
+    let edits = discord.edits();
+    pass(&office, 60).await;
+    assert_eq!(discord.edits(), edits, "nothing new is no edit");
+
+    discord.delete_sent();
+    office.say("cancel #1").await;
+    office
+        .state
+        .work
+        .tools
+        .store
+        .change_feature(1, |feature| feature.reason = None)
+        .unwrap();
+    pass(&office, 60).await;
+    assert!(discord.sent().is_empty(), "a deleted message stays deleted");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_everything_at_once_when_the_owner_stopped_writing() {
     let office = WorkOffice::start(good_agents());
-    let discord = FakeDiscord::start().await;
-    connect(&office, &discord, settings(None));
-    until("it listens", || !discord.introductions().is_empty()).await;
+    let discord = connect_and_listen(&office).await;
+
+    discord.write("shop: add a wish list", json!({}));
+    pass(&office, 9).await;
+    assert!(discord.sent().is_empty(), "the owner may go on");
+    discord.type_something();
     tokio::time::sleep(Duration::from_millis(200)).await;
+    pass(&office, 9).await;
+    assert!(discord.sent().is_empty(), "the owner is typing");
+    discord.write("status", json!({}));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    pass(&office, 10).await;
+    until("it answers", || !discord.sent().is_empty()).await;
+    pass(&office, 10).await;
+
+    let sent = texts(&discord);
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert!(sent[0].contains("“add a wish list” is #1 for shop."), "{sent:?}");
+    assert!(sent[0].contains("Claude usage:"), "{sent:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn bundles_what_is_not_urgent_and_sends_the_rest_at_once() {
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
+    tell(&office, OwnerNote::news("a", "First."));
+    until("the first news go out", || texts(&discord) == ["First."]).await;
+
+    tell(&office, OwnerNote::news("b", "Second."));
+    tell(&office, OwnerNote::news("c", "Third, soon outdated."));
+    tell(&office, OwnerNote::news("c", "Third."));
+    pass(&office, 3500).await;
+    assert_eq!(discord.sent().len(), 1, "an hour isn't over: {:?}", discord.sent());
+    pass(&office, 100).await;
+    until("the rest goes out", || discord.sent().len() == 2).await;
+    assert_eq!(texts(&discord)[1], "Second.\nThird.");
+
+    tell(&office, OwnerNote::news("d", "Fourth."));
+    tell(&office, OwnerNote::release("e", "A release."));
+    until("the release goes out", || has_sent(&discord, "A release.")).await;
+    assert!(!has_sent(&discord, "Fourth."));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn asks_nothing_at_night_and_everything_in_one_list_in_the_morning() {
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
+    pass(&office, 12 * 60 * 60).await;
+
+    tell(&office, OwnerNote::question("a", "Red or blue?"));
+    tell(&office, OwnerNote::question("b", "Big or small?"));
+    pass(&office, 60).await;
+    assert!(discord.sent().is_empty(), "it is night: {:?}", discord.sent());
+    discord.write("status", json!({}));
+    until("an answer goes out at night", || discord.sent().len() == 1).await;
+    assert!(!has_sent(&discord, "Red or blue?"));
+
+    pass(&office, 9 * 60 * 60).await;
+    until("the questions go out", || discord.sent().len() == 2).await;
+    assert_eq!(
+        texts(&discord)[1],
+        "I need you for 2 things:\n1. Red or blue?\n2. Big or small?"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sends_a_message_once_when_discords_answer_is_lost() {
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
+    discord.lose_answers(true);
+    tell(&office, OwnerNote::question("a", "Red or blue?"));
+    until("it was sent", || !discord.sent().is_empty()).await;
+    discord.lose_answers(false);
+
+    tell(&office, OwnerNote::question("b", "Big or small?"));
+    until("the next goes out", || has_sent(&discord, "Big or small?")).await;
+
+    assert_eq!(texts(&discord), ["Red or blue?", "Big or small?"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn works_on_while_discord_is_down_and_sums_up_afterwards() {
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
 
     discord.go_down();
+    tokio::time::sleep(Duration::from_millis(200)).await;
     office.ask_for("Add a wish list");
     office.work_until(|office| office.has_passed(1)).await;
-    office.state.work.tools.tell_owner("The last word.");
+    tell(&office, OwnerNote::question("a", "Red or blue?"));
+    tell(&office, OwnerNote::news("b", "The last word."));
     discord.write("shop: written meanwhile", json!({}));
+    office.pass_time(120);
     assert!(discord.sent().is_empty());
 
     discord.come_back();
-    until("everything is sent", || has_sent(&discord, "The last word.")).await;
-    until("the message is taken", || requests(&office).len() == 2).await;
+    until("it sums up", || has_sent(&discord, "The last word.")).await;
 
-    let sent = discord.sent();
-    let plan = sent
-        .iter()
-        .position(|(_, text)| text.contains("#1 shop: Adds a wish list"));
-    let last = sent.iter().position(|(_, text)| text == "The last word.");
-    assert!(plan.is_some() && plan < last, "in their order: {sent:?}");
+    let sent = texts(&discord);
+    assert_eq!(sent.len(), 1, "one summary: {sent:?}");
+    assert!(sent[0].starts_with("I was offline for a bit."), "{sent:?}");
+    assert!(sent[0].contains("“written meanwhile” is #2 for shop."), "{sent:?}");
+    assert!(sent[0].contains("Red or blue?"), "{sent:?}");
     assert_eq!(requests(&office)[1], "written meanwhile");
     assert_eq!(discord.introductions()[1]["op"], 6, "it takes its session up again");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn catches_up_when_discord_forgot_the_session() {
-    let office = WorkOffice::start(good_agents());
-    let discord = FakeDiscord::start().await;
-    connect(&office, &discord, settings(None));
-    until("it listens", || !discord.introductions().is_empty()).await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
 
     discord.forget_sessions();
     discord.go_down();
@@ -149,33 +286,10 @@ async fn catches_up_when_discord_forgot_the_session() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn listens_in_one_private_channel_and_answers_there() {
-    let office = WorkOffice::start(good_agents());
-    let discord = FakeDiscord::start().await;
-    discord.refuse_content();
-    connect(&office, &discord, settings(Some(CHANNEL)));
-    until("it asks for less", || discord.introductions().len() == 2).await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    let intents: Vec<Value> = discord
-        .introductions()
-        .iter()
-        .map(|sent| sent["d"]["intents"].clone())
-        .collect();
-    assert_eq!(intents, [json!(37_376), json!(4_608)]);
-
-    discord.write("status", json!({ "guild_id": "1", "channel_id": CHANNEL }));
-    until("it answers", || has_sent(&discord, "shop: nothing to do")).await;
-    discord.write("", json!({ "guild_id": "1", "channel_id": CHANNEL }));
-    until("it says it can't read", || has_sent(&discord, "Message Content intent")).await;
-
-    assert!(discord.sent().iter().all(|(channel, _)| channel == CHANNEL));
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn connects_again_when_discord_stops_answering_its_heartbeats() {
-    let office = WorkOffice::start(good_agents());
+    let office = quick_office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord, settings(None));
+    connect(&office, &discord, settings());
     until("it beats", || discord.heartbeats() > 2).await;
     assert_eq!(discord.introductions().len(), 1);
 
@@ -196,36 +310,41 @@ async fn gives_up_on_a_wrong_token_without_stopping_the_office_or_showing_it() {
         &discord,
         DiscordSettings {
             token: "wrong".to_owned(),
-            ..settings(None)
+            ..settings()
         },
     );
 
     office.ask_for("Add a wish list");
     office.work_until(|office| office.has_passed(1)).await;
 
+    tell(&office, OwnerNote::question("a", "Red or blue?"));
+    pass(&office, 60).await;
+
     assert!(discord.sent().is_empty());
-    assert!(office.state.work.tools.store.next_outgoing().unwrap().is_some());
+    assert_eq!(office.told(), ["Red or blue?"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn never_sends_its_token_and_splits_what_is_too_long() {
-    let office = WorkOffice::start(good_agents());
+async fn never_sends_its_token_and_offers_what_is_too_long() {
+    let office = quick_office();
     let discord = FakeDiscord::start().await;
-    for number in 0..9 {
-        office.state.work.tools.tell_owner(&format!("old {number}"));
-    }
-    let long = format!("{}\nit printed {BOT_TOKEN}", "a line of words\n".repeat(200));
-    office.state.work.tools.tell_owner(&long);
-    connect(&office, &discord, settings(None));
-    until("the end is sent", || has_sent(&discord, "it printed")).await;
+    tell(&office, OwnerNote::news("a", "Told before the office was connected."));
+    let long = format!("{}\nit printed {BOT_TOKEN}", "a line of words\n".repeat(100));
+    tell(&office, OwnerNote::question("b", long));
+    office.pass_time(60);
+    connect(&office, &discord, settings());
+    until("the start is sent", || !discord.sent().is_empty()).await;
 
+    let sent = texts(&discord);
+    assert!(sent[0].starts_with("I was offline for a bit."), "{sent:?}");
+    assert!(sent[0].ends_with("Say “details” if you want it."), "{sent:?}");
+    assert!(sent[0].chars().count() <= 1000);
+    discord.write("details", json!({}));
+    until("the rest is sent", || has_sent(&discord, "it printed [hidden]")).await;
+
+    assert!(has_sent(&discord, "Told before the office was connected."));
     assert!(!has_sent(&discord, BOT_TOKEN));
-    assert!(has_sent(&discord, "it printed [hidden]"));
-    assert!(
-        !has_sent(&discord, "old 4"),
-        "only the newest of the old messages go out"
-    );
-    assert_eq!(discord.sent().len(), 4 + 2);
+    assert_eq!(discord.sent().len(), 2);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -235,22 +354,23 @@ async fn is_understood_by_the_real_discord() {
     let api = DiscordApi {
         http: reqwest::Client::new(),
         address: DISCORD_API.to_owned(),
-        settings: settings(None),
+        settings: settings(),
         direct_channel: OnceCell::new(),
     };
+    let link = DiscordLink::default();
     let mut session = Some(GatewaySession {
         id: "0123456789abcdef0123456789abcdef".to_owned(),
         resume_url: "wss://gateway.discord.gg".to_owned(),
         sequence: Some(1),
     });
 
-    let connection = GatewayConnection::open(&office.state.work, &api, &mut session)
+    let connection = GatewayConnection::open(&office.state.work, &api, &link, &mut session)
         .await
         .unwrap();
-    let resumed = connection.listen(true).await;
+    let resumed = connection.listen().await;
     let mut session = None;
     let refused = api.gateway_url().await;
-    let connection = GatewayConnection::open(&office.state.work, &api, &mut session).await;
+    let connection = GatewayConnection::open(&office.state.work, &api, &link, &mut session).await;
 
     println!("resuming: {resumed:?}\nasking for the gateway: {refused:?}");
     assert!(matches!(

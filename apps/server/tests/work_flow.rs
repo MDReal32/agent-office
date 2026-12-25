@@ -47,7 +47,7 @@ async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
     internal.retain(|call| call.contains(&INTEGRATION.to_owned()));
     assert_eq!(internal.len(), 1, "{internal:?}");
     assert!(office.github.calls_to(&["pr", "merge"]).is_empty());
-    assert_eq!(office.told(), [format!("#{id} shop: Adds a wish list in one step.")]);
+    assert!(office.told().is_empty(), "nothing the owner has to hear yet");
     let feature = office.feature(id);
     assert_eq!(
         feature.risks,
@@ -185,7 +185,7 @@ async fn parks_a_task_that_keeps_failing_and_goes_on_with_the_next_feature() {
     let told = office.told();
     let parked: Vec<_> = told
         .iter()
-        .filter(|text| text.contains("is parked and needs you"))
+        .filter(|text| text.contains("is stuck and I need you"))
         .collect();
     assert_eq!(parked.len(), 1, "{told:?}");
 }

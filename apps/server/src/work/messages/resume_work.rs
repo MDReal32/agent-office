@@ -1,4 +1,6 @@
+use super::describe_unknown::describe_unknown;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::owner::feature_topic::feature_topic;
 use crate::work::service::constants::PAUSED;
 use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature_state::FeatureState;
@@ -12,18 +14,19 @@ pub fn resume_work(work: &WorkService, id: Option<i64>) -> rusqlite::Result<Stri
     let Some(id) = id else {
         tools.store.set_value(PAUSED, &false)?;
         work.wake.notify_one();
-        return Ok(format!("Going on.{}", describe_wait(work)?));
+        return Ok(format!("We're back on it.{}", describe_wait(work)?));
     };
     let Some(feature) = tools.store.feature(id)? else {
-        return Ok(format!("There is no #{id}."));
+        return Ok(describe_unknown(id));
     };
     if feature.state != FeatureState::Parked {
         return Ok(format!(
-            "#{id} {} isn't parked, so there is nothing to resume.",
+            "“{}” isn't on hold, so there's nothing to resume.",
             feature.title
         ));
     }
     free_tasks(tools, id)?;
+    tools.store.forget_note(&feature_topic(id))?;
     tools.store.change_feature(id, |feature| {
         feature.state = FeatureState::Queued;
         feature.reason = None;
@@ -31,7 +34,7 @@ pub fn resume_work(work: &WorkService, id: Option<i64>) -> rusqlite::Result<Stri
     work.wake.notify_one();
 
     Ok(format!(
-        "Going on with #{id} {}.{}",
+        "“{}” is back in the queue.{}",
         feature.title,
         describe_wait(work)?
     ))
@@ -69,10 +72,10 @@ fn give_new_tries(task: &mut WorkTask) {
 
 fn describe_wait(work: &WorkService) -> rusqlite::Result<&'static str> {
     if work.is_paused()? {
-        return Ok(" The office itself is still paused; say “resume” to go on.");
+        return Ok(" But the whole office is still paused. Say “resume” to wake us up.");
     }
     if work.tools.usage.allowance().is_limited() {
-        return Ok(" Nothing new starts before the plan's limits allow, and then it does by itself.");
+        return Ok(" Our Claude limit is used up for now, so I start as soon as it's free again.");
     }
 
     Ok("")

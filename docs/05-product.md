@@ -30,7 +30,7 @@ Every person adds their own Claude credential after signing in, and agent work r
 1. **Who pays for a turn.** Whoever sends a message pays for the turn it starts, including everything the coordinator and the agents do because of it.
 2. **Who pays for work that runs later.** Whoever created a job or sent a waiting request pays each time it runs.
 3. **No credential yet.** Until someone adds a credential, their messages to agents are blocked, with a link to add one. Nobody else's credential is spent for them.
-4. **How credentials are stored.** Each one is encrypted with a key from its owner's passkey, or from a password as the fallback. The office never shows it back or logs it, and only its owner can replace or remove it. When a job needs it, the office sends the owner a link through Telegram or Discord. They unlock it there with the passkey or password, without opening the office. The office holds it only while the job runs, then forgets it and tells them.
+4. **How credentials are stored.** Each one is encrypted with a key from its owner's passkey, or from a password as the fallback. The office never shows it back or logs it, and only its owner can replace or remove it. When a job needs it, the office sends the owner a link through Discord. They unlock it there with the passkey or password, without opening the office. The office holds it only while the job runs, then forgets it and tells them.
 5. **Which credentials.** API keys, subscription tokens from `claude setup-token`, or both. With both, the subscription goes first and the API key takes over when its limits run out; each person can change the order.
 6. **The creator's credential is gone.** The job goes to that person's head, up to the CEO, who reassigns it to someone else. It waits until then.
 7. **Limits run out.** On a subscription, the job pauses until the 5-hour or weekly reset, then continues by itself. On an API key, it pauses at the person's spending limit and goes to their head, as in 6.
@@ -40,7 +40,7 @@ Open before building:
 - Whether the installed Agent SDK accepts a different credential for each session.
 - Anthropic's terms on using a personal subscription for work other people trigger.
 - How a phone reaches the office to unlock a credential, and how well browsers support passkey PRF.
-- Unlocking through Telegram or Discord needs the notifications add-on; until then, a job waits on the office page with "waiting for <person> to unlock".
+- Unlocking through Discord needs the notifications add-on; until then, a job waits on the office page with "waiting for <person> to unlock".
 
 ## Agents
 
@@ -82,7 +82,7 @@ Open before building:
 ## Notifications
 
 - Desktop notifications from the desktop app.
-- Slack, Telegram or email when an agent needs an approval, fails or finishes.
+- Slack, Discord or email when an agent needs an approval, fails or finishes.
 
 ## Workspaces
 

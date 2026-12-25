@@ -7,6 +7,7 @@ pub mod controller;
 pub mod discord;
 pub mod flow;
 pub mod messages;
+pub mod owner;
 pub mod platform;
 pub mod prompts;
 pub mod queue;

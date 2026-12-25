@@ -4,7 +4,7 @@ use std::time::Duration;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use futures_util::{SinkExt, StreamExt};
 use indexmap::IndexMap;
@@ -28,7 +28,7 @@ pub struct FakeDiscord {
     pub address: String,
     gateway: String,
     state: Arc<Mutex<FakeDiscordState>>,
-    events: broadcast::Sender<Value>,
+    events: broadcast::Sender<(&'static str, Value)>,
     breaks: broadcast::Sender<()>,
 }
 
@@ -36,7 +36,8 @@ pub struct FakeDiscord {
 struct FakeDiscordState {
     is_down: bool,
     is_silent: bool,
-    refuses_content: bool,
+    loses_answers: bool,
+    edits: usize,
     forgets_sessions: bool,
     last_id: u64,
     history: Vec<Value>,
@@ -64,6 +65,7 @@ impl FakeDiscord {
             .route("/gateway/bot", get(tell_gateway))
             .route("/users/@me/channels", post(open_direct_channel))
             .route("/channels/{id}/messages", get(list_messages).post(take_message))
+            .route("/channels/{id}/messages/{message}", patch(edit_message))
             .with_state(discord.clone());
         tokio::spawn(async move { axum::serve(rest, routes).await.unwrap() });
         let served = discord.clone();
@@ -90,8 +92,24 @@ impl FakeDiscord {
         self.lock().forgets_sessions = true;
     }
 
-    pub fn refuse_content(&self) {
-        self.lock().refuses_content = true;
+    /// Takes what is sent, and answers as if it had not.
+    pub fn lose_answers(&self, is_losing: bool) {
+        self.lock().loses_answers = is_losing;
+    }
+
+    /// The owner starts to type to the bot.
+    pub fn type_something(&self) {
+        let event = json!({ "channel_id": DIRECT_CHANNEL, "user_id": OWNER, "timestamp": 1 });
+        self.events.send(("TYPING_START", event)).unwrap();
+    }
+
+    /// Deletes everything the bot sent.
+    pub fn delete_sent(&self) {
+        self.lock().sent.clear();
+    }
+
+    pub fn edits(&self) -> usize {
+        self.lock().edits
     }
 
     pub fn stop_acknowledging(&self, is_silent: bool) {
@@ -113,7 +131,7 @@ impl FakeDiscord {
             message[name] = value.clone();
         }
         state.history.push(message.clone());
-        if state.is_down || self.events.send(message.clone()).is_err() {
+        if state.is_down || self.events.send(("MESSAGE_CREATE", message.clone())).is_err() {
             state.missed.push(message);
         }
     }
@@ -160,7 +178,7 @@ impl FakeDiscord {
                 _ = breaks.recv() => return,
                 event = events.recv() => {
                     let Ok(event) = event else { return };
-                    answers.push(("MESSAGE_CREATE", event));
+                    answers.push(event);
                 }
                 frame = socket.next() => {
                     let Some(Ok(Message::Text(text))) = frame else { return };
@@ -205,9 +223,6 @@ impl FakeDiscord {
                 state.introductions.push(payload.clone());
                 if payload["d"]["token"] != BOT_TOKEN {
                     return Answer::Close(4004);
-                }
-                if state.refuses_content && payload["d"]["intents"].as_u64().unwrap() & (1 << 15) != 0 {
-                    return Answer::Close(4014);
                 }
                 state.forgets_sessions = false;
                 state.missed.clear();
@@ -316,7 +331,35 @@ async fn take_message(
     }
     let nonce = body["nonce"].as_str().unwrap().to_owned();
     assert!(nonce.len() <= 25, "{nonce}");
-    discord.lock().sent.entry(nonce).or_insert((channel, body));
+    let mut state = discord.lock();
+    let id = format!("sent-{nonce}");
+    state.sent.entry(id.clone()).or_insert((channel, body));
+    if state.loses_answers {
+        return StatusCode::BAD_GATEWAY.into_response();
+    }
 
-    Json(json!({ "id": "1" })).into_response()
+    Json(json!({ "id": id })).into_response()
+}
+
+async fn edit_message(
+    State(discord): State<FakeDiscord>,
+    Path((_, id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    if body["content"].as_str().unwrap().chars().count() > 2000 {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let mut state = discord.lock();
+    let Some((_, sent)) = state.sent.get_mut(&id) else {
+        let answer = json!({ "code": 10008, "message": "Unknown Message" });
+        return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+    };
+    sent["content"] = body["content"].clone();
+    state.edits += 1;
+
+    Json(json!({ "id": id })).into_response()
 }

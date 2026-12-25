@@ -29,7 +29,7 @@ fn releases(office: &WorkOffice) -> Vec<Vec<String>> {
 
 async fn hear(office: &WorkOffice) -> String {
     let store = &office.state.work.tools.store;
-    office.work_until(|_| store.next_outgoing().unwrap().is_some()).await;
+    office.work_until(|_| !store.notes().unwrap().is_empty()).await;
 
     office.told().join("\n---\n")
 }
@@ -82,7 +82,7 @@ async fn takes_a_line_to_a_release_pull_request_and_sends_its_link_at_the_end_of
     let url = "https://github.com/example-org/shop/pull/2";
     assert_eq!(
         hear(&office).await,
-        format!("shop is ready to release: Wish list\n{url}")
+        format!("The shop release is ready 🎉 In it: Wish list.\nMerge it when you like it: {url}")
     );
     for _ in 0..3 {
         office.tick().await;
@@ -123,7 +123,7 @@ async fn says_why_there_is_no_release_when_the_test_did_not_pass() {
     office.pass_time(SIX_HOURS);
     let said = hear(&office).await;
 
-    assert!(said.contains("shop isn't ready to release today."), "{said}");
+    assert!(said.contains("No shop release today, it's not ready:"), "{said}");
     assert!(said.contains("The app asks for a key nobody gave it."), "{said}");
     assert!(releases(&office).is_empty());
 }
@@ -167,7 +167,7 @@ async fn tries_again_when_github_was_down() {
     office.pass_time(SIX_HOURS);
     let said = hear(&office).await;
     assert!(
-        said.contains("shop isn't ready to release today: its pull request can't be opened."),
+        said.contains("No shop release today, sorry. I can't open its pull request:"),
         "{said}"
     );
 

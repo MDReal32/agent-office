@@ -1,0 +1,24 @@
+use super::owner_note::OwnerNote;
+
+/// One message to the owner, made of everything that may go out now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerMessage {
+    pub notes: Vec<OwnerNote>,
+    pub text: String,
+    /// What was too long for it.
+    pub rest: Option<String>,
+}
+
+impl OwnerMessage {
+    /// Names the message by its notes, so sending it twice can be told from sending two.
+    pub fn nonce(&self) -> String {
+        let ids = || self.notes.iter().map(|note| note.id);
+
+        format!(
+            "office-{}-{}-{}",
+            ids().min().unwrap_or_default(),
+            ids().max().unwrap_or_default(),
+            self.notes.len()
+        )
+    }
+}

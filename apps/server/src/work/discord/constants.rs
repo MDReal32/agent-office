@@ -3,10 +3,6 @@ use std::time::Duration;
 pub const TOKEN_VARIABLE: &str = "DISCORD_BOT_TOKEN";
 pub const OWNER_VARIABLE: &str = "DISCORD_OWNER_ID";
 
-/// The one private channel the bot also listens in, and then answers in. Without it, it is all direct
-/// messages.
-pub const CHANNEL_VARIABLE: &str = "DISCORD_CHANNEL_ID";
-
 pub const DISCORD_API: &str = "https://discord.com/api/v10";
 pub const GATEWAY_QUERY: &str = "/?v=10&encoding=json";
 
@@ -17,13 +13,21 @@ pub const DISCORD_USER_AGENT: &str = concat!(
     ")"
 );
 
-pub const INTENT_GUILD_MESSAGES: u64 = 1 << 9;
 pub const INTENT_DIRECT_MESSAGES: u64 = 1 << 12;
-/// Without it a channel's messages come without their text. Whoever owns the bot has to allow it.
-pub const INTENT_MESSAGE_CONTENT: u64 = 1 << 15;
+pub const INTENT_DIRECT_MESSAGE_TYPING: u64 = 1 << 14;
 
-/// Discord takes 2000 characters, and a code point outside the first plane may count twice.
-pub const MESSAGE_LIMIT: usize = 1900;
+/// What Discord answers about a message that was deleted.
+pub const UNKNOWN_MESSAGE: u64 = 10008;
+
+/// How often the office looks for what became due, such as news after an hour.
+pub const SEND_LOOK: Duration = Duration::from_secs(5);
+
+/// How long the office waits after something that couldn't be sent, at first and at most.
+pub const SEND_RETRY: Duration = Duration::from_secs(5);
+pub const SEND_RETRY_LIMIT: Duration = Duration::from_mins(5);
+
+/// How many seconds a connection may be gone without the owner missing anything.
+pub const SHORT_BREAK: i64 = 60;
 
 pub const HISTORY_PAGE: usize = 100;
 

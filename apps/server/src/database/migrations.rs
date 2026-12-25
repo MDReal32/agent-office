@@ -61,9 +61,9 @@ pub const MIGRATIONS: [&str; 4] = [
     name TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
-  CREATE TABLE work_outbox (
+  CREATE TABLE work_notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    text TEXT NOT NULL
+    body TEXT NOT NULL
   );
   CREATE TABLE work_inbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

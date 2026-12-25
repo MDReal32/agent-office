@@ -9,6 +9,8 @@ use crate::company::company_facts::CompanyFacts;
 use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
 use crate::work::clock::Clock;
+use crate::work::owner::owner_note::OwnerNote;
+use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::task_platform_service::TaskPlatformService;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
@@ -38,7 +40,8 @@ pub struct WorkTools {
     pub platform: TaskPlatformService,
     pub secrets: SecretReaderService,
     pub http: reqwest::Client,
-    /// Wakes the messenger when there is something to send.
+    pub presence: OwnerPresence,
+    /// Wakes whoever writes to the owner when there is something to tell.
     pub outgoing: Notify,
     /// What no agent's command may read.
     pub hidden: Vec<PathBuf>,
@@ -59,10 +62,15 @@ impl WorkTools {
         Ok(was_running)
     }
 
-    /// Leaves a message for the owner, which goes out as soon as the messenger can send it.
-    pub fn tell_owner(&self, text: &str) {
-        if let Err(error) = self.store.add_outgoing(&hide_secrets(text)) {
-            tracing::error!(%error, "a message for the owner can't be kept");
+    /// Leaves a note for the owner, which goes out when its kind may.
+    pub fn tell_owner(&self, note: OwnerNote) {
+        let note = OwnerNote {
+            text: hide_secrets(&note.text),
+            created_at: self.clock.now(),
+            ..note
+        };
+        if let Err(error) = self.store.add_note(note) {
+            tracing::error!(%error, "a note for the owner can't be kept");
         }
         self.outgoing.notify_one();
     }

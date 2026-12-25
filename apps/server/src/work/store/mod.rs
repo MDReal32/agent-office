@@ -2,5 +2,4 @@
 //! computer.
 
 pub mod incoming_message;
-pub mod outgoing_message;
 pub mod work_store_service;

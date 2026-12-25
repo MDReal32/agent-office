@@ -52,15 +52,11 @@ async fn takes_a_line_as_a_task_and_works_on_it() {
 
     assert_eq!(
         office.say("Shop: add a wish list").await,
-        "Taken as #1 for shop. I send the plan in a line once it is made."
+        "On it. “add a wish list” is #1 for shop. I'm planning it now, and the plan will show up here."
     );
     office.work_until(|office| office.has_passed(1)).await;
 
-    assert!(
-        office
-            .told()
-            .contains(&"#1 shop: Adds a wish list in one step.".to_owned())
-    );
+    assert!(office.told().is_empty(), "no word before there is a result");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -70,11 +66,16 @@ async fn takes_the_most_likely_project_and_says_so() {
         silent_agents(understood("new_task", 0, "let people pay by card", "")),
     );
 
-    assert!(office.say("bank: add accounts").await.contains("Taken as #1 for bank."));
+    assert!(
+        office
+            .say("bank: add accounts")
+            .await
+            .contains("“add accounts” is #1 for bank.")
+    );
     let said = office.say("let people pay by card").await;
 
     assert!(
-        said.starts_with("Taken as #2 for bank. You didn't name the project, so I took the most likely one"),
+        said.contains("is #2 for bank. You didn't say which project, so I guessed."),
         "{said}"
     );
     assert_eq!(office.feature(2).request, "let people pay by card");
@@ -86,16 +87,16 @@ async fn answers_and_queues_while_the_limits_stop_the_work() {
     office.claude.set_usage(97.0, 40.0);
 
     let status = office.say("status").await;
-    assert!(status.contains("Paused because of the plan's limits"), "{status}");
+    assert!(status.contains("We hit our Claude limit"), "{status}");
     assert!(status.contains("5 hours: 97%, week: 40%"), "{status}");
     assert!(status.contains("shop: nothing to do"), "{status}");
     assert_eq!(
         office.say("shop: add a wish list").await,
-        "Taken as #1 for shop. It starts when the plan's limits allow."
+        "On it. “add a wish list” is #1 for shop. Our Claude limit is used up for now, so I start on Friday 1 January at 09:00."
     );
     let said = office.say("how long will the wish list take").await;
     assert!(
-        said.starts_with("I keep “how long will the wish list take” and read it when the plan's limits allow"),
+        said.starts_with("I have to think about “how long will the wish list take”"),
         "{said}"
     );
     assert!(office.claude.turns().is_empty(), "no model was asked anything");
@@ -121,15 +122,15 @@ async fn pauses_and_resumes_everything_or_one_feature() {
         office
             .say("status")
             .await
-            .starts_with("Paused by you; no agent is working.")
+            .starts_with("We're paused, like you asked. Say “resume”")
     );
 
     office.say("pause #1").await;
-    assert_eq!(office.say("resume").await, "Going on.");
+    assert_eq!(office.say("resume").await, "We're back on it.");
     office.work_until(|office| office.has_passed(2)).await;
     assert_eq!(office.feature(1).state, FeatureState::Parked);
 
-    assert_eq!(office.say("resume #1").await, "Going on with #1 add a wish list.");
+    assert_eq!(office.say("resume #1").await, "“add a wish list” is back in the queue.");
     office.work_until(|office| office.has_passed(1)).await;
 }
 
@@ -141,19 +142,22 @@ async fn cancels_a_running_feature_and_puts_another_first() {
     }
     assert_eq!(
         office.say("#3 first").await,
-        "#3 three now comes before the others of shop."
+        "Done. “three” goes before the others in shop now."
     );
     office.work_until(|office| office.state.work.running_count() == 1).await;
     assert_eq!(office.feature(3).state, FeatureState::Active);
 
-    assert_eq!(office.say("cancel #3").await, "Cancelled #3 three.");
+    assert_eq!(office.say("cancel #3").await, "Okay, “three” is dropped.");
     office
         .work_until(|office| office.feature(1).state == FeatureState::Active)
         .await;
 
     assert_eq!(office.tasks()[0].state, TaskState::Cancelled);
-    assert_eq!(office.say("cancel #9").await, "There is no #9.");
-    assert!(office.say("cancel").await.starts_with("Say which one"));
+    assert_eq!(
+        office.say("cancel #9").await,
+        "I don't have a #9. Say “status” and I'll show you the list."
+    );
+    assert!(office.say("cancel").await.starts_with("Which one?"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -162,7 +166,7 @@ async fn keeps_a_correction_in_the_brain_and_still_learns_the_project() {
 
     assert_eq!(
         office.say("shop: never use a purple button").await,
-        "Kept as rule R1 of shop: never use a purple button"
+        "Got it, that's a rule for shop now: “never use a purple button”."
     );
     assert!(
         office
@@ -186,7 +190,7 @@ async fn refuses_what_only_the_owner_does() {
 
     let said = office.say("merge the release and deploy it to production").await;
 
-    assert!(said.starts_with("That is yours alone"), "{said}");
+    assert!(said.starts_with("That one is only for you"), "{said}");
     assert!(office.github.calls_to(&["pr", "merge"]).is_empty());
     assert!(office.state.work.tools.store.features().unwrap().is_empty());
 }
@@ -199,6 +203,6 @@ async fn says_so_when_a_message_cannot_be_understood() {
     office.say("status").await;
     let said = office.say("status").await;
 
-    assert!(said.contains("I couldn't take “hmm the thing”"), "{said}");
+    assert!(said.contains("I couldn't do anything with “hmm the thing”"), "{said}");
     assert!(office.state.work.tools.store.incoming().unwrap().is_empty());
 }

@@ -12,8 +12,7 @@ use crate::work::text::shorten::shorten;
 
 const PLAN_LINE_LENGTH: usize = 300;
 
-/// Turns the plan into tasks, with the test of the whole feature after them all, and tells the owner
-/// in a line.
+/// Turns the plan into tasks, with the test of the whole feature after them all.
 pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
     let plan: PlanReport = step.read_report()?;
     if let Some(problem) = plan.find_problem() {
@@ -68,8 +67,6 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
         return Ok(());
     }
     step.repository.remove_clone(step.clone)?;
-    step.tools
-        .tell_owner(&format!("#{} {}: {plan_line}", step.feature.id, step.feature.project));
 
     add_platform_tasks(step.tools, step.repository, step.feature.id).await
 }

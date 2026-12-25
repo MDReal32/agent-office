@@ -64,11 +64,11 @@ impl UnderstoodMessage {
             MessageKind::Last => place(QueuePlace::Last),
             MessageKind::Question if !self.reply.trim().is_empty() => OwnerCommand::Reply(self.reply),
             MessageKind::OnlyTheOwner => OwnerCommand::Reply(
-                "That is yours alone: I don't merge to your branch, release to production, delete data or give permissions."
+                "That one is only for you. I don't merge to your branch, release to production, delete data or give out permissions."
                     .to_owned(),
             ),
             MessageKind::Question | MessageKind::Rule | MessageKind::Unclear => {
-                OwnerCommand::Reply(format!("I'm not sure what you want. {HELP}"))
+                OwnerCommand::Reply(format!("I'm not sure I got that. {HELP}"))
             }
         }
     }

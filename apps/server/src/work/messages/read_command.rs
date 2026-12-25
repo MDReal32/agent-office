@@ -55,6 +55,7 @@ fn read_phrase(text: &str) -> Option<OwnerCommand> {
 
     Some(match word {
         CommandWord::Status => OwnerCommand::Status,
+        CommandWord::Details => OwnerCommand::Details,
         CommandWord::Pause => OwnerCommand::Pause(id),
         CommandWord::Resume => OwnerCommand::Resume(id),
         CommandWord::Cancel => OwnerCommand::Cancel(id),

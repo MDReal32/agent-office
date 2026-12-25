@@ -4,10 +4,12 @@ use reqwest::{Client, Method, RequestBuilder, StatusCode, header};
 use serde_json::{Value, json};
 use tokio::sync::OnceCell;
 
-use super::constants::{ANSWER_TIMEOUT, DISCORD_USER_AGENT, FORBIDDEN_WAIT, HISTORY_PAGE, SUPPRESS_EMBEDS};
+use super::constants::{
+    ANSWER_TIMEOUT, DISCORD_USER_AGENT, FORBIDDEN_WAIT, HISTORY_PAGE, SUPPRESS_EMBEDS, UNKNOWN_MESSAGE,
+};
 use super::discord_message::DiscordMessage;
 use super::discord_settings::DiscordSettings;
-use crate::work::messages::send_error::SendError;
+use super::send_error::SendError;
 
 /// The few of Discord's routes the office uses.
 #[derive(Debug)]
@@ -50,19 +52,37 @@ impl DiscordApi {
         Ok(messages)
     }
 
-    /// Sends a text once: Discord drops a second one with the same `nonce` within a few minutes.
-    pub async fn send(&self, channel_id: &str, nonce: &str, text: &str) -> Result<(), SendError> {
+    /// Sends a text once and answers the message's id: Discord takes a second one with the same `nonce`
+    /// within a few minutes for the first.
+    pub async fn send(&self, channel_id: &str, nonce: &str, text: &str) -> Result<String, SendError> {
         let request = self
             .request(Method::POST, &format!("/channels/{channel_id}/messages"))
             .json(&json!({
-                "content": text,
+                "content": self.hide_token(text),
                 "nonce": nonce,
                 "enforce_nonce": true,
                 "allowed_mentions": { "parse": [] },
                 "flags": SUPPRESS_EMBEDS
             }));
 
+        read_text(&self.ask(request).await?, "id")
+    }
+
+    /// Changes the text of a message the bot sent.
+    pub async fn edit(&self, channel_id: &str, message_id: &str, text: &str) -> Result<(), SendError> {
+        let request = self
+            .request(Method::PATCH, &format!("/channels/{channel_id}/messages/{message_id}"))
+            .json(&json!({
+                "content": self.hide_token(text),
+                "allowed_mentions": { "parse": [] },
+                "flags": SUPPRESS_EMBEDS
+            }));
+
         self.ask(request).await.map(|_| ())
+    }
+
+    fn hide_token(&self, text: &str) -> String {
+        text.replace(&self.settings.token, "[hidden]")
     }
 
     fn request(&self, method: Method, path: &str) -> RequestBuilder {
@@ -82,6 +102,9 @@ impl DiscordApi {
         let answer: Value = response.json().await.unwrap_or_default();
         if status.is_success() {
             return Ok(answer);
+        }
+        if answer["code"].as_u64() == Some(UNKNOWN_MESSAGE) {
+            return Err(SendError::Gone);
         }
         let reason = format!(
             "Discord answered {status}: {}",

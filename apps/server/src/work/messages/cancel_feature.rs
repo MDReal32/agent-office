@@ -1,4 +1,5 @@
-use super::constants::HELP;
+use super::describe_unknown::describe_unknown;
+use crate::work::owner::feature_topic::feature_topic;
 use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature_state::FeatureState;
 use crate::work::tasks::task_kind::TaskKind;
@@ -8,7 +9,7 @@ use crate::work::tasks::task_state::TaskState;
 pub fn cancel_feature(work: &WorkService, id: Option<i64>) -> rusqlite::Result<String> {
     let store = &work.tools.store;
     let Some(id) = id else {
-        return Ok(format!("Say which one, by its number. {HELP}"));
+        return Ok("Which one? Give me its number, like “cancel #3”.".to_owned());
     };
     let mut was_going = false;
     let feature = store.change_feature(id, |feature| {
@@ -18,14 +19,14 @@ pub fn cancel_feature(work: &WorkService, id: Option<i64>) -> rusqlite::Result<S
         }
     })?;
     let Some(feature) = feature else {
-        return Ok(format!("There is no #{id}."));
+        return Ok(describe_unknown(id));
     };
     if !was_going {
         return Ok(match feature.state {
-            FeatureState::Cancelled => format!("#{id} {} is cancelled already.", feature.title),
-            FeatureState::Shipped => format!("#{id} {} is released already.", feature.title),
+            FeatureState::Cancelled => format!("“{}” is already dropped.", feature.title),
+            FeatureState::Shipped => format!("“{}” is already released.", feature.title),
             _ => format!(
-                "#{id} {} is finished and in the release. To keep it out, don't merge the release, and send me what to take back as a new task.",
+                "“{}” is done and already in the release. If you don't want it, don't merge the release, and tell me what to take out as a new task.",
                 feature.title
             ),
         });
@@ -43,12 +44,13 @@ pub fn cancel_feature(work: &WorkService, id: Option<i64>) -> rusqlite::Result<S
         })?;
         work.stop_task(task.id);
     }
+    store.forget_note(&feature_topic(id))?;
     work.wake.notify_one();
     let rest = if is_built {
-        " What was already built of it stays in, and the next release names it."
+        " What we already built of it stays in, and the next release will say so."
     } else {
         ""
     };
 
-    Ok(format!("Cancelled #{id} {}.{rest}", feature.title))
+    Ok(format!("Okay, “{}” is dropped.{rest}", feature.title))
 }

@@ -1,6 +1,7 @@
 use indexmap::IndexMap;
 use serde::Deserialize;
 
+use super::owner_chat_config::OwnerChatConfig;
 use super::project_config::ProjectConfig;
 use super::usage_thresholds::UsageThresholds;
 use super::work_agents::WorkAgents;
@@ -17,6 +18,7 @@ pub struct WorkConfig {
     pub save_minutes: u64,
     /// When the day ends and the owner hears of the release, as `HH:MM` in the company's time zone.
     pub release_time: String,
+    pub owner_chat: OwnerChatConfig,
     pub agents: WorkAgents,
     pub model: String,
     pub backup_model: Option<String>,
@@ -32,6 +34,7 @@ impl Default for WorkConfig {
             few_agents: 2,
             save_minutes: 3,
             release_time: "18:00".to_owned(),
+            owner_chat: OwnerChatConfig::default(),
             agents: WorkAgents::default(),
             model: "fable".to_owned(),
             backup_model: Some("opus".to_owned()),

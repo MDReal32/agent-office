@@ -42,7 +42,9 @@ mod tests {
     use crate::workspace::constants::OFFICE_CONFIG_FILE;
     use crate::workspace::coordinator_config::CoordinatorConfig;
     use crate::workspace::office_config::OfficeConfig;
+    use crate::workspace::owner_chat_config::OwnerChatConfig;
     use crate::workspace::project_config::ProjectConfig;
+    use crate::workspace::quiet_hours::QuietHours;
     use crate::workspace::sign_in_config::SignInConfig;
     use crate::workspace::task_platform_config::TaskPlatformConfig;
     use crate::workspace::usage_thresholds::UsageThresholds;
@@ -85,6 +87,9 @@ work:
   usage:
     no-new-tasks-from: 75
   release-time: '19:30'
+  owner-chat:
+    wait-for-more-seconds: 20
+    quiet-hours: {from: '23:00', to: '08:00'}
   projects:
     shop:
       directory: ../shop
@@ -166,6 +171,14 @@ work:
                         ..UsageThresholds::default()
                     },
                     release_time: "19:30".to_owned(),
+                    owner_chat: OwnerChatConfig {
+                        wait_for_more_seconds: 20,
+                        quiet_hours: QuietHours {
+                            from: "23:00".to_owned(),
+                            to: "08:00".to_owned(),
+                        },
+                        ..OwnerChatConfig::default()
+                    },
                     projects: IndexMap::from([(
                         "shop".to_owned(),
                         ProjectConfig {
@@ -275,6 +288,10 @@ work:
             (
                 "coordinator:\n  agent: pm-coordinator\nwork:\n  release-time: late\n",
                 "work.release-time: must be a time",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  owner-chat:\n    quiet-hours: {from: midnight}\n",
+                "work.owner-chat.quiet-hours.from: must be a time",
             ),
             (
                 "coordinator:\n  agent: pm-coordinator\nwork:\n  agents:\n    builder: dev\n    reviewer: dev\n",

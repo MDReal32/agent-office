@@ -5,19 +5,15 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::incoming_message::IncomingMessage;
-use super::outgoing_message::OutgoingMessage;
 use crate::database::office_database::OfficeDatabase;
+use crate::work::messages::constants::KEPT_MESSAGE;
+use crate::work::owner::constants::NOTE_LIMIT;
+use crate::work::owner::owner_note::OwnerNote;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 
 const FINISH_INCOMING: &str = "UPDATE work_inbox SET handled = 1, text = '' WHERE id = ?1";
-
-const KEEP_NEWEST_OUTGOING: &str =
-    "DELETE FROM work_outbox WHERE id NOT IN (SELECT id FROM work_outbox ORDER BY id DESC LIMIT ?1)";
-
-/// How many messages for the owner are kept while no messenger sends them.
-const OUTGOING_LIMIT: u32 = 200;
 
 /// Keeps the features, their tasks, what the office remembers between runs, and the messages to and
 /// from the owner. A task or feature is changed in one go under the database's lock, so a step that
@@ -145,51 +141,50 @@ impl WorkStoreService {
         Ok(())
     }
 
-    pub fn add_outgoing(&self, text: &str) -> rusqlite::Result<()> {
-        let connection = self.lock();
-        connection.execute("INSERT INTO work_outbox (text) VALUES (?1)", [text])?;
-        connection.execute(KEEP_NEWEST_OUTGOING, [OUTGOING_LIMIT])?;
+    /// Keeps a note for the owner, in the place of an older one about the same thing.
+    pub fn add_note(&self, mut note: OwnerNote) -> rusqlite::Result<()> {
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        let kept: Vec<OwnerNote> = list(&transaction, "work_notes")?;
+        let too_many = (kept.len() + 1).saturating_sub(NOTE_LIMIT);
+        let is_replaced = |old: &OwnerNote| old.topic.is_some() && old.topic == note.topic;
+        for (index, old) in kept.iter().enumerate() {
+            if index < too_many || is_replaced(old) {
+                transaction.execute("DELETE FROM work_notes WHERE id = ?1", [old.id])?;
+            }
+        }
+        transaction.execute("INSERT INTO work_notes (body) VALUES ('')", [])?;
+        note.id = transaction.last_insert_rowid();
+        write(&transaction, "work_notes", note.id, &note)?;
 
-        Ok(())
+        transaction.commit()
     }
 
-    pub fn keep_newest_outgoing(&self, count: u32) -> rusqlite::Result<()> {
-        self.lock().execute(KEEP_NEWEST_OUTGOING, [count])?;
-
-        Ok(())
+    pub fn notes(&self) -> rusqlite::Result<Vec<OwnerNote>> {
+        list(&self.lock(), "work_notes")
     }
 
-    pub fn outgoing(&self) -> rusqlite::Result<Vec<OutgoingMessage>> {
-        self.lock()
-            .prepare("SELECT id, text FROM work_outbox ORDER BY id")?
-            .query_map([], |row| {
-                Ok(OutgoingMessage {
-                    id: row.get(0)?,
-                    text: row.get(1)?,
-                })
-            })?
-            .collect()
+    pub fn remove_notes(&self, ids: &[i64]) -> rusqlite::Result<()> {
+        let mut connection = self.lock();
+        let transaction = connection.transaction()?;
+        for id in ids {
+            transaction.execute("DELETE FROM work_notes WHERE id = ?1", [id])?;
+        }
+
+        transaction.commit()
     }
 
-    pub fn next_outgoing(&self) -> rusqlite::Result<Option<OutgoingMessage>> {
-        self.lock()
-            .query_row("SELECT id, text FROM work_outbox ORDER BY id LIMIT 1", [], |row| {
-                Ok(OutgoingMessage {
-                    id: row.get(0)?,
-                    text: row.get(1)?,
-                })
-            })
-            .optional()
+    /// Takes back what the owner wasn't told yet about something that no longer matters.
+    pub fn forget_note(&self, topic: &str) -> rusqlite::Result<()> {
+        let mut notes = self.notes()?;
+        notes.retain(|note| note.topic.as_deref() == Some(topic));
+        let ids: Vec<i64> = notes.iter().map(|note| note.id).collect();
+
+        self.remove_notes(&ids)
     }
 
-    pub fn remove_outgoing(&self, id: i64) -> rusqlite::Result<()> {
-        self.lock().execute("DELETE FROM work_outbox WHERE id = ?1", [id])?;
-
-        Ok(())
-    }
-
-    /// Keeps a message for later, and answers whether it is new: a messenger may hand over the same
-    /// one twice after it reconnects.
+    /// Keeps a message for later, and answers whether it is new: the same may be handed over
+    /// twice after a break in the connection.
     pub fn add_incoming(&self, source_id: &str, text: &str) -> rusqlite::Result<bool> {
         let added = self.lock().execute(
             "INSERT OR IGNORE INTO work_inbox (source_id, text) VALUES (?1, ?2)",
@@ -209,6 +204,13 @@ impl WorkStoreService {
                 })
             })?
             .collect()
+    }
+
+    /// Whether a message waits for its answer, not counting those the owner heard are kept for later.
+    pub fn has_unanswered(&self) -> rusqlite::Result<bool> {
+        let last_kept: i64 = self.value(KEPT_MESSAGE)?.unwrap_or_default();
+
+        Ok(self.incoming()?.iter().any(|message| message.id > last_kept))
     }
 
     pub fn finish_incoming(&self, id: i64) -> rusqlite::Result<()> {
@@ -282,6 +284,7 @@ mod tests {
 
     use super::WorkStoreService;
     use crate::database::migrate_database::migrate_database;
+    use crate::work::owner::owner_note::OwnerNote;
     use crate::work::tasks::feature::Feature;
     use crate::work::tasks::task_kind::TaskKind;
     use crate::work::tasks::task_state::TaskState;
@@ -344,16 +347,18 @@ mod tests {
     }
 
     #[test]
-    fn hands_out_messages_in_order_until_they_are_sent() {
+    fn keeps_only_the_newest_note_about_a_thing() {
         let store = store();
-        store.add_outgoing("first").unwrap();
-        store.add_outgoing("second").unwrap();
+        store.add_note(OwnerNote::news("limits", "Paused.")).unwrap();
+        store.add_note(OwnerNote::reply("One.")).unwrap();
+        store.add_note(OwnerNote::reply("Two.")).unwrap();
+        store.add_note(OwnerNote::news("limits", "Paused again.")).unwrap();
+        let texts = || -> Vec<String> { store.notes().unwrap().into_iter().map(|note| note.text).collect() };
 
-        let first = store.next_outgoing().unwrap().unwrap();
-        assert_eq!(first.text, "first");
-        store.remove_outgoing(first.id).unwrap();
+        assert_eq!(texts(), ["One.", "Two.", "Paused again."]);
 
-        assert_eq!(store.next_outgoing().unwrap().unwrap().text, "second");
+        store.forget_note("limits").unwrap();
+        assert_eq!(texts(), ["One.", "Two."]);
     }
 
     #[test]

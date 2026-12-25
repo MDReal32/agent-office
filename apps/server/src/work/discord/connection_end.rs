@@ -5,8 +5,6 @@ pub enum ConnectionEnd {
     Resume,
     /// Only a new session helps.
     StartAnew,
-    /// Discord doesn't let this bot read the text of a channel's messages.
-    ContentRefused,
     /// Trying again would end the same way.
     GiveUp(String),
 }
@@ -16,8 +14,7 @@ impl ConnectionEnd {
         match code {
             Some(1000 | 1001 | 4007 | 4009) => Self::StartAnew,
             Some(4004) => Self::GiveUp("Discord doesn't know the bot's token".to_owned()),
-            Some(code @ 4010..=4013) => Self::GiveUp(format!("Discord closed the connection with {code}")),
-            Some(4014) => Self::ContentRefused,
+            Some(code @ 4010..=4014) => Self::GiveUp(format!("Discord closed the connection with {code}")),
             _ => Self::Resume,
         }
     }

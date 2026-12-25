@@ -1,4 +1,4 @@
-use super::constants::HELP;
+use super::describe_unknown::describe_unknown;
 use super::queue_place::QueuePlace;
 use crate::work::service::work_service::WorkService;
 
@@ -6,11 +6,11 @@ use crate::work::service::work_service::WorkService;
 pub fn place_feature(work: &WorkService, id: Option<i64>, place: QueuePlace) -> rusqlite::Result<String> {
     let store = &work.tools.store;
     let Some(id) = id else {
-        return Ok(format!("Say which one, by its number. {HELP}"));
+        return Ok("Which one? Give me its number, like “#3 first”.".to_owned());
     };
     let features = store.features()?;
     let Some(feature) = features.iter().find(|feature| feature.id == id) else {
-        return Ok(format!("There is no #{id}."));
+        return Ok(describe_unknown(id));
     };
     let others = || {
         features
@@ -19,9 +19,9 @@ pub fn place_feature(work: &WorkService, id: Option<i64>, place: QueuePlace) -> 
             .map(|other| other.priority)
     };
     let (priority, words) = match place {
-        QueuePlace::First => (others().max().unwrap_or(0).max(0) + 1, "comes before the others"),
-        QueuePlace::Usual => (0, "waits its turn as usual"),
-        QueuePlace::Last => (others().min().unwrap_or(0).min(0) - 1, "comes after the others"),
+        QueuePlace::First => (others().max().unwrap_or(0).max(0) + 1, "goes before the others"),
+        QueuePlace::Usual => (0, "waits its turn like usual"),
+        QueuePlace::Last => (others().min().unwrap_or(0).min(0) - 1, "goes after the others"),
     };
     store.change_feature(id, |feature| feature.priority = priority)?;
     for task in store.tasks()?.iter().filter(|task| task.feature_id == id) {
@@ -29,5 +29,5 @@ pub fn place_feature(work: &WorkService, id: Option<i64>, place: QueuePlace) -> 
     }
     work.wake.notify_one();
 
-    Ok(format!("#{id} {} now {words} of {}.", feature.title, feature.project))
+    Ok(format!("Done. “{}” {words} in {} now.", feature.title, feature.project))
 }

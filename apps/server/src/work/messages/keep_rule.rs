@@ -14,16 +14,18 @@ pub async fn keep_rule(tools: &WorkTools, project: Option<&str>, text: &str) -> 
         return Ok(HELP.to_owned());
     };
     repository.refresh().await?;
-    let mut id = String::new();
     change_brain(repository, "docs: keep a rule of the owner's", |brain| {
-        id = brain.add_owner_rule(text);
+        brain.add_owner_rule(text);
     })
     .await?;
     let guess = if is_guess {
-        " (you didn't name the project, so I took the most likely one)"
+        " You didn't say which project, so I guessed."
     } else {
         ""
     };
 
-    Ok(format!("Kept as rule {id} of {project}{guess}: {}", one_line(text)))
+    Ok(format!(
+        "Got it, that's a rule for {project} now: “{}”.{guess}",
+        one_line(text)
+    ))
 }

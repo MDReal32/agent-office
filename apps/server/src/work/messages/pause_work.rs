@@ -1,3 +1,4 @@
+use super::describe_unknown::describe_unknown;
 use crate::work::service::constants::PAUSED;
 use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature_state::FeatureState;
@@ -8,7 +9,9 @@ pub fn pause_work(work: &WorkService, id: Option<i64>) -> rusqlite::Result<Strin
     let Some(id) = id else {
         store.set_value(PAUSED, &true)?;
         work.wake.notify_one();
-        return Ok("Paused. What runs is being saved. Say “resume” to go on.".to_owned());
+        return Ok(
+            "Okay, we stop here. Everyone saves their work first. Say “resume” when you want us back.".to_owned(),
+        );
     };
     let mut was_going = false;
     let feature = store.change_feature(id, |feature| {
@@ -19,16 +22,19 @@ pub fn pause_work(work: &WorkService, id: Option<i64>) -> rusqlite::Result<Strin
         }
     })?;
     let Some(feature) = feature else {
-        return Ok(format!("There is no #{id}."));
+        return Ok(describe_unknown(id));
     };
     if !was_going {
-        return Ok(format!("#{id} {} isn't being worked on.", feature.title));
+        return Ok(format!(
+            "Nobody is working on “{}”, so there's nothing to pause.",
+            feature.title
+        ));
     }
     work.save_feature(id)?;
     work.wake.notify_one();
 
     Ok(format!(
-        "Paused #{id} {}. Say “resume #{id}” to go on with it.",
+        "“{}” is on hold. Say “resume #{id}” when you want it back.",
         feature.title
     ))
 }

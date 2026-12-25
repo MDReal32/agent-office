@@ -174,16 +174,15 @@ impl WorkOffice {
         }
     }
 
-    /// Everything the owner was told and no messenger has sent yet, taken off the list.
+    /// Everything the owner is to be told and wasn't sent yet, taken off the list.
     pub fn told(&self) -> Vec<String> {
         let store = &self.state.work.tools.store;
-        let mut texts = Vec::new();
-        while let Some(message) = store.next_outgoing().unwrap() {
-            store.remove_outgoing(message.id).unwrap();
-            texts.push(message.text);
-        }
+        let notes = store.notes().unwrap();
+        store
+            .remove_notes(&notes.iter().map(|note| note.id).collect::<Vec<_>>())
+            .unwrap();
 
-        texts
+        notes.into_iter().map(|note| note.text).collect()
     }
 }
 

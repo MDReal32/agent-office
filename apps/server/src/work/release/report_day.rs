@@ -2,6 +2,7 @@ use super::describe_progress::describe_progress;
 use super::release_record::ReleaseRecord;
 use crate::work::flow::step_error::StepError;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::owner::owner_note::OwnerNote;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::feature_state::FeatureState;
 
@@ -10,7 +11,7 @@ pub fn report_day(
     tools: &WorkTools,
     project: &str,
     release: &Result<Option<ReleaseRecord>, StepError>,
-) -> rusqlite::Result<Option<String>> {
+) -> rusqlite::Result<Option<OwnerNote>> {
     let features = tools.store.features()?;
     let tasks = tools.store.tasks()?;
     let own = |states: &'static [FeatureState]| -> Vec<&Feature> {
@@ -23,13 +24,14 @@ pub fn report_day(
         .into_iter()
         .map(|feature| {
             format!(
-                "#{} {}: {}",
-                feature.id,
+                "- {} (#{}): {}",
                 feature.title,
+                feature.id,
                 describe_progress(feature, &tasks)
             )
         })
         .collect();
+    let topic = format!("release-{project}");
     if let Ok(Some(release)) = release {
         let titles: Vec<&str> = own(&[FeatureState::Released])
             .iter()
@@ -38,25 +40,23 @@ pub fn report_day(
         let rest = if unfinished.is_empty() {
             String::new()
         } else {
-            format!("\nNot in it yet:\n{}", unfinished.join("\n"))
+            format!("\n\nNot in it yet:\n{}", unfinished.join("\n"))
         };
-        return Ok(Some(format!(
-            "{project} is ready to release: {}\n{}{rest}",
+        let text = format!(
+            "The {project} release is ready 🎉 In it: {}.\nMerge it when you like it: {}{rest}",
             titles.join(", "),
             release.pull_request_url
-        )));
+        );
+        return Ok(Some(OwnerNote::release(&topic, text)));
     }
     if let Err(error) = release {
-        return Ok(Some(format!(
-            "{project} isn't ready to release today: its pull request can't be opened. {error}"
-        )));
+        let text = format!("No {project} release today, sorry. I can't open its pull request: {error}");
+        return Ok(Some(OwnerNote::news(&topic, text)));
     }
     if unfinished.is_empty() {
         return Ok(None);
     }
+    let text = format!("No {project} release today, it's not ready:\n{}", unfinished.join("\n"));
 
-    Ok(Some(format!(
-        "{project} isn't ready to release today.\n{}",
-        unfinished.join("\n")
-    )))
+    Ok(Some(OwnerNote::news(&topic, text)))
 }

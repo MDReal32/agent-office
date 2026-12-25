@@ -13,7 +13,7 @@ const KINDS: &str = "- new_task: something to build, change or fix. Put it in `t
 - rule: a correction or a taste that must hold from now on, such as “the buttons are never purple”. Put it in `text` as a rule.
 - status, pause, resume, cancel: as the words say. Set `feature` when it is about one feature, and 0 when it is about the whole office. Cancel is for one feature.
 - first, usual, last: a feature's place in the queue.
-- question: anything the state below answers. Put a short answer in `reply`, in the language of the message, from the state alone; say so when it isn't there.
+- question: anything the state below answers. Put a short answer in `reply`, the way a teammate texts a friend: simple English, the bottom line first. Take it from the state alone, and say so when it isn't there.
 - only_the_owner: merging to the main branch, releasing to production, deleting data, or giving permissions or credentials.
 - unclear: when none fits.
 A new task wins over a question or a rule when both fit. `project` is one of the names below, or empty when the message doesn't tell.";

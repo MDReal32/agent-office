@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::sync::{Notify, watch};
 
 use super::choose_steps::choose_steps;
-use super::constants::{PAUSED, TICK, TOLD_OF_LIMITS};
+use super::constants::{LIMITS_TOPIC, PAUSED, TICK, TOLD_OF_LIMITS};
 use super::describe_time::describe_time;
 use super::describe_usage::describe_usage;
 use super::find_standstill::find_standstill;
@@ -14,6 +14,8 @@ use crate::work::flow::run_step::run_step;
 use crate::work::flow::settle_error::settle_error;
 use crate::work::flow::step_error::StepError;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::owner::feature_topic::feature_topic;
+use crate::work::owner::owner_note::OwnerNote;
 use crate::work::queue::order_tasks::order_tasks;
 use crate::work::release::release_service::ReleaseService;
 use crate::work::steps::step_order::StepOrder;
@@ -117,9 +119,10 @@ impl WorkService {
         self.lock().values().filter(|step| !step.handle.is_finished()).count()
     }
 
-    /// Takes a message of the owner's, once, by the name its messenger knows it by.
+    /// Takes a message of the owner's, once, by the name it has where it came from.
     pub fn receive(&self, source_id: &str, text: &str) -> rusqlite::Result<()> {
         if self.tools.store.add_incoming(source_id, text)? {
+            self.tools.presence.note_sign(self.tools.clock.now());
             self.inbox.send_replace(());
         }
 
@@ -282,6 +285,7 @@ impl WorkService {
         let store = &self.tools.store;
         let was_told = store.value(TOLD_OF_LIMITS)?.unwrap_or(false);
         if allowance.may_start() && was_told {
+            store.forget_note(LIMITS_TOPIC)?;
             return store.set_value(TOLD_OF_LIMITS, &false);
         }
         let waits = has_work && matches!(allowance, Allowance::Pause | Allowance::NoNewTasks);
@@ -289,17 +293,20 @@ impl WorkService {
             return Ok(());
         }
         let until = self.tools.usage.resume_time().map_or_else(
-            || "as soon as the plan allows".to_owned(),
-            |time| format!("at {}", describe_time(time, &self.tools.company_time())),
+            || "when it's free again".to_owned(),
+            |time| describe_time(time, &self.tools.company_time()),
         );
         let what = if allowance == Allowance::Pause {
-            "Paused, with everything saved"
+            "We hit our Claude limit, so everything is saved and waits"
         } else {
-            "Starting nothing new"
+            "Our Claude limit is almost used up, so I start nothing new"
         };
-        self.tools.tell_owner(&format!(
-            "{what}, because of the plan's limits ({}). I go on by myself {until}.",
-            describe_usage(&self.tools.usage.usage())
+        self.tools.tell_owner(OwnerNote::news(
+            LIMITS_TOPIC,
+            format!(
+                "{what} ({}). I go on by myself {until}.",
+                describe_usage(&self.tools.usage.usage())
+            ),
         ));
 
         store.set_value(TOLD_OF_LIMITS, &true)
@@ -325,9 +332,12 @@ impl WorkService {
             })?;
             if parked.is_some_and(|feature| feature.state == FeatureState::Parked) {
                 self.wake.notify_one();
-                self.tools.tell_owner(&format!(
-                    "#{0} {1} is parked and needs you. {reason}. When it is put right, answer: resume #{0}",
-                    feature.id, feature.title
+                self.tools.tell_owner(OwnerNote::question(
+                    &feature_topic(feature.id),
+                    format!(
+                        "“{}” is stuck and I need you. {reason}. When it's sorted, say “resume #{}”.",
+                        feature.title, feature.id
+                    ),
                 ));
             }
         }

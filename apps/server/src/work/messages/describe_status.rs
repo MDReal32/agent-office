@@ -9,7 +9,10 @@ use crate::work::usage::allowance::Allowance;
 pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
     let tools = &work.tools;
     let tasks = tools.store.tasks()?;
-    let mut lines = vec![describe_mode(work)?, describe_usage(&tools.usage.usage())];
+    let mut lines = vec![
+        describe_mode(work)?,
+        format!("Claude usage: {}", describe_usage(&tools.usage.usage())),
+    ];
     for project in tools.config.projects.keys() {
         let mut features = tools.store.features()?;
         features.retain(|feature| {
@@ -24,9 +27,9 @@ pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
         lines.push(format!("{project}:"));
         lines.extend(features.iter().map(|feature| {
             format!(
-                "- #{} {}: {}",
-                feature.id,
+                "- {} (#{}): {}",
                 feature.title,
+                feature.id,
                 describe_progress(feature, &tasks)
             )
         }));
@@ -36,26 +39,43 @@ pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
 }
 
 fn describe_mode(work: &WorkService) -> rusqlite::Result<String> {
-    let running = match work.running_count() {
-        0 => "no agent is working".to_owned(),
-        1 => "1 agent is working".to_owned(),
-        count => format!("{count} agents are working"),
-    };
+    let count = work.running_count();
     if work.is_paused()? {
-        return Ok(format!("Paused by you; {running}. Say “resume” to go on."));
+        let saving = if count == 0 {
+            ""
+        } else {
+            " The last ones are saving their work."
+        };
+        return Ok(format!(
+            "We're paused, like you asked.{saving} Say “resume” and we go on."
+        ));
     }
+    let working = match count {
+        0 => "Nobody is working right now.".to_owned(),
+        1 => "One of us is working right now.".to_owned(),
+        _ => format!("{count} of us are working right now."),
+    };
     let usage = &work.tools.usage;
     let resumes = usage.resume_time().map_or_else(String::new, |time| {
-        format!(" I go on at {}.", describe_time(time, &work.tools.company_time()))
+        format!(
+            " I go on by myself {}.",
+            describe_time(time, &work.tools.company_time())
+        )
     });
 
     Ok(match usage.allowance() {
-        Allowance::Normal => format!("On; {running}."),
-        Allowance::FewAgents => format!("On, with fewer agents because of the plan's limits; {running}."),
-        Allowance::NoNewTasks => format!("Starting nothing new because of the plan's limits; {running}.{resumes}"),
-        Allowance::Pause => format!("Paused because of the plan's limits; {running}.{resumes}"),
+        Allowance::Normal => working,
+        Allowance::FewAgents => {
+            format!("{working} I keep the team small, because we're getting close to our Claude limit.")
+        }
+        Allowance::NoNewTasks => {
+            format!("{working} Our Claude limit is almost used up, so I start nothing new.{resumes}")
+        }
+        Allowance::Pause => {
+            format!("We hit our Claude limit, so everything is being saved and waits.{resumes}")
+        }
         Allowance::Unknown => {
-            format!("The plan's usage isn't known, so nothing new starts until it is; {running}.")
+            format!("{working} I can't see our Claude usage, so I start nothing new until I can.")
         }
     })
 }

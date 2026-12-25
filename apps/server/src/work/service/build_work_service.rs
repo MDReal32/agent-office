@@ -8,6 +8,7 @@ use super::constants::HTTP_TIMEOUT;
 use super::work_service::WorkService;
 use super::work_sources::WorkSources;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::constants::CLICKUP_API;
 use crate::work::platform::task_platform_service::TaskPlatformService;
 use crate::work::repository::project_repository::ProjectRepository;
@@ -88,6 +89,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         secrets,
         http,
         hidden,
+        presence: OwnerPresence::default(),
         outgoing: Notify::new(),
         config: sources.config,
     })))

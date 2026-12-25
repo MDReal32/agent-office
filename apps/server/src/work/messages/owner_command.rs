@@ -10,6 +10,8 @@ pub enum OwnerCommand {
         text: String,
     },
     Status,
+    /// The rest of a message that was too long.
+    Details,
     Pause(Option<i64>),
     Resume(Option<i64>),
     Cancel(Option<i64>),

@@ -189,7 +189,10 @@ work:
     assert_eq!(git(&clone, &["status", "--porcelain"]), "");
     assert_eq!(git(&clone, &["show", "HEAD:half.txt"]), "half of it");
     let told = office.told();
-    assert!(told.iter().any(|text| text.starts_with("Paused")), "{told:?}");
+    assert!(
+        told.iter().any(|text| text.starts_with("We hit our Claude limit")),
+        "{told:?}"
+    );
 
     office.restart().await;
     assert_eq!(office.task("Keep the list"), task);

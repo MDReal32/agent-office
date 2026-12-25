@@ -7,7 +7,6 @@ pub mod find_repository_page;
 pub mod list_last_passes;
 pub mod list_release_pictures;
 pub mod open_release_pull_request;
-pub mod parse_release_time;
 pub mod pull_request_state;
 pub mod read_pull_request_state;
 pub mod release_facts;

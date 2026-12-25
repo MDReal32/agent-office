@@ -24,15 +24,13 @@ pub struct DiscordMessage {
 }
 
 impl DiscordMessage {
-    /// Whether the owner wrote it themselves, to the bot alone or in the channel set for it.
+    /// Whether the owner wrote it themselves, to the bot alone.
     pub fn is_from_owner(&self, settings: &DiscordSettings) -> bool {
-        let is_heard = self.guild_id.is_none() || settings.channel_id.as_ref() == Some(&self.channel_id);
-
         self.author.id == settings.owner_id
             && !self.author.bot
             && self.webhook_id.is_none()
             && matches!(self.kind, PLAIN_MESSAGE | REPLY)
-            && is_heard
+            && self.guild_id.is_none()
     }
 }
 
@@ -47,7 +45,6 @@ mod tests {
         let settings = DiscordSettings {
             token: "the-token".to_owned(),
             owner_id: "42".to_owned(),
-            channel_id: Some("7".to_owned()),
         };
         let mut message = json!({
             "id": "100", "channel_id": "5", "author": { "id": "42" }, "content": "status", "type": 0
@@ -62,15 +59,14 @@ mod tests {
     }
 
     #[test]
-    fn hears_only_the_owner_and_only_where_it_was_told_to() {
+    fn hears_only_the_owner_and_only_in_direct_messages() {
         assert!(is_heard(json!({})));
         assert!(is_heard(json!({ "type": 19 })));
-        assert!(is_heard(json!({ "guild_id": "1", "channel_id": "7" })));
 
         assert!(!is_heard(json!({ "author": { "id": "43" } })));
         assert!(!is_heard(json!({ "author": { "id": "42", "bot": true } })));
         assert!(!is_heard(json!({ "webhook_id": "9" })));
         assert!(!is_heard(json!({ "type": 7 })));
-        assert!(!is_heard(json!({ "guild_id": "1", "channel_id": "8" })));
+        assert!(!is_heard(json!({ "guild_id": "1" })));
     }
 }

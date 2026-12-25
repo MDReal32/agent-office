@@ -3,12 +3,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use tokio::task::JoinHandle;
 
 use super::constants::{RELEASE_RETRY, REPORTED_DAY_KEY};
-use super::parse_release_time::parse_release_time;
 use super::report_day::report_day;
 use super::update_release::update_release;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::tasks::feature_state::FeatureState;
+use crate::work::text::parse_time_of_day::parse_time_of_day;
 
 /// Opens and updates each project's release pull request as features pass, and tells the owner at the
 /// end of the day. It works beside the steps, so a slow GitHub holds up none.
@@ -79,7 +79,7 @@ fn has_passed(tools: &WorkTools, project: &str) -> rusqlite::Result<bool> {
 }
 
 fn has_day_ended(tools: &WorkTools, project: &str) -> rusqlite::Result<bool> {
-    let Some(end) = parse_release_time(&tools.config.release_time) else {
+    let Some(end) = parse_time_of_day(&tools.config.release_time) else {
         return Ok(false);
     };
     let reported: Option<String> = tools.store.value(&format!("{REPORTED_DAY_KEY}{project}"))?;
@@ -107,8 +107,8 @@ async fn see_to(tools: &WorkTools, repository: &ProjectRepository, has_ended: bo
     if !has_ended {
         return Ok(());
     }
-    if let Some(text) = report_day(tools, project, &release)? {
-        tools.tell_owner(&text);
+    if let Some(note) = report_day(tools, project, &release)? {
+        tools.tell_owner(note);
     }
 
     tools

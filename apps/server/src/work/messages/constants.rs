@@ -4,7 +4,7 @@ use super::command_word::CommandWord;
 
 /// The phrases the office knows without asking a model, in English, Russian and Azerbaijani, all in
 /// lowercase and without a feature's number.
-pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 7] = [
+pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 8] = [
     (
         CommandWord::Status,
         &[
@@ -31,6 +31,19 @@ pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 7] = [
             "necə gedir",
             "hesabat",
             "limitlər",
+        ],
+    ),
+    (
+        CommandWord::Details,
+        &[
+            "details",
+            "yes details",
+            "more",
+            "tell me more",
+            "the rest",
+            "подробнее",
+            "подробности",
+            "ətraflı",
         ],
     ),
     (
@@ -158,7 +171,13 @@ pub const RULE_MARKS: [&str; 10] = [
 /// What a correction starts with, and is part of the rule.
 pub const RULE_STARTS: [&str; 6] = ["never", "always", "никогда", "всегда", "heç vaxt", "həmişə"];
 
-pub const HELP: &str = "I take: a new task (“project: what you want”), “status”, “pause”, “resume”, “pause #3”, “resume #3”, “cancel #3”, “#3 first”, “#3 last”, and a rule (“project: never …” or “rule: …”).";
+pub const HELP: &str = "Just tell me what you want, like “project: add a wish list”. I also know “status”, “pause”, “resume”, “pause #3”, “resume #3”, “cancel #3”, “#3 first”, “#3 last”, and rules like “project: never …”.";
+
+/// How the office takes on a task, in turn, so it doesn't say the same thing every time.
+pub const TASK_OPENINGS: [&str; 4] = ["Good one.", "On it.", "Nice, I like it.", "Sure, let's do it."];
+
+/// How often the office looks whether the owner stopped writing.
+pub const SILENCE_LOOK: Duration = Duration::from_millis(500);
 
 /// How often the office looks at messages it couldn't answer yet.
 pub const MESSAGE_LOOK: Duration = Duration::from_secs(10);
@@ -174,14 +193,3 @@ pub const MESSAGE_TRIES: &str = "message-tries";
 
 /// The last message the owner heard is kept until the plan's limits allow it to be read.
 pub const KEPT_MESSAGE: &str = "kept-message";
-
-/// How long the office waits after a message that couldn't be sent, at first and at most.
-pub const SEND_RETRY: Duration = Duration::from_secs(5);
-
-pub const SEND_RETRY_LIMIT: Duration = Duration::from_mins(5);
-
-/// Whether the owner ever had a messenger.
-pub const HAD_MESSENGER: &str = "had-messenger";
-
-/// How many of the messages from before the first messenger still go out.
-pub const FIRST_MESSAGES: u32 = 5;
