@@ -4,8 +4,8 @@ use agent_office::programs::program_error::ProgramError;
 use agent_office::programs::program_runner::ProgramRunner;
 use agent_office::programs::run_program::run_program;
 
-/// Runs git for real and stands in for `gh`: it keeps every call, and gives each new pull request a
-/// number.
+/// Runs git for real and stands in for `gh`: it keeps every call, gives each new pull request a number,
+/// and knows the state of the release's.
 #[derive(Clone, Default)]
 pub struct FakePullRequests {
     calls: Arc<Mutex<Vec<Vec<String>>>>,
@@ -46,6 +46,7 @@ impl FakePullRequests {
 
     fn answer(&self, args: Vec<String>) -> Result<String, ProgramError> {
         let words: Vec<String> = args.iter().take(2).cloned().collect();
+        let is_release = args.iter().any(|word| word == "agent-office/release");
         self.calls.lock().unwrap().push(args);
         if *self.is_down.lock().unwrap() {
             return Err(ProgramError::Failed {
@@ -55,7 +56,9 @@ impl FakePullRequests {
         }
         if words == ["pr", "create"] {
             let number = self.calls_to(&["pr", "create"]).len();
-            *self.state.lock().unwrap() = Some("OPEN".to_owned());
+            if is_release {
+                self.set_state("OPEN");
+            }
             return Ok(format!("https://github.com/example-org/shop/pull/{number}\n"));
         }
         if words == ["pr", "view"] {

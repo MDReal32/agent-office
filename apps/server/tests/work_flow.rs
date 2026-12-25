@@ -26,9 +26,7 @@ async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
     let main = office.remote(&["rev-parse", "main"]);
     let id = office.ask_for("add a wish list");
 
-    office
-        .work_until(|office| office.feature(id).state == FeatureState::Passed)
-        .await;
+    office.work_until(|office| office.has_passed(id)).await;
 
     assert_eq!(
         office.claude.steps(),
@@ -45,9 +43,9 @@ async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
     let brain = office.remote(&["show", BRAIN]);
     assert!(brain.contains("A shop for books."), "{brain}");
     assert!(brain.contains("Keep it in a file"), "{brain}");
-    let pull_requests = office.github.calls_to(&["pr", "create"]);
-    assert_eq!(pull_requests.len(), 1);
-    assert!(pull_requests[0].contains(&INTEGRATION.to_owned()), "{pull_requests:?}");
+    let mut internal = office.github.calls_to(&["pr", "create"]);
+    internal.retain(|call| call.contains(&INTEGRATION.to_owned()));
+    assert_eq!(internal.len(), 1, "{internal:?}");
     assert!(office.github.calls_to(&["pr", "merge"]).is_empty());
     assert_eq!(office.told(), [format!("#{id} shop: Adds a wish list in one step.")]);
     let feature = office.feature(id);
@@ -94,9 +92,7 @@ async fn keeps_each_rejection_as_a_rule_the_builder_must_check() {
     }));
     let id = office.ask_for("add a wish list");
 
-    office
-        .work_until(|office| office.feature(id).state == FeatureState::Passed)
-        .await;
+    office.work_until(|office| office.has_passed(id)).await;
 
     assert_eq!(
         office.claude.steps(),
@@ -175,9 +171,7 @@ async fn parks_a_task_that_keeps_failing_and_goes_on_with_the_next_feature() {
     let stamps = office.ask_for("add stamps");
     let wishes = office.ask_for("add a wish list");
 
-    office
-        .work_until(|office| office.feature(wishes).state == FeatureState::Passed)
-        .await;
+    office.work_until(|office| office.has_passed(wishes)).await;
 
     assert_eq!(office.feature(stamps).state, FeatureState::Parked);
     let tries: Vec<_> = office
@@ -219,9 +213,7 @@ async fn sends_a_bug_back_to_a_builder_and_tests_again() {
     }));
     let id = office.ask_for("add a wish list");
 
-    office
-        .work_until(|office| office.feature(id).state == FeatureState::Passed)
-        .await;
+    office.work_until(|office| office.has_passed(id)).await;
 
     assert_eq!(
         office.claude.steps(),

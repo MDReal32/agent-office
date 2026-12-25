@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{Duration, Instant};
@@ -14,6 +14,7 @@ use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::work::clock::Clock;
 use agent_office::work::tasks::feature::Feature;
+use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
 use agent_office::workspace::load_office_config::load_office_config;
 use tempfile::TempDir;
@@ -126,6 +127,21 @@ impl WorkOffice {
         self.state.work.tools.store.feature(id).unwrap().unwrap()
     }
 
+    /// Whether every test of the feature passed, released or not.
+    pub fn has_passed(&self, id: i64) -> bool {
+        matches!(self.feature(id).state, FeatureState::Passed | FeatureState::Released)
+    }
+
+    /// Commits a file to the branch only the owner merges to, as the owner.
+    pub fn owner_commits(&self, path: &str, content: &str) {
+        let workspace = self.workspace();
+        std::fs::write(workspace.join(path), content).unwrap();
+        git(&workspace, &["pull", "--quiet", "--ff-only", "origin", "main"]);
+        git(&workspace, &["add", "--all"]);
+        git(&workspace, &["commit", "--quiet", "-m", "The owner's own"]);
+        git(&workspace, &["push", "--quiet", "origin", "HEAD:main"]);
+    }
+
     /// Looks for work once, and lets what it started end.
     pub async fn tick(&self) {
         self.state.work.tick().await.unwrap();
@@ -189,7 +205,23 @@ fn open(root: &Path, claude: &ScriptedClaude, github: &FakePullRequests, time: &
     .unwrap()
 }
 
+/// Whether git did it.
+pub fn try_git(directory: &Path, arguments: &[&str]) -> bool {
+    run_git(directory, arguments).status.success()
+}
+
 pub fn git(directory: &Path, arguments: &[&str]) -> String {
+    let output = run_git(directory, arguments);
+    assert!(
+        output.status.success(),
+        "git {arguments:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+fn run_git(directory: &Path, arguments: &[&str]) -> Output {
     let identity = [
         "-c",
         "commit.gpgsign=false",
@@ -198,17 +230,11 @@ pub fn git(directory: &Path, arguments: &[&str]) -> String {
         "-c",
         "user.email=owner@example.com",
     ];
-    let output = Command::new("git")
+
+    Command::new("git")
         .args(identity)
         .args(arguments)
         .current_dir(directory)
         .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "git {arguments:?}: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+        .unwrap()
 }

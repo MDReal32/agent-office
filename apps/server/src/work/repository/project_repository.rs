@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use tokio::sync::Mutex;
 
 use super::constants::{
-    CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH, FALLBACK_AUTHOR, OFFICE_BRANCH_PREFIX, PROTECTED_PATHS,
-    RELEASE_BRANCH, REMOTE, SAFE_GIT_OPTIONS,
+    CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH, EVIDENCE_BRANCH, FALLBACK_AUTHOR, OFFICE_BRANCH_PREFIX,
+    PROTECTED_PATHS, RELEASE_BRANCH, REMOTE, SAFE_GIT_OPTIONS,
 };
 use super::is_under::is_under;
 use super::merge_outcome::MergeOutcome;
@@ -344,6 +344,74 @@ impl ProjectRepository {
             .await?;
 
         self.push(RELEASE_BRANCH, &merged).await
+    }
+
+    /// The commit that holds all the others, out of commits of the integration branch.
+    pub async fn find_newest(&self, commits: &[String]) -> Outcome<Option<String>> {
+        let mut newest: Option<String> = None;
+        for commit in commits {
+            let is_newer = match &newest {
+                None => true,
+                Some(known) => self
+                    .git(&["merge-base", "--is-ancestor", known, commit], &self.hub())
+                    .await
+                    .is_ok(),
+            };
+            if is_newer {
+                newest = Some(commit.clone());
+            }
+        }
+
+        Ok(newest)
+    }
+
+    /// What the branch only the owner merges to holds now.
+    pub async fn base_commit(&self) -> Outcome<String> {
+        let base = self.base_branch().await?;
+
+        self.commit_of(&format!("{REMOTE}/{base}")).await
+    }
+
+    /// Puts screenshots on the evidence branch, each at its path there, beside the ones it has.
+    pub async fn publish_evidence(&self, pictures: &[(PathBuf, String)]) -> Outcome<()> {
+        if pictures.is_empty() {
+            return Ok(());
+        }
+        let _changing = self.hub_lock.lock().await;
+        let hub = self.hub();
+        let gallery = self.folder.join("gallery");
+        remove_folder(&gallery)?;
+        make_folder(&gallery)?;
+        self.git(&["init", "--quiet", "-b", EVIDENCE_BRANCH], &gallery).await?;
+        self.copy_author(&hub, &gallery).await?;
+        let published = format!("refs/remotes/{REMOTE}/{EVIDENCE_BRANCH}");
+        if self.is_commit(&published, &hub).await {
+            self.git(&["fetch", "--quiet", &text(&hub), &published], &gallery)
+                .await?;
+            self.git(&["reset", "--quiet", "--hard", "FETCH_HEAD"], &gallery)
+                .await?;
+        }
+        for (file, path) in pictures {
+            let place = gallery.join(path);
+            if let Some(folder) = place.parent() {
+                make_folder(folder)?;
+            }
+            std::fs::copy(file, &place).map_err(|source| RepositoryError::Files {
+                action: format!("copying {}", file.display()),
+                source,
+            })?;
+        }
+        self.git(&["add", "--all"], &gallery).await?;
+        self.commit_staged(&gallery, "Add the screenshots of a release").await?;
+        let local = format!("refs/heads/{EVIDENCE_BRANCH}");
+        self.git(
+            &["fetch", "--quiet", &text(&gallery), &format!("+{local}:{local}")],
+            &hub,
+        )
+        .await?;
+        self.push(EVIDENCE_BRANCH, &local).await?;
+
+        remove_folder(&gallery)
     }
 
     pub async fn base_branch(&self) -> Outcome<String> {

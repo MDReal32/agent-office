@@ -15,6 +15,7 @@ use crate::work::flow::settle_error::settle_error;
 use crate::work::flow::step_error::StepError;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::queue::order_tasks::order_tasks;
+use crate::work::release::release_service::ReleaseService;
 use crate::work::steps::step_order::StepOrder;
 use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
 use crate::work::tasks::feature::Feature;
@@ -31,11 +32,13 @@ pub struct WorkService {
     pub tools: Arc<WorkTools>,
     pub running: Mutex<HashMap<i64, RunningStep>>,
     pub wake: Arc<Notify>,
+    pub releases: ReleaseService,
 }
 
 impl WorkService {
     pub fn new(tools: Arc<WorkTools>) -> Self {
         Self {
+            releases: ReleaseService::new(tools.clone()),
             tools,
             running: Mutex::default(),
             wake: Arc::new(Notify::new()),
@@ -98,7 +101,9 @@ impl WorkService {
             self.start_steps(startable, allowance)?;
         }
 
-        self.park_standstills()
+        self.park_standstills()?;
+
+        self.releases.look()
     }
 
     pub fn is_paused(&self) -> rusqlite::Result<bool> {

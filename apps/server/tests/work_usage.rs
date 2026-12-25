@@ -3,7 +3,6 @@ mod support;
 use std::sync::Arc;
 
 use agent_office::work::steps::constants::SAVE_PROMPT;
-use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::task_phase::TaskPhase;
 use agent_office::work::tasks::task_state::TaskState;
 use futures_util::FutureExt;
@@ -214,10 +213,8 @@ work:
     let resumed = office.claude.turns()[steps].clone();
     assert_eq!(resumed.step(), "build");
     assert_eq!(resumed.options.resume, task.session_id);
-    office
-        .work_until(|office| office.feature(second).state == FeatureState::Passed)
-        .await;
-    assert_eq!(office.feature(first).state, FeatureState::Passed);
+    office.work_until(|office| office.has_passed(second)).await;
+    assert!(office.has_passed(first));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -233,7 +230,5 @@ async fn saves_what_a_killed_office_left_behind() {
     assert_eq!(task.state, TaskState::Interrupted);
     assert_eq!(git(&task.clone.unwrap(), &["show", "HEAD:half.txt"]), "half of it");
     gate.add_permits(10);
-    office
-        .work_until(|office| office.feature(feature).state == FeatureState::Passed)
-        .await;
+    office.work_until(|office| office.has_passed(feature)).await;
 }
