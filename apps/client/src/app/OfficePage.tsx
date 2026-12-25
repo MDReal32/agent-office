@@ -48,8 +48,10 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
         )}
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-3">
-        <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
-        {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
+        <div className="relative">
+          <StatusBar status={status} office={office} limits={limits} onLeave={() => keeper.end(null)} />
+          {office && <DeskPicker office={office} selectedId={selectedId} onSelect={setSelectedId} />}
+        </div>
         <div className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col items-end gap-3 self-end sm:absolute sm:top-0 sm:right-0">
           {keeper.superadmin && (
             <RosterDock
