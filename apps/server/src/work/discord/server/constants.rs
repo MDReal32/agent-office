@@ -11,8 +11,7 @@ pub const TASKS_TOPIC: &str =
     "One thread per task, where the agents talk while they work. Your word ends any discussion.";
 
 pub const IDEAS_CHANNEL: &str = "ideas";
-pub const IDEAS_TOPIC: &str =
-    "One post per idea. 👍 makes it a task, 👎 closes it, and a comment with something better gets a new version.";
+pub const IDEAS_TOPIC: &str = "One post per idea. The buttons make it a task or close it, and a comment with something better gets a new version.";
 
 pub const APPROVED_TAG: &str = "Approved";
 pub const REJECTED_TAG: &str = "Rejected";

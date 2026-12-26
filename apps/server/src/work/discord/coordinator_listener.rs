@@ -2,15 +2,13 @@ use serde_json::Value;
 use tokio::sync::Notify;
 
 use super::catch_up::catch_up;
-use super::constants::{
-    INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES, INTENT_SERVER_MESSAGES, INTENT_SERVER_REACTIONS,
-};
+use super::constants::{INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES, INTENT_SERVER_MESSAGES};
 use super::discord_api::DiscordApi;
 use super::discord_link::DiscordLink;
 use super::discord_message::DiscordMessage;
 use super::gateway_listener::GatewayListener;
 use super::ideas::idea_board::IdeaBoard;
-use super::ideas::take_reaction::take_reaction;
+use super::ideas::take_click::take_click;
 use super::take_message::take_message;
 use super::take_typing::take_typing;
 use super::threads::catch_up_with_threads::catch_up_with_threads;
@@ -43,7 +41,7 @@ impl CoordinatorListener<'_> {
 
 impl GatewayListener for CoordinatorListener<'_> {
     fn intents(&self) -> u64 {
-        INTENT_SERVER_MESSAGES | INTENT_SERVER_REACTIONS | INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING
+        INTENT_SERVER_MESSAGES | INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING
     }
 
     async fn begin(&self) -> Result<(), String> {
@@ -75,8 +73,10 @@ impl GatewayListener for CoordinatorListener<'_> {
                 Ok(message) => self.take_any_message(&message).map_err(|error| error.to_string())?,
                 Err(error) => tracing::warn!(%error, "a Discord message of an unknown form is skipped"),
             },
-            "MESSAGE_REACTION_ADD" => {
-                take_reaction(&self.work.tools, &self.api.settings, &event).map_err(|error| error.to_string())?;
+            "INTERACTION_CREATE" => {
+                take_click(&self.work.tools, self.api, &event)
+                    .await
+                    .map_err(|error| error.to_string())?;
             }
             _ => {}
         }

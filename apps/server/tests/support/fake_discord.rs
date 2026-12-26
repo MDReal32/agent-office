@@ -4,7 +4,7 @@ use std::time::Duration;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post, put};
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{SinkExt, StreamExt};
 use indexmap::IndexMap;
@@ -48,8 +48,8 @@ struct FakeDiscordState {
     history: Vec<Value>,
     missed: Vec<Value>,
     sent: IndexMap<String, (String, Value)>,
-    /// Who reacted, as the message, the emoji and the person.
-    reactions: Vec<(String, String, String)>,
+    /// What was answered to pressed buttons.
+    click_answers: Vec<Value>,
     introductions: Vec<Value>,
     heartbeats: usize,
 }
@@ -86,14 +86,7 @@ impl FakeDiscord {
                 "/channels/{id}/messages/{message}",
                 get(tell_message).patch(edit_message),
             )
-            .route(
-                "/channels/{id}/messages/{message}/reactions/{emoji}",
-                get(list_reactions),
-            )
-            .route(
-                "/channels/{id}/messages/{message}/reactions/{emoji}/@me",
-                put(take_reaction),
-            )
+            .route("/interactions/{message}/{token}/callback", post(answer_click))
             .route("/webhooks/{id}/{token}", post(take_words))
             .merge(server_routes())
             .with_state(discord.clone());
@@ -131,30 +124,34 @@ impl FakeDiscord {
         self.write(text, all);
     }
 
-    /// Somebody puts an emoji under a message in the server.
-    pub fn react(&self, channel: &str, message: &str, emoji: &str, user: &str) {
-        let reaction = (message.to_owned(), emoji.to_owned(), user.to_owned());
-        self.lock().reactions.push(reaction);
+    /// Somebody presses a button under a message in the server.
+    pub fn press(&self, channel: &str, message: &str, button: &str, user: &str) {
         let event = json!({
-            "user_id": user,
+            "id": message,
+            "token": "the-click-token",
+            "type": 3,
             "guild_id": SERVER,
             "channel_id": channel,
-            "message_id": message,
-            "emoji": { "id": null, "name": emoji }
+            "member": { "user": { "id": user } },
+            "message": { "id": message },
+            "data": { "component_type": 2, "custom_id": button }
         });
-        self.events.send(("MESSAGE_REACTION_ADD", event)).unwrap_or_default();
+        self.events.send(("INTERACTION_CREATE", event)).unwrap_or_default();
     }
 
-    /// The emojis a person put under a message.
-    pub fn reactions(&self, message: &str, user: &str) -> Vec<String> {
-        let state = self.lock();
-        let is_theirs = |reaction: &&(String, String, String)| reaction.0 == message && reaction.2 == user;
+    pub fn click_answers(&self) -> Vec<Value> {
+        self.lock().click_answers.clone()
+    }
 
-        state
-            .reactions
-            .iter()
-            .filter(is_theirs)
-            .map(|reaction| reaction.1.clone())
+    /// The labels of the buttons under a message that can be pressed, or of those that can't.
+    pub fn buttons(&self, message: &str, is_dead: bool) -> Vec<String> {
+        let state = self.lock();
+        let message = state.history.iter().find(|known| known["id"] == message).unwrap();
+        let buttons = message["components"][0]["components"].as_array().into_iter().flatten();
+
+        buttons
+            .filter(|button| button["disabled"] == is_dead)
+            .map(|button| button["label"].as_str().unwrap().to_owned())
             .collect()
     }
 
@@ -483,56 +480,46 @@ pub fn unknown_channel() -> Response {
     (StatusCode::NOT_FOUND, Json(answer)).into_response()
 }
 
-async fn take_reaction(
+async fn answer_click(
     State(discord): State<FakeDiscord>,
-    Path((channel, message, emoji)): Path<(String, String, String)>,
-    headers: HeaderMap,
-) -> Response {
-    if let Some(refusal) = discord.refuse(&headers) {
-        return refusal;
-    }
-    if !discord.reactions(&message, COORDINATOR_ID).contains(&emoji) {
-        discord.react(&channel, &message, &emoji, COORDINATOR_ID);
-    }
-
-    StatusCode::NO_CONTENT.into_response()
-}
-
-async fn list_reactions(
-    State(discord): State<FakeDiscord>,
-    Path((_, message, emoji)): Path<(String, String, String)>,
-    Query(query): Query<IndexMap<String, u64>>,
-    headers: HeaderMap,
-) -> Response {
-    if let Some(refusal) = discord.refuse(&headers) {
-        return refusal;
-    }
-    let state = discord.lock();
-    let mut users: Vec<u64> = state
-        .reactions
-        .iter()
-        .filter(|reaction| reaction.0 == message && reaction.1 == emoji)
-        .map(|reaction| reaction.2.parse().unwrap())
-        .filter(|&user| user > query["after"])
-        .collect();
-    users.sort_unstable();
-    users.truncate(usize::try_from(query["limit"]).unwrap());
-    let users: Vec<Value> = users
-        .into_iter()
-        .map(|user| json!({ "id": user.to_string() }))
-        .collect();
-
-    Json(users).into_response()
-}
-
-async fn edit_message(
-    State(discord): State<FakeDiscord>,
-    Path((_, id)): Path<(String, String)>,
+    Path((message, token)): Path<(String, String)>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
     if let Some(refusal) = discord.refuse(&headers) {
         return refusal;
+    }
+    assert_eq!(token, "the-click-token");
+    if body["type"] == 7 {
+        change_buttons(&discord, &message, &body["data"]);
+    }
+    discord.lock().click_answers.push(body);
+
+    StatusCode::NO_CONTENT.into_response()
+}
+
+fn change_buttons(discord: &FakeDiscord, message: &str, body: &Value) {
+    let mut state = discord.lock();
+    let known = state.history.iter_mut().find(|known| known["id"] == message);
+    known.unwrap()["components"] = body["components"].clone();
+}
+
+async fn edit_message(
+    State(discord): State<FakeDiscord>,
+    Path((channel, id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    if channel != DIRECT_CHANNEL {
+        if discord.server().is_archived(&channel) {
+            let answer = json!({ "code": 50083, "message": "Thread is archived" });
+            return (StatusCode::BAD_REQUEST, Json(answer)).into_response();
+        }
+        change_buttons(&discord, &id, &body);
+        return Json(json!({ "id": id })).into_response();
     }
     if body["content"].as_str().unwrap().chars().count() > 2000 {
         return StatusCode::BAD_REQUEST.into_response();
@@ -566,17 +553,6 @@ async fn tell_message(
     if state.hidden == Hidden::Everywhere {
         message["content"] = json!("");
     }
-    let mut counts: IndexMap<&str, (usize, bool)> = IndexMap::new();
-    for (_, emoji, user) in state.reactions.iter().filter(|reaction| reaction.0 == id) {
-        let count = counts.entry(emoji).or_default();
-        count.0 += 1;
-        count.1 |= user == COORDINATOR_ID;
-    }
-    message["reactions"] = counts
-        .into_iter()
-        .map(|(emoji, (count, me))| json!({ "count": count, "me": me, "emoji": { "id": null, "name": emoji } }))
-        .collect();
-
     Json(message).into_response()
 }
 

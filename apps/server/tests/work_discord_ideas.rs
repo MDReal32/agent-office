@@ -14,13 +14,14 @@ use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
 use support::fake_discord::{BOT_TOKEN, FakeDiscord, MANAGER_TOKEN, OWNER};
-use support::fake_server::{COORDINATOR_ID, SERVER};
+use support::fake_server::SERVER;
 use support::play_good_agent::play_good_agent;
 use support::until::until;
 use support::work_office::WorkOffice;
 
-const UP: &str = "👍";
-const DOWN: &str = "👎";
+const UP: &str = "approve-idea";
+const DOWN: &str = "reject-idea";
+const CHOICE: [&str; 2] = ["Build it", "No"];
 const TITLE: &str = "Gift cards";
 const TEXT: &str = "People buy a card and send it to a friend.";
 const BRAIN: &str = "agent-office/integration:.claude/office/project-brain.md";
@@ -67,7 +68,7 @@ fn idea(office: &WorkOffice, id: i64) -> Idea {
     office.state.work.tools.ideas.store.idea(id).unwrap().unwrap()
 }
 
-/// The idea's post, once both thumbs are under it.
+/// The idea's post, once both buttons are under it.
 async fn post(office: &WorkOffice, id: i64) -> String {
     until("the idea can be decided on", || idea(office, id).words[0].has_buttons).await;
 
@@ -136,7 +137,7 @@ async fn posts_each_idea_once_without_a_sound() {
     let message = &discord.messages_in(&id)[0];
     assert_eq!(message["flags"], 4100, "no sound and no previews");
     assert_eq!(message["allowed_mentions"], json!({ "parse": [] }));
-    assert_eq!(discord.reactions(&id, COORDINATOR_ID), [UP, DOWN]);
+    assert_eq!(discord.buttons(&id, false), CHOICE);
     assert!(discord.sent().is_empty(), "the owner gets no direct message");
 }
 
@@ -148,18 +149,16 @@ async fn builds_what_the_owner_likes_and_closes_the_post() {
     let id = propose(&office, TITLE, TEXT);
     let post = post(&office, id).await;
 
-    discord.react(&post, &post, UP, "43");
-    discord.react(&post, &post, "🎉", OWNER);
-    settle().await;
-    assert_eq!(
-        idea(&office, id).state,
-        IdeaState::Open,
-        "only the owner's thumb counts"
-    );
+    discord.press(&post, &post, UP, "43");
+    until("a stranger is told", || discord.click_answers().len() == 1).await;
+    assert_eq!(idea(&office, id).state, IdeaState::Open, "only the owner decides");
+    assert_eq!(discord.click_answers()[0]["data"]["flags"], 64, "nobody else sees that");
+    assert_eq!(discord.buttons(&post, false), CHOICE);
 
-    discord.react(&post, &post, "👍🏽", OWNER);
+    discord.press(&post, &post, UP, OWNER);
     until("it is approved", || idea(&office, id).state == IdeaState::Approved).await;
-    discord.react(&post, &post, DOWN, OWNER);
+    until("the buttons are gone", || discord.buttons(&post, false).is_empty()).await;
+    discord.press(&post, &post, DOWN, OWNER);
     office.work_until(|office| idea(office, id).is_closed).await;
 
     let feature = office.feature(idea(&office, id).feature_id.unwrap());
@@ -169,6 +168,7 @@ async fn builds_what_the_owner_likes_and_closes_the_post() {
     assert!(has_word(&discord, &post, "On it, it's #1 now"));
     let shown = thread(&discord, &post);
     assert_eq!(shown["applied_tags"], json!([tag(&discord, "Approved")]));
+    assert_eq!(discord.buttons(&post, true), ["Approved"], "the first press counts");
     assert!(discord.server().is_archived(&post));
     assert!(discord.sent().is_empty(), "the owner gets no direct message");
 }
@@ -181,7 +181,7 @@ async fn remembers_why_the_owner_turned_an_idea_down() {
     let id = propose(&office, TITLE, TEXT);
     let post = post(&office, id).await;
 
-    discord.react(&post, &post, DOWN, OWNER);
+    discord.press(&post, &post, DOWN, OWNER);
     until("it is closed", || idea(&office, id).is_closed).await;
     assert!(discord.server().is_archived(&post));
     assert_eq!(
@@ -230,8 +230,8 @@ async fn designs_an_idea_anew_with_what_the_owner_says() {
     assert_eq!(discord.server().threads.len(), 1, "it stays in the same post");
 
     let version = idea(&office, id).words[3].message_id.clone().unwrap();
-    assert_eq!(discord.reactions(&version, COORDINATOR_ID), [UP, DOWN]);
-    discord.react(&post, &version, UP, OWNER);
+    assert_eq!(discord.buttons(&version, false), CHOICE);
+    discord.press(&post, &version, UP, OWNER);
     until("it is approved", || idea(&office, id).state == IdeaState::Approved).await;
     office.work_until(|office| idea(office, id).is_closed).await;
     assert_eq!(
@@ -241,32 +241,33 @@ async fn designs_an_idea_anew_with_what_the_owner_says() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn finds_what_the_owner_decided_while_it_was_away() {
+async fn takes_the_buttons_away_when_the_owner_decides_in_the_chat() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    let bots = connect(&office, &discord);
-    let liked = propose(&office, TITLE, TEXT);
-    let unclear = propose(&office, "Night look", "Dark colours after sunset.");
-    let (one, two) = (post(&office, liked).await, post(&office, unclear).await);
-    bots.abort();
-
-    discord.react(&one, &one, UP, OWNER);
-    discord.react(&two, &two, UP, OWNER);
-    discord.react(&two, &two, DOWN, OWNER);
-    discord.write_in_thread(&two, "Hard to say.", json!({}));
     connect(&office, &discord);
-
-    until("the thumb is found", || {
-        idea(&office, liked).state == IdeaState::Approved
+    let id = propose(&office, TITLE, TEXT);
+    let post = post(&office, id).await;
+    discord.write_in_thread(&post, "By mail is slow.", json!({}));
+    until("the comment is heard", || idea(&office, id).words.len() == 2).await;
+    office.work_until(|office| idea(office, id).words.len() == 3).await;
+    until("the new version can be decided on", || {
+        idea(&office, id).words[2].has_buttons
     })
     .await;
-    until("the comment is found", || idea(&office, unclear).words.len() == 2).await;
-    settle().await;
-    assert_eq!(
-        idea(&office, unclear).state,
-        IdeaState::Open,
-        "both thumbs decide nothing"
-    );
+    discord
+        .server()
+        .archive_thread(&post, "2015-01-01T00:00:00.000000+00:00");
+
+    let ideas = &office.state.work.tools.ideas;
+    assert!(ideas.decide(id, IdeaState::Approved, None, None).unwrap());
+    office.work_until(|office| idea(office, id).is_closed).await;
+
+    let version = idea(&office, id).words[2].message_id.clone().unwrap();
+    assert_eq!(discord.buttons(&version, true), ["Approved"]);
+    assert_eq!(discord.buttons(&version, false), Vec::<String>::new());
+    assert_eq!(discord.buttons(&post, true), Vec::<String>::new());
+    assert_eq!(discord.buttons(&post, false), Vec::<String>::new());
+    assert!(discord.server().is_archived(&post));
 }
 
 #[tokio::test(flavor = "multi_thread")]

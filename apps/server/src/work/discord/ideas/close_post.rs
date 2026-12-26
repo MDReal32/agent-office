@@ -1,13 +1,22 @@
 use serde_json::{Value, json};
 
 use super::constants::TAG_LIMIT;
+use super::update_buttons::update_buttons;
 use crate::work::discord::discord_api::DiscordApi;
 use crate::work::discord::send_error::SendError;
 use crate::work::discord::server::constants::{APPROVED_TAG, REJECTED_TAG};
+use crate::work::flow::work_tools::WorkTools;
+use crate::work::ideas::idea::Idea;
 use crate::work::ideas::idea_state::IdeaState;
 
-/// Tags the post with the verdict, beside the owner's own tags, and puts it away.
-pub async fn close_post(api: &DiscordApi, forum_id: &str, post_id: &str, state: IdeaState) -> Result<(), SendError> {
+/// Takes the buttons away, tags the post with the verdict, beside the owner's own tags, and puts it away.
+pub async fn close_post(
+    tools: &WorkTools,
+    api: &DiscordApi,
+    forum_id: &str,
+    post_id: &str,
+    idea: &Idea,
+) -> Result<(), SendError> {
     let path = format!("/channels/{post_id}");
     let post = api.client.get(&path).await?;
     let forum = api.client.get(&format!("/channels/{forum_id}")).await;
@@ -18,7 +27,8 @@ pub async fn close_post(api: &DiscordApi, forum_id: &str, post_id: &str, state: 
     if post["thread_metadata"]["archived"] == true {
         api.client.patch(&path, &json!({ "archived": false })).await?;
     }
-    let body = json!({ "applied_tags": choose_tags(&post, &forum, state), "archived": true });
+    update_buttons(tools, api, post_id, idea).await?;
+    let body = json!({ "applied_tags": choose_tags(&post, &forum, idea.state), "archived": true });
 
     api.client.patch(&path, &body).await.map(|_| ())
 }

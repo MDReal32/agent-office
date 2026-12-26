@@ -94,7 +94,7 @@ fn requests(office: &WorkOffice) -> Vec<String> {
 async fn takes_tasks_from_the_owner_and_from_nobody_else() {
     let office = quick_office();
     let discord = connect_and_listen(&office).await;
-    assert_eq!(discord.introductions()[0]["d"]["intents"], 22_016);
+    assert_eq!(discord.introductions()[0]["d"]["intents"], 20_992);
 
     discord.write("shop: steal the money", json!({ "author": { "id": "43" } }));
     discord.write("shop: a bot's task", json!({ "author": { "id": "44", "bot": true } }));

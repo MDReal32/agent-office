@@ -8,8 +8,7 @@ const fn permission(shift: u32, name: &'static str) -> Permission {
 
 /// The least the coordinator's bot needs: to read and write in the tasks' threads and the ideas, and
 /// to open and close them.
-pub const COORDINATOR_PERMISSIONS: [Permission; 7] = [
-    permission(6, "Add Reactions"),
+pub const COORDINATOR_PERMISSIONS: [Permission; 6] = [
     permission(10, "View Channels"),
     permission(11, "Send Messages"),
     permission(15, "Attach Files"),

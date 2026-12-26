@@ -1,14 +1,12 @@
 use serde_json::json;
 
-use super::check_thumbs::check_thumbs;
 use super::was_put_away_by_hand::was_put_away_by_hand;
 use crate::work::discord::discord_api::DiscordApi;
 use crate::work::discord::send_error::SendError;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::ideas::idea_state::IdeaState;
 
-/// Sees to it that the owner can decide on every open idea: opens the posts Discord put away, and finds
-/// what they decided while the office wasn't there.
+/// Sees to it that the owner can decide on every open idea: opens the posts Discord put away.
 pub async fn review_posts(tools: &WorkTools, api: &DiscordApi) -> Result<(), SendError> {
     let mut ideas = tools.ideas.store.ideas()?;
     ideas.retain(|idea| idea.state == IdeaState::Open);
@@ -16,11 +14,7 @@ pub async fn review_posts(tools: &WorkTools, api: &DiscordApi) -> Result<(), Sen
         let Some(post_id) = &idea.post_id else {
             continue;
         };
-        let reviewed = async {
-            check_thumbs(tools, api, post_id, &idea).await?;
-            reopen_post(api, post_id).await
-        };
-        match reviewed.await {
+        match reopen_post(api, post_id).await {
             Ok(()) => {}
             Err(SendError::Gone) => tools.ideas.drop_post(idea.id)?,
             Err(SendError::Refused(reason)) => {

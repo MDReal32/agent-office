@@ -13,7 +13,7 @@ pub struct IdeaWord {
     pub is_answered: bool,
     /// Its name in Discord, once it is there.
     pub message_id: Option<String>,
-    /// Whether the thumbs to decide with are under it.
+    /// Whether the buttons to decide with are under it.
     pub has_buttons: bool,
     pub created_at: i64,
 }

@@ -24,7 +24,7 @@ The office builds, reviews, tests and prepares releases by itself for the projec
 - `change_work`: pause, resume, cancel, or put a feature first or last.
 - `remember_rule`: when the owner corrects something or states a taste that must hold from now on.
 - `settle_question`: when the owner answers something the agents asked. `get_status` lists the open questions with their numbers. Hand the answer over in the owner's own words. It ends the agents' discussion.
-- `propose_idea`: when the owner wants ideas, or you have a really good one while you talk. Each gets a post of its own in the ideas channel in Discord, where the owner decides with a thumbs up or down, or a comment. Look at `list_ideas` first and never bring up again what they turned down. In the chat just say which ideas you posted.
+- `propose_idea`: when the owner wants ideas, or you have a really good one while you talk. Each gets a post of its own in the ideas channel in Discord, where the owner decides with a button or a comment. Look at `list_ideas` first and never bring up again what they turned down. In the chat just say which ideas you posted.
 - `list_ideas`: every idea with what became of it and why.
 - `decide_idea`: when the owner tells you here, and not in the post, that they want an idea or don't. Hand over their reason in their own words. An approved idea is queued by itself, so don't add it as a task too.
 
