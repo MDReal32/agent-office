@@ -4,7 +4,7 @@ use std::time::Duration;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, patch, post};
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{SinkExt, StreamExt};
 use indexmap::IndexMap;
@@ -15,7 +15,7 @@ use tokio_tungstenite::accept_async;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 
-use super::fake_server::{FakeServer, server_routes};
+use super::fake_server::{FakeServer, SERVER, server_routes};
 
 pub const BOT_TOKEN: &str = "the-bot-token";
 pub const MANAGER_TOKEN: &str = "the-manager-token";
@@ -42,6 +42,7 @@ struct FakeDiscordState {
     is_silent: bool,
     loses_answers: bool,
     edits: usize,
+    hidden: Hidden,
     forgets_sessions: bool,
     last_id: u64,
     history: Vec<Value>,
@@ -49,6 +50,15 @@ struct FakeDiscordState {
     sent: IndexMap<String, (String, Value)>,
     introductions: Vec<Value>,
     heartbeats: usize,
+}
+
+/// Where the text of messages in the server is left out for the bots.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Hidden {
+    #[default]
+    Nowhere,
+    InTheGateway,
+    Everywhere,
 }
 
 impl FakeDiscord {
@@ -70,7 +80,11 @@ impl FakeDiscord {
             .route("/gateway/bot", get(tell_gateway))
             .route("/users/@me/channels", post(open_direct_channel))
             .route("/channels/{id}/messages", get(list_messages).post(take_message))
-            .route("/channels/{id}/messages/{message}", patch(edit_message))
+            .route(
+                "/channels/{id}/messages/{message}",
+                get(tell_message).patch(edit_message),
+            )
+            .route("/webhooks/{id}/{token}", post(take_words))
             .merge(server_routes())
             .with_state(discord.clone());
         tokio::spawn(async move { axum::serve(rest, routes).await.unwrap() });
@@ -92,6 +106,47 @@ impl FakeDiscord {
 
     pub fn come_back(&self) {
         self.lock().is_down = false;
+    }
+
+    pub fn hide_text(&self, hidden: Hidden) {
+        self.lock().hidden = hidden;
+    }
+
+    /// The owner writes in a thread of the server's.
+    pub fn write_in_thread(&self, thread: &str, text: &str, changes: Value) {
+        let mut all = json!({ "guild_id": SERVER, "channel_id": thread });
+        for (name, value) in changes.as_object().unwrap() {
+            all[name] = value.clone();
+        }
+        self.write(text, all);
+    }
+
+    /// Everything in a channel, with the name it was written under.
+    pub fn words_in(&self, channel: &str) -> Vec<(String, String)> {
+        let name = |message: &Value| message["author"]["username"].as_str().unwrap_or("the owner").to_owned();
+
+        self.messages_in(channel)
+            .iter()
+            .map(|message| (name(message), message["content"].as_str().unwrap().to_owned()))
+            .collect()
+    }
+
+    pub fn messages_in(&self, channel: &str) -> Vec<Value> {
+        let state = self.lock();
+        let is_in = |message: &&Value| message["channel_id"] == channel;
+
+        state.history.iter().filter(is_in).cloned().collect()
+    }
+
+    pub fn has_lost_answers(&self) -> bool {
+        self.lock().loses_answers
+    }
+
+    pub fn next_id(&self) -> String {
+        let mut state = self.lock();
+        state.last_id += 1;
+
+        state.last_id.to_string()
     }
 
     pub fn forget_sessions(&self) {
@@ -137,6 +192,9 @@ impl FakeDiscord {
             message[name] = value.clone();
         }
         state.history.push(message.clone());
+        if state.hidden != Hidden::Nowhere && message.get("guild_id").is_some() {
+            message["content"] = json!("");
+        }
         if state.is_down || self.events.send(("MESSAGE_CREATE", message.clone())).is_err() {
             state.missed.push(message);
         }
@@ -374,4 +432,66 @@ async fn edit_message(
     state.edits += 1;
 
     Json(json!({ "id": id })).into_response()
+}
+
+async fn tell_message(
+    State(discord): State<FakeDiscord>,
+    Path((_, id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    let state = discord.lock();
+    let mut message = state
+        .history
+        .iter()
+        .find(|message| message["id"] == id)
+        .unwrap()
+        .clone();
+    if state.hidden == Hidden::Everywhere {
+        message["content"] = json!("");
+    }
+
+    Json(message).into_response()
+}
+
+/// Takes what is said through a webhook, and tells everybody of it.
+async fn take_words(
+    State(discord): State<FakeDiscord>,
+    Path((id, token)): Path<(String, String)>,
+    Query(query): Query<IndexMap<String, String>>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    let is_known = discord
+        .server()
+        .webhooks
+        .iter()
+        .any(|webhook| webhook["id"] == id && webhook["token"] == token);
+    if !is_known {
+        let answer = json!({ "code": 10015, "message": "Unknown Webhook" });
+        return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+    }
+    assert_eq!(query["wait"], "true");
+    let thread = &query["thread_id"];
+    if !discord.server().threads.iter().any(|known| known["id"] == **thread) {
+        let answer = json!({ "code": 10003, "message": "Unknown Channel" });
+        return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+    }
+    let changes = json!({
+        "webhook_id": id,
+        "author": { "id": id, "bot": true, "username": body["username"] },
+        "allowed_mentions": body["allowed_mentions"],
+        "flags": body["flags"]
+    });
+    discord.write_in_thread(thread, body["content"].as_str().unwrap(), changes);
+    if discord.has_lost_answers() {
+        return StatusCode::BAD_GATEWAY.into_response();
+    }
+
+    Json(discord.messages_in(thread).pop().unwrap()).into_response()
 }

@@ -10,11 +10,12 @@ pub const DISCORD_USER_AGENT: &str = concat!(
     ")"
 );
 
+pub const INTENT_SERVER_MESSAGES: u64 = 1 << 9;
 pub const INTENT_DIRECT_MESSAGES: u64 = 1 << 12;
 pub const INTENT_DIRECT_MESSAGE_TYPING: u64 = 1 << 14;
 
-/// What Discord answers about a message that was deleted.
-pub const UNKNOWN_MESSAGE: u64 = 10008;
+/// What Discord answers about a channel, a thread or a message that was deleted.
+pub const DELETED: [u64; 2] = [10003, 10008];
 
 /// How often the office looks for what became due, such as news after an hour.
 pub const SEND_LOOK: Duration = Duration::from_secs(5);

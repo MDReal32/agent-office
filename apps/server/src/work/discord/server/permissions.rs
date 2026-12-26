@@ -18,11 +18,13 @@ pub const COORDINATOR_PERMISSIONS: [Permission; 7] = [
     permission(38, "Send Messages in Threads"),
 ];
 
-/// The least the manager's bot needs: to make the channels, the roles and the webhook the agents
-/// speak through.
-pub const MANAGER_PERMISSIONS: [Permission; 4] = [
+/// The least the manager's bot needs: to make the channels, the roles, the tasks' threads and the
+/// webhook the agents speak through, and to see whether a word got there.
+pub const MANAGER_PERMISSIONS: [Permission; 6] = [
     permission(4, "Manage Channels"),
     permission(10, "View Channels"),
+    permission(16, "Read Message History"),
     permission(28, "Manage Roles"),
     permission(29, "Manage Webhooks"),
+    permission(35, "Create Public Threads"),
 ];

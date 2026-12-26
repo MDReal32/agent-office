@@ -10,6 +10,6 @@ pub struct ServerPlaces {
     pub tasks_channel: Option<String>,
     /// The forum with one post per idea.
     pub ideas_channel: Option<String>,
-    /// The role to call each part of the work by.
+    /// The role to call each colleague by.
     pub roles: IndexMap<String, String>,
 }

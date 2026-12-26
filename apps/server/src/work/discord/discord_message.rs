@@ -1,13 +1,15 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::discord_author::DiscordAuthor;
+use super::message_reference::MessageReference;
 use crate::settings::discord_settings::DiscordSettings;
 
 const PLAIN_MESSAGE: u64 = 0;
 const REPLY: u64 = 19;
 
 /// A message as Discord tells of it.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiscordMessage {
     pub id: String,
     pub channel_id: String,
@@ -19,18 +21,34 @@ pub struct DiscordMessage {
     pub webhook_id: Option<String>,
     #[serde(default)]
     pub content: String,
+    #[serde(default)]
+    pub attachments: Vec<Value>,
+    /// The people and bots it tags.
+    #[serde(default)]
+    pub mentions: Vec<DiscordAuthor>,
+    #[serde(default)]
+    pub message_reference: Option<MessageReference>,
     #[serde(rename = "type", default)]
     pub kind: u64,
 }
 
 impl DiscordMessage {
-    /// Whether the owner wrote it themselves, to the bot alone.
+    /// Whether the owner wrote it themselves.
     pub fn is_from_owner(&self, settings: &DiscordSettings) -> bool {
         self.author.id == settings.owner_id
             && !self.author.bot
             && self.webhook_id.is_none()
             && matches!(self.kind, PLAIN_MESSAGE | REPLY)
-            && self.guild_id.is_none()
+    }
+
+    /// Whether it was written to the bot alone.
+    pub fn is_direct(&self) -> bool {
+        self.guild_id.is_none()
+    }
+
+    /// The id of the message it replies to.
+    pub fn replies_to(&self) -> Option<&str> {
+        self.message_reference.as_ref()?.message_id.as_deref()
     }
 }
 
@@ -55,9 +73,9 @@ mod tests {
             message[name] = value.clone();
         }
 
-        serde_json::from_value::<DiscordMessage>(message)
-            .unwrap()
-            .is_from_owner(&settings)
+        let message: DiscordMessage = serde_json::from_value(message).unwrap();
+
+        message.is_direct() && message.is_from_owner(&settings)
     }
 
     #[test]

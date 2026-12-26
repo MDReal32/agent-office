@@ -15,8 +15,8 @@ pub enum SendError {
     /// It will never be taken.
     #[error("{0}")]
     Refused(String),
-    /// The message it is about was deleted.
-    #[error("the message is gone")]
+    /// What it is about was deleted.
+    #[error("it was deleted")]
     Gone,
 }
 

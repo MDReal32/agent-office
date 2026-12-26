@@ -1,13 +1,16 @@
 use serde_json::Value;
+use tokio::sync::Notify;
 
 use super::catch_up::catch_up;
-use super::constants::{INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES};
+use super::constants::{INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES, INTENT_SERVER_MESSAGES};
 use super::discord_api::DiscordApi;
 use super::discord_link::DiscordLink;
 use super::discord_message::DiscordMessage;
 use super::gateway_listener::GatewayListener;
 use super::take_message::take_message;
 use super::take_typing::take_typing;
+use super::threads::catch_up_with_threads::catch_up_with_threads;
+use super::threads::take_word::take_word;
 use crate::work::service::work_service::WorkService;
 
 /// Hands the office what the owner writes to the coordinator's bot.
@@ -16,17 +19,37 @@ pub struct CoordinatorListener<'a> {
     pub work: &'a WorkService,
     pub api: &'a DiscordApi,
     pub link: &'a DiscordLink,
+    /// Wakes whoever goes by the owner's words in the threads.
+    pub heard: &'a Notify,
+}
+
+impl CoordinatorListener<'_> {
+    fn take_any_message(&self, message: &DiscordMessage) -> rusqlite::Result<()> {
+        if message.is_direct() {
+            return take_message(self.work, &self.api.settings, message);
+        }
+        if take_word(&self.work.tools.store, &self.api.settings, message)? {
+            self.heard.notify_one();
+        }
+
+        Ok(())
+    }
 }
 
 impl GatewayListener for CoordinatorListener<'_> {
     fn intents(&self) -> u64 {
-        INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING
+        INTENT_SERVER_MESSAGES | INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING
     }
 
     async fn begin(&self) -> Result<(), String> {
-        catch_up(self.work, self.api)
-            .await
-            .map_err(|error| format!("the messages from before can't be read yet: {error}"))
+        let caught_up = async {
+            catch_up(self.work, self.api).await?;
+            catch_up_with_threads(&self.work.tools.store, self.api).await
+        };
+        let caught_up = caught_up.await;
+        self.heard.notify_one();
+
+        caught_up.map_err(|error| format!("the messages from before can't be read yet: {error}"))
     }
 
     fn connect(&self) {
@@ -42,9 +65,7 @@ impl GatewayListener for CoordinatorListener<'_> {
         match name {
             "TYPING_START" => take_typing(&self.work.tools, &self.api.settings, &event),
             "MESSAGE_CREATE" => match serde_json::from_value::<DiscordMessage>(event) {
-                Ok(message) => {
-                    take_message(self.work, &self.api.settings, &message).map_err(|error| error.to_string())?;
-                }
+                Ok(message) => self.take_any_message(&message).map_err(|error| error.to_string())?,
                 Err(error) => tracing::warn!(%error, "a Discord message of an unknown form is skipped"),
             },
             _ => {}

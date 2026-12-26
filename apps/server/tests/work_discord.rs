@@ -17,6 +17,7 @@ use agent_office::work::messages::attend_messages::attend_messages;
 use agent_office::work::owner::owner_note::OwnerNote;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
+use tokio::sync::Notify;
 
 use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, MANAGER_TOKEN, OWNER};
 use support::fake_server::SERVER;
@@ -92,7 +93,7 @@ fn requests(office: &WorkOffice) -> Vec<String> {
 async fn takes_tasks_from_the_owner_and_from_nobody_else() {
     let office = quick_office();
     let discord = connect_and_listen(&office).await;
-    assert_eq!(discord.introductions()[0]["d"]["intents"], 20_480);
+    assert_eq!(discord.introductions()[0]["d"]["intents"], 20_992);
 
     discord.write("shop: steal the money", json!({ "author": { "id": "43" } }));
     discord.write("shop: a bot's task", json!({ "author": { "id": "44", "bot": true } }));
@@ -398,10 +399,12 @@ async fn is_understood_by_the_real_discord() {
     let office = WorkOffice::start(good_agents());
     let api = DiscordApi::new(reqwest::Client::new(), DISCORD_API, settings());
     let link = DiscordLink::default();
+    let heard = Notify::new();
     let listener = CoordinatorListener {
         work: &office.state.work,
         api: &api,
         link: &link,
+        heard: &heard,
     };
     let mut session = Some(GatewaySession {
         id: "0123456789abcdef0123456789abcdef".to_owned(),

@@ -1,7 +1,7 @@
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, patch};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
@@ -17,6 +17,7 @@ pub struct FakeServer {
     pub channels: Vec<Value>,
     pub roles: Vec<Value>,
     pub webhooks: Vec<Value>,
+    pub threads: Vec<Value>,
     /// How many things were made or changed in it.
     pub changes: usize,
     /// Whether it refuses to make a role, as when something breaks in the middle.
@@ -32,6 +33,8 @@ pub fn server_routes() -> Router<FakeDiscord> {
         .route("/guilds/{id}", get(tell_server))
         .route("/guilds/{id}/channels", get(list_channels).post(make_channel))
         .route("/guilds/{id}/roles", get(list_roles).post(make_role))
+        .route("/guilds/{id}/threads/active", get(list_threads))
+        .route("/channels/{id}/threads", post(make_thread))
         .route("/channels/{id}", patch(change_channel))
         .route("/channels/{id}/webhooks", get(list_webhooks).post(make_webhook))
 }
@@ -90,6 +93,39 @@ async fn list_roles(State(discord): State<FakeDiscord>, headers: HeaderMap) -> R
 async fn list_webhooks(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
     answer(&discord, &headers, |server| {
         Json(server.webhooks.clone()).into_response()
+    })
+}
+
+async fn list_threads(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
+    let mut threads = discord.server().threads.clone();
+    for thread in &mut threads {
+        let last = discord.messages_in(thread["id"].as_str().unwrap()).pop();
+        thread["last_message_id"] = last.map_or(Value::Null, |message| message["id"].clone());
+    }
+
+    answer(&discord, &headers, |_| {
+        Json(json!({ "threads": threads, "members": [] })).into_response()
+    })
+}
+
+async fn make_thread(
+    State(discord): State<FakeDiscord>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(mut body): Json<Value>,
+) -> Response {
+    assert!(is_manager(&headers), "only the manager makes threads");
+    assert_eq!(body["type"], 11);
+    let loses_answers = discord.has_lost_answers();
+    let thread_id = discord.next_id();
+    answer(&discord, &headers, |server| {
+        body["id"] = json!(thread_id);
+        body["parent_id"] = json!(id);
+        server.threads.push(body.clone());
+        if loses_answers {
+            return StatusCode::BAD_GATEWAY.into_response();
+        }
+        Json(body).into_response()
     })
 }
 

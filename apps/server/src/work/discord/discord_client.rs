@@ -3,7 +3,7 @@ use std::time::Duration;
 use reqwest::{Client, Method, RequestBuilder, StatusCode, header};
 use serde_json::{Value, json};
 
-use super::constants::{ANSWER_TIMEOUT, DISCORD_USER_AGENT, UNKNOWN_MESSAGE, UNREASONED_WAIT};
+use super::constants::{ANSWER_TIMEOUT, DELETED, DISCORD_USER_AGENT, UNREASONED_WAIT};
 use super::read_text::read_text;
 use super::send_error::SendError;
 
@@ -75,7 +75,7 @@ impl DiscordClient {
         if status.is_success() {
             return Ok(answer);
         }
-        if answer["code"].as_u64() == Some(UNKNOWN_MESSAGE) {
+        if answer["code"].as_u64().is_some_and(|code| DELETED.contains(&code)) {
             return Err(SendError::Gone);
         }
         let reason = format!(

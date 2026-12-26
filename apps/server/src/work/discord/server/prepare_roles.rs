@@ -8,7 +8,7 @@ use crate::work::discord::read_text::read_text;
 use crate::work::discord::send_error::SendError;
 use crate::work::flow::work_tools::WorkTools;
 
-/// Gives every part of the work a role without any rights, so the agents and the owner can call each
+/// Gives every colleague a role without any rights, so the agents and the owner can call each
 /// other with an @. Nobody holds it, so calling it makes no sound.
 pub async fn prepare_roles(
     tools: &WorkTools,
@@ -18,8 +18,8 @@ pub async fn prepare_roles(
     let path = format!("/guilds/{}/roles", places.server_id);
     let roles = client.get(&path).await?;
     let roles: Vec<&Value> = roles.as_array().into_iter().flatten().collect();
-    for (part, name) in name_roles(&tools.config.agents, &tools.floor_plan.current()) {
-        let known = places.roles.get(part);
+    for (speaker, name) in name_roles(&tools.config.agents, &tools.floor_plan.current()) {
+        let known = places.roles.get(speaker.name());
         let is_kept = |role: &&&Value| {
             role["id"]
                 .as_str()
@@ -36,7 +36,7 @@ pub async fn prepare_roles(
                 read_text(&role, "id")?
             }
         };
-        places.roles.insert(part.to_owned(), role);
+        places.roles.insert(speaker.name().to_owned(), role);
         tools.store.set_value(SERVER_PLACES, places)?;
     }
 

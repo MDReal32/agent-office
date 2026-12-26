@@ -50,7 +50,7 @@ async fn makes_only_what_is_missing_in_the_server() {
     );
     assert_eq!(
         names(&server.roles),
-        ["Builder", "Planner", "Builder", "Reviewer", "QA"]
+        ["Builder", "Coordinator", "Builder", "Reviewer", "QA"]
     );
     assert!(server.roles[1..].iter().all(|role| role["permissions"] == "0"));
     assert_eq!(server.webhooks.len(), 1);
