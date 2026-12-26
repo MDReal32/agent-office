@@ -3,18 +3,27 @@ use tokio::time::sleep;
 use super::constants::{TYPING_DELAY, TYPING_EVERY};
 use super::discord_api::DiscordApi;
 use super::discord_link::DiscordLink;
-use crate::work::flow::work_tools::WorkTools;
+use crate::work::owner::is_answer_coming::is_answer_coming;
+use crate::work::service::work_service::WorkService;
 
-/// Shows the owner that the coordinator is writing, for as long as an answer to them takes. One that is
-/// there at once shows nothing. It is only a sign, so one that fails is let go.
-pub async fn show_typing(tools: &WorkTools, api: &DiscordApi, link: &DiscordLink) {
-    let mut answering = tools.presence.subscribe();
+/// Shows the owner that the coordinator is writing, from their message to its answer. One that is there
+/// at once shows nothing. It is only a sign, so one that fails is let go.
+pub async fn show_typing(work: &WorkService, api: &DiscordApi, link: &DiscordLink) {
+    let mut answering = work.tools.presence.subscribe();
+    let mut inbox = work.inbox.subscribe();
     loop {
-        if answering.wait_for(|count| *count > 0).await.is_err() {
+        let is_running = tokio::select! {
+            change = answering.changed() => change.is_ok(),
+            change = inbox.changed() => change.is_ok(),
+        };
+        if !is_running {
             return;
         }
         sleep(TYPING_DELAY).await;
-        while tools.presence.is_being_answered() {
+        while is_answer_coming(&work.tools).unwrap_or_else(|error| {
+            tracing::error!(%error, "the owner's waiting messages can't be read");
+            false
+        }) {
             if link.connected_since().is_some()
                 && let Err(error) = api.type_to_owner().await
             {

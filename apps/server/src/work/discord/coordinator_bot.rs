@@ -46,7 +46,7 @@ impl CoordinatorBot {
         tokio::join!(
             stay_connected("coordinator", &self.api.client, &listener),
             send_notes(&work.tools, &self.api, &self.link),
-            show_typing(&work.tools, &self.api, &self.link),
+            show_typing(work, &self.api, &self.link),
             repeat_sending("the owner's words in the threads", &self.heard, || {
                 hear_words(work, &self.api).boxed()
             }),

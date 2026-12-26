@@ -354,6 +354,20 @@ async fn shows_the_owners_pictures_on_both_screens() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn is_shown_typing_while_it_waits_for_the_owner_to_finish() {
+    let office = WorkOffice::start(good_agents());
+    let discord = connect_and_listen(&office).await;
+    discord.write("status", json!({}));
+    until("it types", || discord.typed() == 1).await;
+    assert!(discord.sent().is_empty(), "the owner may go on");
+
+    pass(&office, 10).await;
+    until("it answers", || discord.sent().len() == 1).await;
+    tokio::time::sleep(Duration::from_secs(9)).await;
+    assert_eq!(discord.typed(), 1, "nothing more is coming");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn is_shown_typing_only_while_an_answer_takes_long() {
     let office = quick_office();
     let discord = connect_and_listen(&office).await;

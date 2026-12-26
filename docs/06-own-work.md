@@ -57,7 +57,7 @@ The owner writes in the office's main chat or to the coordinator in Discord. It 
 
 The office decides when it speaks, in one queue, so no agent and no prompt can flood the owner:
 
-- It waits until the owner has been quiet for ten seconds and answers everything they wrote in one message. A long answer is cut, and the rest comes on "details".
+- It waits until the owner has been quiet for ten seconds and answers everything they wrote in one message. Discord shows it typing meanwhile. A long answer is cut, and the rest comes on "details".
 - After a task there is one reply with the plan. Its progress is edited into that message.
 - What isn't urgent is bundled into one message an hour at most. Nothing is said about commits, reviews, passed tests or retries.
 - A ready release and a question only the owner can answer go out at once, several questions as one numbered list, but not in the quiet hours. That production is down goes out at any hour.

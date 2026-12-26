@@ -5,6 +5,7 @@ pub mod choose_notes;
 pub mod constants;
 pub mod cut_message;
 pub mod feature_topic;
+pub mod is_answer_coming;
 pub mod is_quiet_time;
 pub mod note_kind;
 pub mod owner_message;
