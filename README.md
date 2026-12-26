@@ -1,6 +1,6 @@
 # Agent office
 
-The agent office is a web page where people watch Claude Code agents at work in a repository and talk to them. It draws the repository's departments as rooms and their roles as desks in a 3D office, runs a coordinator agent the people chat with, lights up each desk while its agent works, and shows every Claude Code session opened in that repository as it happens.
+The agent office is a web page where people watch Claude Code agents at work in a repository and talk to them. It draws the repository's departments as rooms and their roles as desks in a 3D office, runs a coordinator agent the people chat with, lights up each desk while its agent works, and shows every Claude Code session opened in that repository as it happens. It can also [work by itself](docs/06-own-work.md): the owner writes one line, in the office or on Discord, and gets a release pull request that was built, reviewed and tested by agents.
 
 It is a standalone project. It knows nothing about any one repository: it is started next to a checkout, the **workspace**, and reads how that workspace is organized from a config file the workspace keeps, `.claude/office/office.yml`.
 
@@ -65,10 +65,12 @@ It installs the Firefox build that server drives, writes the server's config wit
 
 ## Where to read next
 
-| Document                                            | What it holds                                                          |
-| --------------------------------------------------- | ---------------------------------------------------------------------- |
-| [Architecture](docs/01-architecture.md)             | The packages, the runtime, the data flow and the environment variables |
-| [Workspace contract](docs/02-workspace-contract.md) | What a workspace must provide: `office.yml`, the layout, the plugin    |
-| [Migration plan](docs/03-migration-plan.md)         | How the code moved here with its history, and the steps still to come  |
-| [Decisions](docs/04-decisions.md)                   | What was decided and when, why, and what lost; the open questions      |
-| [Product](docs/05-product.md)                       | What the office is becoming: roles, agents, work, approvals and more   |
+| Document                                            | What it holds                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Architecture](docs/01-architecture.md)             | The packages, the runtime, the data flow and the environment variables                                  |
+| [Workspace contract](docs/02-workspace-contract.md) | What a workspace must provide: `office.yml`, the layout, the plugin                                     |
+| [Migration plan](docs/03-migration-plan.md)         | How the code moved here with its history, and the steps still to come                                   |
+| [Decisions](docs/04-decisions.md)                   | What was decided and when, why, and what lost; the open questions                                       |
+| [The office's own work](docs/06-own-work.md)        | How it plans, builds, reviews, tests and releases by itself, and how it talks with the owner on Discord |
+| [What is blocked](docs/blocked.md)                  | What waits for the owner, and what couldn't be checked                                                  |
+| [Product](docs/05-product.md)                       | What the office is becoming: roles, agents, work, approvals and more                                    |

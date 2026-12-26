@@ -41,6 +41,7 @@ The service has a module for each of its concerns:
 | `hiring`                   | Opens the pull request that adds a new agent, with HR's words, and seats the agent as being hired until its file is in the workspace                           |
 | `claude`                   | The client for Claude Code: downloads the pinned version, starts its processes and speaks their stream-json protocol                                           |
 | `mcp`                      | The tools the office gives its agents, served to Claude Code over that same protocol                                                                           |
+| `work`                     | The office's own work: plans, builds, reviews, tests and releases features by itself, and talks with the owner in the chat and Discord                         |
 | `hook`                     | `agent-office hook`, which the plugin runs: reads a session's event and reports it to the open office                                                          |
 | `http_headers`, `page`     | The security headers on every answer, and the page's build, held in the executable                                                                             |
 
@@ -108,15 +109,16 @@ The workspace needs `.claude/office/office.yml` and the office plugin enabled, a
 
 ## Settings
 
-`agent-office setup` asks for the office's settings in the terminal and saves them in the database. Run in a folder with no office yet, it first offers to make one, at the root of the git checkout it runs in, else of the Node monorepo, else in the folder itself: it writes a starting `office.yml` there, asks for the GitHub organization whose members may enter, and enables the office's plugin in `.claude/settings.json`. Each question shows the saved answer as its default, and secrets are typed without being shown. The office never reads the workspace's `.env`, which is the workspace's own, so its settings can't collide with the workspace's. For a server deployment, an environment variable under the office's own prefix overrides a saved setting:
+`agent-office setup` asks for the office's settings in the terminal and saves them in the database. Run in a folder with no office yet, it first offers to make one, at the root of the git checkout it runs in, else of the Node monorepo, else in the folder itself: it writes a starting `office.yml` there, asks for the GitHub organization whose members may enter, and enables the office's plugin in `.claude/settings.json`. Each question shows the saved answer as its default, and secrets are typed without being shown. The office takes no setting from the workspace's `.env`, which is the workspace's own, so the two can't collide. For a server deployment, an environment variable under the office's own prefix overrides a saved setting:
 
-| Setting                    | Asked as                                                                                       | Overridden by                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
-| The office's address       | Where it runs and gets people back from GitHub; default `http://localhost:3500`, loopback only | `AGENT_OFFICE_URL`                  |
-| The GitHub host            | `github.com`, or a GitHub Enterprise Server's host                                             | `AGENT_OFFICE_GITHUB_HOST`          |
-| The GitHub App's client ID | Checked with GitHub, with the secret, before it is saved; unset, nobody can sign in            | `AGENT_OFFICE_GITHUB_CLIENT_ID`     |
-| Its client secret          |                                                                                                | `AGENT_OFFICE_GITHUB_CLIENT_SECRET` |
-| The agents' Claude sign-in | This machine's Claude Code login, or a token from `claude setup-token`                         | `AGENT_OFFICE_CLAUDE_TOKEN`         |
+| Setting                    | Asked as                                                                                                            | Overridden by                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| The office's address       | Where it runs and gets people back from GitHub; default `http://localhost:3500`, loopback only                      | `AGENT_OFFICE_URL`                  |
+| The GitHub host            | `github.com`, or a GitHub Enterprise Server's host                                                                  | `AGENT_OFFICE_GITHUB_HOST`          |
+| The GitHub App's client ID | Checked with GitHub, with the secret, before it is saved; unset, nobody can sign in                                 | `AGENT_OFFICE_GITHUB_CLIENT_ID`     |
+| Its client secret          |                                                                                                                     | `AGENT_OFFICE_GITHUB_CLIENT_SECRET` |
+| The agents' Claude sign-in | This machine's Claude Code login, or a token from `claude setup-token`                                              | `AGENT_OFFICE_CLAUDE_TOKEN`         |
+| Discord                    | The owner's user ID, the server's ID and the two bots' tokens, checked with Discord before they are saved; optional | nothing                             |
 
 Which GitHub organization may enter is the workspace's to say, in `office.yml`, since it owns the repository.
 

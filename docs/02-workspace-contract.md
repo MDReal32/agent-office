@@ -99,6 +99,12 @@ writers:
     programs: [git, gh]
     commands: [yarn nx run docs:check]
     clean-checkout: true
+
+# The projects the office works on by itself, see "The office's own work" below; default none
+work:
+  projects:
+    shop:
+      directory: .
 ```
 
 An agent listed under `writers` may use the file tools inside its `paths`, run its `programs` with any arguments and its `commands` exactly as written; with `clean-checkout: true`, a request to it waits until no other agent or session is working and the checkout is clean, pushed and on a branch with an upstream. Listing a program trusts the agent with everything that program can do, and `git` or a shell can run any other, so list only what the agent needs. Narrower checks on those programs, such as which git and `gh` subcommands an agent may run, belong to the workspace's own hooks, not to the office.
@@ -185,6 +191,102 @@ Claude Code also has a marketplace source of the type `npm`, which fails to load
 
 The office marks its own sessions with `AGENT_OFFICE_SESSION`, so the hook doesn't report them twice.
 
+## The office's own work
+
+With a project under `work`, the office plans, builds, reviews, tests and releases features by itself, as [its own page](06-own-work.md) describes. A project needs nothing but its name; everything else has a default:
+
+```yaml
+work:
+  # From how many percent of the plan's fuller window the office works with fewer agents, starts nothing new, and pauses
+  usage:
+    few-agents-from: 70
+    no-new-tasks-from: 80
+    pause-from: 85
+  parallel-agents: 4
+  few-agents: 2
+  # How long an agent told to save has before the office stops it
+  save-minutes: 3
+  # When the owner hears of the day's release, in the company's time zone
+  release-time: "18:00"
+
+  owner-chat:
+    # How long the owner must be quiet before everything they wrote is answered at once
+    wait-for-more-seconds: 10
+    # How often what isn't urgent goes out at most
+    news-every-minutes: 60
+    # When the owner isn't disturbed, unless production is down
+    quiet-hours:
+      from: "00:00"
+      to: "09:00"
+    # How long an agent's question waits for the others before the coordinator speaks up,
+    # and how much longer before the owner is asked
+    coordinator-answers-after-minutes: 2
+    owner-asked-after-minutes: 60
+
+  # The workspace's agents that do each part; without one the office's own instructions alone do.
+  # The builder can't also be the reviewer or the tester.
+  agents:
+    planner: coordinator
+    builder: developer
+    reviewer: architect
+    tester: qa
+  # For parts whose agent file names none
+  model: fable
+  backup-model: opus
+  effort: xhigh
+
+  projects:
+    # Letters, digits, - and _
+    shop:
+      # The project's checkout, relative to the workspace's root. The office reads only where it was cloned from
+      directory: .
+      # What else the owner calls it
+      also-called: [the shop, web shop]
+      # The branch only the owner merges to; default the remote's default branch
+      base-branch: main
+      integration-branch: agent-office/integration
+      brain: .claude/office/project-brain.md
+      # The tester's end-to-end tests, which no builder can change
+      qa-tests: [e2e]
+      # Hosts the agents' commands may reach; default none but this machine
+      domains: [registry.npmjs.org]
+      # How to start the app on this machine, in words or commands, and where it opens; default none
+      app:
+        start: yarn install && yarn dev
+        url: http://localhost:4000
+      # The MCP server the tester works a browser with; default Playwright's
+      browser:
+        command: npx
+        args: ["-y", "@playwright/mcp@0.0.88"]
+      # Where alpha runs; default none. The office pushes the tested commit to `branch` and the project's
+      # own CI deploys it. With `version-url`, a page that shows the commit alpha runs, it knows when
+      # that is done, and otherwise it waits `wait-minutes`
+      alpha:
+        branch: alpha
+        url: https://alpha.example.org
+        version-url: https://alpha.example.org/version
+        wait-minutes: 20
+      # Releases a project without alpha on the local test alone, and the release says so
+      release-without-alpha: false
+      # How the tester gets alpha's mobile app; default none
+      mobile:
+        start: Install the newest build from the test track on the booted simulator
+      # The running product, which the owner hears about when it's down; default none
+      production:
+        url: https://example.org
+        down-after-minutes: 3
+      # Where tasks are written down for people: `github`, or a ClickUp list; default none
+      tasks:
+        platform: clickup
+        list: "901234567"
+        token-variable: CLICKUP_TOKEN
+        done-status: complete
+```
+
+A project without `alpha` is never released unless `release-without-alpha` says it may be. The task platform's token is the one secret the office reads by name: from its own environment, or from the `.env` at the workspace's root while git ignores that file.
+
+In the project's repository the office pushes only branches that start with `agent-office/`, the integration branch and `alpha.branch`, and never the base branch. Protect the base branch on GitHub too, so that holds for everyone.
+
 ## What stays out of the workspace
 
-The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. What a running office keeps in `.claude/office/run` is ignored too. The office's settings, its secrets and its sign-in are its own, in that database; it never reads the workspace's `.env`. The office writes to the workspace in three ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files; the company brief, when the superadmin has the company studied, answers a question or edits the text; and an agent the workspace lists under `writers`.
+The office keeps its chat and session history in its own database, `agent-office.db` at the workspace's root, which the workspace's git ignores; it never commits it. What a running office keeps in `.claude/office/run` is ignored too. The office's settings, its secrets and its sign-in are its own, in that database; it reads nothing from the workspace's `.env` but the task platform's token a project names. The office writes to the workspace's checkout in three ways only: the superadmin's changes to the rooms and agents from the page, which change `office.yml`'s `rooms` and the agent files; the company brief, when the superadmin has the company studied, answers a question or edits the text; and an agent the workspace lists under `writers`. Its own work never touches the checkout: it happens in clones in the person's home and reaches the repository as pushed branches and pull requests.

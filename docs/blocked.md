@@ -1,0 +1,34 @@
+# What is blocked
+
+What the office can't do yet, or couldn't be checked, and what it needs. Each entry waits for the owner; nothing else waits for it.
+
+## Only the owner can do it
+
+| What                                        | Why                                                                                | What to do                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| The pull request to `master`                | This repository has no git remote                                                  | Add one, push `feat/office/edit-agents-and-rooms`, and open the pull request with [the text kept for it](release-self-running-office.md) |
+| New tokens for both Discord bots            | The present ones went through a chat                                               | Reset both in the developer portal, then run `agent-office setup` where the office runs                                                  |
+| *Administrator* on both bots                | It was given for testing                                                           | Remove it once the bots have [the permissions they need](06-own-work.md#discord)                                                         |
+| *Message Content Intent* off                | It can only be turned on in the developer portal                                   | Turn it on for the coordinator's application; until then a word in a thread or under an idea must tag the bot                            |
+| *Public Bot* on                             | As above                                                                           | Turn it off for both applications                                                                                                        |
+| The office's own work in a real workspace   | It changes that workspace's `office.yml`, and its projects are the owner's to name | Add a `work` section, as [the contract](02-workspace-contract.md#the-offices-own-work) shows                                             |
+| Tickets in ClickUp                          | It needs a token                                                                   | Put it in the workspace's git-ignored `.env` under the name `token-variable` says                                                        |
+| The model Fable                             | The plan covers it only with paid credits, and spending is the owner's             | Nothing: agents go on with the backup model. Or buy credits                                                                              |
+| Merging, production releases, deleting data | Kept for the owner on purpose                                                      | Nothing                                                                                                                                  |
+
+## Not verified
+
+| What                                                    | Why                                                                                                                |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| A feature from one line to a release with real models   | The plan's weekly limit was used up. The whole way passes in a test with scripted agents and real git              |
+| The coordinator's own answers and its tools, live       | The same. Commands, notes and the queue were tried on the real Discord server                                      |
+| The owner writing in a thread or under an idea, live    | Nobody has done it on the real server yet; it passes against the stand-in for Discord                              |
+| Testing on alpha and on a phone                         | The test workspace has no alpha environment, and no phone or simulator was at hand; both pass with scripted agents |
+| ClickUp                                                 | No token                                                                                                           |
+| The sandbox on Linux, and an app reached from inside it | Only macOS was at hand. Linux and WSL 2 also need `bubblewrap` and `socat`; Windows itself has no sandbox          |
+
+## Left out
+
+- **Agents have no pictures in Discord.** Discord loads them from a public address, and the office has none.
+- **The release shows screenshots, no recording.** The browser tools the tester has save pictures only.
+- **An outage is noticed only while the office runs.** A monitor on another machine is the safer way.

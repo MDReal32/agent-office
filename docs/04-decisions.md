@@ -154,6 +154,54 @@ The countries' languages, currencies and weekends come from the Unicode CLDR 49.
 
 **What can't be found is asked once, and nothing waits for the answer.** The study puts every question for the founders in one list with the guess the office goes by meanwhile, so agents working unattended don't stop to ask. Statements carry their source, because a guess that reads like a fact would steer a whole night's work.
 
+## 2026-12-26: the office works by itself
+
+The owner's specification for a self-running office and their later messages on Discord settled what the office does; these are the choices made on the way. [The office's own work](06-own-work.md) describes the result.
+
+**It is part of the Rust service, with its state in SQLite.** Features, tasks, threads, ideas and notes are rows of the office's database, and the work is a loop that looks at them, so a killed office goes on where it was. A separate worker process and a job queue lost because they are a second thing to run, and the office must stay small.
+
+**Each agent works in a clone without a remote, and only the office pushes.** "No agent can merge to master" then holds by construction, not by a prompt: an agent has nothing to push with. Git worktrees of the checkout lost because they share its config, hooks and stash with the person who works there.
+
+**Rights are enforced outside the agents.** A builder's write to the tester's tests is refused by Claude Code's sandbox for commands and by the office for its file tools, and a branch that changes them anyway goes back to the builder before anyone reviews it. The tester gets the feature's description and the app, and nothing of the builder's reasoning.
+
+**The usage comes from Claude Code's own stream.** A real `rate_limit_event` was captured and is a test fixture. Readings older than ten minutes count as unknown, and with an unknown usage nothing starts.
+
+**Screenshots lie on a branch of their own.** `agent-office/evidence` holds what the release pull request shows, and no code. GitHub has no API for a picture in a pull request's text, and committing them beside the code would put them into the release.
+
+**A project without alpha isn't released unless `release-without-alpha` allows it**, and the release then says that only the local test was done.
+
+**Conflicts between the specification and this repository.** The specification names `docs/decisions.md`; decisions stay in this file, where they were. It names projects and a task platform; this repository names no workspace, so both are settings. It ends with a pull request to `master`; the repository has no remote, so its text is kept [as a file](release-self-running-office.md), and [what is blocked](blocked.md) says so. It lets the office write to the project's repository; [the contract](02-workspace-contract.md#what-stays-out-of-the-workspace) said "in three ways only", which now speaks of the checkout.
+
+## 2026-12-26: one calm voice to the owner
+
+**A queue in the code decides when the owner hears something.** Everything for the owner is a note with a kind, and the kind alone says whether it goes out at once, with the hourly news or after the quiet hours. A prompt that asks for restraint lost because one eager session would break it.
+
+**The coordinator takes one message per turn, and only the owner's turns may change the work.** Other people who are signed in talk with the same coordinator in the office. Its tools for features and rules work only while it answers the owner. What others said stays in its context, so a person could still try to talk it into something for the owner's next turn; everyone who can sign in is a member of the organization, and the tools can't merge, release or delete.
+
+**Status, pause and the like need no model.** They are read as fixed phrases in English, Russian and Azerbaijani and answered from the database, so they work at the limit.
+
+**Replies are in simple English**, as the owner asked, whichever language they write in.
+
+**The owner is told of an outage by the office itself.** It looks at a page the project names. That works only while the office runs, so it is a help and no replacement for a monitor elsewhere.
+
+## 2026-12-26: Discord is the office's second screen
+
+**Discord only, without a layer for other messengers.** The owner dropped Telegram, and an interface with one implementation would only be in the way.
+
+**The office's chat holds the conversation, and Discord mirrors it.** Each message is kept once under the id it has where it was written, so nothing is doubled or echoed, and the chat goes on while Discord is away. Making Discord the source lost because the office would then be silent without it.
+
+**Two bots.** The coordinator's writes with the owner alone, and the manager's makes channels and roles and never speaks. So the token that can change the server isn't the one in the conversation. Agents speak through a webhook, each under its own name; they have no pictures there, since Discord would load those from a public address the office doesn't have.
+
+**The Discord settings are saved by `agent-office setup`, not in `.env`.** The specification wanted environment variables; the owner decided otherwise. The office's database is git-ignored and only its user can read it, as the GitHub App's secret already is. A workspace may also have a `DISCORD_BOT_TOKEN` of another bot, which the office must never use.
+
+**No privileged intent is asked for.** A bot that asks for *Message Content* without being granted it isn't connected at all. The office connects without it and reads messages again over the API, which holds their text once the owner turns the intent on in the developer portal; until then it sees direct messages and those that tag the bot.
+
+**One thread per feature, and one open question per task.** A thread per task lost because the agents of a feature need the same talk. Sessions that only answer in a thread can't change files. An owner's word that ends with a question mark asks something and settles nothing. What the owner writes in a thread without tagging anyone also reaches the coordinator, which answers in the direct messages. A thread deleted in Discord stays deleted there and goes on in the office.
+
+**Ideas are decided with buttons that work once.** The first version used the owner's 👍 and 👎; they could be pressed twice, taken back and mixed up, and the owner asked for buttons. A click while the office is offline is lost, and Discord tells the person so. An idea rejected without a word is remembered as rejected, but gets no line in the brain until a comment gives a reason, since a guessed reason would steer later work. There is no round that asks agents for ideas; they hand them in while they work, which costs nothing extra.
+
+**Pictures go both ways, up to four a message and about 4 MB each**, as in the office's chat. Others are named as something the coordinator can't open. Pictures from threads and ideas reach only the coordinator.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

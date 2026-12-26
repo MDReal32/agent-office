@@ -1,0 +1,115 @@
+# The office's own work
+
+The office can work on projects by itself: the owner writes one line, and it plans, builds, reviews, tests and hands over one release pull request. The owner is the superadmin, the first person who signed in. This page describes how that goes; what a project sets is in [the workspace contract](02-workspace-contract.md#the-offices-own-work), why it is this way in [the decisions](04-decisions.md#2026-12-26-the-office-works-by-itself), and what it can't do yet in [what is blocked](blocked.md). Without a project under `work` in `office.yml`, none of this runs.
+
+## From one line to a release
+
+1. **Plan.** The coordinator reads the project brain and the code, and splits the feature into tasks. They are kept in the office's database and, when the project names one, in its task platform too.
+2. **Build.** A builder does one task in a clone of its own, on a branch of its own, and checks its work against every rule of the brain. The office pushes the branch and opens an internal pull request.
+3. **Review.** Another session, which didn't write the code, approves it or sends it back with reasons. The office merges what is approved into the integration branch.
+4. **Test.** The tester uses the app in a browser as a person would, first on this machine, then on alpha, and there on a phone too when the project has a mobile app. Running the existing tests doesn't count: a pass by a tester who never used the app is sent back. Each bug becomes a new task and each case worth keeping an end-to-end test.
+5. **Release.** The commit that passed every test goes to the branch `agent-office/release`, and one pull request to the base branch holds everything that passed so far. It is written for somebody who doesn't read code.
+6. **Report.** At `release-time` the owner gets the pull request's link, or hears that nothing is ready and why.
+
+Only the owner merges to the base branch. The office has no command and no tool for that, nor for releasing to production, deleting data, spending money or giving permissions.
+
+### Who may write what
+
+| Agent                 | Writes                                                                     | Reaches                                        |
+| --------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Coordinator, reviewer | Nothing that is kept                                                       | The project's `domains`                        |
+| Builder               | Its clone, but not `qa-tests`, the brain, `.github` or Claude Code's setup | The project's `domains`                        |
+| Tester                | Only `qa-tests`, in its clone                                              | The project's `domains`, its app and its alpha |
+
+Agents work in clones without a remote under `~/.agent-office`, never in a checkout a person uses. Their commands run in Claude Code's sandbox, which hides the checkouts people use, with their `.env` files, and the keys in the home folder from them, and the office checks every file they write with its own tools too. Only the office pushes.
+
+### When something fails
+
+A task that failed three times gets one last try by a fresh agent that knows nothing of the others. When that fails too, it is parked with its reason and the others go on. A tester may send a feature back six times. The office's own part, such as a push while the machine is offline, is tried twelve times with growing pauses.
+
+A restart loses nothing: features, tasks, sessions, threads and notes are in the database, and what an interrupted agent wrote is committed to its branch before the task goes on.
+
+## The project brain
+
+One Markdown file in the project's own repository holds its vision, taste, architecture, decisions, rules and lessons. The coordinator writes the first version from the repository and marks guesses as guesses. Later the office adds to it by itself: every decision made without the owner with its reason, every reason a reviewer sent work back for as a rule, and every correction of the owner's as a rule with their mark. Anyone can correct it by hand.
+
+## The plan's limits
+
+The fuller of the five-hour and the weekly window decides:
+
+| Fuller window | The office                                            |
+| ------------- | ----------------------------------------------------- |
+| under 70 %    | works with up to `parallel-agents`                    |
+| 70 to 79 %    | works with up to `few-agents`                         |
+| 80 to 84 %    | starts nothing new and lets running agents finish     |
+| from 85 %     | has running agents save, and stops them after a while |
+
+Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
+
+## Talking with the owner
+
+The owner writes in the office's main chat or to the coordinator in Discord. It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.
+
+- **`shop: add a wish list`** starts a feature in the project `shop`.
+- **`status`**, **`pause`**, **`resume`**, **`cancel #3`**, **`first #3`**, **`last #3`** and **`details`** are answered from the office's own state, without a model, so they work at the limit too. A number names one feature.
+- **`rule: never …`** or a message that starts with "never" or "always" becomes a rule in the project's brain.
+- Anything else goes to the coordinator, which answers and may do the same things for the owner.
+
+The office decides when it speaks, in one queue, so no agent and no prompt can flood the owner:
+
+- It waits until the owner has been quiet for ten seconds and answers everything they wrote in one message. A long answer is cut, and the rest comes on "details".
+- After a task there is one reply with the plan. Its progress is edited into that message.
+- What isn't urgent is bundled into one message an hour at most. Nothing is said about commits, reviews, passed tests or retries.
+- A ready release and a question only the owner can answer go out at once, several questions as one numbered list, but not in the quiet hours. That production is down goes out at any hour.
+- After a break in the connection there is one summary, not every missed message.
+
+### Production
+
+For a project with `production`, the office looks at its page every minute, also while the work is paused. When it doesn't answer or answers with a server error for `down-after-minutes`, the owner is told once, at any hour, and hears with the next news that it's back. When this computer itself is offline, nothing is said. The office must run for that, so it doesn't replace a monitor on another machine.
+
+## Threads and questions
+
+Each feature has a thread the coordinator, the builder, the reviewer and the tester share. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
+
+When nobody answers a question for `coordinator-answers-after-minutes`, the coordinator answers it or says that it can't and tags who may. After `owner-asked-after-minutes` more, the owner is asked once, the task waits, and the others go on. The time counts only while the office may speak, so not in the quiet hours, a pause or at the plan's limit.
+
+## Ideas
+
+Agents hand in ideas for the project while they work. An idea is never built before the owner agrees, and one like an earlier one isn't posted. Each is a post in the Discord forum `ideas` with two buttons:
+
+- **Build it** makes the feature and its ticket, posts the link, tags the post *Approved* and closes it.
+- **No** tags it *Rejected* and closes it.
+- **A comment** with a better way gets a new version in the same post. A comment on a rejected idea becomes the reason, which is kept in the brain.
+
+The first click counts and the buttons go away. Only the owner's clicks and comments count. A post that Discord archived by itself is opened again; one the owner closed by hand stays closed. The coordinator takes a yes or a no in the chat too, so ideas also work without Discord.
+
+## Discord
+
+The office uses two bots, each an application of its own at [discord.com/developers](https://discord.com/developers/applications):
+
+- the **coordinator** writes with the owner, and with nobody else, and shows the ideas;
+- the **manager** makes the channels `tasks` and `ideas`, the agents' roles, the threads and the webhook the agents speak through, and says nothing.
+
+1. Make both applications. On each one's *Bot* page, turn off *Public Bot*, so nobody else can add it.
+2. On the coordinator's *Bot* page, turn on *Message Content Intent* if the owner wants to write in threads and under ideas without tagging the bot. Without it, Discord shows the bot only direct messages and those that tag it.
+3. Run `agent-office setup` and choose Discord. It asks for the owner's user ID, the server's ID and the two tokens, and checks them with Discord. For a bot that isn't in the server yet it prints the link that lets it in with exactly the permissions below.
+4. Start the office again. The manager makes what is missing; a second start changes nothing.
+
+The settings are saved in the office's database, which only its user can read and git ignores. They are never read from the environment or a `.env`, shown or logged.
+
+| Permission               | Coordinator | Manager | For                                                      |
+| ------------------------ | ----------- | ------- | -------------------------------------------------------- |
+| View Channels            | yes         | yes     |                                                          |
+| Read Message History     | yes         | yes     | Finding what came in while the office was away           |
+| Send Messages            | yes         |         | A new post in `ideas`                                    |
+| Send Messages in Threads | yes         |         | New versions of an idea, answers to comments             |
+| Attach Files             | yes         |         | Pictures from the office's chat                          |
+| Manage Threads           | yes         |         | Tagging, closing and reopening posts                     |
+| Manage Channels          |             | yes     | Making `tasks` and `ideas`                               |
+| Manage Roles             |             | yes     | Making the coordinator's, builder's, reviewer's and QA's |
+| Manage Webhooks          |             | yes     | Letting each agent speak under its own name              |
+| Create Public Threads    |             | yes     | One thread for each feature                              |
+
+Neither bot needs *Administrator*. The office works with it and says so in its log, because a leaked token could then do anything in the server.
+
+Discord being away never stops the office: the conversation goes on in its chat, and Discord catches up when it's back.
