@@ -4,10 +4,9 @@ use super::sending_moment::SendingMoment;
 
 /// The notes that may go out now, all in one message, in the order it tells them.
 pub fn choose_notes(mut notes: Vec<OwnerNote>, moment: SendingMoment) -> Vec<OwnerNote> {
-    if moment.is_talking {
-        return Vec::new();
-    }
     notes.retain(|note| match note.kind {
+        NoteKind::ProductionDown => true,
+        _ if moment.is_talking => false,
         NoteKind::Reply => true,
         NoteKind::Question | NoteKind::Release => !moment.is_quiet_time,
         NoteKind::News => {
@@ -42,6 +41,7 @@ mod tests {
             OwnerNote::release("b", "release"),
             OwnerNote::question("c", "question"),
             OwnerNote::reply("reply"),
+            OwnerNote::production_down("d", "down"),
         ];
 
         choose_notes(notes, moment).into_iter().map(|note| note.text).collect()
@@ -49,7 +49,7 @@ mod tests {
 
     #[test]
     fn puts_everything_that_may_go_into_one_message() {
-        assert_eq!(choose(MOMENT), ["reply", "question", "release", "news"]);
+        assert_eq!(choose(MOMENT), ["down", "reply", "question", "release", "news"]);
     }
 
     #[test]
@@ -59,25 +59,25 @@ mod tests {
             ..MOMENT
         };
 
-        assert_eq!(choose(moment(6_401)), ["reply", "question", "release"]);
-        assert_eq!(choose(moment(6_400)).len(), 4);
+        assert_eq!(choose(moment(6_401)), ["down", "reply", "question", "release"]);
+        assert_eq!(choose(moment(6_400)).len(), 5);
     }
 
     #[test]
-    fn only_answers_at_night_and_never_interrupts() {
+    fn only_answers_at_night_and_interrupts_for_an_outage_alone() {
         assert_eq!(
             choose(SendingMoment {
                 is_quiet_time: true,
                 ..MOMENT
             }),
-            ["reply"]
+            ["down", "reply"]
         );
-        assert!(
+        assert_eq!(
             choose(SendingMoment {
                 is_talking: true,
                 ..MOMENT
-            })
-            .is_empty()
+            }),
+            ["down"]
         );
     }
 }

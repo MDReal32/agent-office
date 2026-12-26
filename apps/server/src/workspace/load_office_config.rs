@@ -302,6 +302,10 @@ work:
                 "work.projects.shop.integration-branch: must be another branch",
             ),
             (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  projects:\n    shop:\n      production: {url: \"shop.example.org:443\"}\n",
+                "work.projects.shop.production.url: must be a full address",
+            ),
+            (
                 "departments: docs\ncoordinator:\n  agent: pm-coordinator\n",
                 "departments: is not a setting the office reads",
             ),

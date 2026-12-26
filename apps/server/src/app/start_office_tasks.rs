@@ -5,6 +5,7 @@ use crate::hiring::check_hires::check_hires;
 use crate::history::start_chat_recorder::start_chat_recorder;
 use crate::work::discord::start_discord::start_discord;
 use crate::work::messages::attend_messages::attend_messages;
+use crate::work::production::watch_production::watch_production;
 
 /// Starts what runs beside the routes for as long as the office does: the chat's recorder, which
 /// first brings the chat back, PM's session, the check on the agents being hired, the one on
@@ -20,6 +21,7 @@ pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
         }
         tokio::spawn(state.work.clone().run());
         tokio::spawn(attend_messages(state.work.clone(), state.pm.clone()));
+        tokio::spawn(watch_production(state.work.clone()));
         tokio::spawn(start_discord(state.work.clone(), state.settings.discord.clone()));
     }
 

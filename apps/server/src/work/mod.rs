@@ -12,6 +12,7 @@ pub mod ideas;
 pub mod messages;
 pub mod owner;
 pub mod platform;
+pub mod production;
 pub mod prompts;
 pub mod queue;
 pub mod release;

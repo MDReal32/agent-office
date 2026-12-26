@@ -89,6 +89,18 @@ fn validate_project(name: &str, project: &ProjectConfig) -> Result<(), String> {
             ));
         }
     }
+    if let Some(production) = &project.production
+        && !is_web_address(&production.url)
+    {
+        return Err(format!(
+            "{}: must be a full address, such as https://example.org",
+            field("production.url")
+        ));
+    }
 
     Ok(())
+}
+
+fn is_web_address(address: &str) -> bool {
+    url::Url::parse(address).is_ok_and(|address| matches!(address.scheme(), "http" | "https"))
 }

@@ -30,6 +30,10 @@ impl OwnerNote {
         Self::new(NoteKind::Reply, None, text.into())
     }
 
+    pub fn production_down(topic: &str, text: impl Into<String>) -> Self {
+        Self::new(NoteKind::ProductionDown, Some(topic), text.into())
+    }
+
     pub fn question(topic: &str, text: impl Into<String>) -> Self {
         Self::new(NoteKind::Question, Some(topic), text.into())
     }

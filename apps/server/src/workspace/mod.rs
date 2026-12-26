@@ -16,6 +16,7 @@ pub mod load_office_config;
 pub mod mobile_config;
 pub mod office_config;
 pub mod owner_chat_config;
+pub mod production_config;
 pub mod program_server_config;
 pub mod project_config;
 pub mod quiet_hours;

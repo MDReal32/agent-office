@@ -3,6 +3,7 @@ use serde::Deserialize;
 use super::alpha_config::AlphaConfig;
 use super::app_config::AppConfig;
 use super::mobile_config::MobileConfig;
+use super::production_config::ProductionConfig;
 use super::program_server_config::ProgramServerConfig;
 use super::task_platform_config::TaskPlatformConfig;
 
@@ -26,6 +27,7 @@ pub struct ProjectConfig {
     pub browser: ProgramServerConfig,
     pub alpha: Option<AlphaConfig>,
     pub mobile: Option<MobileConfig>,
+    pub production: Option<ProductionConfig>,
     pub tasks: Option<TaskPlatformConfig>,
     /// Lets a project that has no alpha be released on the local test alone, and the release says so.
     pub release_without_alpha: bool,
@@ -45,6 +47,7 @@ impl Default for ProjectConfig {
             browser: ProgramServerConfig::playwright(),
             alpha: None,
             mobile: None,
+            production: None,
             tasks: None,
             release_without_alpha: false,
         }

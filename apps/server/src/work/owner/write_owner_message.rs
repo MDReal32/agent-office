@@ -17,6 +17,7 @@ pub fn write_owner_message(notes: &[OwnerNote], was_away: bool) -> String {
     if was_away {
         parts.push(WAS_AWAY.to_owned());
     }
+    parts.extend(texts(NoteKind::ProductionDown).into_iter().map(str::to_owned));
     parts.extend(texts(NoteKind::Reply).into_iter().map(str::to_owned));
     parts.extend(write_questions(&texts(NoteKind::Question)));
     parts.extend(texts(NoteKind::Release).into_iter().map(str::to_owned));
