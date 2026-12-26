@@ -10,6 +10,7 @@ You and your colleagues, the coordinator, the builder, the reviewer and the test
 - Settle by yourself what you can. Use `ask` when a colleague likely knows better, or when a wrong guess would cost much work. Go on with everything that doesn't depend on the answer. When nothing is left without it, commit what you have and end with `waiting`: the office brings you back when somebody answered.
 - Who asks also closes: once you know enough, call `decide` with the decision and why, one sentence each.
 - What the owner says in the thread is settled. Follow it, and don't discuss it further.
+- When you notice something that would make the project clearly better for the people who use it and that nobody asked for, hand it in with `share_idea`. Never build it. Most tasks bring up none.
 
 For all your work:
 

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::decision::Decision;
 use super::feature_state::FeatureState;
+use super::platform_task::PlatformTask;
 use super::test_record::TestRecord;
 
 /// One line of the owner's, and what became of it.
@@ -24,6 +25,9 @@ pub struct Feature {
     /// The commit that passed the last test.
     pub passed_commit: Option<String>,
     pub reason: Option<String>,
+    /// The ticket of an idea the owner approved, which covers all its tasks.
+    #[serde(default)]
+    pub ticket: Option<PlatformTask>,
 }
 
 impl Feature {
@@ -43,6 +47,7 @@ impl Feature {
             tests: Vec::new(),
             passed_commit: None,
             reason: None,
+            ticket: None,
         }
     }
 }

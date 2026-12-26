@@ -61,6 +61,10 @@ impl FakePullRequests {
             }
             return Ok(format!("https://github.com/example-org/shop/pull/{number}\n"));
         }
+        if words == ["issue", "create"] {
+            let number = self.calls_to(&["issue", "create"]).len();
+            return Ok(format!("https://github.com/example-org/shop/issues/{number}\n"));
+        }
         if words == ["pr", "view"] {
             let state = self.state.lock().unwrap().clone().unwrap_or_else(|| "OPEN".to_owned());
             return Ok(serde_json::json!({ "state": state }).to_string());

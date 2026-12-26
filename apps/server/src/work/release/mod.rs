@@ -4,6 +4,7 @@ pub mod constants;
 pub mod describe_progress;
 pub mod describe_test_place;
 pub mod find_repository_page;
+pub mod finish_ticket;
 pub mod list_last_passes;
 pub mod list_release_pictures;
 pub mod open_release_pull_request;

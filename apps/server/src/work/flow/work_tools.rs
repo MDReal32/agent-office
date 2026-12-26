@@ -11,6 +11,7 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
 use crate::work::chat::owner_chat::OwnerChat;
 use crate::work::clock::Clock;
+use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::task_platform_service::TaskPlatformService;
@@ -35,6 +36,7 @@ pub struct WorkTools {
     pub workspace_root: Arc<PathBuf>,
     pub store: WorkStoreService,
     pub talk: TalkService,
+    pub ideas: IdeaService,
     pub usage: Arc<UsageWatchService>,
     pub clock: Clock,
     pub repositories: IndexMap<String, Arc<ProjectRepository>>,

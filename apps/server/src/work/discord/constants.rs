@@ -11,8 +11,13 @@ pub const DISCORD_USER_AGENT: &str = concat!(
 );
 
 pub const INTENT_SERVER_MESSAGES: u64 = 1 << 9;
+pub const INTENT_SERVER_REACTIONS: u64 = 1 << 10;
 pub const INTENT_DIRECT_MESSAGES: u64 = 1 << 12;
 pub const INTENT_DIRECT_MESSAGE_TYPING: u64 = 1 << 14;
+
+/// When Discord's ids start counting, in milliseconds, and where in an id the time begins.
+pub const DISCORD_EPOCH: i64 = 1_420_070_400_000;
+pub const TIME_SHIFT: u32 = 22;
 
 /// What Discord answers about a channel, a thread or a message that was deleted.
 pub const DELETED: [u64; 2] = [10003, 10008];

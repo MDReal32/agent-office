@@ -4,7 +4,7 @@ use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use serde_json::Value;
 
-use super::constants::{ASK, DECIDE, NO_OPEN_QUESTION, READ_THREAD, SAY, THREAD_SERVER};
+use super::constants::{ASK, DECIDE, NO_OPEN_QUESTION, READ_THREAD, SAY, SHARE_IDEA, THREAD_SERVER};
 use super::decision_input::DecisionInput;
 use super::describe_talk::describe_talk;
 use super::keep_decision::keep_decision;
@@ -18,6 +18,7 @@ use crate::mcp::mcp_tool::McpTool;
 use crate::mcp::mcp_tool_result::McpToolResult;
 use crate::validation::read_checked::read_checked;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::ideas::propose_idea::propose_idea;
 use crate::work::tasks::decision::Decision;
 
 /// Lets the agent of a step talk with its colleagues in the feature's thread.
@@ -48,6 +49,7 @@ impl ThreadServer {
             SAY => self.say(read_checked(arguments)?),
             ASK => self.ask(read_checked(arguments)?),
             DECIDE => self.decide(read_checked(arguments)?).await,
+            SHARE_IDEA => propose_idea(&self.tools, &self.project, self.speaker, &read_checked(arguments)?),
             _ => Err(format!("The thread has no tool called {name}.")),
         }
     }

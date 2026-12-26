@@ -1,6 +1,7 @@
 //! What the agents say to each other about a feature, in its thread.
 
 pub mod ask_owner;
+pub mod ask_reader;
 pub mod build_reply_instructions;
 pub mod build_reply_prompt;
 pub mod check_word;
@@ -16,6 +17,7 @@ pub mod keep_decision;
 pub mod list_open_questions;
 pub mod list_thread_tools;
 pub mod question;
+pub mod reading_task;
 pub mod release_waiting_tasks;
 pub mod reply;
 pub mod settle_question;

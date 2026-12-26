@@ -15,6 +15,7 @@ use crate::work::flow::run_step::run_step;
 use crate::work::flow::settle_error::settle_error;
 use crate::work::flow::step_error::StepError;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::ideas::idea_round_service::IdeaRoundService;
 use crate::work::owner::feature_topic::feature_topic;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::queue::order_tasks::order_tasks;
@@ -41,6 +42,7 @@ pub struct WorkService {
     pub wake: Arc<Notify>,
     pub releases: ReleaseService,
     pub rounds: TalkRoundService,
+    pub ideas: IdeaRoundService,
     /// Tells whoever answers the owner that a message came.
     pub inbox: watch::Sender<()>,
 }
@@ -50,6 +52,7 @@ impl WorkService {
         Self {
             releases: ReleaseService::new(tools.clone()),
             rounds: TalkRoundService::default(),
+            ideas: IdeaRoundService::default(),
             wake: tools.talk.moved.clone(),
             tools,
             running: Mutex::default(),
@@ -102,7 +105,7 @@ impl WorkService {
         let has_running = !self.lock().is_empty();
         let startable = self.startable()?;
         let is_paused = self.is_paused()?;
-        let has_turn = choose_turn(&self.tools)?.is_some();
+        let has_turn = choose_turn(&self.tools)?.is_some() || self.ideas.has_open_comment(&self.tools)?;
         let needs_reading = has_turn || !startable.is_empty() || self.waits_blindly()?;
         if has_running || (needs_reading && !is_paused) {
             self.tools.usage.refresh().await;
@@ -111,6 +114,7 @@ impl WorkService {
         if is_paused || allowance == Allowance::Pause {
             self.order_all(StepOrder::Save);
             self.rounds.stop();
+            self.ideas.stop();
         }
         if !is_paused {
             self.tell_of_limits(allowance, has_running || !startable.is_empty())?;
@@ -118,6 +122,7 @@ impl WorkService {
         let may_start = !is_paused && allowance.may_start();
         let has_place = allowance != Allowance::FewAgents || self.lock().len() < self.count_places(allowance);
         self.rounds.look(&self.tools, may_start && has_place)?;
+        self.ideas.look(&self.tools, may_start && has_place)?;
         if may_start {
             self.start_steps(startable, allowance)?;
         }
@@ -274,7 +279,8 @@ impl WorkService {
 
     fn start_steps(&self, startable: Vec<WorkTask>, allowance: Allowance) -> rusqlite::Result<()> {
         let running_projects: Vec<String> = self.lock().values().map(|step| step.project.clone()).collect();
-        let speaking = usize::from(allowance == Allowance::FewAgents && self.rounds.is_speaking());
+        let is_speaking = self.rounds.is_speaking() || self.ideas.is_speaking();
+        let speaking = usize::from(allowance == Allowance::FewAgents && is_speaking);
         let places = self
             .count_places(allowance)
             .saturating_sub(running_projects.len() + speaking);

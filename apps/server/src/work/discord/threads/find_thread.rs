@@ -1,8 +1,9 @@
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::constants::{PUBLIC_THREAD, THREAD_BOOK, THREAD_NAME_LIMIT, THREAD_REST};
 use super::thread_book::ThreadBook;
 use super::thread_mirror::ThreadMirror;
+use crate::work::discord::list_threads_named::list_threads_named;
 use crate::work::discord::read_text::read_text;
 use crate::work::discord::send_error::SendError;
 use crate::work::tasks::feature::Feature;
@@ -23,7 +24,10 @@ pub async fn find_thread(
     }
     let name = name_thread(feature);
     let made = if book.making == Some(feature.id) {
-        find_made_thread(mirror, &name).await?
+        list_threads_named(mirror.client, &mirror.places.server_id, mirror.channel_id, &name)
+            .await?
+            .into_iter()
+            .next()
     } else {
         None
     };
@@ -56,20 +60,4 @@ async fn make_thread(mirror: &ThreadMirror<'_>, name: &str) -> Result<String, Se
     let path = format!("/channels/{}/threads", mirror.channel_id);
 
     read_text(&mirror.client.post(&path, &body).await?, "id")
-}
-
-/// The newest thread of this name, which was made although no answer said so.
-async fn find_made_thread(mirror: &ThreadMirror<'_>, name: &str) -> Result<Option<String>, SendError> {
-    let path = format!("/guilds/{}/threads/active", mirror.places.server_id);
-    let answer = mirror.client.get(&path).await?;
-    let id_of = |thread: &Value| thread["id"].as_str().and_then(|id| id.parse::<u64>().ok());
-
-    Ok(answer["threads"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|thread| thread["parent_id"] == mirror.channel_id && thread["name"] == name)
-        .filter_map(id_of)
-        .max()
-        .map(|id| id.to_string()))
 }

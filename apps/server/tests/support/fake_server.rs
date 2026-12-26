@@ -1,11 +1,11 @@
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, patch, post};
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
-use super::fake_discord::{FakeDiscord, MANAGER_TOKEN};
+use super::fake_discord::{FakeDiscord, MANAGER_TOKEN, unknown_channel};
 
 pub const SERVER: &str = "7";
 pub const COORDINATOR_ID: &str = "101";
@@ -26,6 +26,43 @@ pub struct FakeServer {
     pub lacks_manager: bool,
 }
 
+impl FakeServer {
+    pub fn channel(&self, name: &str) -> &Value {
+        self.channels.iter().find(|channel| channel["name"] == name).unwrap()
+    }
+
+    /// Opens a thread as a message in it does, and answers whether there is one.
+    pub fn open_thread(&mut self, id: &str) -> bool {
+        let thread = self.threads.iter_mut().find(|thread| thread["id"] == id);
+        let Some(thread) = thread else {
+            return false;
+        };
+        thread["thread_metadata"]["archived"] = json!(false);
+
+        true
+    }
+
+    /// Puts a thread away, as Discord does after a while and as people can.
+    pub fn archive_thread(&mut self, id: &str, at: &str) {
+        let thread = self.threads.iter_mut().find(|thread| thread["id"] == id).unwrap();
+        thread["thread_metadata"] = json!({ "archived": true, "archive_timestamp": at });
+    }
+
+    pub fn is_archived(&self, id: &str) -> bool {
+        let thread = self.threads.iter().find(|thread| thread["id"] == id).unwrap();
+
+        thread["thread_metadata"]["archived"] == true
+    }
+
+    /// The channel or thread of this id.
+    fn place(&mut self, id: &str) -> Option<&mut Value> {
+        self.channels
+            .iter_mut()
+            .chain(&mut self.threads)
+            .find(|place| place["id"] == id)
+    }
+}
+
 pub fn server_routes() -> Router<FakeDiscord> {
     Router::new()
         .route("/users/@me", get(tell_bot))
@@ -35,7 +72,7 @@ pub fn server_routes() -> Router<FakeDiscord> {
         .route("/guilds/{id}/roles", get(list_roles).post(make_role))
         .route("/guilds/{id}/threads/active", get(list_threads))
         .route("/channels/{id}/threads", post(make_thread))
-        .route("/channels/{id}", patch(change_channel))
+        .route("/channels/{id}", get(tell_channel).patch(change_channel))
         .route("/channels/{id}/webhooks", get(list_webhooks).post(make_webhook))
 }
 
@@ -98,6 +135,7 @@ async fn list_webhooks(State(discord): State<FakeDiscord>, headers: HeaderMap) -
 
 async fn list_threads(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
     let mut threads = discord.server().threads.clone();
+    threads.retain(|thread| thread["thread_metadata"]["archived"] != true);
     for thread in &mut threads {
         let last = discord.messages_in(thread["id"].as_str().unwrap()).pop();
         thread["last_message_id"] = last.map_or(Value::Null, |message| message["id"].clone());
@@ -114,10 +152,26 @@ async fn make_thread(
     headers: HeaderMap,
     Json(mut body): Json<Value>,
 ) -> Response {
-    assert!(is_manager(&headers), "only the manager makes threads");
-    assert_eq!(body["type"], 11);
+    let parent = discord.server().place(&id).cloned();
+    let Some(parent) = parent else {
+        return unknown_channel();
+    };
     let loses_answers = discord.has_lost_answers();
     let thread_id = discord.next_id();
+    if parent["type"] == 15 {
+        assert!(!is_manager(&headers), "only the coordinator posts ideas");
+        let message = body["message"].take();
+        let changes = json!({
+            "id": thread_id,
+            "author": { "id": COORDINATOR_ID, "bot": true, "username": "Coordinator" },
+            "allowed_mentions": message["allowed_mentions"],
+            "flags": message["flags"]
+        });
+        discord.write_in_thread(&thread_id, message["content"].as_str().unwrap(), changes);
+    } else {
+        assert!(is_manager(&headers), "only the manager makes threads");
+        assert_eq!(body["type"], 11);
+    }
     answer(&discord, &headers, |server| {
         body["id"] = json!(thread_id);
         body["parent_id"] = json!(id);
@@ -164,6 +218,18 @@ async fn make_webhook(State(discord): State<FakeDiscord>, headers: HeaderMap, Js
     })
 }
 
+async fn tell_channel(State(discord): State<FakeDiscord>, Path(id): Path<String>, headers: HeaderMap) -> Response {
+    let last = discord.messages_in(&id).pop();
+    answer(&discord, &headers, |server| {
+        let Some(place) = server.place(&id) else {
+            return unknown_channel();
+        };
+        let mut place = place.clone();
+        place["last_message_id"] = last.map_or(Value::Null, |message| message["id"].clone());
+        Json(place).into_response()
+    })
+}
+
 async fn change_channel(
     State(discord): State<FakeDiscord>,
     Path(id): Path<String>,
@@ -172,14 +238,21 @@ async fn change_channel(
 ) -> Response {
     answer(&discord, &headers, |server| {
         server.changes += 1;
-        let channel = server
-            .channels
-            .iter_mut()
-            .find(|channel| channel["id"] == id.as_str())
-            .unwrap();
+        let Some(place) = server.place(&id) else {
+            return unknown_channel();
+        };
         for (name, value) in body.as_object().unwrap() {
-            channel[name] = value.clone();
+            match name.as_str() {
+                "archived" => place["thread_metadata"]["archived"] = value.clone(),
+                "available_tags" => {
+                    place[name] = value.clone();
+                    for (index, tag) in place[name].as_array_mut().unwrap().iter_mut().enumerate() {
+                        tag["id"] = json!(format!("60{index}"));
+                    }
+                }
+                _ => place[name] = value.clone(),
+            }
         }
-        Json(channel.clone()).into_response()
+        Json(place.clone()).into_response()
     })
 }

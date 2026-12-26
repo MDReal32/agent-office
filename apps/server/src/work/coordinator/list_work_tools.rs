@@ -1,7 +1,10 @@
 use serde_json::json;
 
-use super::constants::{ADD_TASK, CHANGE_WORK, GET_STATUS, REMEMBER_RULE, SETTLE_QUESTION};
+use super::constants::{
+    ADD_TASK, CHANGE_WORK, DECIDE_IDEA, GET_STATUS, LIST_IDEAS, PROPOSE_IDEA, REMEMBER_RULE, SETTLE_QUESTION,
+};
 use crate::mcp::mcp_tool::McpTool;
+use crate::work::ideas::describe_idea_input::describe_idea_input;
 
 pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
     let project = json!({
@@ -9,6 +12,8 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
         "enum": projects,
         "description": "The project it is for. Leave it out only when you can't tell."
     });
+    let mut idea = describe_idea_input();
+    idea["project"].clone_from(&project);
     let tool = |name: &str, description: &str, input_schema| McpTool {
         name: name.to_owned(),
         description: description.to_owned(),
@@ -70,6 +75,35 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
                     "text": { "type": "string", "description": "What the owner decided, in their own words." }
                 },
                 "required": ["id", "text"],
+                "additionalProperties": false
+            }),
+        ),
+        tool(
+            PROPOSE_IDEA,
+            "Posts an idea in the ideas channel, where the owner decides on it. Only for the owner.",
+            json!({
+                "type": "object",
+                "properties": idea,
+                "required": ["title", "text"],
+                "additionalProperties": false
+            }),
+        ),
+        tool(
+            LIST_IDEAS,
+            "Lists the ideas the office had, the newest first, with what became of each and why.",
+            json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+        ),
+        tool(
+            DECIDE_IDEA,
+            "Notes what the owner decided about an open idea. Only for the owner.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer", "description": "The idea's number, as list_ideas gives it." },
+                    "verdict": { "type": "string", "enum": ["approve", "reject"] },
+                    "reason": { "type": "string", "description": "Why they don't want it, in their own words." }
+                },
+                "required": ["id", "verdict"],
                 "additionalProperties": false
             }),
         ),

@@ -6,6 +6,9 @@ pub const GET_STATUS: &str = "get_status";
 pub const CHANGE_WORK: &str = "change_work";
 pub const REMEMBER_RULE: &str = "remember_rule";
 pub const SETTLE_QUESTION: &str = "settle_question";
+pub const PROPOSE_IDEA: &str = "propose_idea";
+pub const LIST_IDEAS: &str = "list_ideas";
+pub const DECIDE_IDEA: &str = "decide_idea";
 
 pub const ONLY_THE_OWNER: &str = "Only the owner changes the office's work, and somebody else wrote to you last. Nothing was changed. Tell them to ask the owner.";
 
@@ -21,6 +24,9 @@ The office builds, reviews, tests and prepares releases by itself for the projec
 - `change_work`: pause, resume, cancel, or put a feature first or last.
 - `remember_rule`: when the owner corrects something or states a taste that must hold from now on.
 - `settle_question`: when the owner answers something the agents asked. `get_status` lists the open questions with their numbers. Hand the answer over in the owner's own words. It ends the agents' discussion.
+- `propose_idea`: when the owner wants ideas, or you have a really good one while you talk. Each gets a post of its own in the ideas channel in Discord, where the owner decides with a thumbs up or down, or a comment. Look at `list_ideas` first and never bring up again what they turned down. In the chat just say which ideas you posted.
+- `list_ideas`: every idea with what became of it and why.
+- `decide_idea`: when the owner tells you here, and not in the post, that they want an idea or don't. Hand over their reason in their own words. An approved idea is queued by itself, so don't add it as a task too.
 
 If a task looks like a mistake, say so and offer something better before you add it. Once the owner decides, add it.
 

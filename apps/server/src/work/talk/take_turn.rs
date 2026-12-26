@@ -1,21 +1,15 @@
-use std::sync::Arc;
-
+use super::ask_reader::ask_reader;
 use super::build_reply_instructions::build_reply_instructions;
 use super::build_reply_prompt::build_reply_prompt;
-use super::constants::{REPLY_TIMEOUT, REPLY_TOOLS, TURN_TRIES};
+use super::constants::{REPLY_TOOLS, TURN_TRIES};
 use super::find_reading_folder::find_reading_folder;
+use super::reading_task::ReadingTask;
 use super::reply::Reply;
 use super::speaker::Speaker;
 use super::talk_message::TalkMessage;
 use super::turn::Turn;
-use crate::claude::ask_claude_through::ask_claude_through;
-use crate::claude::claude_session_options::ClaudeSessionOptions;
-use crate::work::flow::build_step_environment::build_step_environment;
 use crate::work::flow::choose_step_agent::choose_step_agent;
 use crate::work::flow::work_tools::WorkTools;
-use crate::work::steps::step_access::StepAccess;
-use crate::work::steps::step_host::StepHost;
-use crate::work::steps::write_scope::WriteScope;
 
 /// Has a colleague say what it has to say, or nothing, and ends its turn. It may only read.
 pub async fn take_turn(tools: &WorkTools, turn: &Turn) -> Result<(), String> {
@@ -37,28 +31,15 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
     let agent = choose_step_agent(tools, turn.speaker);
     let folder = find_reading_folder(tools, repository, turn).map_err(|error| error.to_string())?;
     let is_tester = turn.speaker == Speaker::Tester;
-    let allowed: &[&str] = if is_tester { &[] } else { &REPLY_TOOLS };
-    let options = ClaudeSessionOptions {
-        cwd: folder.clone(),
-        environment: build_step_environment(&tools.agent_environment, &repository.folder.join("caches")),
-        model: Some(agent.model),
-        backup_model: agent.backup_model,
-        effort: Some(agent.effort),
-        tools: Some(allowed.iter().map(|&tool| tool.to_owned()).collect()),
-        append_system_prompt: build_reply_instructions(turn.speaker, agent.instructions.as_deref()),
-        output_schema: Some(Reply::schema(turn.speaker)),
-        ..ClaudeSessionOptions::default()
+    let task = ReadingTask {
+        folder,
+        allowed: if is_tester { &[] } else { &REPLY_TOOLS },
+        instructions: build_reply_instructions(turn.speaker, agent.instructions.as_deref()),
+        schema: Reply::schema(turn.speaker),
+        prompt: build_reply_prompt(tools, repository, turn).map_err(|error| error.to_string())?,
+        agent,
     };
-    let access = StepAccess {
-        evidence: folder.clone(),
-        clone: folder,
-        writes: WriteScope::Nothing,
-        domains: Vec::new(),
-        sites: Vec::new(),
-    };
-    let prompt = build_reply_prompt(tools, repository, turn).map_err(|error| error.to_string())?;
-    let host = Arc::new(StepHost::new(access, None));
-    let answer = ask_claude_through(&tools.claude, options, host, &prompt, REPLY_TIMEOUT).await?;
+    let answer = ask_reader(tools, repository, task).await?;
 
     serde_json::from_value(answer).map_err(|error| error.to_string())
 }

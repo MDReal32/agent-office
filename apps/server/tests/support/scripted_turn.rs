@@ -29,6 +29,9 @@ impl ScriptedTurn {
         if schema.as_ref().is_some_and(|schema| schema.contains("is_answer")) {
             return "reply";
         }
+        if schema.as_ref().is_some_and(|schema| schema.contains("is_new_version")) {
+            return "idea";
+        }
         let folder = self.folder.to_string_lossy().into_owned();
         match folder.rsplit('-').next() {
             Some("plan") if schema.is_some_and(|schema| schema.contains("never_do_this")) => "learn",

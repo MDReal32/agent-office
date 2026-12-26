@@ -10,7 +10,7 @@ use super::send_error::SendError;
 use crate::settings::discord_settings::DiscordSettings;
 use crate::work::owner::owner_message::OwnerMessage;
 
-/// The direct messages between the coordinator's bot and the owner.
+/// What the coordinator's bot says to the owner, in direct messages and under the ideas.
 #[derive(Debug)]
 pub struct DiscordApi {
     pub client: DiscordClient,
@@ -49,13 +49,24 @@ impl DiscordApi {
         Ok(messages)
     }
 
+    pub async fn send(&self, channel_id: &str, message: &OwnerMessage) -> Result<String, SendError> {
+        self.send_text(channel_id, &message.text, &message.nonce(), message.is_silent())
+            .await
+    }
+
     /// Sends a message and answers its id. Discord drops a second one with the same nonce, so a
     /// message whose answer got lost can be sent again.
-    pub async fn send(&self, channel_id: &str, message: &OwnerMessage) -> Result<String, SendError> {
-        let sound = if message.is_silent() { SUPPRESS_NOTIFICATIONS } else { 0 };
+    pub async fn send_text(
+        &self,
+        channel_id: &str,
+        text: &str,
+        nonce: &str,
+        is_silent: bool,
+    ) -> Result<String, SendError> {
+        let sound = if is_silent { SUPPRESS_NOTIFICATIONS } else { 0 };
         let body = json!({
-            "content": self.hide_tokens(&message.text),
-            "nonce": message.nonce(),
+            "content": self.hide_tokens(text),
+            "nonce": nonce,
             "enforce_nonce": true,
             "allowed_mentions": { "parse": [] },
             "flags": SUPPRESS_EMBEDS | sound
@@ -82,7 +93,7 @@ impl DiscordApi {
         self.client.patch(&path, &body).await.map(|_| ())
     }
 
-    fn hide_tokens(&self, text: &str) -> String {
+    pub fn hide_tokens(&self, text: &str) -> String {
         text.replace(&self.settings.coordinator_token, "[hidden]")
             .replace(&self.settings.manager_token, "[hidden]")
     }

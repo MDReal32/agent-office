@@ -31,6 +31,12 @@ impl DiscordClient {
         self.ask(self.request(Method::POST, path).json(body)).await
     }
 
+    pub async fn put(&self, path: &str) -> Result<Value, SendError> {
+        let request = self.request(Method::PUT, path).header(header::CONTENT_LENGTH, 0);
+
+        self.ask(request).await
+    }
+
     pub async fn patch(&self, path: &str, body: &Value) -> Result<Value, SendError> {
         self.ask(self.request(Method::PATCH, path).json(body)).await
     }

@@ -9,6 +9,7 @@ use super::work_service::WorkService;
 use super::work_sources::WorkSources;
 use crate::work::chat::owner_chat::OwnerChat;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::constants::CLICKUP_API;
 use crate::work::platform::task_platform_service::TaskPlatformService;
@@ -16,6 +17,7 @@ use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::find_hidden_paths::find_hidden_paths;
 use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::idea_store_service::IdeaStoreService;
 use crate::work::store::talk_store_service::TalkStoreService;
 use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::talk::talk_service::TalkService;
@@ -65,6 +67,8 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         programs: sources.programs,
     };
 
+    let talk = TalkService::new(TalkStoreService::new(sources.database.clone()), sources.clock.clone());
+
     Ok(WorkService::new(Arc::new(WorkTools {
         company: sources.company,
         chat: OwnerChat::new(
@@ -76,7 +80,12 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         coordinator: sources.coordinator,
         floor_plan: sources.floor_plan.clone(),
         workspace_root: sources.workspace_root,
-        talk: TalkService::new(TalkStoreService::new(sources.database.clone()), sources.clock.clone()),
+        ideas: IdeaService::new(
+            IdeaStoreService::new(sources.database.clone()),
+            sources.clock.clone(),
+            talk.moved.clone(),
+        ),
+        talk,
         store: WorkStoreService::new(sources.database),
         usage: usage.clone(),
         clock: sources.clock,

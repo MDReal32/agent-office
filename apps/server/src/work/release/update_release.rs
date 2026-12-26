@@ -1,5 +1,6 @@
 use super::constants::{RELEASE_KEY, RELEASE_TEXT_LENGTH};
 use super::find_repository_page::find_repository_page;
+use super::finish_ticket::finish_ticket;
 use super::list_release_pictures::list_release_pictures;
 use super::open_release_pull_request::open_release_pull_request;
 use super::pull_request_state::PullRequestState;
@@ -38,6 +39,7 @@ pub async fn update_release(
             tools
                 .store
                 .change_feature(feature.id, |feature| feature.state = FeatureState::Shipped)?;
+            finish_ticket(tools, repository, &feature).await;
         }
         tools.store.set_value(&key, &None::<ReleaseRecord>)?;
         record = None;

@@ -1,6 +1,7 @@
 use super::add_new::add_new;
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
+use crate::work::platform::describe_task::describe_task;
 use crate::work::repository::project_repository::ProjectRepository;
 
 /// Writes a feature's tasks down in the project's task platform, those that aren't there yet.
@@ -21,7 +22,11 @@ pub async fn add_platform_tasks(
         if !is_missing {
             continue;
         }
-        match tools.platform.add(repository, &task, &feature.title).await {
+        match tools
+            .platform
+            .add(repository, &task.title, &describe_task(&task, &feature.title))
+            .await
+        {
             Ok(platform_task) => {
                 tools
                     .store

@@ -4,7 +4,6 @@ use crate::programs::constants::GITHUB_CLI;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::tasks::platform_task::PlatformTask;
-use crate::work::tasks::work_task::WorkTask;
 use crate::workspace::task_platform_config::TaskPlatformConfig;
 
 /// Writes the office's tasks down in the platform a project is configured with. The office's own list
@@ -20,18 +19,14 @@ impl TaskPlatformService {
     pub async fn add(
         &self,
         repository: &ProjectRepository,
-        task: &WorkTask,
-        feature_title: &str,
+        title: &str,
+        text: &str,
     ) -> Result<Option<PlatformTask>, String> {
-        let body = describe(task, feature_title);
         match &repository.config.tasks {
             None => Ok(None),
             Some(TaskPlatformConfig::Github) => {
-                let url = run_gh(
-                    repository,
-                    &["issue", "create", "--title", &task.title, "--body", &body],
-                )
-                .await?;
+                let url = run_gh(repository, &["issue", "create", "--title", title, "--body", text]).await?;
+                let url = url.trim().to_owned();
                 let id = url.rsplit('/').next().unwrap_or_default().to_owned();
                 Ok(Some(PlatformTask { id, url }))
             }
@@ -41,7 +36,7 @@ impl TaskPlatformService {
                 let request = self.http.post(format!("{}/list/{list}/task", self.clickup_url));
                 let answer = self
                     .send(
-                        request.json(&json!({ "name": task.title, "markdown_content": body })),
+                        request.json(&json!({ "name": title, "markdown_content": text })),
                         token_variable,
                     )
                     .await?;
@@ -97,16 +92,4 @@ async fn run_gh(repository: &ProjectRepository, arguments: &[&str]) -> Result<St
         .run(GITHUB_CLI, arguments, &repository.hub())
         .await
         .map_err(|error| error.to_string())
-}
-
-fn describe(task: &WorkTask, feature_title: &str) -> String {
-    let acceptance: Vec<String> = task.acceptance.iter().map(|point| format!("- {point}")).collect();
-
-    format!(
-        "Part of: {feature_title}\n\n{}\n\n{}",
-        task.description,
-        acceptance.join("\n")
-    )
-    .trim()
-    .to_owned()
 }

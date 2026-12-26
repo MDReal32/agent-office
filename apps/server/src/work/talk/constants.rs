@@ -9,6 +9,7 @@ pub const READ_THREAD: &str = "read_thread";
 pub const SAY: &str = "say";
 pub const ASK: &str = "ask";
 pub const DECIDE: &str = "decide";
+pub const SHARE_IDEA: &str = "share_idea";
 
 /// How long one word in a thread may be, so that it fits a Discord message with its tag.
 pub const WORD_LIMIT: usize = 1500;

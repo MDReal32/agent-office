@@ -4,7 +4,7 @@ use std::time::Duration;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use futures_util::{SinkExt, StreamExt};
 use indexmap::IndexMap;
@@ -15,7 +15,7 @@ use tokio_tungstenite::accept_async;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 
-use super::fake_server::{FakeServer, SERVER, server_routes};
+use super::fake_server::{COORDINATOR_ID, FakeServer, SERVER, server_routes};
 
 pub const BOT_TOKEN: &str = "the-bot-token";
 pub const MANAGER_TOKEN: &str = "the-manager-token";
@@ -48,6 +48,8 @@ struct FakeDiscordState {
     history: Vec<Value>,
     missed: Vec<Value>,
     sent: IndexMap<String, (String, Value)>,
+    /// Who reacted, as the message, the emoji and the person.
+    reactions: Vec<(String, String, String)>,
     introductions: Vec<Value>,
     heartbeats: usize,
 }
@@ -84,6 +86,14 @@ impl FakeDiscord {
                 "/channels/{id}/messages/{message}",
                 get(tell_message).patch(edit_message),
             )
+            .route(
+                "/channels/{id}/messages/{message}/reactions/{emoji}",
+                get(list_reactions),
+            )
+            .route(
+                "/channels/{id}/messages/{message}/reactions/{emoji}/@me",
+                put(take_reaction),
+            )
             .route("/webhooks/{id}/{token}", post(take_words))
             .merge(server_routes())
             .with_state(discord.clone());
@@ -119,6 +129,33 @@ impl FakeDiscord {
             all[name] = value.clone();
         }
         self.write(text, all);
+    }
+
+    /// Somebody puts an emoji under a message in the server.
+    pub fn react(&self, channel: &str, message: &str, emoji: &str, user: &str) {
+        let reaction = (message.to_owned(), emoji.to_owned(), user.to_owned());
+        self.lock().reactions.push(reaction);
+        let event = json!({
+            "user_id": user,
+            "guild_id": SERVER,
+            "channel_id": channel,
+            "message_id": message,
+            "emoji": { "id": null, "name": emoji }
+        });
+        self.events.send(("MESSAGE_REACTION_ADD", event)).unwrap_or_default();
+    }
+
+    /// The emojis a person put under a message.
+    pub fn reactions(&self, message: &str, user: &str) -> Vec<String> {
+        let state = self.lock();
+        let is_theirs = |reaction: &&(String, String, String)| reaction.0 == message && reaction.2 == user;
+
+        state
+            .reactions
+            .iter()
+            .filter(is_theirs)
+            .map(|reaction| reaction.1.clone())
+            .collect()
     }
 
     /// Everything in a channel, with the name it was written under.
@@ -401,6 +438,9 @@ async fn take_message(
     }
     let nonce = body["nonce"].as_str().unwrap().to_owned();
     assert!(nonce.len() <= 25, "{nonce}");
+    if channel != DIRECT_CHANNEL {
+        return take_message_in_server(&discord, &channel, &body);
+    }
     let mut state = discord.lock();
     let id = format!("sent-{nonce}");
     state.sent.entry(id.clone()).or_insert((channel, body));
@@ -409,6 +449,80 @@ async fn take_message(
     }
 
     Json(json!({ "id": id })).into_response()
+}
+
+/// Takes what the coordinator's bot says in a thread, once for each nonce.
+fn take_message_in_server(discord: &FakeDiscord, channel: &str, body: &Value) -> Response {
+    if !discord.server().open_thread(channel) {
+        return unknown_channel();
+    }
+    let known = discord
+        .messages_in(channel)
+        .into_iter()
+        .find(|message| message["nonce"] == body["nonce"]);
+    if known.is_none() {
+        let changes = json!({
+            "author": { "id": COORDINATOR_ID, "bot": true, "username": "Coordinator" },
+            "nonce": body["nonce"],
+            "allowed_mentions": body["allowed_mentions"],
+            "flags": body["flags"]
+        });
+        discord.write_in_thread(channel, body["content"].as_str().unwrap(), changes);
+    }
+    if discord.has_lost_answers() {
+        return StatusCode::BAD_GATEWAY.into_response();
+    }
+    let message = known.or_else(|| discord.messages_in(channel).pop());
+
+    Json(message.unwrap()).into_response()
+}
+
+pub fn unknown_channel() -> Response {
+    let answer = json!({ "code": 10003, "message": "Unknown Channel" });
+
+    (StatusCode::NOT_FOUND, Json(answer)).into_response()
+}
+
+async fn take_reaction(
+    State(discord): State<FakeDiscord>,
+    Path((channel, message, emoji)): Path<(String, String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    if !discord.reactions(&message, COORDINATOR_ID).contains(&emoji) {
+        discord.react(&channel, &message, &emoji, COORDINATOR_ID);
+    }
+
+    StatusCode::NO_CONTENT.into_response()
+}
+
+async fn list_reactions(
+    State(discord): State<FakeDiscord>,
+    Path((_, message, emoji)): Path<(String, String, String)>,
+    Query(query): Query<IndexMap<String, u64>>,
+    headers: HeaderMap,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    let state = discord.lock();
+    let mut users: Vec<u64> = state
+        .reactions
+        .iter()
+        .filter(|reaction| reaction.0 == message && reaction.1 == emoji)
+        .map(|reaction| reaction.2.parse().unwrap())
+        .filter(|&user| user > query["after"])
+        .collect();
+    users.sort_unstable();
+    users.truncate(usize::try_from(query["limit"]).unwrap());
+    let users: Vec<Value> = users
+        .into_iter()
+        .map(|user| json!({ "id": user.to_string() }))
+        .collect();
+
+    Json(users).into_response()
 }
 
 async fn edit_message(
@@ -452,6 +566,16 @@ async fn tell_message(
     if state.hidden == Hidden::Everywhere {
         message["content"] = json!("");
     }
+    let mut counts: IndexMap<&str, (usize, bool)> = IndexMap::new();
+    for (_, emoji, user) in state.reactions.iter().filter(|reaction| reaction.0 == id) {
+        let count = counts.entry(emoji).or_default();
+        count.0 += 1;
+        count.1 |= user == COORDINATOR_ID;
+    }
+    message["reactions"] = counts
+        .into_iter()
+        .map(|(emoji, (count, me))| json!({ "count": count, "me": me, "emoji": { "id": null, "name": emoji } }))
+        .collect();
 
     Json(message).into_response()
 }
@@ -479,8 +603,7 @@ async fn take_words(
     assert_eq!(query["wait"], "true");
     let thread = &query["thread_id"];
     if !discord.server().threads.iter().any(|known| known["id"] == **thread) {
-        let answer = json!({ "code": 10003, "message": "Unknown Channel" });
-        return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+        return unknown_channel();
     }
     let changes = json!({
         "webhook_id": id,

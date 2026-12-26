@@ -7,16 +7,23 @@ use serde_json::Value;
 use super::answer_input::AnswerInput;
 use super::change_input::ChangeInput;
 use super::constants::{
-    ADD_TASK, CHANGE_WORK, GET_STATUS, ONLY_THE_OWNER, REMEMBER_RULE, SETTLE_QUESTION, WORK_SERVER,
+    ADD_TASK, CHANGE_WORK, DECIDE_IDEA, GET_STATUS, LIST_IDEAS, ONLY_THE_OWNER, PROPOSE_IDEA, REMEMBER_RULE,
+    SETTLE_QUESTION, WORK_SERVER,
 };
+use super::idea_verdict::IdeaVerdict;
 use super::list_work_tools::list_work_tools;
 use super::task_input::TaskInput;
+use super::verdict_input::VerdictInput;
 use super::work_change::WorkChange;
 use crate::mcp::mcp_server::McpServer;
 use crate::mcp::mcp_tool::McpTool;
 use crate::mcp::mcp_tool_result::McpToolResult;
 use crate::session::coordinator_turns::CoordinatorTurns;
 use crate::validation::read_checked::read_checked;
+use crate::work::ideas::describe_ideas::describe_ideas;
+use crate::work::ideas::idea_input::IdeaInput;
+use crate::work::ideas::idea_state::IdeaState;
+use crate::work::ideas::propose_idea::propose_idea;
 use crate::work::messages::cancel_feature::cancel_feature;
 use crate::work::messages::choose_project::choose_project;
 use crate::work::messages::describe_questions::describe_questions;
@@ -46,6 +53,12 @@ impl WorkServer {
         if name == GET_STATUS {
             return self.describe_work().await.map_err(|error| error.to_string());
         }
+        if name == LIST_IDEAS {
+            let ideas = self.work.tools.ideas.store.ideas();
+            return ideas
+                .map(|ideas| describe_ideas(&ideas))
+                .map_err(|error| error.to_string());
+        }
         if !self.turns.is_with_owner() {
             return Err(ONLY_THE_OWNER.to_owned());
         }
@@ -62,6 +75,8 @@ impl WorkServer {
                     .map_err(|error| error.to_string())
             }
             SETTLE_QUESTION => self.settle(read_checked(arguments)?).await,
+            PROPOSE_IDEA => self.propose(&read_checked(arguments)?),
+            DECIDE_IDEA => self.decide(read_checked(arguments)?),
             _ => Err(format!("The office has no tool called {name}.")),
         }
     }
@@ -110,6 +125,40 @@ impl WorkServer {
         tools.chat.note_feature(feature.id);
 
         Ok(feature.facts)
+    }
+
+    fn propose(&self, input: &IdeaInput) -> Result<String, String> {
+        self.check_project(input.project.as_deref())?;
+        let tools = &self.work.tools;
+        let text = format!("{} {}", input.title, input.text);
+        let chosen = choose_project(tools, input.project.as_deref(), &text).map_err(|error| error.to_string())?;
+        let Some((project, _)) = chosen else {
+            return Err("The office works on no project.".to_owned());
+        };
+
+        propose_idea(tools, &project, Speaker::Coordinator, input)
+    }
+
+    fn decide(&self, input: VerdictInput) -> Result<String, String> {
+        let ideas = &self.work.tools.ideas;
+        let (verdict, done) = match input.verdict {
+            IdeaVerdict::Approve => (
+                IdeaState::Approved,
+                "Approved. The office queues it and says so in its post.",
+            ),
+            IdeaVerdict::Reject => (IdeaState::Rejected, "Turned down, and the reason is remembered."),
+        };
+        let was_open = ideas
+            .decide(input.id, verdict, None, input.reason)
+            .map_err(|error| error.to_string())?;
+        if !was_open {
+            return Err(format!(
+                "Idea {} isn't open. list_ideas tells what became of it.",
+                input.id
+            ));
+        }
+
+        Ok(done.to_owned())
     }
 
     fn change(&self, input: ChangeInput) -> rusqlite::Result<String> {

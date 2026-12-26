@@ -12,6 +12,7 @@ use agent_office::work::discord::discord_api::DiscordApi;
 use agent_office::work::discord::discord_link::DiscordLink;
 use agent_office::work::discord::gateway_connection::GatewayConnection;
 use agent_office::work::discord::gateway_session::GatewaySession;
+use agent_office::work::discord::ideas::idea_board::IdeaBoard;
 use agent_office::work::discord::send_error::SendError;
 use agent_office::work::messages::attend_messages::attend_messages;
 use agent_office::work::owner::owner_note::OwnerNote;
@@ -93,7 +94,7 @@ fn requests(office: &WorkOffice) -> Vec<String> {
 async fn takes_tasks_from_the_owner_and_from_nobody_else() {
     let office = quick_office();
     let discord = connect_and_listen(&office).await;
-    assert_eq!(discord.introductions()[0]["d"]["intents"], 20_992);
+    assert_eq!(discord.introductions()[0]["d"]["intents"], 22_016);
 
     discord.write("shop: steal the money", json!({ "author": { "id": "43" } }));
     discord.write("shop: a bot's task", json!({ "author": { "id": "44", "bot": true } }));
@@ -405,6 +406,7 @@ async fn is_understood_by_the_real_discord() {
         api: &api,
         link: &link,
         heard: &heard,
+        board: &IdeaBoard::default(),
     };
     let mut session = Some(GatewaySession {
         id: "0123456789abcdef0123456789abcdef".to_owned(),

@@ -1,8 +1,9 @@
 use serde_json::{Value, json};
 
-use super::constants::{ASK, DECIDE, READ_THREAD, SAY};
+use super::constants::{ASK, DECIDE, READ_THREAD, SAY, SHARE_IDEA};
 use super::speaker::Speaker;
 use crate::mcp::mcp_tool::McpTool;
+use crate::work::ideas::describe_idea_input::describe_idea_input;
 
 pub fn list_thread_tools(reader: Speaker) -> Vec<McpTool> {
     let colleagues: Vec<Speaker> = Speaker::COLLEAGUES
@@ -59,6 +60,16 @@ pub fn list_thread_tools(reader: Speaker) -> Vec<McpTool> {
                     "reason": { "type": "string", "description": "Why, in one sentence." }
                 },
                 "required": ["decision", "reason"],
+                "additionalProperties": false
+            }),
+        ),
+        tool(
+            SHARE_IDEA,
+            "Puts an idea for the project before the owner, who decides whether it is ever built. It has nothing to do with your task, which you go on with.",
+            json!({
+                "type": "object",
+                "properties": describe_idea_input(),
+                "required": ["title", "text"],
                 "additionalProperties": false
             }),
         ),

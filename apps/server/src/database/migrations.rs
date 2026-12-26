@@ -1,7 +1,7 @@
 /// The database's schema, one migration per version, applied in order from the version it is at. A
 /// migration is never changed once it has shipped; a change to the schema is a new one at the end.
 /// The first three are the Nest server's, whose databases the office still opens.
-pub const MIGRATIONS: [&str; 6] = [
+pub const MIGRATIONS: [&str; 7] = [
     "
   CREATE TABLE superadmin (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -85,6 +85,12 @@ pub const MIGRATIONS: [&str; 6] = [
   CREATE INDEX work_talk_feature ON work_talk (feature_id);
   CREATE INDEX work_talk_due ON work_talk (is_due) WHERE is_due = 1;
   CREATE TABLE work_questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    body TEXT NOT NULL
+  );
+  ",
+    "
+  CREATE TABLE work_ideas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     body TEXT NOT NULL
   );
