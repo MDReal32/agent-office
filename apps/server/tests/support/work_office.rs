@@ -191,6 +191,20 @@ impl WorkOffice {
             .collect()
     }
 
+    /// The pictures the office's main chat shows, in order.
+    pub fn chat_images(&self) -> Vec<String> {
+        let events = self.state.events.subscribe().replay;
+
+        events
+            .into_iter()
+            .filter_map(|event| match event {
+                OfficeEvent::ChatMessage(message) => message.image_ids,
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
     /// Looks for work once, and lets what it started end.
     pub async fn tick(&self) {
         self.state.work.tick().await.unwrap();

@@ -1,11 +1,14 @@
 use std::time::Duration;
 
-use reqwest::{Client, Method, RequestBuilder, StatusCode, header};
+use reqwest::multipart::{Form, Part};
+use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde_json::{Value, json};
 
 use super::constants::{ANSWER_TIMEOUT, DELETED, DISCORD_USER_AGENT, UNREASONED_WAIT};
+use super::pictures::constants::UPLOAD_TIMEOUT;
 use super::read_text::read_text;
 use super::send_error::SendError;
+use crate::history::chat_image::ChatImage;
 
 /// Asks Discord as one bot. The token stays in here.
 pub struct DiscordClient {
@@ -29,6 +32,49 @@ impl DiscordClient {
 
     pub async fn post(&self, path: &str, body: &Value) -> Result<Value, SendError> {
         self.ask(self.request(Method::POST, path).json(body)).await
+    }
+
+    /// Posts a message that brings pictures.
+    pub async fn post_with_pictures(
+        &self,
+        path: &str,
+        mut body: Value,
+        pictures: &[ChatImage],
+    ) -> Result<Value, SendError> {
+        let name =
+            |index: usize, picture: &ChatImage| format!("picture-{}.{}", index + 1, picture.media_type.extension());
+        body["attachments"] = pictures
+            .iter()
+            .enumerate()
+            .map(|(index, picture)| json!({ "id": index, "filename": name(index, picture) }))
+            .collect();
+        let mut form = Form::new().text("payload_json", body.to_string());
+        for (index, picture) in pictures.iter().enumerate() {
+            let part = Part::bytes(picture.bytes.clone())
+                .file_name(name(index, picture))
+                .mime_str(picture.media_type.as_str())
+                .map_err(|error| SendError::Refused(error.to_string()))?;
+            form = form.part(format!("files[{index}]"), part);
+        }
+        let request = self.request(Method::POST, path).timeout(UPLOAD_TIMEOUT).multipart(form);
+
+        self.ask(request).await
+    }
+
+    /// Fetches a file by the address Discord gave, which works without the token.
+    pub async fn download(&self, address: &str, limit: usize) -> Result<Vec<u8>, SendError> {
+        let unreachable = |error: reqwest::Error| SendError::Unreachable(error.without_url().to_string());
+        let response = self.http.get(address).timeout(ANSWER_TIMEOUT).send().await;
+        let mut response = response.and_then(Response::error_for_status).map_err(unreachable)?;
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(unreachable)? {
+            bytes.extend_from_slice(&chunk);
+            if bytes.len() > limit {
+                return Err(SendError::Refused("it is too large".to_owned()));
+            }
+        }
+
+        Ok(bytes)
     }
 
     pub async fn patch(&self, path: &str, body: &Value) -> Result<Value, SendError> {

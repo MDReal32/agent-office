@@ -27,9 +27,9 @@ pub struct CoordinatorListener<'a> {
 }
 
 impl CoordinatorListener<'_> {
-    fn take_any_message(&self, message: &DiscordMessage) -> rusqlite::Result<()> {
+    async fn take_any_message(&self, message: &DiscordMessage) -> rusqlite::Result<()> {
         if message.is_direct() {
-            return take_message(self.work, &self.api.settings, message);
+            return take_message(self.work, self.api, message).await;
         }
         if take_word(&self.work.tools, &self.api.settings, message)? {
             self.heard.notify_one();
@@ -70,7 +70,10 @@ impl GatewayListener for CoordinatorListener<'_> {
         match name {
             "TYPING_START" => take_typing(&self.work.tools, &self.api.settings, &event),
             "MESSAGE_CREATE" => match serde_json::from_value::<DiscordMessage>(event) {
-                Ok(message) => self.take_any_message(&message).map_err(|error| error.to_string())?,
+                Ok(message) => self
+                    .take_any_message(&message)
+                    .await
+                    .map_err(|error| error.to_string())?,
                 Err(error) => tracing::warn!(%error, "a Discord message of an unknown form is skipped"),
             },
             "INTERACTION_CREATE" => {

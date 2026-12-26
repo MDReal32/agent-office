@@ -18,13 +18,11 @@ pub fn give_up_after_some_tries(work: &WorkService, messages: &[IncomingMessage]
     if tries < ANSWER_TRIES {
         return Ok(());
     }
-    work.tools.tell_owner(OwnerNote {
-        quote: quote_messages(messages),
-        ..OwnerNote::reply(format!(
-            "Sorry, I couldn't do anything with {}: {error}. Can you say it another way?",
-            name_message(first)
-        ))
-    });
+    let reply = OwnerNote::reply(format!(
+        "Sorry, I couldn't do anything with {}: {error}. Can you say it another way?",
+        name_message(first)
+    ));
+    work.tools.tell_owner(quote_messages(reply, messages));
     for message in messages {
         store.finish_incoming(message.id)?;
     }

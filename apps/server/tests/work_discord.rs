@@ -16,11 +16,13 @@ use agent_office::work::discord::ideas::idea_board::IdeaBoard;
 use agent_office::work::discord::send_error::SendError;
 use agent_office::work::messages::attend_messages::attend_messages;
 use agent_office::work::owner::owner_note::OwnerNote;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 
-use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, MANAGER_TOKEN, OWNER};
+use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, MANAGER_TOKEN, OWNER, PICTURE};
 use support::fake_server::SERVER;
 use support::play_good_agent::play_good_agent;
 use support::scripted_claude::Script;
@@ -119,7 +121,7 @@ async fn takes_tasks_from_the_owner_and_from_nobody_else() {
     assert_eq!(body["enforce_nonce"], true);
 
     discord.write("", json!({}));
-    until("it says it can't read", || has_sent(&discord, "I can only read text")).await;
+    until("it says it can't read", || has_sent(&discord, "I can't open that one")).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -305,6 +307,64 @@ async fn shows_one_conversation_on_both_screens() {
     let sent = discord.sent_bodies();
     assert_eq!(sent[1]["flags"], 4 | 4096, "it makes no sound");
     assert_eq!(sent[0]["flags"], 4);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn shows_the_owners_pictures_on_both_screens() {
+    let config = format!("{SHOP}  owner-chat:\n    wait-for-more-seconds: 0\n");
+    let coordinator: Script = Arc::new(|_| async { Some(json!("The button is too small.")) }.boxed());
+    let office = WorkOffice::start_with(&config, coordinator);
+    office.state.pm.start();
+    let discord = connect_and_listen(&office).await;
+    let files = [
+        discord.attach("screen.png"),
+        discord.attach("plan.pdf"),
+        discord.attach("old.gone"),
+    ];
+
+    discord.write("What is wrong here?", json!({ "attachments": files }));
+    until("it answers", || discord.sent().len() == 1).await;
+
+    let images = office.chat_images();
+    assert_eq!(images.len(), 1);
+    let kept = office.state.work.tools.chat.images.read(&images[0]).unwrap();
+    assert_eq!(kept.bytes, PICTURE);
+    assert_eq!(
+        office.chat()[0].1,
+        "What is wrong here?\n[I sent this too, but you can't open it: plan.pdf, old.gone]"
+    );
+
+    let message = json!({ "text": "", "images": [{ "mediaType": "image/png", "data": STANDARD.encode(PICTURE) }] });
+    let message = serde_json::from_value(message).unwrap();
+    office.state.superadmin.claim("boss").unwrap();
+    office.state.chat.send("founder-boss", &message).unwrap();
+    until("Discord shows it", || discord.sent().len() == 2).await;
+
+    let sent = &discord.sent_bodies()[1];
+    assert!(
+        sent["content"].as_str().unwrap().starts_with("> (a picture)\n"),
+        "{sent}"
+    );
+    assert_eq!(sent["attachments"], json!([{ "id": 0, "filename": "picture-1.png" }]));
+    assert_eq!(sent["files"], json!([String::from_utf8_lossy(PICTURE)]));
+    assert_eq!(sent["flags"], 4 | 4096);
+
+    discord.write("", json!({ "attachments": [discord.attach("talk.ogg")] }));
+    until("it says so", || has_sent(&discord, "I can't open that one")).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn is_shown_typing_only_while_an_answer_takes_long() {
+    let office = quick_office();
+    let discord = connect_and_listen(&office).await;
+    discord.write("status", json!({}));
+    until("it answers", || discord.sent().len() == 1).await;
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    assert_eq!(discord.typed(), 0);
+
+    let answering = office.state.work.tools.presence.answer();
+    until("it types", || discord.typed() == 1).await;
+    drop(answering);
 }
 
 #[tokio::test(flavor = "multi_thread")]

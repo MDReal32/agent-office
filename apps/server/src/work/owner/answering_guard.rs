@@ -1,14 +1,14 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
+use tokio::sync::watch;
 
 /// Counts one answer under way for as long as it lives.
 #[derive(Debug)]
 pub struct AnsweringGuard<'a> {
-    answering: &'a AtomicUsize,
+    answering: &'a watch::Sender<usize>,
 }
 
 impl<'a> AnsweringGuard<'a> {
-    pub fn new(answering: &'a AtomicUsize) -> Self {
-        answering.fetch_add(1, Ordering::SeqCst);
+    pub fn new(answering: &'a watch::Sender<usize>) -> Self {
+        answering.send_modify(|count| *count += 1);
 
         Self { answering }
     }
@@ -16,6 +16,6 @@ impl<'a> AnsweringGuard<'a> {
 
 impl Drop for AnsweringGuard<'_> {
     fn drop(&mut self) {
-        self.answering.fetch_sub(1, Ordering::SeqCst);
+        self.answering.send_modify(|count| *count -= 1);
     }
 }

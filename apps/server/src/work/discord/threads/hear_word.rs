@@ -2,6 +2,7 @@ use super::constants::THREAD_BOOK;
 use super::name_tags::name_tags;
 use super::thread_book::ThreadBook;
 use crate::work::discord::discord_message::DiscordMessage;
+use crate::work::discord::pictures::saved_pictures::SavedPictures;
 use crate::work::discord::server::constants::SERVER_PLACES;
 use crate::work::discord::server::server_places::ServerPlaces;
 use crate::work::flow::step_error::StepError;
@@ -14,7 +15,11 @@ use crate::work::talk::talk_message::TalkMessage;
 /// Does what the owner's word in a feature's thread asks for. It ends the discussion there, unless it
 /// is a question itself. With nothing to end it goes to the colleague it is said to, and to nobody in
 /// particular it goes to the coordinator, who can do something about it.
-pub async fn hear_word(work: &WorkService, message: &DiscordMessage) -> Result<(), StepError> {
+pub async fn hear_word(
+    work: &WorkService,
+    message: &DiscordMessage,
+    pictures: &SavedPictures,
+) -> Result<(), StepError> {
     let tools = &work.tools;
     let book: ThreadBook = tools.store.value(THREAD_BOOK)?.unwrap_or_default();
     let feature = match book.feature_of(&message.channel_id) {
@@ -33,6 +38,7 @@ pub async fn hear_word(work: &WorkService, message: &DiscordMessage) -> Result<(
     }
     let places: ServerPlaces = tools.store.value(SERVER_PLACES)?.unwrap_or_default();
     let (text, tagged) = name_tags(message, &places);
+    let text = text.trim();
     let replied = said
         .iter()
         .find(|earlier| earlier.discord_id.is_some() && earlier.discord_id.as_deref() == message.replies_to());
@@ -42,12 +48,12 @@ pub async fn hear_word(work: &WorkService, message: &DiscordMessage) -> Result<(
     let word = TalkMessage {
         to,
         discord_id: Some(message.id.clone()),
-        ..TalkMessage::new(feature.id, Speaker::Owner, text.trim())
+        ..TalkMessage::new(feature.id, Speaker::Owner, pictures.mention(text))
     };
     let is_unfinished = feature.state.is_unfinished();
     let question = find_question(work, feature.id, replied)?.filter(|_| is_unfinished);
     if let Some(question) = question {
-        if !word.text.ends_with('?') {
+        if !text.ends_with('?') {
             return settle_question(tools, &question, word).await;
         }
         let word = TalkMessage {
@@ -61,8 +67,13 @@ pub async fn hear_word(work: &WorkService, message: &DiscordMessage) -> Result<(
     if is_unfinished && to.is_some_and(|to| to != Speaker::Coordinator) {
         return Ok(tools.talk.say(word, false).map(|_| ())?);
     }
-    let to_coordinator = format!("In the thread of #{} “{}”: {}", feature.id, feature.title, word.text);
-    work.receive(&format!("discord-{}", message.id), &to_coordinator, &[])?;
+    let to_coordinator = format!(
+        "In the thread of #{} “{}”: {}",
+        feature.id,
+        feature.title,
+        pictures.complete(text)
+    );
+    work.receive(&format!("discord-{}", message.id), &to_coordinator, &pictures.image_ids)?;
 
     Ok(tools.talk.say(TalkMessage { to: None, ..word }, false).map(|_| ())?)
 }

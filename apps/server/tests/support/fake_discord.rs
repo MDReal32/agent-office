@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -20,6 +21,8 @@ use super::fake_server::{COORDINATOR_ID, FakeServer, SERVER, server_routes};
 pub const BOT_TOKEN: &str = "the-bot-token";
 pub const MANAGER_TOKEN: &str = "the-manager-token";
 pub const OWNER: &str = "42";
+/// The picture behind every attached file whose name ends with `.png`.
+pub const PICTURE: &[u8] = b"\x89PNG\r\n\x1a\nthe pixels";
 pub const DIRECT_CHANNEL: &str = "500";
 
 const HEARTBEAT: Duration = Duration::from_millis(200);
@@ -50,6 +53,7 @@ struct FakeDiscordState {
     sent: IndexMap<String, (String, Value)>,
     /// What was answered to pressed buttons.
     click_answers: Vec<Value>,
+    typed: usize,
     introductions: Vec<Value>,
     heartbeats: usize,
 }
@@ -86,6 +90,8 @@ impl FakeDiscord {
                 "/channels/{id}/messages/{message}",
                 get(tell_message).patch(edit_message),
             )
+            .route("/channels/{id}/typing", post(type_in_channel))
+            .route("/files/{name}", get(give_file))
             .route("/interactions/{message}/{token}/callback", post(answer_click))
             .route("/webhooks/{id}/{token}", post(take_words))
             .merge(server_routes())
@@ -201,6 +207,16 @@ impl FakeDiscord {
     /// Deletes everything the bot sent.
     pub fn delete_sent(&self) {
         self.lock().sent.clear();
+    }
+
+    /// How often the bot was shown typing.
+    pub fn typed(&self) -> usize {
+        self.lock().typed
+    }
+
+    /// A file that comes with a message, with what Discord tells of it.
+    pub fn attach(&self, name: &str) -> Value {
+        json!({ "id": "1", "filename": name, "size": 20, "url": format!("{}/files/{name}", self.address) })
     }
 
     pub fn edits(&self) -> usize {
@@ -425,11 +441,12 @@ async fn take_message(
     State(discord): State<FakeDiscord>,
     Path(channel): Path<String>,
     headers: HeaderMap,
-    Json(body): Json<Value>,
+    body: Bytes,
 ) -> Response {
     if let Some(refusal) = discord.refuse(&headers) {
         return refusal;
     }
+    let body = read_body(&headers, &body);
     if body["content"].as_str().unwrap().chars().count() > 2000 {
         return StatusCode::BAD_REQUEST.into_response();
     }
@@ -446,6 +463,43 @@ async fn take_message(
     }
 
     Json(json!({ "id": id })).into_response()
+}
+
+/// A message's JSON, with what its files hold under `files` when it brings some.
+fn read_body(headers: &HeaderMap, body: &[u8]) -> Value {
+    let kind = headers["content-type"].to_str().unwrap();
+    let Some((_, boundary)) = kind.split_once("boundary=") else {
+        return serde_json::from_slice(body).unwrap();
+    };
+    let text = String::from_utf8_lossy(body);
+    let parts: Vec<(&str, &str)> = text
+        .split(&format!("--{boundary}"))
+        .filter_map(|part| part.trim_end().split_once("\r\n\r\n"))
+        .collect();
+    let (_, message) = parts[0];
+    let mut message: Value = serde_json::from_str(message).unwrap();
+    message["files"] = parts[1..].iter().map(|(_, content)| *content).collect();
+
+    message
+}
+
+async fn type_in_channel(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    discord.lock().typed += 1;
+
+    StatusCode::NO_CONTENT.into_response()
+}
+
+/// Discord's files are had without a token, so none may come with the request.
+async fn give_file(Path(name): Path<String>, headers: HeaderMap) -> Response {
+    assert!(headers.get("authorization").is_none());
+    match name.rsplit_once('.').unwrap().1 {
+        "png" => PICTURE.to_vec().into_response(),
+        "gone" => StatusCode::NOT_FOUND.into_response(),
+        _ => "just text".into_response(),
+    }
 }
 
 /// Takes what the coordinator's bot says in a thread, once for each nonce.

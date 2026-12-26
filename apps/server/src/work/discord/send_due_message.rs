@@ -1,4 +1,5 @@
 use super::discord_api::DiscordApi;
+use super::pictures::read_pictures::read_pictures;
 use super::send_error::SendError;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::owner::prepare_message::prepare_message;
@@ -10,7 +11,8 @@ pub async fn send_due_message(tools: &WorkTools, api: &DiscordApi, connected_sin
         return Ok(());
     };
     let channel_id = api.direct_channel().await?;
-    let message_id = match api.send(channel_id, &message).await {
+    let pictures = read_pictures(&tools.chat.images, &message.image_ids());
+    let message_id = match api.send(channel_id, &message, &pictures).await {
         Ok(message_id) => Some(message_id),
         Err(SendError::Refused(reason)) => {
             tracing::error!(reason, "a message for the owner was refused and is dropped");

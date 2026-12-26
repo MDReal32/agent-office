@@ -26,13 +26,11 @@ pub async fn may_ask_a_model(work: &WorkService, messages: &[IncomingMessage]) -
             || "as soon as it's free again".to_owned(),
             |time| describe_time(time, &tools.company_time()),
         );
-        tools.tell_owner(OwnerNote {
-            quote: quote_messages(&new),
-            ..OwnerNote::reply(format!(
-                "I have to think about {}, and our Claude limit is used up for now. I'll answer {when}. “status”, “pause” and “project: what you want” work right away.",
-                name_message(last)
-            ))
-        });
+        let reply = OwnerNote::reply(format!(
+            "I have to think about {}, and our Claude limit is used up for now. I'll answer {when}. “status”, “pause” and “project: what you want” work right away.",
+            name_message(last)
+        ));
+        tools.tell_owner(quote_messages(reply, &new));
     }
 
     Ok(false)

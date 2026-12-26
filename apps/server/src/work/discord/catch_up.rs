@@ -17,7 +17,7 @@ pub async fn catch_up(work: &WorkService, api: &DiscordApi) -> Result<(), SendEr
     loop {
         let messages = api.messages_after(channel_id, seen).await?;
         for message in &messages {
-            take_message(work, &api.settings, message)?;
+            take_message(work, api, message).await?;
             seen = seen.max(message.id.parse().unwrap_or_default());
         }
         store.set_value(&key, &seen)?;

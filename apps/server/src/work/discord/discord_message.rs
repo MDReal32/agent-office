@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use super::discord_author::DiscordAuthor;
 use super::message_reference::MessageReference;
+use super::pictures::attachment::Attachment;
 use crate::settings::discord_settings::DiscordSettings;
 
 const PLAIN_MESSAGE: u64 = 0;
@@ -22,7 +22,7 @@ pub struct DiscordMessage {
     #[serde(default)]
     pub content: String,
     #[serde(default)]
-    pub attachments: Vec<Value>,
+    pub attachments: Vec<Attachment>,
     /// The people and bots it tags.
     #[serde(default)]
     pub mentions: Vec<DiscordAuthor>,

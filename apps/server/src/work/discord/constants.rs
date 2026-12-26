@@ -28,6 +28,11 @@ pub const SEND_LOOK: Duration = Duration::from_secs(5);
 pub const SEND_RETRY: Duration = Duration::from_secs(5);
 pub const SEND_RETRY_LIMIT: Duration = Duration::from_mins(5);
 
+/// How long an answer takes at least before the bot is shown typing, and how often that is repeated:
+/// Discord shows it for ten seconds.
+pub const TYPING_DELAY: Duration = Duration::from_secs(1);
+pub const TYPING_EVERY: Duration = Duration::from_secs(8);
+
 /// How many seconds a connection may be gone without the owner missing anything.
 pub const SHORT_BREAK: i64 = 60;
 

@@ -3,6 +3,7 @@ use super::hear_word::hear_word;
 use crate::work::discord::discord_api::DiscordApi;
 use crate::work::discord::discord_message::DiscordMessage;
 use crate::work::discord::ideas::hear_comment::hear_comment;
+use crate::work::discord::pictures::save_pictures::save_pictures;
 use crate::work::discord::send_error::SendError;
 use crate::work::flow::step_error::StepError;
 use crate::work::owner::owner_note::OwnerNote;
@@ -10,8 +11,7 @@ use crate::work::service::work_service::WorkService;
 
 const HIDDEN_WORD: &str = "You wrote in a task's thread or under an idea, but Discord hides that text from me. Tag me there or write to me here, then I can read it. To fix it for good, turn on “Message Content Intent” for my bot in Discord's developer portal.";
 
-const WORD_WITHOUT_TEXT: &str =
-    "What you sent in a task's thread or under an idea has no text, and I can only read text there. Can you write it?";
+const WORD_WITHOUT_TEXT: &str = "What you sent in a task's thread or under an idea has no text, and there I need some. Add a line, or send it to me here.";
 
 /// Goes by everything the owner wrote in the threads and under the ideas, the oldest first. A word stays until that worked.
 pub async fn hear_words(work: &WorkService, api: &DiscordApi) -> Result<(), SendError> {
@@ -21,7 +21,7 @@ pub async fn hear_words(work: &WorkService, api: &DiscordApi) -> Result<(), Send
         .and_then(|words| words.into_iter().next())
     {
         match read_word(api, &word).await {
-            Ok(word) if !word.content.trim().is_empty() => hear(work, &word)
+            Ok(word) if !word.content.trim().is_empty() => hear(work, api, &word)
                 .await
                 .map_err(|error| SendError::Unreachable(error.to_string()))?,
             Ok(word) if word.attachments.is_empty() => tell_of_hidden_word(work)?,
@@ -37,10 +37,11 @@ pub async fn hear_words(work: &WorkService, api: &DiscordApi) -> Result<(), Send
     Ok(())
 }
 
-async fn hear(work: &WorkService, word: &DiscordMessage) -> Result<(), StepError> {
+async fn hear(work: &WorkService, api: &DiscordApi, word: &DiscordMessage) -> Result<(), StepError> {
+    let pictures = save_pictures(&api.client, &work.tools.chat.images, &word.attachments).await;
     match work.tools.ideas.store.idea_of_post(&word.channel_id)? {
-        Some(idea) => hear_comment(work, &idea, word),
-        None => hear_word(work, word).await,
+        Some(idea) => hear_comment(work, &idea, word, &pictures),
+        None => hear_word(work, word, &pictures).await,
     }
 }
 

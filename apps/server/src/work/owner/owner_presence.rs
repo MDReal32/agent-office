@@ -1,4 +1,6 @@
-use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use tokio::sync::watch;
 
 use super::answering_guard::AnsweringGuard;
 
@@ -7,7 +9,7 @@ use super::answering_guard::AnsweringGuard;
 pub struct OwnerPresence {
     last_sign: AtomicI64,
     last_message: AtomicI64,
-    answering: AtomicUsize,
+    answering: watch::Sender<usize>,
 }
 
 impl OwnerPresence {
@@ -36,6 +38,11 @@ impl OwnerPresence {
     }
 
     pub fn is_being_answered(&self) -> bool {
-        self.answering.load(Ordering::SeqCst) > 0
+        *self.answering.borrow() > 0
+    }
+
+    /// How many answers are under way, now and later.
+    pub fn subscribe(&self) -> watch::Receiver<usize> {
+        self.answering.subscribe()
     }
 }

@@ -41,12 +41,12 @@ pub async fn ask_coordinator(work: &WorkService, pm: &OfficeSessionService) -> R
             (UNFINISHED_ANSWER.to_owned(), false)
         }
     };
-    tools.tell_owner(OwnerNote {
+    let reply = OwnerNote {
         in_chat,
         feature_ids,
-        quote: quote_messages(&messages),
         ..OwnerNote::reply(text)
-    });
+    };
+    tools.tell_owner(quote_messages(reply, &messages));
     for message in &messages {
         tools.store.finish_incoming(message.id)?;
     }

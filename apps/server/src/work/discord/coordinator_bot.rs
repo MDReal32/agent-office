@@ -7,6 +7,7 @@ use super::discord_link::DiscordLink;
 use super::ideas::idea_board::IdeaBoard;
 use super::repeat_sending::repeat_sending;
 use super::send_notes::send_notes;
+use super::show_typing::show_typing;
 use super::stay_connected::stay_connected;
 use super::threads::hear_words::hear_words;
 use crate::settings::discord_settings::DiscordSettings;
@@ -45,6 +46,7 @@ impl CoordinatorBot {
         tokio::join!(
             stay_connected("coordinator", &self.api.client, &listener),
             send_notes(&work.tools, &self.api, &self.link),
+            show_typing(&work.tools, &self.api, &self.link),
             repeat_sending("the owner's words in the threads", &self.heard, || {
                 hear_words(work, &self.api).boxed()
             }),

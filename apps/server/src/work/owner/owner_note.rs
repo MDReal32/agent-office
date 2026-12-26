@@ -16,6 +16,9 @@ pub struct OwnerNote {
     /// What it answers, when the owner wrote that in the office and Discord doesn't show it.
     #[serde(default)]
     pub quote: Option<String>,
+    /// The pictures of the office's chat that belong to the quote.
+    #[serde(default)]
+    pub image_ids: Vec<String>,
     /// The features this reply took on, whose progress is then shown in the same message.
     #[serde(default)]
     pub feature_ids: Vec<i64>,
@@ -47,6 +50,7 @@ impl OwnerNote {
             text,
             in_chat: false,
             quote: None,
+            image_ids: Vec::new(),
             feature_ids: Vec::new(),
             created_at: 0,
         }
