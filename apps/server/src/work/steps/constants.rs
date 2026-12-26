@@ -41,4 +41,7 @@ pub const PHONE_ACTIONS: [&str; 5] = [
 
 pub const BUILT_IN_TOOLS: [&str; 8] = ["Bash", "Read", "Edit", "Write", "Grep", "Glob", "WebFetch", "TodoWrite"];
 
+/// Sent once to an agent that ends its step with its own question still open.
+pub const CLOSE_QUESTION_PROMPT: &str = "Your question in the thread is still open. Read the thread, close the question with `decide`, one sentence for the decision and one for the reason, and then end with your whole answer again.";
+
 pub const SAVE_PROMPT: &str = "The office has to stop now. Don't start anything else. Commit what you have on your branch, even when it isn't finished, and end with the answer `saved` and a note of what is done, what comes next and what you tried that failed.";

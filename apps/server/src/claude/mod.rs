@@ -4,6 +4,7 @@
 pub mod agent_session;
 pub mod answer_control_request;
 pub mod ask_claude;
+pub mod ask_claude_through;
 pub mod backup_model;
 pub mod build_claude_args;
 pub mod build_initialize_request;

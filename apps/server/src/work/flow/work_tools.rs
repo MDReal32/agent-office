@@ -18,6 +18,7 @@ use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::step_driver_service::StepDriverService;
 use crate::work::store::work_store_service::WorkStoreService;
+use crate::work::talk::talk_service::TalkService;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 use crate::work::text::hide_secrets::hide_secrets;
@@ -33,6 +34,7 @@ pub struct WorkTools {
     pub floor_plan: Arc<FloorPlanService>,
     pub workspace_root: Arc<PathBuf>,
     pub store: WorkStoreService,
+    pub talk: TalkService,
     pub usage: Arc<UsageWatchService>,
     pub clock: Clock,
     pub repositories: IndexMap<String, Arc<ProjectRepository>>,

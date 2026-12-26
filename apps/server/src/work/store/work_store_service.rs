@@ -5,6 +5,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::incoming_message::IncomingMessage;
+use super::rows::{change_row, list, parse, read, to_json, write};
 use crate::database::office_database::OfficeDatabase;
 use crate::work::messages::constants::KEPT_MESSAGE;
 use crate::work::owner::constants::NOTE_LIMIT;
@@ -237,58 +238,6 @@ impl WorkStoreService {
     fn lock(&self) -> MutexGuard<'_, Connection> {
         self.database.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
-
-fn list<T: DeserializeOwned>(connection: &Connection, table: &str) -> rusqlite::Result<Vec<T>> {
-    let bodies = connection
-        .prepare(&format!("SELECT body FROM {table} ORDER BY id"))?
-        .query_map([], |row| row.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-
-    bodies.iter().map(|body| parse(body)).collect()
-}
-
-fn read<T: DeserializeOwned>(connection: &Connection, table: &str, id: i64) -> rusqlite::Result<Option<T>> {
-    let body: Option<String> = connection
-        .query_row(&format!("SELECT body FROM {table} WHERE id = ?1"), [id], |row| {
-            row.get(0)
-        })
-        .optional()?;
-
-    body.map(|body| parse(&body)).transpose()
-}
-
-fn change_row<T: DeserializeOwned + Serialize>(
-    connection: &Connection,
-    table: &str,
-    id: i64,
-    change: impl FnOnce(&mut T),
-) -> rusqlite::Result<Option<T>> {
-    let Some(mut row) = read(connection, table, id)? else {
-        return Ok(None);
-    };
-    change(&mut row);
-    write(connection, table, id, &row)?;
-
-    Ok(Some(row))
-}
-
-fn write(connection: &Connection, table: &str, id: i64, row: &impl Serialize) -> rusqlite::Result<()> {
-    connection.execute(
-        &format!("UPDATE {table} SET body = ?1 WHERE id = ?2"),
-        params![to_json(row)?, id],
-    )?;
-
-    Ok(())
-}
-
-fn parse<T: DeserializeOwned>(body: &str) -> rusqlite::Result<T> {
-    serde_json::from_str(body)
-        .map_err(|error| rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(error)))
-}
-
-fn to_json(value: &impl Serialize) -> rusqlite::Result<String> {
-    serde_json::to_string(value).map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))
 }
 
 #[cfg(test)]

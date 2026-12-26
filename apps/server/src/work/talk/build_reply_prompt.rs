@@ -1,0 +1,36 @@
+use super::describe_talk::describe_talk;
+use super::speaker::Speaker;
+use super::turn::Turn;
+use crate::work::flow::work_tools::WorkTools;
+use crate::work::repository::project_repository::ProjectRepository;
+
+/// What a colleague needs to know to say something useful.
+pub fn build_reply_prompt(tools: &WorkTools, repository: &ProjectRepository, turn: &Turn) -> rusqlite::Result<String> {
+    let feature = &turn.feature;
+    let mut parts = vec![format!(
+        "The feature of `{}` is “{}”. {}",
+        feature.project, feature.title, feature.description
+    )];
+    if turn.speaker != Speaker::Tester {
+        let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
+        parts.push(format!("## The project brain\n\n{}", brain.trim()));
+    }
+    if let Some(thread) = describe_talk(&tools.talk, feature.id, turn.speaker)? {
+        parts.push(format!("## The thread so far\n\n{thread}"));
+    }
+    parts.push(match (&turn.message, &turn.question) {
+        (Some(message), _) => format!(
+            "## Your turn\n\nThe {} turned to you: {}",
+            message.speaker.name(),
+            message.text
+        ),
+        (None, Some(question)) => format!(
+            "## Your turn\n\nThe {} asked, and nobody has answered yet: {}\n\nAnswer it if the brain, the plan or the code tells you enough. If not, say so and turn to the colleague who most likely knows.",
+            question.asker.name(),
+            question.text
+        ),
+        (None, None) => "## Your turn\n\nSay what you have to add.".to_owned(),
+    });
+
+    Ok(parts.join("\n\n"))
+}

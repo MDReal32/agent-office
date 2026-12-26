@@ -21,20 +21,25 @@ use crate::work::steps::build_sandbox_settings::build_sandbox_settings;
 use crate::work::steps::constants::BUILT_IN_TOOLS;
 use crate::work::steps::step_host::StepHost;
 use crate::work::steps::step_run::StepRun;
+use crate::work::talk::constants::THREAD_SERVER;
+use crate::work::talk::describe_talk::describe_talk;
+use crate::work::talk::speaker::Speaker;
+use crate::work::talk::thread_server::ThreadServer;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::task_phase::TaskPhase;
 use crate::work::tasks::work_task::WorkTask;
 
 /// The session of a step in its clone: who does it, what they may do and what they are told.
 pub fn prepare_step(
-    tools: &WorkTools,
+    tools: &Arc<WorkTools>,
     repository: &ProjectRepository,
     feature: &Feature,
     task: &WorkTask,
     clone: &Path,
     conflicts: &[String],
 ) -> Result<StepRun, StepError> {
-    let agent = choose_step_agent(tools, task.phase);
+    let speaker = Speaker::of(task.phase);
+    let agent = choose_step_agent(tools, speaker);
     let evidence = make_folder(&find_evidence_folder(repository, task))?;
     let caches = make_folder(&repository.folder.join("caches"))?;
     let access = build_step_access(repository, task.phase, clone.to_path_buf(), evidence);
@@ -51,6 +56,8 @@ pub fn prepare_step(
         .cloned();
     let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
     let company_brief = company_brief(tools, task.phase);
+    let thread = describe_talk(&tools.talk, feature.id, speaker)?;
+    let question = tools.talk.open_question(task.id)?;
     let brief = StepBrief {
         task,
         feature,
@@ -60,12 +67,17 @@ pub fn prepare_step(
         company_brief: company_brief.as_deref(),
         owner_language: &tools.company.language,
         conflicts,
+        thread: thread.as_deref(),
+        question: question.as_ref(),
     };
     let prompt = if resume.is_some() {
         build_resume_prompt(&brief)
     } else {
         build_step_prompt(&brief)
     };
+    if let Some(question) = &question {
+        tools.talk.note_seen(question)?;
+    }
 
     Ok(StepRun {
         options: ClaudeSessionOptions {
@@ -83,10 +95,20 @@ pub fn prepare_step(
             resume,
             settings: Some(build_sandbox_settings(&access, &hidden, &caches)),
             program_servers: build_program_servers(&repository.config, task.phase, &access.evidence),
+            mcp_servers: vec![THREAD_SERVER.to_owned()],
             output_schema: Some(step_answer_schema(task.phase)),
             ..ClaudeSessionOptions::default()
         },
-        host: Arc::new(StepHost::new(access)),
+        host: Arc::new(StepHost::new(
+            access,
+            Some(ThreadServer {
+                tools: tools.clone(),
+                project: repository.name.clone(),
+                feature_id: feature.id,
+                task_id: task.id,
+                speaker,
+            }),
+        )),
         prompt,
         actor_id: agent.desk,
         work_id: format!("work-{}-{}", task.id, tools.clock.now()),

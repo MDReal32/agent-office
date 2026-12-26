@@ -1,15 +1,15 @@
 use super::step_agent::StepAgent;
 use super::work_tools::WorkTools;
-use crate::work::tasks::task_phase::TaskPhase;
+use crate::work::talk::speaker::Speaker;
 
-/// The workspace's agent for a step, with its own models, or one with the office's instructions alone.
-pub fn choose_step_agent(tools: &WorkTools, phase: TaskPhase) -> StepAgent {
+/// The workspace's agent for a part of the work, with its own models, or one with the office's instructions alone.
+pub fn choose_step_agent(tools: &WorkTools, speaker: Speaker) -> StepAgent {
     let agents = &tools.config.agents;
-    let (name, desk) = match phase {
-        TaskPhase::Learn | TaskPhase::Plan => (&agents.planner, tools.coordinator.as_str()),
-        TaskPhase::Build | TaskPhase::Fix => (&agents.builder, "builder"),
-        TaskPhase::Review => (&agents.reviewer, "reviewer"),
-        TaskPhase::TestLocally | TaskPhase::TestAlpha | TaskPhase::TestMobile => (&agents.tester, "tester"),
+    let (name, desk) = match speaker {
+        Speaker::Coordinator | Speaker::Owner => (&agents.planner, tools.coordinator.as_str()),
+        Speaker::Builder => (&agents.builder, "builder"),
+        Speaker::Reviewer => (&agents.reviewer, "reviewer"),
+        Speaker::Tester => (&agents.tester, "tester"),
     };
     let unnamed = StepAgent {
         desk: desk.to_owned(),

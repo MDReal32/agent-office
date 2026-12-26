@@ -20,6 +20,7 @@ pub mod secrets;
 pub mod service;
 pub mod steps;
 pub mod store;
+pub mod talk;
 pub mod tasks;
 pub mod text;
 pub mod usage;

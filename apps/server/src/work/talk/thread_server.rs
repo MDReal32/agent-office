@@ -1,0 +1,131 @@
+use std::sync::Arc;
+
+use futures_util::FutureExt;
+use futures_util::future::BoxFuture;
+use serde_json::Value;
+
+use super::constants::{ASK, DECIDE, NO_OPEN_QUESTION, READ_THREAD, SAY, THREAD_SERVER};
+use super::decision_input::DecisionInput;
+use super::describe_talk::describe_talk;
+use super::keep_decision::keep_decision;
+use super::list_thread_tools::list_thread_tools;
+use super::question::Question;
+use super::speaker::Speaker;
+use super::talk_message::TalkMessage;
+use super::word_input::WordInput;
+use crate::mcp::mcp_server::McpServer;
+use crate::mcp::mcp_tool::McpTool;
+use crate::mcp::mcp_tool_result::McpToolResult;
+use crate::validation::read_checked::read_checked;
+use crate::work::flow::work_tools::WorkTools;
+use crate::work::tasks::decision::Decision;
+
+/// Lets the agent of a step talk with its colleagues in the feature's thread.
+#[derive(Debug)]
+pub struct ThreadServer {
+    pub tools: Arc<WorkTools>,
+    pub project: String,
+    pub feature_id: i64,
+    pub task_id: i64,
+    pub speaker: Speaker,
+}
+
+impl ThreadServer {
+    pub fn has_open_question(&self) -> bool {
+        self.open_question().is_ok_and(|question| question.is_some())
+    }
+
+    fn open_question(&self) -> Result<Option<Question>, String> {
+        self.tools
+            .talk
+            .open_question(self.task_id)
+            .map_err(|error| error.to_string())
+    }
+
+    async fn answer(&self, name: &str, arguments: Value) -> Result<String, String> {
+        match name {
+            READ_THREAD => self.read().map_err(|error| error.to_string()),
+            SAY => self.say(read_checked(arguments)?),
+            ASK => self.ask(read_checked(arguments)?),
+            DECIDE => self.decide(read_checked(arguments)?).await,
+            _ => Err(format!("The thread has no tool called {name}.")),
+        }
+    }
+
+    fn read(&self) -> rusqlite::Result<String> {
+        let talk = &self.tools.talk;
+        let question = talk.open_question(self.task_id)?;
+        let thread = describe_talk(talk, self.feature_id, self.speaker)?;
+        if let Some(question) = question {
+            talk.note_seen(&question)?;
+        }
+
+        Ok(thread.unwrap_or_else(|| "Nobody has said anything yet.".to_owned()))
+    }
+
+    fn say(&self, word: WordInput) -> Result<String, String> {
+        let message = TalkMessage {
+            question_id: self.open_question()?.map(|question| question.id),
+            to: word.to,
+            ..TalkMessage::new(self.feature_id, self.speaker, word.text)
+        };
+        self.tools.talk.say(message, false).map_err(|error| error.to_string())?;
+
+        Ok("Said.".to_owned())
+    }
+
+    fn ask(&self, word: WordInput) -> Result<String, String> {
+        if let Some(question) = self.open_question()? {
+            return Err(format!(
+                "Your question “{}” is still open. Close it with `decide` first, or add to it with `say`.",
+                question.text
+            ));
+        }
+        let question = Question::new(self.feature_id, self.task_id, self.speaker, word.text);
+        self.tools
+            .talk
+            .ask(question, word.to)
+            .map_err(|error| error.to_string())?;
+
+        Ok("Asked. Go on with what doesn't depend on the answer, and look into the thread now and then. If nothing is left to do without it, commit what you have and end with `waiting`: you are brought back when there is an answer.".to_owned())
+    }
+
+    async fn decide(&self, input: DecisionInput) -> Result<String, String> {
+        let question = self.open_question()?.ok_or_else(|| NO_OPEN_QUESTION.to_owned())?;
+        let decision = Decision {
+            decision: input.decision.trim().to_owned(),
+            reason: input.reason.trim().to_owned(),
+            rejected: String::new(),
+        };
+        keep_decision(&self.tools, &self.project, self.feature_id, &decision)
+            .await
+            .map_err(|error| format!("It couldn't be kept, so the question is still open: {error}"))?;
+        let last_word = format!("Decided: {} Why: {}", decision.decision, decision.reason);
+        self.tools
+            .talk
+            .close(&question, TalkMessage::new(self.feature_id, self.speaker, last_word))
+            .map_err(|error| error.to_string())?;
+
+        Ok("Closed, and written into the project brain.".to_owned())
+    }
+}
+
+impl McpServer for ThreadServer {
+    fn name(&self) -> &str {
+        THREAD_SERVER
+    }
+
+    fn tools(&self) -> Vec<McpTool> {
+        list_thread_tools(self.speaker)
+    }
+
+    fn call_tool<'a>(&'a self, name: &'a str, arguments: Value) -> BoxFuture<'a, McpToolResult> {
+        async move {
+            match self.answer(name, arguments).await {
+                Ok(text) => McpToolResult::done(text),
+                Err(problem) => McpToolResult::failed(problem),
+            }
+        }
+        .boxed()
+    }
+}

@@ -66,11 +66,17 @@ pub async fn settle_build(step: &StepScope<'_>) -> Result<(), StepError> {
     })?;
     step.tools.change_running(task.id, |task| {
         task.builder_session_id = task.session_id.take();
-        task.pull_request_url = pull_request_url;
+        task.pull_request_url.clone_from(&pull_request_url);
         task.commit = Some(commit);
         task.enter(TaskPhase::Review);
         task.feedback.clear();
     })?;
+    let link = pull_request_url.map(|url| format!("\n{url}")).unwrap_or_default();
+    step.report_to_thread(&format!(
+        "“{}” is ready for review. {}{link}",
+        task.title,
+        report.summary.trim()
+    ));
 
     Ok(())
 }

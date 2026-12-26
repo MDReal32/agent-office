@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tokio::sync::watch;
 
 use super::take_step::take_step;
@@ -7,7 +9,7 @@ use crate::work::steps::step_order::StepOrder;
 use crate::work::tasks::task_state::TaskState;
 
 /// Takes a task one step on, and leaves it ready for the next, whatever happened.
-pub async fn run_step(tools: &WorkTools, task_id: i64, orders: watch::Receiver<StepOrder>) {
+pub async fn run_step(tools: &Arc<WorkTools>, task_id: i64, orders: watch::Receiver<StepOrder>) {
     if let Err(error) = take_step(tools, task_id, orders).await {
         tracing::warn!(task_id, %error, "a step of the office's work didn't end well");
         let now = tools.clock.now();

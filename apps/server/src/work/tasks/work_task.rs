@@ -50,6 +50,8 @@ pub struct WorkTask {
     pub deployed_at: Option<i64>,
     /// Not before this time, in seconds since 1970.
     pub waits_until: Option<i64>,
+    /// The question whose answer it can't go on without.
+    pub waits_for_question: Option<i64>,
     pub platform_task: Option<PlatformTask>,
     pub pull_request_url: Option<String>,
     /// Why it is parked.
@@ -85,6 +87,7 @@ impl WorkTask {
             report: None,
             deployed_at: None,
             waits_until: None,
+            waits_for_question: None,
             platform_task: None,
             pull_request_url: None,
             reason: None,
@@ -100,6 +103,7 @@ impl WorkTask {
         self.note = None;
         self.report = None;
         self.waits_until = None;
+        self.waits_for_question = None;
         self.office_failures = 0;
     }
 

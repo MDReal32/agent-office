@@ -67,8 +67,17 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
         return Ok(());
     }
     step.repository.remove_clone(step.clone)?;
+    step.report_to_thread(&describe(&plan));
 
     add_platform_tasks(step.tools, step.repository, step.feature.id).await
+}
+
+fn describe(plan: &PlanReport) -> String {
+    let titles = plan.tasks.iter().map(|task| format!("\n- {}", task.title));
+
+    std::iter::once(format!("My plan: {}", plan.plan_line.trim()))
+        .chain(titles)
+        .collect()
 }
 
 fn finish_plan(plan: &mut WorkTask, _: &[i64]) {

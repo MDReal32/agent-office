@@ -46,6 +46,12 @@ fn free_tasks(tools: &WorkTools, feature_id: i64) -> rusqlite::Result<()> {
     let is_all_done = tasks.iter().all(|task| task.state == TaskState::Done);
     for task in &tasks {
         let is_test_to_repeat = is_all_done && task.kind == TaskKind::Test;
+        if let Some(question_id) = task.waits_for_question {
+            tools
+                .talk
+                .store
+                .change_question(question_id, |question| question.silent_for = 0)?;
+        }
         tools.store.change_task(task.id, |task| {
             if is_test_to_repeat {
                 task.start_testing_anew();
@@ -67,6 +73,7 @@ fn give_new_tries(task: &mut WorkTask) {
     task.office_failures = 0;
     task.test_rounds = 0;
     task.waits_until = None;
+    task.waits_for_question = None;
     task.reason = None;
 }
 

@@ -9,6 +9,7 @@ pub mod cancel_feature;
 pub mod choose_project;
 pub mod command_word;
 pub mod constants;
+pub mod describe_questions;
 pub mod describe_status;
 pub mod describe_unknown;
 pub mod give_up_after_some_tries;

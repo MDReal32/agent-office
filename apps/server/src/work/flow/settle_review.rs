@@ -41,6 +41,10 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
                 files.join(", ")
             )];
         })?;
+        step.report_to_thread(&format!(
+            "“{}” is fine, but it conflicts with what was merged meanwhile, so it goes back once more.",
+            step.task.title
+        ));
         return Ok(());
     }
     step.repository.remove_clone(step.clone)?;
@@ -51,6 +55,11 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
         task.enter(TaskPhase::Review);
         task.state = TaskState::Done;
     })?;
+    step.report_to_thread(&format!(
+        "“{}” is approved and merged. {}",
+        step.task.title,
+        report.summary.trim()
+    ));
     finish_platform_task(step).await;
 
     Ok(())
@@ -77,6 +86,11 @@ async fn send_back(step: &StepScope<'_>, reasons: &[ReviewReason]) -> Result<(),
             task.waits_until = None;
         }
     })?;
+    step.report_to_thread(&format!(
+        "“{}” goes back:\n- {}",
+        step.task.title,
+        problems.join("\n- ")
+    ));
 
     Ok(())
 }

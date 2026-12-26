@@ -21,6 +21,10 @@ use crate::work::queue::order_tasks::order_tasks;
 use crate::work::release::release_service::ReleaseService;
 use crate::work::steps::step_order::StepOrder;
 use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::work::talk::choose_turn::choose_turn;
+use crate::work::talk::is_silence_counted::is_silence_counted;
+use crate::work::talk::release_waiting_tasks::release_waiting_tasks;
+use crate::work::talk::talk_round_service::TalkRoundService;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::feature_state::FeatureState;
 use crate::work::tasks::task_kind::TaskKind;
@@ -36,6 +40,7 @@ pub struct WorkService {
     pub running: Mutex<HashMap<i64, RunningStep>>,
     pub wake: Arc<Notify>,
     pub releases: ReleaseService,
+    pub rounds: TalkRoundService,
     /// Tells whoever answers the owner that a message came.
     pub inbox: watch::Sender<()>,
 }
@@ -44,9 +49,10 @@ impl WorkService {
     pub fn new(tools: Arc<WorkTools>) -> Self {
         Self {
             releases: ReleaseService::new(tools.clone()),
+            rounds: TalkRoundService::default(),
+            wake: tools.talk.moved.clone(),
             tools,
             running: Mutex::default(),
-            wake: Arc::new(Notify::new()),
             inbox: watch::Sender::new(()),
         }
     }
@@ -77,7 +83,9 @@ impl WorkService {
                 stop_leftover_programs(clone).await;
             }
             let outcome = match self.tools.repositories.get(&task.project) {
-                Some(repository) => interrupt_step(&self.tools, repository, task, task.clone.as_deref(), None).await,
+                Some(repository) => {
+                    interrupt_step(&self.tools, repository, task, task.clone.as_deref(), None, None).await
+                }
                 None => Err(StepError::Unavailable("its project is gone".to_owned())),
             };
             if let Err(error) = outcome {
@@ -89,27 +97,40 @@ impl WorkService {
     /// Looks at everything once: what the usage allows, what is stuck, and what can start.
     pub async fn tick(&self) -> rusqlite::Result<()> {
         self.forget_finished();
+        release_waiting_tasks(&self.tools)?;
         self.activate_features()?;
         let has_running = !self.lock().is_empty();
         let startable = self.startable()?;
         let is_paused = self.is_paused()?;
-        if has_running || (!startable.is_empty() && !is_paused) {
+        let has_turn = choose_turn(&self.tools)?.is_some();
+        let needs_reading = has_turn || !startable.is_empty() || self.waits_blindly()?;
+        if has_running || (needs_reading && !is_paused) {
             self.tools.usage.refresh().await;
         }
         let allowance = self.tools.usage.allowance();
         if is_paused || allowance == Allowance::Pause {
             self.order_all(StepOrder::Save);
+            self.rounds.stop();
         }
         if !is_paused {
             self.tell_of_limits(allowance, has_running || !startable.is_empty())?;
         }
-        if !is_paused && allowance.may_start() {
+        let may_start = !is_paused && allowance.may_start();
+        let has_place = allowance != Allowance::FewAgents || self.lock().len() < self.count_places(allowance);
+        self.rounds.look(&self.tools, may_start && has_place)?;
+        if may_start {
             self.start_steps(startable, allowance)?;
         }
 
         self.park_standstills()?;
 
         self.releases.look()
+    }
+
+    /// Whether silence can't be counted since the usage isn't known. An idle office lets its reading run
+    /// out before it asks for another.
+    fn waits_blindly(&self) -> rusqlite::Result<bool> {
+        Ok(self.tools.usage.allowance() == Allowance::Unknown && is_silence_counted(&self.tools)?)
     }
 
     pub fn is_paused(&self) -> rusqlite::Result<bool> {
@@ -252,13 +273,11 @@ impl WorkService {
     }
 
     fn start_steps(&self, startable: Vec<WorkTask>, allowance: Allowance) -> rusqlite::Result<()> {
-        let limit = match allowance {
-            Allowance::Normal => self.tools.config.parallel_agents,
-            Allowance::FewAgents => self.tools.config.few_agents.min(self.tools.config.parallel_agents),
-            Allowance::NoNewTasks | Allowance::Pause | Allowance::Unknown => 0,
-        };
         let running_projects: Vec<String> = self.lock().values().map(|step| step.project.clone()).collect();
-        let places = limit.saturating_sub(running_projects.len());
+        let speaking = usize::from(allowance == Allowance::FewAgents && self.rounds.is_speaking());
+        let places = self
+            .count_places(allowance)
+            .saturating_sub(running_projects.len() + speaking);
         for task in choose_steps(startable, &running_projects, places) {
             self.tools.store.change_task(task.id, |task| {
                 task.state = TaskState::Running;
@@ -268,6 +287,17 @@ impl WorkService {
         }
 
         Ok(())
+    }
+
+    /// How many agents may work at once.
+    fn count_places(&self, allowance: Allowance) -> usize {
+        let config = &self.tools.config;
+
+        match allowance {
+            Allowance::Normal => config.parallel_agents,
+            Allowance::FewAgents => config.few_agents.min(config.parallel_agents),
+            Allowance::NoNewTasks | Allowance::Pause | Allowance::Unknown => 0,
+        }
     }
 
     fn start_step(&self, task: &WorkTask) {
@@ -339,6 +369,9 @@ impl WorkService {
             })?;
             if parked.is_some_and(|feature| feature.state == FeatureState::Parked) {
                 self.wake.notify_one();
+                if is_owner_asked(&own) {
+                    continue;
+                }
                 self.tools.tell_owner(OwnerNote::question(
                     &feature_topic(feature.id),
                     format!(
@@ -355,6 +388,13 @@ impl WorkService {
     fn lock(&self) -> MutexGuard<'_, HashMap<i64, RunningStep>> {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Whether all that holds these tasks up are questions the owner was asked already.
+fn is_owner_asked(tasks: &[WorkTask]) -> bool {
+    let mut parked = tasks.iter().filter(|task| task.state == TaskState::Parked).peekable();
+
+    parked.peek().is_some() && parked.all(|task| task.waits_for_question.is_some())
 }
 
 fn give_order(step: &RunningStep, order: StepOrder) {

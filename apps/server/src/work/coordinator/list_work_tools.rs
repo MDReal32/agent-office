@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::constants::{ADD_TASK, CHANGE_WORK, GET_STATUS, REMEMBER_RULE};
+use super::constants::{ADD_TASK, CHANGE_WORK, GET_STATUS, REMEMBER_RULE, SETTLE_QUESTION};
 use crate::mcp::mcp_tool::McpTool;
 
 pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
@@ -31,7 +31,7 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
         ),
         tool(
             GET_STATUS,
-            "Tells what runs, waits and is stuck in every project, and how much of the plan's limits is used.",
+            "Tells what runs, waits and is stuck in every project, what the agents ask each other, and how much of the plan's limits is used.",
             json!({ "type": "object", "properties": {}, "additionalProperties": false }),
         ),
         tool(
@@ -57,6 +57,19 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
                     "text": { "type": "string", "description": "The rule, in one or two sentences." }
                 },
                 "required": ["text"],
+                "additionalProperties": false
+            }),
+        ),
+        tool(
+            SETTLE_QUESTION,
+            "Answers a question the agents couldn't settle, so that they go on with it. Only for the owner.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer", "description": "The question's number, as get_status lists it." },
+                    "text": { "type": "string", "description": "What the owner decided, in their own words." }
+                },
+                "required": ["id", "text"],
                 "additionalProperties": false
             }),
         ),

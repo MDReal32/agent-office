@@ -57,7 +57,7 @@ pub async fn play_good_agent(turn: ScriptedTurn) -> Option<Value> {
         }
         "save" => Some(json!({
             "outcome": "saved",
-            "note": { "done": "half of it", "next": "the other half", "failed_attempts": ["a shortcut"] },
+            "note": { "done": "half of it", "next": "the other half", "failed_attempts": "a shortcut" },
             "report": {},
         })),
         _ => None,

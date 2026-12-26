@@ -5,9 +5,10 @@ use tokio::sync::watch;
 use tokio::time::Instant;
 
 use super::close_session::close_session;
-use super::constants::{SAVE_PROMPT, STEP_SILENCE_LIMIT};
+use super::constants::{CLOSE_QUESTION_PROMPT, SAVE_PROMPT, STEP_SILENCE_LIMIT};
 use super::read_step_answer::read_step_answer;
 use super::step_ending::StepEnding;
+use super::step_host::StepHost;
 use super::step_order::StepOrder;
 use super::step_run::StepRun;
 use crate::claude::backup_model::BackupModel;
@@ -65,6 +66,7 @@ impl StepDriverService {
                 report["summary"].as_str().unwrap_or("Done.").to_owned(),
             ),
             StepEnding::Saved(_) => (WorkFinishedStatus::Stopped, "Saved, to go on later.".to_owned()),
+            StepEnding::Waiting(_) => (WorkFinishedStatus::Stopped, "Waits for an answer.".to_owned()),
             StepEnding::LimitReached => (WorkFinishedStatus::Stopped, "The plan's limit is reached.".to_owned()),
             StepEnding::Failed(reason) | StepEnding::Unavailable(reason) => {
                 (WorkFinishedStatus::Failed, reason.clone())
@@ -92,15 +94,21 @@ impl StepDriverService {
             return StepEnding::Saved(None);
         }
         let mut backup_model = BackupModel::new(run.options.backup_model.clone());
+        let host = run.host.clone();
         let mut connection = match self.claude.start(run.options, run.host).await {
             Ok(connection) => connection,
             Err(error) => return StepEnding::Unavailable(error.to_string()),
         };
         self.running.note(&connection.session);
+        if let Err(error) = connection.session.send_prompt(user_message(&run.prompt, &[])) {
+            close_session(connection).await;
+
+            return StepEnding::Failed(error.to_string());
+        }
         let ending = self
             .follow(
                 &mut connection,
-                &run.prompt,
+                &host,
                 &run.actor_id,
                 &mut orders,
                 &mut backup_model,
@@ -116,16 +124,16 @@ impl StepDriverService {
     async fn follow(
         &self,
         connection: &mut SessionConnection,
-        prompt: &str,
+        host: &StepHost,
         actor_id: &str,
         orders: &mut watch::Receiver<StepOrder>,
         backup_model: &mut BackupModel,
         on_session_id: &mut (impl FnMut(&str) + Send),
     ) -> Result<StepEnding, ClaudeError> {
-        connection.session.send_prompt(user_message(prompt, &[]))?;
         let mut last_heard = Instant::now();
         let mut stops_at: Option<Instant> = None;
         let mut trouble: Option<String> = None;
+        let mut was_reminded = false;
         loop {
             let received = tokio::select! {
                 received = connection.messages.recv() => received,
@@ -172,6 +180,17 @@ impl StepDriverService {
                 }
                 ClaudeMessage::Result(result) => {
                     let ending = read_step_answer(result, trouble.take(), stops_at.is_some());
+                    if matches!(ending, Some(StepEnding::Finished(_)))
+                        && stops_at.is_none()
+                        && !was_reminded
+                        && host.has_open_question()
+                    {
+                        was_reminded = true;
+                        connection
+                            .session
+                            .send_prompt(user_message(CLOSE_QUESTION_PROMPT, &[]))?;
+                        continue;
+                    }
                     if let Some(ending) = ending {
                         return Ok(ending);
                     }

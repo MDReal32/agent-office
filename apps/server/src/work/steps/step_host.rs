@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use serde_json::{Map, Value, json};
 use url::Url;
@@ -15,9 +16,13 @@ use super::write_scope::WriteScope;
 use crate::claude::claude_host::ClaudeHost;
 use crate::claude::tool_use_decision::ToolUseDecision;
 use crate::claude::tool_use_request::ToolUseRequest;
+use crate::mcp::answer_mcp_message::answer_mcp_message;
+use crate::mcp::mcp_server::McpServer;
 use crate::session::writers::follow_links::follow_links;
 use crate::session::writers::resolve_path::resolve_path;
 use crate::work::repository::is_under::is_under;
+use crate::work::talk::constants::THREAD_TOOL_PREFIX;
+use crate::work::talk::thread_server::ThreadServer;
 
 type Decision = Result<Value, String>;
 
@@ -26,13 +31,15 @@ type Decision = Result<Value, String>;
 #[derive(Debug)]
 pub struct StepHost {
     access: StepAccess,
+    thread: Option<ThreadServer>,
     actions: AtomicUsize,
 }
 
 impl StepHost {
-    pub fn new(access: StepAccess) -> Self {
+    pub fn new(access: StepAccess, thread: Option<ThreadServer>) -> Self {
         Self {
             access,
+            thread,
             actions: AtomicUsize::new(0),
         }
     }
@@ -42,12 +49,21 @@ impl StepHost {
         self.actions.load(Ordering::Relaxed) > 0
     }
 
+    /// Whether the agent asked something in the thread and hasn't closed it.
+    pub fn has_open_question(&self) -> bool {
+        self.thread.as_ref().is_some_and(ThreadServer::has_open_question)
+    }
+
     fn decide(&self, tool: &str, input: Value) -> Decision {
         if let Some(browser_tool) = tool.strip_prefix(BROWSER_TOOL_PREFIX) {
             return self.decide_browser(browser_tool, input);
         }
         if let Some(phone_tool) = tool.strip_prefix(PHONE_TOOL_PREFIX) {
             return self.decide_phone(phone_tool, input);
+        }
+
+        if tool.starts_with(THREAD_TOOL_PREFIX) && self.thread.is_some() {
+            return Ok(input);
         }
 
         match tool {
@@ -174,6 +190,9 @@ impl ClaudeHost for StepHost {
         server_name: &'a str,
         message: &'a Value,
     ) -> BoxFuture<'a, Result<Value, String>> {
+        if let Some(thread) = self.thread.as_ref().filter(|thread| thread.name() == server_name) {
+            return async move { Ok(answer_mcp_message(thread, message).await) }.boxed();
+        }
         let refusal = json!({ "server": server_name, "unexpected": message["method"] }).to_string();
 
         Box::pin(async move { Err(refusal) })
@@ -194,13 +213,15 @@ mod tests {
         for name in ["clone/e2e", "clone/src", "evidence", "elsewhere"] {
             std::fs::create_dir_all(root.join(name)).unwrap();
         }
-        StepHost::new(StepAccess {
+        let access = StepAccess {
             clone: root.join("clone"),
             evidence: root.join("evidence"),
             writes,
             domains: vec!["registry.example.com".to_owned()],
             sites: vec!["localhost".to_owned(), "*.example.org".to_owned()],
-        })
+        };
+
+        StepHost::new(access, None)
     }
 
     fn is_allowed(host: &StepHost, tool: &str, input: Value) -> bool {

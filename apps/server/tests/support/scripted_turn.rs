@@ -26,6 +26,9 @@ impl ScriptedTurn {
             return "save";
         }
         let schema = self.options.output_schema.as_ref().map(Value::to_string);
+        if schema.as_ref().is_some_and(|schema| schema.contains("is_answer")) {
+            return "reply";
+        }
         let folder = self.folder.to_string_lossy().into_owned();
         match folder.rsplit('-').next() {
             Some("plan") if schema.is_some_and(|schema| schema.contains("never_do_this")) => "learn",
@@ -50,10 +53,19 @@ impl ScriptedTurn {
 
     /// What one of the coordinator's `work` tools answers.
     pub async fn use_work_tool(&self, name: &str, arguments: Value) -> String {
+        self.use_tool("work", name, arguments).await
+    }
+
+    /// What one of the `thread` tools of a step answers.
+    pub async fn use_thread_tool(&self, name: &str, arguments: Value) -> String {
+        self.use_tool("thread", name, arguments).await
+    }
+
+    async fn use_tool(&self, server: &str, name: &str, arguments: Value) -> String {
         let message = json!({
             "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments }
         });
-        let answer = self.host.answer_mcp_message("work", &message).await.unwrap();
+        let answer = self.host.answer_mcp_message(server, &message).await.unwrap();
 
         answer["result"]["content"][0]["text"].as_str().unwrap().to_owned()
     }

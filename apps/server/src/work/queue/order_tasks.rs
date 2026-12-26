@@ -21,6 +21,7 @@ pub fn order_tasks(tasks: &[WorkTask], features: &[Feature], now: i64) -> Vec<Wo
         .filter(|task| matches!(task.state, TaskState::Waiting | TaskState::Interrupted))
         .filter(|task| active.contains(&task.feature_id))
         .filter(|task| task.waits_until.is_none_or(|until| until <= now))
+        .filter(|task| task.waits_for_question.is_none())
         .filter(|task| {
             task.depends_on
                 .iter()
@@ -112,6 +113,10 @@ mod tests {
             waits_until: Some(101),
             ..waiting(6)
         };
+        let asking = WorkTask {
+            waits_for_question: Some(1),
+            ..waiting(7)
+        };
 
         let ordered = order(&[
             task(1, TaskPhase::Build, TaskState::Done),
@@ -120,6 +125,7 @@ mod tests {
             after(4, 2),
             task(5, TaskPhase::Build, TaskState::Running),
             later,
+            asking,
         ]);
 
         assert_eq!(ordered, [3]);

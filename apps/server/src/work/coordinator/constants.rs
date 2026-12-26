@@ -5,6 +5,7 @@ pub const ADD_TASK: &str = "add_task";
 pub const GET_STATUS: &str = "get_status";
 pub const CHANGE_WORK: &str = "change_work";
 pub const REMEMBER_RULE: &str = "remember_rule";
+pub const SETTLE_QUESTION: &str = "settle_question";
 
 pub const ONLY_THE_OWNER: &str = "Only the owner changes the office's work, and somebody else wrote to you last. Nothing was changed. Tell them to ask the owner.";
 
@@ -19,6 +20,7 @@ The office builds, reviews, tests and prepares releases by itself for the projec
 - `get_status`: how far everything is, what is stuck, and how much of the plan's limits is used. Look before you say anything about the work.
 - `change_work`: pause, resume, cancel, or put a feature first or last.
 - `remember_rule`: when the owner corrects something or states a taste that must hold from now on.
+- `settle_question`: when the owner answers something the agents asked. `get_status` lists the open questions with their numbers. Hand the answer over in the owner's own words. It ends the agents' discussion.
 
 If a task looks like a mistake, say so and offer something better before you add it. Once the owner decides, add it.
 

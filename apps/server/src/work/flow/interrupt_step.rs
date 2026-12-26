@@ -15,6 +15,7 @@ pub async fn interrupt_step(
     task: &WorkTask,
     clone: Option<&Path>,
     note: Option<StepNote>,
+    waits_for_question: Option<i64>,
 ) -> Result<(), StepError> {
     let kept = match clone.filter(|clone| clone.join(".git").exists()) {
         Some(clone) => Some(
@@ -28,6 +29,7 @@ pub async fn interrupt_step(
     tools.change_running(task.id, |task| {
         task.state = TaskState::Interrupted;
         task.waits_until = None;
+        task.waits_for_question = waits_for_question;
         task.note = note;
     })?;
 

@@ -24,8 +24,8 @@ pub fn step_answer_schema(phase: TaskPhase) -> Value {
         "properties": {
             "outcome": {
                 "type": "string",
-                "enum": ["finished", "saved", "stuck"],
-                "description": "finished: the step is done and report is filled in. saved: you were told to save and stopped. stuck: you can't go on, and the note says why."
+                "enum": ["finished", "saved", "waiting", "stuck"],
+                "description": "finished: the step is done and report is filled in. saved: you were told to save and stopped. waiting: you asked something in the thread, and nothing is left to do without the answer. stuck: you can't go on, and the note says why."
             },
             "note": {
                 "type": "object",

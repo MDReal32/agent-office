@@ -2,4 +2,6 @@
 //! computer.
 
 pub mod incoming_message;
+pub mod rows;
+pub mod talk_store_service;
 pub mod work_store_service;

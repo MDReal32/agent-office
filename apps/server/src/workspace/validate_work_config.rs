@@ -22,8 +22,18 @@ pub fn validate_work_config(work: &WorkConfig) -> Result<(), String> {
         return Err("work.release-time: must be a time such as 18:00".to_owned());
     }
     let chat = &work.owner_chat;
-    if chat.wait_for_more_seconds < 0 || chat.news_every_minutes < 0 {
-        return Err("work.owner-chat: wait-for-more-seconds and news-every-minutes must not be less than 0".to_owned());
+    for (name, amount) in [
+        ("wait-for-more-seconds", chat.wait_for_more_seconds),
+        ("news-every-minutes", chat.news_every_minutes),
+        (
+            "coordinator-answers-after-minutes",
+            chat.coordinator_answers_after_minutes,
+        ),
+        ("owner-asked-after-minutes", chat.owner_asked_after_minutes),
+    ] {
+        if amount < 0 {
+            return Err(format!("work.owner-chat.{name}: must not be less than 0"));
+        }
     }
     for (name, time) in [("from", &chat.quiet_hours.from), ("to", &chat.quiet_hours.to)] {
         if parse_time_of_day(time).is_none() {

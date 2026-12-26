@@ -1,0 +1,30 @@
+//! What the agents say to each other about a feature, in its thread.
+
+pub mod ask_owner;
+pub mod build_reply_instructions;
+pub mod build_reply_prompt;
+pub mod check_word;
+pub mod choose_turn;
+pub mod choose_visible;
+pub mod constants;
+pub mod decision_input;
+pub mod describe_open_question;
+pub mod describe_talk;
+pub mod find_reading_folder;
+pub mod is_silence_counted;
+pub mod keep_decision;
+pub mod list_open_questions;
+pub mod list_thread_tools;
+pub mod question;
+pub mod release_waiting_tasks;
+pub mod reply;
+pub mod settle_question;
+pub mod speaker;
+pub mod take_turn;
+pub mod talk_message;
+pub mod talk_round_service;
+pub mod talk_service;
+pub mod thread_server;
+pub mod turn;
+pub mod watch_silence;
+pub mod word_input;

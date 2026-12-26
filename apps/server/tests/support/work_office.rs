@@ -131,6 +131,23 @@ impl WorkOffice {
         self.state.work.tools.store.feature(id).unwrap().unwrap()
     }
 
+    /// Whether a task was put off until its question is answered.
+    pub fn task_waits(&self, title: &str) -> bool {
+        self.tasks()
+            .iter()
+            .any(|task| task.title == title && task.waits_for_question.is_some())
+    }
+
+    /// A feature's thread, as who said it and what.
+    pub fn thread(&self, id: i64) -> Vec<(&'static str, String)> {
+        let messages = self.state.work.tools.talk.store.messages(id).unwrap();
+
+        messages
+            .into_iter()
+            .map(|message| (message.speaker.name(), message.text))
+            .collect()
+    }
+
     /// Whether every test of the feature passed, released or not.
     pub fn has_passed(&self, id: i64) -> bool {
         matches!(self.feature(id).state, FeatureState::Passed | FeatureState::Released)

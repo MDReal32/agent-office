@@ -51,11 +51,26 @@ pub async fn settle_test(step: &StepScope<'_>) -> Result<(), StepError> {
         }
         add_new(&mut feature.risks, report.not_verified.iter().cloned());
     })?;
+    step.report_to_thread(&describe(step.task.phase, &report));
     if !has_passed {
         return send_back(step, &report.bugs).await;
     }
 
     go_on(step, &tested, &head).await
+}
+
+fn describe(phase: TaskPhase, report: &TestReport) -> String {
+    let place = match phase {
+        TaskPhase::TestAlpha => "on alpha",
+        TaskPhase::TestMobile => "on the phone",
+        _ => "on this machine",
+    };
+    if report.bugs.is_empty() {
+        return format!("I tried it {place}, and it works:\n- {}", report.tried.join("\n- "));
+    }
+    let bugs: Vec<&str> = report.bugs.iter().map(|bug| bug.title.as_str()).collect();
+
+    format!("I tried it {place}, and it isn't right yet:\n- {}", bugs.join("\n- "))
 }
 
 /// A phone that isn't there won't come by trying again, so that waits for the owner; anything else may

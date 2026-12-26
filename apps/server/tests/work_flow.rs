@@ -156,7 +156,7 @@ async fn parks_a_task_that_keeps_failing_and_goes_on_with_the_next_feature() {
     let office = WorkOffice::start(Arc::new(|turn| {
         async move {
             if turn.folder.ends_with("2-build") {
-                return Some(json!({ "outcome": "stuck", "note": { "done": "", "next": "no stamps", "failed_attempts": [] }, "report": {} }));
+                return Some(json!({ "outcome": "stuck", "note": { "done": "", "next": "no stamps", "failed_attempts": "" }, "report": {} }));
             }
             let is_stamps = turn.step() == "plan" && turn.prompt.contains("add stamps");
             let mut answer = play_good_agent(turn).await?;

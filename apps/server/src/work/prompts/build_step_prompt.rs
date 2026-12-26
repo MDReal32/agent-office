@@ -1,6 +1,7 @@
 use super::step_brief::StepBrief;
 use crate::work::brain::project_brain::ProjectBrain;
 use crate::work::repository::constants::{CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH};
+use crate::work::talk::describe_open_question::describe_open_question;
 use crate::work::tasks::task_phase::TaskPhase;
 
 /// The whole brief of a step, for an agent that knows nothing of it yet.
@@ -16,19 +17,23 @@ pub fn build_step_prompt(brief: &StepBrief<'_>) -> String {
         TaskPhase::TestLocally | TaskPhase::TestAlpha | TaskPhase::TestMobile => test_parts(brief),
     };
     parts.extend(describe_progress(brief));
+    parts.extend(describe_thread(brief));
 
     parts.join("\n\n")
 }
 
 /// What an agent that already knows its step is told when it goes on with it.
 pub fn build_resume_prompt(brief: &StepBrief<'_>) -> String {
-    let mut parts = vec![if brief.task.feedback.is_empty() {
+    let mut parts = vec![if brief.question.is_some() {
+        "You are back at your step, with your question still open. Look at the state of your folder and go on where you left off.".to_owned()
+    } else if brief.task.feedback.is_empty() {
         "The office stopped you and starts you again now. Look at the state of your folder, go on where you left off, and finish your step.".to_owned()
     } else {
         "The office can't take your work yet. Put right what follows, then end with the whole answer again.".to_owned()
     }];
     parts.extend(describe_progress(brief));
     parts.extend(describe_rules(brief));
+    parts.extend(describe_thread(brief));
 
     parts.join("\n\n")
 }
@@ -165,6 +170,22 @@ fn describe_progress(brief: &StepBrief<'_>) -> Vec<String> {
     parts
 }
 
+/// What the colleagues and the owner said, last, so it is the freshest.
+fn describe_thread(brief: &StepBrief<'_>) -> Vec<String> {
+    let mut parts = Vec::new();
+    if let Some(thread) = brief.thread {
+        parts.push(section(
+            "The feature's thread so far. What the owner wrote in it is settled",
+            thread,
+        ));
+    }
+    if let Some(question) = brief.question {
+        parts.push(section("Your open question", &describe_open_question(question)));
+    }
+
+    parts
+}
+
 fn section(title: &str, text: &str) -> String {
     format!("## {title}\n\n{}", text.trim())
 }
@@ -228,6 +249,8 @@ mod tests {
             company_brief: None,
             owner_language: "English",
             conflicts: &[],
+            thread: Some("- owner: Keep it simple."),
+            question: None,
         })
     }
 
@@ -251,5 +274,6 @@ mod tests {
         assert!(resumed.contains("- R1: Never show an empty page."));
         assert!(!resumed.contains("Use the drawer component."));
         assert!(resumed.contains("- The list is empty after a reload."));
+        assert!(resumed.ends_with("- owner: Keep it simple."));
     }
 }

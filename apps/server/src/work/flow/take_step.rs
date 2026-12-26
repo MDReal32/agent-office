@@ -1,10 +1,13 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use serde_json::{Value, json};
 use tokio::sync::watch;
 
 use super::add_merge_task::add_merge_task;
+use super::close_left_question::close_left_question;
 use super::constants::ALPHA_POLL;
+use super::find_awaited_question::find_awaited_question;
 use super::find_test_phase::find_first_test_phase;
 use super::hand_to_alpha::hand_to_alpha;
 use super::interrupt_step::interrupt_step;
@@ -30,7 +33,11 @@ use crate::work::tasks::work_task::WorkTask;
 
 /// Does a task's next step: prepares its folder and session, runs the agent, and acts on its answer. An
 /// answer the office already has, from before it was stopped, isn't asked for again.
-pub async fn take_step(tools: &WorkTools, task_id: i64, orders: watch::Receiver<StepOrder>) -> Result<(), StepError> {
+pub async fn take_step(
+    tools: &Arc<WorkTools>,
+    task_id: i64,
+    orders: watch::Receiver<StepOrder>,
+) -> Result<(), StepError> {
     let Some(mut task) = tools.store.task(task_id)? else {
         return Ok(());
     };
@@ -64,6 +71,7 @@ pub async fn take_step(tools: &WorkTools, task_id: i64, orders: watch::Receiver<
     if !is_wanted {
         return Ok(repository.remove_clone(&clone)?);
     }
+    let started_at = tools.clock.now();
     let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts)?;
     let host = run.host.clone();
     let ending = tools
@@ -79,6 +87,7 @@ pub async fn take_step(tools: &WorkTools, task_id: i64, orders: watch::Receiver<
 
     match ending {
         StepEnding::Finished(mut report) => {
+            close_left_question(tools, &task)?;
             if let Some(fields) = report.as_object_mut() {
                 fields.insert("used_the_app".to_owned(), json!(host.has_used_the_app()));
             }
@@ -91,8 +100,12 @@ pub async fn take_step(tools: &WorkTools, task_id: i64, orders: watch::Receiver<
                 _ => Ok(()),
             }
         }
-        StepEnding::Saved(note) => interrupt_step(tools, repository, &task, Some(&clone), note).await,
-        StepEnding::LimitReached => interrupt_step(tools, repository, &task, Some(&clone), None).await,
+        StepEnding::Saved(note) => interrupt_step(tools, repository, &task, Some(&clone), note, None).await,
+        StepEnding::LimitReached => interrupt_step(tools, repository, &task, Some(&clone), None, None).await,
+        StepEnding::Waiting(note) => {
+            let question = find_awaited_question(tools, task_id, started_at)?;
+            interrupt_step(tools, repository, &task, Some(&clone), Some(note), Some(question)).await
+        }
         StepEnding::Failed(reason) => Err(StepError::Agent(vec![reason])),
         StepEnding::Unavailable(reason) => Err(StepError::Unavailable(reason)),
     }

@@ -31,6 +31,7 @@ pub fn read_step_answer(result: &ResultMessage, trouble: Option<String>, is_savi
     Some(match answer.outcome {
         StepOutcome::Finished => StepEnding::Finished(answer.report),
         StepOutcome::Saved => StepEnding::Saved(Some(answer.note)),
+        StepOutcome::Waiting => StepEnding::Waiting(answer.note),
         StepOutcome::Stuck => StepEnding::Failed(format!("the agent is stuck: {}", answer.note.next)),
     })
 }
