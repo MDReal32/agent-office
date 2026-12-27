@@ -65,7 +65,9 @@ fn validate_project(name: &str, project: &ProjectConfig) -> Result<(), String> {
         ));
     }
     let field = |setting: &str| format!("work.projects.{name}.{setting}");
-    require_filled(&field("directory"), &project.directory)?;
+    if let Some(directory) = &project.directory {
+        require_filled(&field("directory"), directory)?;
+    }
     require_filled(&field("integration-branch"), &project.integration_branch)?;
     if project.base_branch.as_ref() == Some(&project.integration_branch) {
         return Err(format!(

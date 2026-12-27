@@ -16,7 +16,7 @@ This page is what a repository must provide to be an agent office workspace. Eve
 
 `agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, with a name people have in the company's country, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
-In an [office home](01-architecture.md#an-office-home) the config is the home's own `office.yml`, whose `multirepo` section names the project. The project is then the workspace: every other path here is relative to it, not to the home. A project's `.claude/office/office.yml` may not have that section.
+In an [office home](01-architecture.md#an-office-home) the config is the home's own `office.yml`, whose `multirepo` section names the project. The project is then the workspace: every other path here is relative to it, not to the home. A project's `.claude/office/office.yml` may not have that section. Each project under `work` works in the repository of its name in `repos/`, unless its `directory` says otherwise, and two projects in one repository are refused.
 
 ```yaml
 multirepo:
@@ -250,7 +250,8 @@ work:
   projects:
     # Letters, digits, - and _
     shop:
-      # The project's checkout, relative to the workspace's root. The office reads only where it was cloned from
+      # The project's checkout, relative to the workspace's root. The office reads only where it was cloned from.
+      # Default the workspace itself, and in an office home the repository of the project's name
       directory: .
       # What else the owner calls it
       also-called: [the shop, web shop]

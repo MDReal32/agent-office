@@ -110,6 +110,22 @@ mod tests {
     }
 
     #[test]
+    fn refuses_two_projects_of_a_home_in_one_repository() {
+        let home = tempfile::tempdir().unwrap();
+        fs::create_dir_all(home.path().join("repos/shop")).unwrap();
+        write(
+            &home.path().join(HOME_CONFIG_FILE),
+            &format!("multirepo:\n  main: repos/shop\n{CONFIG}work:\n  projects:\n    shop: {{}}\n    blog: {{}}\n"),
+        );
+
+        let error = find_office_layout(home.path()).unwrap_err().to_string();
+        assert!(error.contains("work.projects.blog.directory"), "{error}");
+
+        fs::create_dir_all(home.path().join("repos/blog")).unwrap();
+        assert!(find_office_layout(home.path()).is_ok());
+    }
+
+    #[test]
     fn opens_no_office_in_the_middle_of_a_migration() {
         let workspace = tempfile::tempdir().unwrap();
         write(&workspace.path().join(OFFICE_CONFIG_FILE), CONFIG);

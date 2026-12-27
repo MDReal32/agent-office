@@ -26,6 +26,7 @@ use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::talk::talk_service::TalkService;
 use crate::work::usage::usage_state::UsageState;
 use crate::work::usage::usage_watch_service::UsageWatchService;
+use crate::workspace::find_project_directory::find_project_directory;
 
 /// Wires the office's own work together, with a repository of its own for each project.
 pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::Error> {
@@ -48,7 +49,12 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
             let repository = ProjectRepository {
                 name: name.clone(),
                 config: config.clone(),
-                project_directory: sources.workspace_root.join(&config.directory),
+                project_directory: find_project_directory(
+                    &sources.office_root,
+                    &sources.workspace_root,
+                    name,
+                    config.directory.as_deref(),
+                ),
                 folder: sources.work_directory.join(name),
                 programs: sources.programs.clone(),
                 hub_lock: tokio::sync::Mutex::default(),

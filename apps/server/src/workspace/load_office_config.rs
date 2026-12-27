@@ -191,7 +191,7 @@ work:
                     projects: IndexMap::from([(
                         "shop".to_owned(),
                         ProjectConfig {
-                            directory: "../shop".to_owned(),
+                            directory: Some("../shop".to_owned()),
                             also_called: strings(&["the shop"]),
                             environment: BTreeMap::from([("API_URL".to_owned(), "http://localhost:4001".to_owned())]),
                             tasks: Some(TaskPlatformConfig::Clickup {

@@ -15,8 +15,8 @@ use super::worktree_mode::WorktreeMode;
 #[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
 pub struct ProjectConfig {
     /// The project's checkout, relative to the workspace's root. The office only reads where it is
-    /// cloned from and never works in it.
-    pub directory: String,
+    /// cloned from and never works in it. Without one, see `find_project_directory`.
+    pub directory: Option<String>,
     pub also_called: Vec<String>,
     /// The branch only the owner merges to; the remote's default branch without one.
     pub base_branch: Option<String>,
@@ -42,7 +42,7 @@ pub struct ProjectConfig {
 impl Default for ProjectConfig {
     fn default() -> Self {
         Self {
-            directory: ".".to_owned(),
+            directory: None,
             also_called: Vec::new(),
             base_branch: None,
             integration_branch: "agent-office/integration".to_owned(),
