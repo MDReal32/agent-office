@@ -11,6 +11,7 @@ use super::step_ending::StepEnding;
 use super::step_host::StepHost;
 use super::step_order::StepOrder;
 use super::step_run::StepRun;
+use super::summarize_report::summarize_report;
 use crate::claude::backup_model::BackupModel;
 use crate::claude::claude_error::ClaudeError;
 use crate::claude::claude_starter::ClaudeStarter;
@@ -61,10 +62,7 @@ impl StepDriverService {
         let (actor_id, work_id) = (run.actor_id.clone(), run.work_id.clone());
         let ending = self.converse(run, orders, on_session_id).await;
         let (status, summary) = match &ending {
-            StepEnding::Finished(report) => (
-                WorkFinishedStatus::Completed,
-                report["summary"].as_str().unwrap_or("Done.").to_owned(),
-            ),
+            StepEnding::Finished(report) => (WorkFinishedStatus::Completed, summarize_report(report)),
             StepEnding::Saved(_) => (WorkFinishedStatus::Stopped, "Saved, to go on later.".to_owned()),
             StepEnding::Waiting(_) => (WorkFinishedStatus::Stopped, "Waits for an answer.".to_owned()),
             StepEnding::LimitReached => (WorkFinishedStatus::Stopped, "The plan's limit is reached.".to_owned()),

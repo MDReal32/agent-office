@@ -8,7 +8,8 @@ use crate::work::repository::constants::PROTECTED_PATHS;
 
 /// The settings that hold an agent's commands in: they write only in the clone and the caches, outside the paths that
 /// aren't the agent's, read none of the `hidden` places, and reach only the hosts the project names.
-/// Claude Code runs no command it can't hold in.
+/// Claude Code runs no command it can't hold in. It adds no line about itself to a commit either: how the
+/// project writes its commits is the project's to say.
 pub fn build_sandbox_settings(access: &StepAccess, hidden: &[PathBuf], caches: &Path) -> Value {
     let text = |path: &Path| path.to_string_lossy().into_owned();
     let protected: Vec<String> = match &access.writes {
@@ -19,6 +20,7 @@ pub fn build_sandbox_settings(access: &StepAccess, hidden: &[PathBuf], caches: &
     let deny_read: Vec<String> = hidden.iter().map(|path| text(path)).collect();
 
     json!({
+        "attribution": { "commit": "", "pr": "", "sessionUrl": false },
         "sandbox": {
             "enabled": true,
             "failIfUnavailable": true,

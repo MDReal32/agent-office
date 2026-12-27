@@ -4,6 +4,7 @@ use super::constants::{APP_NOT_USED, NO_BUGS_NAMED, TEST_ROUND_LIMIT};
 use super::find_evidence_folder::find_evidence_folder;
 use super::find_test_phase::find_next_test_phase;
 use super::finish_platform_task::finish_platform_task;
+use super::has_open_dependency::has_open_dependency;
 use super::keep_test_files::keep_test_files;
 use super::list_screenshots::list_screenshots;
 use super::step_error::StepError;
@@ -140,7 +141,7 @@ async fn go_on(step: &StepScope<'_>, tested: &str, head: &str) -> Result<(), Ste
         .await?
         .iter()
         .any(|file| !is_under(file, &harmless));
-    if has_moved {
+    if has_moved || has_open_dependency(step.tools, step.task.id)? {
         step.tools.change_running(step.task.id, WorkTask::start_testing_anew)?;
         return Ok(step.repository.remove_clone(step.clone)?);
     }

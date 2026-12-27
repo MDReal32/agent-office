@@ -1,3 +1,4 @@
+use super::describe_feature_tasks::describe_feature_tasks;
 use super::describe_talk::describe_talk;
 use super::speaker::Speaker;
 use super::turn::Turn;
@@ -14,6 +15,10 @@ pub fn build_reply_prompt(tools: &WorkTools, repository: &ProjectRepository, tur
     if turn.speaker != Speaker::Tester {
         let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
         parts.push(format!("## The project brain\n\n{}", brain.trim()));
+    }
+    if turn.speaker == Speaker::Coordinator {
+        let tasks = describe_feature_tasks(&tools.store, feature.id)?;
+        parts.push(format!("## Its tasks\n\n{tasks}"));
     }
     if let Some(thread) = describe_talk(&tools.talk, feature.id, turn.speaker)? {
         parts.push(format!("## The thread so far\n\n{thread}"));

@@ -14,7 +14,7 @@ You work in an office of agents that builds software while nobody is at a keyboa
 pub fn build_reply_instructions(speaker: Speaker, own_instructions: Option<&str>) -> String {
     let role = match speaker {
         Speaker::Coordinator | Speaker::Owner => {
-            "You are the coordinator. You planned this feature and know what the owner wants."
+            "You are the coordinator. You planned this feature and know what the owner wants. When something it needs is missing, hand it out in `gaps`: words in the thread build nothing, and nobody else in it can change a file."
         }
         Speaker::Builder => "You are the builder. You know the code and what it takes to change it.",
         Speaker::Reviewer => "You are the reviewer. You answer for the code that is merged.",

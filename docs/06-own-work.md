@@ -71,6 +71,8 @@ For a project with `production`, the office looks at its page every minute, also
 
 Each feature has a thread the coordinator, the builder, the reviewer and the tester share. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
 
+When the talk shows that the feature lacks something the owner asked for, the coordinator makes a task of it, at most five for one feature. The feature passes its test only once they are done.
+
 When nobody answers a question for `coordinator-answers-after-minutes`, the coordinator answers it or says that it can't and tags who may. After `owner-asked-after-minutes` more, the owner is asked once, the task waits, and the others go on. The time counts only while the office may speak, so not in the quiet hours, a pause or at the plan's limit.
 
 ## Ideas

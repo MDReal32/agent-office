@@ -12,6 +12,9 @@ pub const TEST_ROUND_LIMIT: u32 = 6;
 /// How often the office looks whether alpha runs the commit under test.
 pub const ALPHA_POLL: i64 = 30;
 
+/// How many tasks the colleagues' talk may add to one feature.
+pub const GAP_LIMIT: usize = 5;
+
 pub const LOCAL_SITES: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
 /// The branch of a clone whose commits nobody keeps.

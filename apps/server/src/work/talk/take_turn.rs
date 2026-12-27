@@ -3,18 +3,25 @@ use super::build_reply_instructions::build_reply_instructions;
 use super::build_reply_prompt::build_reply_prompt;
 use super::constants::{REPLY_TOOLS, TURN_TRIES};
 use super::find_reading_folder::find_reading_folder;
+use super::gap::Gap;
 use super::reading_task::ReadingTask;
 use super::reply::Reply;
 use super::speaker::Speaker;
 use super::talk_message::TalkMessage;
 use super::turn::Turn;
+use crate::work::flow::add_gap_tasks::add_gap_tasks;
 use crate::work::flow::choose_step_agent::choose_step_agent;
 use crate::work::flow::work_tools::WorkTools;
 
 /// Has a colleague say what it has to say, or nothing, and ends its turn. It may only read.
 pub async fn take_turn(tools: &WorkTools, turn: &Turn) -> Result<(), String> {
     match ask_colleague(tools, turn).await {
-        Ok(reply) => keep_reply(tools, turn, reply).map_err(|error| error.to_string()),
+        Ok(mut reply) => {
+            let gaps = std::mem::take(&mut reply.gaps);
+            keep_reply(tools, turn, reply).map_err(|error| error.to_string())?;
+
+            hand_out(tools, turn, gaps).await
+        }
         Err(reason) => {
             count_failure(tools, turn).map_err(|error| error.to_string())?;
 
@@ -42,6 +49,21 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
     let answer = ask_reader(tools, repository, task).await?;
 
     serde_json::from_value(answer).map_err(|error| error.to_string())
+}
+
+/// Agreeing that something is missing changes nothing by itself: those who talk may only read.
+async fn hand_out(tools: &WorkTools, turn: &Turn, gaps: Vec<Gap>) -> Result<(), String> {
+    let Some(repository) = tools
+        .repositories
+        .get(&turn.feature.project)
+        .filter(|_| turn.speaker == Speaker::Coordinator && !gaps.is_empty())
+    else {
+        return Ok(());
+    };
+
+    add_gap_tasks(tools, repository, turn.feature.id, gaps)
+        .await
+        .map_err(|error| format!("what is missing couldn't be handed to a builder: {error:?}"))
 }
 
 /// Nobody speaks to a question that was closed meanwhile.

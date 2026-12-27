@@ -175,6 +175,7 @@ async fn denies_a_tool_call_that_needs_approval_and_shows_who_asked() {
                 tool_name: "Bash".to_owned(),
                 input: json!({ "command": "git push" }),
                 agent_id: None,
+                decision_reason: None,
             },
         )
         .await;

@@ -279,6 +279,7 @@ async fn lets_only_the_writer_change_what_its_entry_allows() {
         tool_name: "Write".to_owned(),
         input: json!({ "file_path": office.workspace.path().join(".claude/agents/legal.md") }),
         agent_id: None,
+        decision_reason: None,
     };
     let claude = &office.chat.office.claude;
 

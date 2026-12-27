@@ -24,6 +24,9 @@ pub struct WorkTask {
     pub depends_on: Vec<i64>,
     /// Whether the tester found it, so it goes before new tasks.
     pub is_bug: bool,
+    /// Whether the colleagues found it missing while they talked.
+    #[serde(default)]
+    pub is_gap: bool,
     pub priority: i64,
     /// How often in a row it failed.
     pub failures: u32,
@@ -72,6 +75,7 @@ impl WorkTask {
             acceptance: Vec::new(),
             depends_on: Vec::new(),
             is_bug: false,
+            is_gap: false,
             priority: 0,
             failures: 0,
             had_last_try: false,

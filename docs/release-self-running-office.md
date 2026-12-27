@@ -30,12 +30,14 @@ None: alpha doesn't exist for this project, and the new part shows itself in Dis
 ## What was tried
 
 - **On a real Discord server:** both bots connected, and made the channels and roles. A direct message got one answer and appeared once in the office; a message and a picture from the office appeared in Discord. An idea was rejected with its button, and its post was tagged and closed. A second start made nothing twice.
+- **With real agents, on the smaller model:** three small features of a throwaway shop, each from one line to the release pull request without a person. GitHub was a stand-in. The first showed that agents took one refused command for a ban on all commands, so its tester needed three tries, and that a gap the agents agreed on in their thread was built by nobody. Both were put right, and the next two features passed at the first try, in about two minutes each. The coordinator understood plain sentences, split a line into two features, and kept its one message up to date.
 - **With scripted agents, real git and stand-ins for GitHub and Discord:** a feature from one line to its release pull request; pausing at 85 % also when the agent doesn't react; going on after the reset; a restart in the middle; a task that keeps failing; a builder who tries to change the tester's tests; strangers who write to the bot; Discord being away.
 - **In a browser:** the page with its chat, agents, rooms, templates and brief, on wide and narrow screens. Other agents tried to break it, and what they found was fixed.
 
 ## Known risks, and what wasn't checked
 
-- No feature was built from start to end by real models yet: the weekly limit was used up. Begin with a small feature in a project that doesn't matter much.
+- Real agents have built only tiny features yet, and never against the real GitHub. Begin with a small feature in a project that doesn't matter much.
+- The agents' handing out of what they find missing was tried with scripted agents only.
 - Alpha, phones, ClickUp and Linux weren't tried for real.
 - The office notices that production is down only while it runs itself.
 - The rest is in [what is blocked](blocked.md).

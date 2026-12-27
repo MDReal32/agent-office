@@ -62,7 +62,13 @@ pub async fn settle_build(step: &StepScope<'_>) -> Result<(), StepError> {
             &mut feature.red_flags,
             report.red_flags.iter().cloned().chain(find_red_flags(&files)),
         );
-        add_new(&mut feature.risks, report.not_verified.iter().cloned());
+        add_new(
+            &mut feature.risks,
+            report
+                .not_verified
+                .iter()
+                .map(|unchecked| format!("The builder left this to the tests: {unchecked}")),
+        );
     })?;
     step.tools.change_running(task.id, |task| {
         task.builder_session_id = task.session_id.take();

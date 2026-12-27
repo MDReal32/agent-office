@@ -1,7 +1,9 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::gap::Gap;
 use super::speaker::Speaker;
+use crate::work::flow::constants::GAP_LIMIT;
 
 /// What a colleague says when it is asked.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -11,6 +13,9 @@ pub struct Reply {
     pub to: Option<Speaker>,
     #[serde(default)]
     pub is_answer: bool,
+    /// What the feature still lacks. Only the coordinator, who knows what was asked for, names any.
+    #[serde(default)]
+    pub gaps: Vec<Gap>,
 }
 
 impl Reply {
@@ -20,7 +25,7 @@ impl Reply {
             .filter(|colleague| *colleague != speaker)
             .collect();
 
-        json!({
+        let mut schema = json!({
             "type": "object",
             "additionalProperties": false,
             "required": ["text", "is_answer"],
@@ -39,6 +44,16 @@ impl Reply {
                     "description": "Whether whoever asked can go on with this. Not knowing, or passing it on to somebody else, is no answer."
                 }
             }
-        })
+        });
+        if speaker == Speaker::Coordinator {
+            schema["properties"]["gaps"] = json!({
+                "type": "array",
+                "maxItems": GAP_LIMIT,
+                "items": Gap::schema(),
+                "description": "What this feature must still get to do what the owner asked for, once you made sure of it. A builder gets each as a task before the feature is released. Leave out what is among its tasks already, what nobody asked for and what is only a matter of taste."
+            });
+        }
+
+        schema
     }
 }

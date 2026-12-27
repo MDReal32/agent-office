@@ -352,3 +352,77 @@ async fn reminds_an_agent_that_ends_with_its_question_open() {
     assert!(closed.iter().all(|question| !question.is_open()));
     assert!(office.remote(&["show", BRAIN]).contains("They stay."));
 }
+
+/// The coordinator finds something missing once, however often it is asked.
+fn finds_a_gap() -> Option<Value> {
+    Some(json!({
+        "text": "It isn't fit for phones yet.",
+        "to": "tester",
+        "is_answer": true,
+        "gaps": [{
+            "title": "Fit the page to phones",
+            "description": "The page has no viewport.",
+            "acceptance": "It is readable at 360 pixels.",
+        }],
+    }))
+}
+
+async fn wait_for_word(turn: &ScriptedTurn, word: &str) {
+    for _ in 0..200 {
+        if turn.use_thread_tool("read_thread", json!({})).await.contains(word) {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    panic!("nobody said “{word}”");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn builds_what_the_coordinator_finds_missing_before_the_feature_passes() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            match turn.step() {
+                "test" => {
+                    turn.use_thread_tool("say", json!({ "text": "Is it fit for phones?", "to": "coordinator" }))
+                        .await;
+                    wait_for_word(&turn, "It isn't fit for phones yet.").await;
+
+                    play_good_agent(turn).await
+                }
+                "reply" => {
+                    assert!(is_the(&turn, "coordinator"));
+                    assert!(turn.prompt.contains("- Keep the list: done"), "{}", turn.prompt);
+
+                    finds_a_gap()
+                }
+                _ => play_good_agent(turn).await,
+            }
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+
+    office.work_until(|office| office.has_passed(id)).await;
+
+    let steps: Vec<_> = office
+        .claude
+        .steps()
+        .into_iter()
+        .filter(|step| *step != "reply")
+        .collect();
+    assert_eq!(
+        steps,
+        ["learn", "plan", "build", "review", "test", "build", "review", "test"]
+    );
+    let gap = office.task("Fit the page to phones");
+    assert_eq!(gap.state, TaskState::Done);
+    assert_eq!(gap.acceptance, ["It is readable at 360 pixels."]);
+    let gaps = office.tasks().iter().filter(|task| task.is_gap).count();
+    assert_eq!(gaps, 1, "it is handed out once");
+    assert!(
+        office
+            .thread(id)
+            .contains(&("coordinator", "I made a task of it: Fit the page to phones".to_owned()))
+    );
+    assert!(office.told().is_empty(), "the owner hears nothing of it");
+}

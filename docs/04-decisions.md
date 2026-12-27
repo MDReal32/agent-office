@@ -202,6 +202,14 @@ The owner's specification for a self-running office and their later messages on 
 
 **Pictures go both ways, up to four a message and about 4 MB each**, as in the office's chat. Others are named as something the coordinator can't open. Pictures from threads and ideas reach only the coordinator.
 
+## 2026-12-27: What the first live features changed
+
+**A command Claude Code can't check stays refused, and the agent is told how to say it plainly.** The sandbox holds agents' commands in, yet Claude Code still asks a person about some, such as one that writes to a path in a variable. The office could have allowed those, since the sandbox would probably hold them too; that would weaken a check for no more than comfort. The refusal now gives the reason and says that other commands run, because agents took it for a ban on all of them.
+
+**What the talk finds missing becomes a task, and only the coordinator hands it out.** Those who answer in a thread may only read, so a gap they agreed on was released as it was. The coordinator knows what was asked for, and one who hands out keeps the same gap from being built twice. The feature passes its test only once these tasks are done. After five of them the rest goes into the release as a risk, so talk can't keep a feature open for ever.
+
+**Agents' commits name no tool.** Claude Code's own line about itself is turned off for them; how commits are written is the project's to say.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

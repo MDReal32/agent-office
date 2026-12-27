@@ -1,6 +1,7 @@
 //! From a task to a finished step: what is prepared for its agent, and what the office does with the
 //! answer.
 
+pub mod add_gap_tasks;
 pub mod add_merge_task;
 pub mod add_new;
 pub mod add_platform_tasks;
@@ -18,6 +19,7 @@ pub mod find_red_flags;
 pub mod find_test_phase;
 pub mod finish_platform_task;
 pub mod hand_to_alpha;
+pub mod has_open_dependency;
 pub mod interrupt_step;
 pub mod is_learned;
 pub mod keep_test_files;

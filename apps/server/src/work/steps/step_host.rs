@@ -11,6 +11,7 @@ use super::constants::{
     REFUSED_BROWSER_TOOLS,
 };
 use super::is_host_allowed::is_host_allowed;
+use super::refuse_tool::refuse_tool;
 use super::step_access::StepAccess;
 use super::write_scope::WriteScope;
 use crate::claude::claude_host::ClaudeHost;
@@ -54,7 +55,7 @@ impl StepHost {
         self.thread.as_ref().is_some_and(ThreadServer::has_open_question)
     }
 
-    fn decide(&self, tool: &str, input: Value) -> Decision {
+    fn decide(&self, tool: &str, input: Value, reason: Option<&str>) -> Decision {
         if let Some(browser_tool) = tool.strip_prefix(BROWSER_TOOL_PREFIX) {
             return self.decide_browser(browser_tool, input);
         }
@@ -80,9 +81,7 @@ impl StepHost {
                 self.check_inside(path.unwrap_or("."))?;
                 Ok(input)
             }
-            _ => Err(format!(
-                "{tool} isn't available in the office's unattended work. Nobody is there to allow it, so find another way inside your folder, or end with `stuck` and say what is missing."
-            )),
+            _ => Err(refuse_tool(tool, reason)),
         }
     }
 
@@ -177,7 +176,7 @@ impl StepHost {
 
 impl ClaudeHost for StepHost {
     fn decide_tool_use(&self, request: ToolUseRequest) -> BoxFuture<'static, ToolUseDecision> {
-        let decision = match self.decide(&request.tool_name, request.input) {
+        let decision = match self.decide(&request.tool_name, request.input, request.decision_reason.as_deref()) {
             Ok(updated_input) => ToolUseDecision::Allow { updated_input },
             Err(message) => ToolUseDecision::Deny { message },
         };
@@ -225,7 +224,7 @@ mod tests {
     }
 
     fn is_allowed(host: &StepHost, tool: &str, input: Value) -> bool {
-        host.decide(tool, input).is_ok()
+        host.decide(tool, input, None).is_ok()
     }
 
     #[test]
@@ -303,7 +302,8 @@ mod tests {
         assert_eq!(
             host.decide(
                 "mcp__browser__browser_take_screenshot",
-                json!({ "filename": "../../a.png", "fullPage": true })
+                json!({ "filename": "../../a.png", "fullPage": true }),
+                None
             ),
             Ok(json!({ "fullPage": true }))
         );

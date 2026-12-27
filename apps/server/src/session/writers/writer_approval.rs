@@ -91,6 +91,7 @@ mod tests {
                 tool_name: tool_name.to_owned(),
                 input,
                 agent_id: None,
+                decision_reason: None,
             })
             .await;
 
