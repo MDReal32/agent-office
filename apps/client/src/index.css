@@ -8,6 +8,22 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  /* A finger's double tap is for the office: it neither zooms the page nor selects a word. */
+  @media (pointer: coarse) {
+    html {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+  }
 }
 
 :root {

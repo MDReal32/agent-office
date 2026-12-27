@@ -30,12 +30,12 @@ export const ChatBubble = ({ entry, author, streaming = false }: ChatBubbleProps
         </span>
         {entry.imageIds && <ChatImages imageIds={entry.imageIds} />}
         {fromPerson && entry.text && (
-          <p className="whitespace-pre-wrap break-words rounded-xl bg-neutral-700 px-3 py-2 text-sm text-neutral-100">
+          <p className="select-text whitespace-pre-wrap break-words rounded-xl bg-neutral-700 px-3 py-2 text-sm text-neutral-100">
             {entry.text}
           </p>
         )}
         {!fromPerson && (entry.text || streaming) && (
-          <div className="min-w-0 max-w-full break-words rounded-xl bg-white/5 px-3 py-2 text-sm text-neutral-100">
+          <div className="min-w-0 max-w-full select-text break-words rounded-xl bg-white/5 px-3 py-2 text-sm text-neutral-100">
             <ChatMarkdown text={entry.text} />
             {streaming && (
               <span
