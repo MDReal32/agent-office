@@ -1,3 +1,6 @@
+use serde_norway::Value;
+
+use super::quote_plain_values::quote_plain_values;
 use super::split_markdown::SplitMarkdown;
 
 const FENCE: &str = "---";
@@ -36,8 +39,9 @@ pub fn split_frontmatter(markdown: &str) -> Result<SplitMarkdown<'_>, String> {
             continue;
         };
         let yaml = rest[..newline].strip_suffix('\r').unwrap_or(&rest[..newline]);
-        let frontmatter =
-            serde_norway::from_str(yaml).map_err(|error| format!("its frontmatter is not valid YAML: {error}"))?;
+        let frontmatter: Value = serde_norway::from_str(yaml)
+            .or_else(|error| serde_norway::from_str(&quote_plain_values(yaml)).map_err(|_| error))
+            .map_err(|error| format!("its frontmatter is not valid YAML: {error}"))?;
         let body_start = opening_length + newline + 1 + FENCE.len() + line_end;
 
         return Ok(SplitMarkdown {
@@ -67,6 +71,17 @@ mod tests {
 
         assert_eq!(split.frontmatter.unwrap()["name"].as_str(), Some("qa"));
         assert_eq!(split.body, "");
+    }
+
+    #[test]
+    fn reads_a_description_with_a_colon_as_claude_code_does() {
+        let split = split_frontmatter("---\nname: qa\ndescription: Sees all: pages, texts\n---\n").unwrap();
+
+        assert_eq!(
+            split.frontmatter.unwrap()["description"].as_str(),
+            Some("Sees all: pages, texts")
+        );
+        assert!(split_frontmatter("---\nname: [\n---\n").is_err());
     }
 
     #[test]

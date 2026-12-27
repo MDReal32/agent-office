@@ -26,6 +26,7 @@ pub mod person_frontmatter;
 pub mod person_look;
 pub mod place_agent;
 pub mod pull_request_link;
+pub mod quote_plain_values;
 pub mod read_frontmatter;
 pub mod read_person;
 pub mod read_workspace_agent;
