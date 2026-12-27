@@ -24,6 +24,7 @@ pub fn build_step_environment(
         ("YARN_CACHE_FOLDER", "yarn-cache"),
         ("PIP_CACHE_DIR", "pip"),
         ("GOMODCACHE", "go"),
+        ("CARGO_HOME", "cargo"),
     ] {
         environment.insert(variable.to_owned(), caches.join(folder).to_string_lossy().into_owned());
     }
@@ -57,6 +58,7 @@ mod tests {
 
         assert_eq!(environment.get("API_URL").unwrap(), "http://localhost:4000");
         assert_eq!(environment.get("YARN_CACHE_FOLDER").unwrap(), "/caches/yarn-cache");
+        assert_eq!(environment.get("CARGO_HOME").unwrap(), "/caches/cargo");
         assert_eq!(environment.get("NODE_USE_ENV_PROXY").unwrap(), "1");
     }
 }

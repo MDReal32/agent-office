@@ -230,6 +230,8 @@ The owner's specification for a self-running office and their later messages on 
 
 **Yarn leaves out the files the sandbox refuses, as npm does.** Some packages ship settings of an editor or an agent, such as `.idea`, which Claude Code's sandbox never lets a command write, wherever they are. npm warns and goes on; Yarn stops the whole install. A small plugin beside the settings file above the clones has Yarn go on too and say how many files it left out. It covers only those names and only inside `node_modules`; every other refusal still stops the install, and the sandbox is as strict as before. Installing outside the sandbox lost, because a package's scripts would run there.
 
+**Rust's crates have a cache of the office's own too.** Cargo keeps them in the owner's home, where an agent can't write, so a crate that wasn't on the machine yet couldn't be added. Agents don't read the owner's crates.io token either.
+
 **`~/.yarnrc.yml` stays readable, and the docs warn of it.** It can hold a token, but Yarn stops when it may not read the file, so hiding it would stop every project that uses Yarn.
 
 **A project may name harmless variables in `office.yml`.** Some projects can't even be built without a few addresses. Reading them from the project's `.env` would have handed agents its secrets.

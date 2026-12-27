@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::claude::find_claude_config_directory::find_claude_config_directory;
 use crate::settings::environment::Environment;
 
-const HIDDEN_IN_HOME: [&str; 12] = [
+const HIDDEN_IN_HOME: [&str; 13] = [
     ".ssh",
     ".aws",
     ".azure",
@@ -14,6 +14,7 @@ const HIDDEN_IN_HOME: [&str; 12] = [
     ".gnupg",
     ".netrc",
     ".npmrc",
+    ".cargo/credentials.toml",
     ".git-credentials",
     ".agent-office/offices",
 ];
