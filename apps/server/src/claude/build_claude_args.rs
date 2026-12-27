@@ -4,7 +4,8 @@ use super::claude_session_options::ClaudeSessionOptions;
 use super::constants::{PERMISSION_PROMPT_TOOL, STREAM_JSON};
 
 /// Claude Code's command line for a session the office drives over stdin and stdout, in the order the
-/// Agent SDK gives the same options.
+/// Agent SDK gives the same options. A session that reads no settings doesn't get the account's own
+/// connectors either, which come with every session otherwise and cost far more than the prompt.
 pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
     let mut args: Vec<String> = [
         "--output-format",
@@ -55,7 +56,7 @@ pub fn build_claude_args(options: &ClaudeSessionOptions) -> Vec<String> {
         );
     }
     args.push(format!("--setting-sources={}", options.setting_sources.join(",")));
-    if options.is_one_off || !options.program_servers.is_empty() {
+    if options.is_one_off || options.setting_sources.is_empty() || !options.program_servers.is_empty() {
         args.push("--strict-mcp-config".to_owned());
     }
     if options.is_one_off {
@@ -152,6 +153,14 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn leaves_the_accounts_connectors_out_of_a_session_without_settings() {
+        let args = build_claude_args(&ClaudeSessionOptions::default());
+
+        assert!(args.contains(&"--strict-mcp-config".to_owned()));
+    }
+
     #[test]
     fn starts_the_sessions_own_mcp_servers_and_no_others() {
         let options = ClaudeSessionOptions {
