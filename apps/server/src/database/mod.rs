@@ -8,6 +8,7 @@ pub mod migrations;
 pub mod office_database;
 pub mod open_database;
 pub mod open_office_database;
+pub mod open_unmigrated_database;
 pub mod restrict_file_to_owner;
 pub mod restrict_to_owner;
 pub mod run_in_transaction;
