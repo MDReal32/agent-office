@@ -31,7 +31,7 @@ pub const MAYBE_THERE_BY_NOW: &str = "This was found missing while other tasks o
 
 pub const CHECKS_NOT_RUN: &str = "You approved the change, but the project's checks didn't run, and reading alone doesn't merge anything. Find a way to run them. If there is none, end with the same answer and say in `checks_not_run` exactly what fails.";
 
-pub const APP_NOT_USED: &str = "You reported a pass without using the app itself. Work the feature in the app as a person would, then answer again. Only when it gives a person nothing to press, type or choose, open it in the browser and say in `only_to_look_at` what you saw.";
+pub const APP_NOT_USED: &str = "You reported a pass without using the app itself. Work the feature in the app as a person would, then answer again. Or, when it gives a person nothing to press, type or choose, such as a text on a page: open it in the browser and write what you saw there into `only_to_look_at`, which you left empty.";
 
 pub const NO_BUGS_NAMED: &str = "You didn't pass the feature, but named no bug. Report each bug with its steps, what you expected and what happened.";
 

@@ -295,7 +295,7 @@ work:
         API_URL: http://localhost:{port+1}
       # How to start the app on this machine, in words or commands, and where it opens; default none.
       # `{port}` and `{port+1}` to `{port+9}` are ports that only the agent at work has, here and in
-      # `environment`
+      # `environment`. `PORT` is `{port}` unless `environment` or the front of `start` sets it
       app:
         start: yarn install && yarn dev --port {port}
         url: http://localhost:{port}

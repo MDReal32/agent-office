@@ -13,7 +13,7 @@ pub fn refuse_tool(tool: &str, reason: Option<&str>) -> String {
         .unwrap_or_default();
 
     format!(
-        "Only this one command was refused, because it needs a person's OK and nobody is there{why}. Other commands run. Say the same in simple commands, one at a time, with paths written out instead of variables, and without a `( … )` group or a loop. Write files with the Write tool, and start a server as a command of its own with `run_in_background`."
+        "Only this one command was refused, because it needs a person's OK and nobody is there{why}. Other commands run. Say the same in simple commands, one at a time, with paths written out instead of variables, without a `NAME=value` in front, and without a `( … )` group or a loop. Write files with the Write tool, and start a server as a command of its own with `run_in_background`."
     )
 }
 

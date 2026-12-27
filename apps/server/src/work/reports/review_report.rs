@@ -41,7 +41,7 @@ impl ReviewReport {
                 },
                 "red_flags": texts_schema("What touches signing in, payments, stored data or permissions."),
                 "summary": { "type": "string" },
-                "checks_not_run": { "type": "string", "description": "What kept you from running the project's type check, linter, build or unit tests, with the error. Empty when they ran or the project has none; end-to-end tests are the tester's." }
+                "checks_not_run": { "type": "string", "description": "What kept you from running the project's type check, linter, build or unit tests, with the error. Empty when the project has none or they ran, also when they ran in another way than its own command or on another port; end-to-end tests are the tester's, and one that fails because no server runs is no check that didn't run." }
             }
         })
     }

@@ -78,6 +78,10 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **The office ships HR, and setup writes it into the workspace.** HR's agent file lives in this repository, in `apps/server/starting-agents`, and setup writes it into the workspace's agents folder, leaving an agent file of the same name that is already there as it is. From then on the copy is the workspace's own: it sits at a desk by its department like any other agent, and the page edits it like any other. HR doesn't write files; it opens its drafts in the founders' editor with the office's `propose_agent` tool, and they save them from the page. A built-in HR the office runs from its own copy lost because Claude Code only knows agents from the workspace's files, and a team can't adapt an agent it can't edit.
 
+## 2026-12-27: an agent's port is set for it
+
+**`PORT` is set to the first of an agent's own ports, for every command it runs.** Claude Code asks a person before a command that sets a variable in front, such as `PORT=4000 npm start`, and in unattended work nobody answers. In the runs with two projects agents could not start the app on their own port, and features were parked for it. The variables a project's `app.start` sets in front are taken off and set the same way. Allowing such commands lost: it would loosen a check to get what the office can simply give.
+
 ## 2026-12-27: the office ships a coordinator, and nobody it ships has a fixed look
 
 **The coordinator's role is an agent file like any other.** Setup writes it beside HR's, named by `coordinator.agent`, so a workspace has a coordinator that knows its job from the first start and a team can change it. An office home gets the master coordinator's role instead: it talks with the owner and passes each instruction to the coordinator of the repository it is for. How a coordinator talks and what the office doesn't let it do stay in the office, since they hold everywhere.

@@ -195,7 +195,7 @@ fn describe_ports(first: u16) -> String {
     let last = first + PORTS_PER_STEP - 1;
 
     format!(
-        "Ports {first} to {last} are yours alone. Start every server on one of them, also where the project names another port, and open it there: other agents run their own copies at the same time, and what answers on another port isn't your work. Only when a server can't be told its port, use the one it has, if nothing listens there yet, and say so in your note."
+        "Ports {first} to {last} are yours alone, and `PORT` is set to one of them for every command you run. A command of yours can't set a variable itself: leave out a `NAME=value` in front, and let a server or a test you write read `PORT`, or take any free port. Start every server on one of them, also where the project names another port, and open it there: other agents run their own copies at the same time, and what answers on another port isn't your work. Only when a server can't be told its port, use the one it has, if nothing listens there yet, and say so in your note."
     )
 }
 
@@ -250,9 +250,9 @@ mod tests {
         let prompt = write(TaskPhase::TestLocally);
 
         assert!(prompt.contains("People keep things for later."));
-        assert!(
-            prompt.contains("yarn start. It opens at `http://localhost:4000`. Ports 20010 to 20019 are yours alone.")
-        );
+        assert!(prompt.contains(
+            "yarn start. It opens at `http://localhost:4000`. Ports 20010 to 20019 are yours alone, and `PORT` is set"
+        ));
         assert!(!prompt.contains("drawer"));
         assert!(!prompt.contains("R1"));
     }
