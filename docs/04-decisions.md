@@ -236,6 +236,30 @@ The owner's specification for a self-running office and their later messages on 
 
 **A project without a remote waits.** Git can't add a submodule without an address, and a made-up one would break every clone of the home. The next start after a commit of the project is on its remote adds it. The home writes down the last commit the remote has, not the checked-out one, which may be only on this machine.
 
+## 2026-12-27: Several projects work at once
+
+**One office, one limit, a queue for each project.** The project the owner wrote about last goes first, but never twice in a row while another has work, so no project starves. One the owner puts first stays there until they say otherwise. There is no "last": holding a project says the same more clearly.
+
+**A held project finishes its save, not its task.** Its running agents write their handoffs and stop, and its talk waits. The owner's word on an idea and a release that was already merged still count, since those are the owner's own. When the whole office resumes, a held project stays on hold, and the coordinator says so.
+
+**From 80 % no run starts at all.** The next step of a task counts as new too; letting begun tasks run through all their steps would have passed 85 % on the way. The smaller office from 70 % on stays.
+
+**A project's work never pushes another's out.** When one project has all the places, another's waits until a run ends. Stopping an agent for it would cost what the agent has read.
+
+**Every run ends with a handoff, and none goes on with an old session.** A long session costs more with every turn and is lost with its machine; a note and git aren't. Handoffs are kept for each role of a task, because a reviewer who reads the builder's words judges the words. A run is told to save after thirty minutes, and after forty such runs on one step the owner is asked.
+
+**The summary of ten handoffs is checked in code.** The run that writes it has no tools, and one that names no failed attempt although the handoffs do is refused. Without failures in it, the next agent would try them all again.
+
+**`worktrees` means clones.** A git worktree writes into the `.git` of the repository it comes from, which every agent could then change. The name stays, since it is what people know. `off` gives a project one agent at a time.
+
+**A merged task's folder goes only when nothing in it can be lost.** Anything uncommitted, or a commit the remote doesn't have, keeps it, and the task's thread says so.
+
+**Ports are handed out, not enforced.** Claude Code's sandbox has no limit for them. Each agent gets ten of its own, and `{port}` in `office.yml` puts them where the project needs them.
+
+**An agent can't even read another project.** Its file tools are held to its own folder, and the sandbox hides the other projects and their agents' folders from its commands. The account's connectors are kept out of these sessions as well: they reach far beyond the repository, and each session paid for reading what they offer.
+
+**A project's part of the usage is counted in what its runs cost.** The plan's percentages don't say who used them, and tokens weigh differently from model to model. Claude Code's own amount for each run weighs them already. It is shown as a part of the whole, not as money, since a plan isn't paid by the run.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

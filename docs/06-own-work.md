@@ -50,6 +50,23 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 
 Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
 
+The limits are one for the whole office. What each project took of them is shown as its part of what the office's own work cost in the last seven days, in the amounts Claude Code gives for each run. A run that was cut off before its first answer isn't counted, since Claude Code says nothing of it.
+
+## On the page
+
+The Work panel shows every project of `work`, or one of them, with its open features, their tasks and the ideas that wait for a decision. Each project has one state:
+
+| State             | Meaning                                                            |
+| ----------------- | ------------------------------------------------------------------ |
+| Working           | An agent is at work in it                                          |
+| Paused            | The owner put it, or the whole office, on hold                     |
+| Waiting for limit | It has work, and the plan has no room or its usage isn't known yet |
+| Waiting           | Its work waits for its turn, an answer or a deployment             |
+| Blocked           | Every task it has left waits for the owner                         |
+| Idle              | It has nothing to do                                               |
+
+The panel only shows. What is to be done, held or put first is said to the coordinator.
+
 ## Folders and ports
 
 `worktrees` decides where a project's tasks are worked on:
