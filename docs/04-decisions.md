@@ -258,6 +258,12 @@ The owner's specification for a self-running office and their later messages on 
 
 **An agent can't even read another project.** Its file tools are held to its own folder, and the sandbox hides the other projects and their agents' folders from its commands. The account's connectors are kept out of these sessions as well: they reach far beyond the repository, and each session paid for reading what they offer.
 
+**What an agent may not read it may not write either.** The first real run showed why: Claude Code's sandbox always lets commands write in its own temporary folder, and a project that lay in there got a line from another project's agent, although reading it was refused.
+
+**In an office home a project works in the repository of its name.** Before, one without a `directory` worked in the main repository without a word, and two projects pushed into one remote. Two that would still share a repository are refused at the start.
+
+**A feature with nothing to press passes on being looked at.** The tester must have opened it in the browser and say what was there. A click was asked for before, so a text on a page or an address that answers could never pass.
+
 **A project's part of the usage is counted in what its runs cost.** The plan's percentages don't say who used them, and tokens weigh differently from model to model. Claude Code's own amount for each run weighs them already. It is shown as a part of the whole, not as money, since a plan isn't paid by the run.
 
 ## Open questions
