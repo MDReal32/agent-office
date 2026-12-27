@@ -151,6 +151,7 @@ export const RosterPanel = ({
           />
           <AgentList
             agents={roster.agents}
+            coordinator={roster.coordinator}
             canEdit={keeper.superadmin}
             prompt={
               <AgentPrompt

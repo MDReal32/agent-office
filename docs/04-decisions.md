@@ -325,3 +325,7 @@ The owner's specification for a self-running office and their later messages on 
 **A touch screen selects no text but the chat's.** A double tap selected the whole picture of the office. Text can still be selected in the chat and in fields, and everywhere with a mouse but in the picture.
 
 **The page writes times and numbers as the device's language does, in English texts.** Clock, weekday, percent, thousands and dollars follow the phone. Translations can come later without touching this, and the page still says it is English, so a browser offers a right translation.
+
+**HR and the coordinator are system agents.** The office can't work without them, so the page marks them and offers no way to remove them, and the server refuses it. Both can be changed like any agent.
+
+**An agent file is read the way Claude Code reads it.** A description such as `What people see: pages, texts` isn't valid YAML without quotes, but Claude Code takes it, so many agent files have one. The office left such an agent out, and a coordinator never gave it a task.

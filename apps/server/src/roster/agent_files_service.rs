@@ -113,9 +113,10 @@ impl AgentFilesService {
         Ok(agent)
     }
 
+    /// Refuses the office's system agents, without which it can't work: HR and the coordinator.
     pub fn remove(&self, agent_id: &str) -> Result<(), HttpException> {
         let _edit = self.start_edit()?;
-        if agent_id == HR_AGENT_ID {
+        if agent_id == HR_AGENT_ID || agent_id == self.coordinator {
             return Err(agent_built_in(agent_id));
         }
         std::fs::remove_file(self.find(agent_id)?.path).map_err(internal_server_error)?;

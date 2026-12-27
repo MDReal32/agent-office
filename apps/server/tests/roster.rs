@@ -493,6 +493,27 @@ async fn keeps_hr_which_is_built_in_and_can_be_changed_but_not_removed() {
 }
 
 #[tokio::test]
+async fn keeps_the_coordinator_which_can_be_changed_but_not_removed() {
+    let office = RosterOffice::start().await;
+    let coordinator = office.send(Method::GET, "/roster", None).await.1["coordinator"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let file = format!(".claude/agents/{coordinator}.md");
+    office.write_file(
+        &file,
+        &format!("---\nname: {coordinator}\ndescription: Plans.\n---\n\nPlan.\n"),
+    );
+
+    let (status, _) = office
+        .send(Method::DELETE, &format!("/roster/agents/{coordinator}"), None)
+        .await;
+
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(office.has_file(&file));
+}
+
+#[tokio::test]
 async fn refuses_an_agent_that_exists_takes_the_coordinator_name_or_an_office_desk() {
     let office = RosterOffice::start().await;
     let bearded = with(
