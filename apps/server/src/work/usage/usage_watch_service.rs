@@ -5,20 +5,15 @@ use serde_json::Value;
 
 use super::allowance::Allowance;
 use super::constants::{
-    FAILED_READING_PAUSE, PAUSED_RECHECK_AGE, PROBE_MODEL, PROBE_PROMPT, READING_MAX_AGE, READING_REFRESH_AGE,
-    UNKNOWN_LIMIT_PAUSE,
+    FAILED_READING_PAUSE, PAUSED_RECHECK_AGE, READING_MAX_AGE, READING_REFRESH_AGE, UNKNOWN_LIMIT_PAUSE,
 };
 use super::decide_allowance::decide_allowance;
 use super::find_resume_time::find_resume_time;
 use super::note_plan_limits::note_plan_limits;
 use super::note_rate_limit_event::note_rate_limit_event;
 use super::usage_state::UsageState;
-use crate::claude::claude_error::ClaudeError;
-use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::claude::claude_starter::ClaudeStarter;
-use crate::claude::messages::claude_message::ClaudeMessage;
-use crate::claude::one_off_host::OneOffHost;
-use crate::claude::user_message::user_message;
+use crate::limits::ask_for_one_word::ask_for_one_word;
 use crate::limits::constants::LIMITS_TIMEOUT;
 use crate::limits::limits_service::LimitsService;
 use crate::settings::environment::Environment;
@@ -41,6 +36,7 @@ pub struct UsageWatchService {
 
 impl UsageWatchService {
     pub fn note_event(&self, info: &Value) {
+        self.limits.note_event(info);
         note_rate_limit_event(&mut self.lock(), info, self.clock.now());
     }
 
@@ -105,34 +101,14 @@ impl UsageWatchService {
             .any(|window| window.is_none_or(|window| !window.is_current(now, max_age)))
     }
 
-    /// Has Claude say one word, since each answer comes with both windows, even one that has only just
-    /// started.
     async fn probe(&self) -> Result<(), String> {
-        tokio::time::timeout(LIMITS_TIMEOUT, self.ask_for_one_word())
+        let asked = ask_for_one_word(&self.claude, &self.workspace_root, &self.agent_environment);
+        let usage = tokio::time::timeout(LIMITS_TIMEOUT, asked)
             .await
             .map_err(|_| "Claude didn't answer in time".to_owned())?
-            .map_err(|error| error.to_string())
-    }
-
-    async fn ask_for_one_word(&self) -> Result<(), ClaudeError> {
-        let options = ClaudeSessionOptions {
-            cwd: self.workspace_root.to_path_buf(),
-            environment: self.agent_environment.as_ref().clone(),
-            model: Some(PROBE_MODEL.to_owned()),
-            tools: Some(Vec::new()),
-            system_prompt: Some(PROBE_PROMPT.to_owned()),
-            max_turns: Some(1),
-            is_one_off: true,
-            ..ClaudeSessionOptions::default()
-        };
-        let mut connection = self.claude.start(options, Arc::new(OneOffHost)).await?;
-        connection.session.send_prompt(user_message(PROBE_PROMPT, &[]))?;
-        while let Some(received) = connection.messages.recv().await {
-            match received?.message {
-                ClaudeMessage::RateLimitEvent(event) => self.note_event(&event.rate_limit_info),
-                ClaudeMessage::Result(_) => break,
-                _ => {}
-            }
+            .map_err(|error| error.to_string())?;
+        if let Some(usage) = usage {
+            self.note_event(&usage);
         }
 
         Ok(())

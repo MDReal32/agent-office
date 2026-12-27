@@ -36,6 +36,7 @@ pub struct FakeClaude {
     next_answers: Arc<Mutex<VecDeque<Value>>>,
     usage: Arc<Mutex<Value>>,
     usage_requests: Arc<AtomicUsize>,
+    usage_event: Arc<Mutex<Option<Value>>>,
     models: Arc<Mutex<Vec<String>>>,
 }
 
@@ -52,6 +53,7 @@ struct FakeSession {
     answer: Option<Value>,
     usage: Value,
     usage_requests: Arc<AtomicUsize>,
+    usage_event: Arc<Mutex<Option<Value>>>,
     models: Arc<Mutex<Vec<String>>>,
     is_changed: AtomicBool,
 }
@@ -85,6 +87,7 @@ impl FakeClaude {
                 answer,
                 usage: fake.usage.lock().unwrap().clone(),
                 usage_requests: fake.usage_requests.clone(),
+                usage_event: fake.usage_event.clone(),
                 models: fake.models.clone(),
                 is_changed: AtomicBool::new(false),
             };
@@ -123,6 +126,11 @@ impl FakeClaude {
     /// What every session started from now on answers when asked for the plan's usage.
     pub fn set_usage(&self, usage: Value) {
         *self.usage.lock().unwrap() = usage;
+    }
+
+    /// What comes with every answer about the plan's usage from now on.
+    pub fn set_usage_event(&self, event: Value) {
+        *self.usage_event.lock().unwrap() = Some(event);
     }
 
     pub fn usage_requests(&self) -> usize {
@@ -207,6 +215,9 @@ impl AgentSession for FakeSession {
                 "session_id": self.session_id,
             }));
             return Ok(());
+        }
+        if let Some(event) = self.usage_event.lock().unwrap().clone() {
+            self.say(event);
         }
         if let Some(answer) = &self.answer {
             self.say(json!({

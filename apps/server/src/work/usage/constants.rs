@@ -13,12 +13,5 @@ pub const UNKNOWN_LIMIT_PAUSE: i64 = 30 * 60;
 /// How often the office looks again while it is paused, since a limit may end early.
 pub const PAUSED_RECHECK_AGE: i64 = 30 * 60;
 
-/// The model the office asks for one word when a window can't be read any other way.
-pub const PROBE_MODEL: &str = "haiku";
-
-pub const PROBE_PROMPT: &str = "Answer with the word: ok";
-
-/// What Claude Code says of a window or a plan nothing more fits in.
-pub const REJECTED: &str = "rejected";
-
+/// What Claude Code says of a window or a plan that is almost full.
 pub const WARNED: &str = "allowed_warning";

@@ -317,3 +317,9 @@ The owner's specification for a self-running office and their later messages on 
 - **The command's name.** `agent-office` is a placeholder for the command; the package is `@agent-office/cli`.
 - **Signing and updates.** How the desktop app and the executable are signed for macOS and Windows, and how they update.
 - **The API contract.** Whether `@agent-office/api` ever gets published for clients outside this repository, or stays internal.
+
+## 2026-12-28: What the first evening on a phone changed
+
+**With a token, the limits are read from Claude's answers.** A sign-in by token may not ask for the plan's usage, so the page said that limits don't apply, and the office forgot what the agents' answers had told it and wouldn't have paused at 80% and 85%. Each answer comes with both windows, so the office keeps the newest one, and has Claude say one word when none is recent. A token whose answer brings no numbers counts as unknown, and nothing new starts, never as a plan without limits.
+
+**A touch screen selects no text but the chat's.** A double tap selected the whole picture of the office. Text can still be selected in the chat and in fields, and everywhere with a mouse but in the picture.

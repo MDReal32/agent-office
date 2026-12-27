@@ -7,3 +7,11 @@ pub const LIMITS_CACHE: Duration = Duration::from_secs(30);
 pub const IDLE_LIMITS_CACHE: Duration = Duration::from_mins(10);
 
 pub const LIMITS_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The model the office asks for one word when the limits can't be read any other way.
+pub const PROBE_MODEL: &str = "haiku";
+
+pub const PROBE_PROMPT: &str = "Answer with the word: ok";
+
+/// What Claude Code says of a window or a plan nothing more fits in.
+pub const REJECTED: &str = "rejected";

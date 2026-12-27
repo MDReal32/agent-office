@@ -1,8 +1,9 @@
 use serde_json::Value;
 
-use super::constants::{REJECTED, UNKNOWN_LIMIT_PAUSE, WARNED};
+use super::constants::{UNKNOWN_LIMIT_PAUSE, WARNED};
 use super::usage_state::UsageState;
 use super::window_level::WindowLevel;
+use crate::limits::constants::REJECTED;
 
 /// Takes over what a `rate_limit_event` says. A window it doesn't name stays as it was read before.
 /// The event of a plan without windows only counts once Claude warns or refuses.

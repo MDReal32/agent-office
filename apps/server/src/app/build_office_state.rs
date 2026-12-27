@@ -104,6 +104,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         claude: sources.claude.clone(),
         running: running.clone(),
         last_reading: tokio::sync::Mutex::default(),
+        last_event: std::sync::Mutex::default(),
     });
     let drafter = Arc::new(AgentDrafterService {
         workspace_root: workspace_root.clone(),
