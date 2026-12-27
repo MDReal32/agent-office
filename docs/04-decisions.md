@@ -228,6 +228,8 @@ The owner's specification for a self-running office and their later messages on 
 
 **The office tells Yarn and Node of the sandbox's proxy.** Claude Code names it in variables neither reads by itself, so no package could be installed. A settings file above the clones does it for Yarn without a change to the project, and a variable for Node. Letting commands out of the sandbox would have been simpler and is what the sandbox is there to prevent.
 
+**Yarn leaves out the files the sandbox refuses, as npm does.** Some packages ship settings of an editor or an agent, such as `.idea`, which Claude Code's sandbox never lets a command write, wherever they are. npm warns and goes on; Yarn stops the whole install. A small plugin beside the settings file above the clones has Yarn go on too and say how many files it left out. It covers only those names and only inside `node_modules`; every other refusal still stops the install, and the sandbox is as strict as before. Installing outside the sandbox lost, because a package's scripts would run there.
+
 **`~/.yarnrc.yml` stays readable, and the docs warn of it.** It can hold a token, but Yarn stops when it may not read the file, so hiding it would stop every project that uses Yarn.
 
 **A project may name harmless variables in `office.yml`.** Some projects can't even be built without a few addresses. Reading them from the project's `.env` would have handed agents its secrets.
@@ -300,7 +302,7 @@ The owner's specification for a self-running office and their later messages on 
 
 **A mistake in one repository's file doesn't stop the others.** That repository is left out and the coordinator says why when it comes up. Refusing to start lost, since one repository failing must never stop the rest.
 
-**A home that a migration made still has its project's settings in its own file.** It works as before, with one coordinator, until the migration writes the new shape.
+**A home that a migration made still has its project's settings in its own file.** It works as before, with one coordinator and the repository's people in the office. The migration writes the new shape once the page shows each repository's own people; before that, a migrated office would lose its rooms.
 
 ## Open questions
 
