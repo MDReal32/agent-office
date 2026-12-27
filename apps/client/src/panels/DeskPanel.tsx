@@ -13,7 +13,7 @@ interface DeskPanelProps {
 
 export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
   <section
-    className={`${FLOATING_CARD_CLASS} flex max-h-[min(45cqh,calc(100cqh-20.5rem))] beside:max-h-[min(45cqh,calc(100cqh-13rem))] min-h-0 w-full flex-col gap-3 overflow-y-auto p-4 beside:w-80`}
+    className={`${FLOATING_CARD_CLASS} flex max-h-[min(45cqh,calc(100cqh-23.75rem))] beside:max-h-[min(45cqh,calc(100cqh-16.25rem))] min-h-0 w-full flex-col gap-3 overflow-y-auto p-4 beside:w-80`}
   >
     <div className="flex items-start justify-between gap-2">
       <div className="wrap-anywhere">

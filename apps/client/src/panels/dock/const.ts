@@ -20,7 +20,7 @@ export const DOCK_CONTENT_HIDDEN_CLASS = "invisible opacity-0 duration-100";
  * the office page, which is shorter than the screen while a notice stands above it.
  */
 export const DOCK_SCROLL_CLASS =
-  "flex max-h-[calc(100cqh-17rem)] flex-col gap-4 overflow-y-auto p-4 beside:max-h-[min(80cqh,calc(100cqh-10rem))]";
+  "flex max-h-[calc(100cqh-20.25rem)] flex-col gap-4 overflow-y-auto p-4 beside:max-h-[min(80cqh,calc(100cqh-13.25rem))]";
 
 export const DOCK_FORM_HEIGHT_CLASS =
-  "h-[min(calc(100cqh-17rem),46rem)] beside:h-[min(80cqh,calc(100cqh-10rem),46rem)]";
+  "h-[min(calc(100cqh-20.25rem),46rem)] beside:h-[min(80cqh,calc(100cqh-13.25rem),46rem)]";

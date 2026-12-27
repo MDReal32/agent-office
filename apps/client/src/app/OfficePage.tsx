@@ -14,6 +14,7 @@ import { listOpenProposals } from "../panels/roster/proposals/list-open-proposal
 import { useWaitingProposals } from "../panels/roster/proposals/use-waiting-proposals";
 import { RosterDock } from "../panels/roster/RosterDock";
 import { StatusBar } from "../panels/StatusBar";
+import { WorkDock } from "../panels/work/WorkDock";
 import { formatPersonName } from "../scene/format-person-name";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
@@ -88,6 +89,11 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
             open={openDock === "brief"}
             change={office?.briefChange ?? null}
             onOpenChange={open => setOpenDock(open ? "brief" : null)}
+          />
+          <WorkDock
+            keeper={keeper}
+            open={openDock === "work"}
+            onOpenChange={open => setOpenDock(open ? "work" : null)}
           />
           {selectedDesk && openDock === null && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
         </div>
