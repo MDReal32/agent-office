@@ -22,23 +22,24 @@ const CHECKOUT_START_COMMAND: &str = "agent-office start";
 /// write anything: the settings, the starting agents, the office's plugin, and the office itself as a
 /// dev dependency when it runs from its npm package. Answers how to start the office.
 pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> Result<String, SetupError> {
-    let workspace = locate_workspace(prompter, &context.start_directory).await?;
-    let saved = read_workspace_settings(&workspace.root)?;
-    let answers = ask_settings(prompter, context, &saved, workspace.github_org.as_deref()).await?;
-    save_answers(prompter, &workspace, &answers).await?;
+    let located = locate_workspace(prompter, &context.start_directory).await?;
+    let saved = read_workspace_settings(&located.layout.database_file)?;
+    let answers = ask_settings(prompter, context, &saved, located.github_org.as_deref()).await?;
+    save_answers(prompter, &located, &answers).await?;
 
-    let config = load_office_config(&workspace.root)?;
-    let company = read_company_facts(&config, &workspace.root, context.time_zone.as_deref())
+    let config = load_office_config(&located.layout.config_file)?;
+    let workspace_root = &located.layout.workspace_root;
+    let company = read_company_facts(&config, workspace_root, context.time_zone.as_deref())
         .map_err(SetupError::StartingAgents)?;
     let agents_path = config.agents;
-    for (file_name, is_written) in write_starting_agents(&workspace.root.join(&agents_path), &company)? {
+    for (file_name, is_written) in write_starting_agents(&workspace_root.join(&agents_path), &company)? {
         if is_written {
             prompter.say(Tone::Success, &format!("Wrote {file_name} to {agents_path}"))?;
         } else {
             prompter.say(Tone::Info, &format!("Kept the workspace's own {file_name}"))?;
         }
     }
-    if enable_office_plugin(&workspace.root, &context.office_source)? {
+    if enable_office_plugin(workspace_root, &context.office_source)? {
         let said = format!("Enabled the office's plugin in {CLAUDE_SETTINGS_FILE}");
         prompter.say(Tone::Success, &said)?;
         let said = format!(
@@ -48,7 +49,7 @@ pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> 
     }
 
     let start_command = match context.office_source {
-        OfficeSource::Package => install_office_locally(prompter, &workspace.root, &context.environment).await?,
+        OfficeSource::Package => install_office_locally(prompter, workspace_root, &context.environment).await?,
         OfficeSource::Checkout(_) => {
             prompter.say(
                 Tone::Info,

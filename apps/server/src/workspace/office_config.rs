@@ -5,6 +5,7 @@ use super::assistant_config::AssistantConfig;
 use super::company_config::CompanyConfig;
 use super::coordinator_config::CoordinatorConfig;
 use super::default_agents_path::default_agents_path;
+use super::multirepo_config::MultirepoConfig;
 use super::sign_in_config::SignInConfig;
 use super::work_config::WorkConfig;
 use super::writer_config::WriterConfig;
@@ -14,6 +15,8 @@ use super::writer_config::WriterConfig;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OfficeConfig {
+    #[serde(default)]
+    pub multirepo: Option<MultirepoConfig>,
     #[serde(default = "default_agents_path")]
     pub agents: String,
     pub coordinator: CoordinatorConfig,

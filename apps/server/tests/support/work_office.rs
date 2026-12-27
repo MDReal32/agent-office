@@ -21,6 +21,7 @@ use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
 use agent_office::workspace::load_office_config::load_office_config;
+use agent_office::workspace::office_layout::OfficeLayout;
 use tempfile::TempDir;
 
 use super::constants::{OFFICE_CONFIG_FILE, TEST_WORKSPACE};
@@ -252,9 +253,9 @@ fn open(root: &Path, claude: &ScriptedClaude, github: &FakePullRequests, time: &
     let time = time.clone();
 
     build_office_state(OfficeStateSources {
-        config: load_office_config(&workspace_root).unwrap(),
+        config: load_office_config(&workspace_root.join(OFFICE_CONFIG_FILE)).unwrap(),
         settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
-        workspace_root,
+        layout: OfficeLayout::of_workspace(&workspace_root),
         database: open_office_database(&root.join("office.db")).unwrap(),
         github: GithubService::new("github.com").unwrap(),
         environment,

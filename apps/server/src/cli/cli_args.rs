@@ -13,4 +13,9 @@ pub struct CliArgs {
     /// Starts the office without opening it in the browser, for a server or a restart.
     #[arg(long)]
     pub no_open: bool,
+
+    /// Runs the office from a home that holds its repositories in folders of their own. It makes an empty
+    /// folder one, and asks before it moves a repository into one.
+    #[arg(long)]
+    pub multirepo: bool,
 }

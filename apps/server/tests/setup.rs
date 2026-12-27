@@ -4,6 +4,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use agent_office::database::constants::DATABASE_FILE_NAME;
 use agent_office::launch::read_workspace_settings::read_workspace_settings;
 use agent_office::settings::environment::Environment;
 use agent_office::settings::saved_settings::SavedSettings;
@@ -12,6 +13,7 @@ use agent_office::setup::office_source::OfficeSource;
 use agent_office::setup::run_setup::run_setup;
 use agent_office::setup::setup_context::SetupContext;
 use agent_office::setup::setup_error::SetupError;
+use agent_office::workspace::constants::OFFICE_CONFIG_FILE;
 use agent_office::workspace::load_office_config::load_office_config;
 use serde_json::{Value, json};
 use support::copy_test_workspace::copy_test_workspace;
@@ -180,7 +182,7 @@ async fn asks_again_for_a_github_app_github_refuses_then_saves_every_answer() {
         (SettingKey::ClaudeToken, "tok"),
     ];
     assert_eq!(
-        read_workspace_settings(workspace.path()).unwrap(),
+        read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap(),
         SavedSettings::from(expected.map(|(key, value)| (key, value.to_owned())))
     );
     let mode = std::fs::metadata(workspace.path().join("agent-office.db"))
@@ -210,7 +212,7 @@ async fn ignores_the_database_in_git_and_writes_hr_among_the_workspace_agents() 
 async fn changes_nothing_when_run_again_with_enter_only_and_names_an_overriding_variable() {
     let workspace = create_workspace();
     set_up(workspace.path(), &FIRST_ANSWERS).await.1.unwrap();
-    let saved = read_workspace_settings(workspace.path()).unwrap();
+    let saved = read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap();
     let is_database = |file: &(PathBuf, Vec<u8>)| file.0.to_string_lossy().contains("agent-office.db");
     let files = |directory: &Path| {
         read_tree(directory)
@@ -224,7 +226,10 @@ async fn changes_nothing_when_run_again_with_enter_only_and_names_an_overriding_
     let (prompter, ended) = set_up_from(workspace.path(), checkout(), &KEEP_ANSWERS, &overriding).await;
 
     ended.unwrap();
-    assert_eq!(read_workspace_settings(workspace.path()).unwrap(), saved);
+    assert_eq!(
+        read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap(),
+        saved
+    );
     assert_eq!(files(workspace.path()), before);
     assert!(prompter.has_said("Kept the workspace's own hr.md"));
     assert!(prompter.has_said("AGENT_OFFICE_URL is set in the environment and overrides the saved setting."));
@@ -238,7 +243,7 @@ async fn forgets_the_claude_token_once_the_owner_picks_the_machine_login() {
     let answers = ["", "", "", "", "", "This machine's", ""];
     set_up(workspace.path(), &answers).await.1.unwrap();
 
-    let saved = read_workspace_settings(workspace.path()).unwrap();
+    let saved = read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap();
     assert_eq!(saved[&SettingKey::ClaudeCredential], "login");
     assert_eq!(saved.get(&SettingKey::ClaudeToken), None);
 }
@@ -259,7 +264,7 @@ async fn creates_an_office_at_the_root_of_the_git_checkout_it_runs_in() {
         "No office here yet. Setup would make {} its workspace.",
         root.display()
     )));
-    let config = load_office_config(&root).unwrap();
+    let config = load_office_config(&root.join(OFFICE_CONFIG_FILE)).unwrap();
     assert_eq!(config.sign_in.github_org.as_deref(), Some("new-org"));
     assert!(root.join("agent-office.db").exists());
     assert!(root.join(".claude/agents/hr.md").exists());
@@ -468,7 +473,11 @@ async fn says_what_to_run_when_the_install_fails() {
 
     let error = ended.unwrap_err().to_string();
     assert!(error.contains("`npm install --save-dev /tmp/office.tgz`"), "{error}");
-    assert!(!read_workspace_settings(workspace.path()).unwrap().is_empty());
+    assert!(
+        !read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME))
+            .unwrap()
+            .is_empty()
+    );
 }
 
 #[tokio::test]
@@ -502,7 +511,7 @@ async fn saves_two_discord_bots_once_discord_accepts_them_and_forgets_them_again
     let (prompter, _) = set_up_with(&discord.address, workspace.path(), checkout(), &second, &environment).await;
     assert!(prompter.has_said("The manager isn't in that server. Let it in, then try again: https://discord.com/oauth2/authorize?client_id=102&scope=bot&permissions="));
     assert_eq!(
-        read_workspace_settings(workspace.path())
+        read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME))
             .unwrap()
             .get(&SettingKey::DiscordOwnerId),
         None
@@ -511,13 +520,13 @@ async fn saves_two_discord_bots_once_discord_accepts_them_and_forgets_them_again
     discord.server().lacks_manager = false;
     let (_, ended) = set_up_with(&discord.address, workspace.path(), checkout(), &second, &environment).await;
     ended.unwrap();
-    let saved = read_workspace_settings(workspace.path()).unwrap();
+    let saved = read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap();
     assert_eq!(
         SettingKey::DISCORD.map(|key| saved[&key].as_str()),
         ["42", SERVER, BOT_TOKEN, MANAGER_TOKEN]
     );
 
     set_up(workspace.path(), &answers(&["Without"])).await.1.unwrap();
-    let saved = read_workspace_settings(workspace.path()).unwrap();
+    let saved = read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap();
     assert!(SettingKey::DISCORD.iter().all(|key| !saved.contains_key(key)));
 }

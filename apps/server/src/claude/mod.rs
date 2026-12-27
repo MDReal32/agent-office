@@ -24,6 +24,7 @@ pub mod effort_level;
 pub mod ensure_claude_code;
 pub mod find_claude_config_directory;
 pub mod find_claude_executable;
+pub mod find_session_file;
 pub mod log_claude_errors;
 pub mod messages;
 pub mod one_off_host;

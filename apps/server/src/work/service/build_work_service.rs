@@ -53,7 +53,8 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
             (name.clone(), Arc::new(repository))
         })
         .collect::<indexmap::IndexMap<_, _>>();
-    let checkouts: Vec<&Path> = std::iter::once(sources.workspace_root.as_path())
+    let checkouts: Vec<&Path> = [sources.office_root.as_path(), sources.workspace_root.as_path()]
+        .into_iter()
         .chain(
             repositories
                 .values()

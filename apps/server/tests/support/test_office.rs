@@ -19,7 +19,9 @@ use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::work::clock::Clock;
+use agent_office::workspace::constants::OFFICE_CONFIG_FILE;
 use agent_office::workspace::load_office_config::load_office_config;
+use agent_office::workspace::office_layout::OfficeLayout;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request, header};
@@ -103,9 +105,9 @@ impl TestOffice {
         let claude = FakeClaude::default();
         let programs = FakePrograms::default();
         let state = build_office_state(OfficeStateSources {
-            config: load_office_config(&workspace_root).unwrap(),
+            config: load_office_config(&workspace_root.join(OFFICE_CONFIG_FILE)).unwrap(),
             settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
-            workspace_root,
+            layout: OfficeLayout::of_workspace(&workspace_root),
             database,
             github: GithubService::with_endpoints(github).unwrap(),
             environment,

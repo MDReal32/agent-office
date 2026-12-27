@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -22,29 +21,29 @@ use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::exceptions::workspace_unreadable::workspace_unreadable;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
-use crate::workspace::constants::OFFICE_CONFIG_FILE;
 use crate::workspace::load_office_config::load_office_config;
+use crate::workspace::office_layout::OfficeLayout;
 
 /// Adds, changes and removes the rooms in the workspace's `office.yml`, keeping the rest of the file,
 /// its comments included, as it was, and shows each change on the floor plan at once.
 #[derive(Debug)]
 pub struct OfficeRoomsService {
-    workspace_root: Arc<PathBuf>,
+    layout: Arc<OfficeLayout>,
     floor_plan_loader: Arc<FloorPlanLoaderService>,
     edits: Mutex<()>,
 }
 
 impl OfficeRoomsService {
-    pub fn new(workspace_root: Arc<PathBuf>, floor_plan_loader: Arc<FloorPlanLoaderService>) -> Self {
+    pub fn new(layout: Arc<OfficeLayout>, floor_plan_loader: Arc<FloorPlanLoaderService>) -> Self {
         Self {
-            workspace_root,
+            layout,
             floor_plan_loader,
             edits: Mutex::new(()),
         }
     }
 
     pub fn list(&self) -> Result<Vec<RosterRoom>, HttpException> {
-        let config = load_office_config(&self.workspace_root).map_err(workspace_unreadable)?;
+        let config = load_office_config(&self.layout.config_file).map_err(workspace_unreadable)?;
 
         Ok(config
             .rooms
@@ -146,11 +145,11 @@ impl OfficeRoomsService {
     }
 
     fn edit(&self, change: impl FnOnce(&Document) -> Result<(), HttpException>) -> Result<(), HttpException> {
-        let config_file = self.workspace_root.join(OFFICE_CONFIG_FILE);
-        let text = std::fs::read_to_string(&config_file).map_err(internal_server_error)?;
+        let config_file = &self.layout.config_file;
+        let text = std::fs::read_to_string(config_file).map_err(internal_server_error)?;
         let document = Document::from_str(&text).map_err(workspace_unreadable)?;
         change(&document)?;
-        std::fs::write(&config_file, document.to_string()).map_err(internal_server_error)?;
+        std::fs::write(config_file, document.to_string()).map_err(internal_server_error)?;
 
         self.floor_plan_loader.reload()
     }

@@ -4,7 +4,6 @@ use std::str::FromStr;
 use yaml_edit::{Document, Mapping};
 
 use super::setup_error::SetupError;
-use crate::workspace::constants::OFFICE_CONFIG_FILE;
 
 const SIGN_IN_KEY: &str = "sign-in";
 
@@ -12,13 +11,12 @@ const GITHUB_ORG_KEY: &str = "github-org";
 
 /// Sets the GitHub organization whose members may enter in the workspace's `office.yml`, keeping the
 /// rest of the file, its comments included, as it was.
-pub fn write_github_org(workspace_root: &Path, github_org: &str) -> Result<(), SetupError> {
-    let file = workspace_root.join(OFFICE_CONFIG_FILE);
+pub fn write_github_org(file: &Path, github_org: &str) -> Result<(), SetupError> {
     let unreadable = |problem: String| SetupError::Read {
-        file: file.clone(),
+        file: file.to_path_buf(),
         problem,
     };
-    let text = std::fs::read_to_string(&file).map_err(|error| unreadable(error.to_string()))?;
+    let text = std::fs::read_to_string(file).map_err(|error| unreadable(error.to_string()))?;
     let document = Document::from_str(&text).map_err(|error| unreadable(error.to_string()))?;
     let root = document
         .as_mapping()
@@ -32,8 +30,8 @@ pub fn write_github_org(workspace_root: &Path, github_org: &str) -> Result<(), S
         }
     }
 
-    std::fs::write(&file, document.to_string()).map_err(|error| SetupError::Write {
-        file: file.clone(),
+    std::fs::write(file, document.to_string()).map_err(|error| SetupError::Write {
+        file: file.to_path_buf(),
         problem: error.to_string(),
     })
 }
@@ -51,9 +49,9 @@ mod tests {
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, text).unwrap();
 
-        write_github_org(workspace.path(), github_org).unwrap();
+        write_github_org(&file, github_org).unwrap();
 
-        let config = load_office_config(workspace.path()).unwrap();
+        let config = load_office_config(&file).unwrap();
         assert_eq!(config.sign_in.github_org.as_deref(), Some(github_org));
         std::fs::read_to_string(file).unwrap()
     }

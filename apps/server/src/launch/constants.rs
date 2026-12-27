@@ -3,9 +3,6 @@ use std::time::Duration;
 /// How long a stopping office finishes the requests it is answering before it ends anyway.
 pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
-/// The folder of a workspace's running office, relative to the workspace's root.
-pub const RUN_DIRECTORY: &str = ".claude/office/run";
-
 pub const LOCK_FILE_NAME: &str = "lock";
 
 pub const PROCESS_ID_FILE_NAME: &str = "pid";

@@ -21,23 +21,30 @@ pub async fn save_answers(
     workspace: &LocatedWorkspace,
     answers: &SetupAnswers,
 ) -> Result<(), SetupError> {
+    let layout = &workspace.layout;
     if workspace.is_new {
-        create_office_config(&workspace.root)?;
+        create_office_config(&layout.config_file)?;
         prompter.say(Tone::Success, &format!("Created {OFFICE_CONFIG_FILE}"))?;
     }
     if workspace.github_org.as_deref() != Some(&answers.github_org) {
-        write_github_org(&workspace.root, &answers.github_org)?;
+        write_github_org(&layout.config_file, &answers.github_org)?;
         let said = format!("Set {} as the organization whose members may enter", answers.github_org);
         prompter.say(Tone::Success, &said)?;
     }
 
-    if ignore_in_git(&workspace.root, DATABASE_FILE_NAME, &DATABASE_IGNORE_LINES).await? {
+    if !layout.is_home() && ignore_in_git(&layout.root, DATABASE_FILE_NAME, &DATABASE_IGNORE_LINES).await? {
         let said = format!("Added {DATABASE_FILE_NAME} to the workspace's .gitignore");
         prompter.say(Tone::Success, &said)?;
     }
-    let file = workspace.root.join(DATABASE_FILE_NAME);
-    let (mut database, _) = open_database(&file).map_err(DatabaseError::from)?;
-    restrict_to_owner(&file)?;
+    let file = &layout.database_file;
+    if let Some(directory) = file.parent() {
+        std::fs::create_dir_all(directory).map_err(|error| SetupError::Write {
+            file: directory.to_path_buf(),
+            problem: error.to_string(),
+        })?;
+    }
+    let (mut database, _) = open_database(file).map_err(DatabaseError::from)?;
+    restrict_to_owner(file)?;
     save_settings(&mut database, &answers.settings).map_err(DatabaseError::from)?;
 
     prompter.say(

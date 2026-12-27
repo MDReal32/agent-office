@@ -6,8 +6,9 @@ use crate::setup::prompter::Prompter;
 use crate::setup::question::Question;
 use crate::setup::setup_error::SetupError;
 use crate::setup::tone::Tone;
-use crate::workspace::find_workspace_root::find_workspace_root;
+use crate::workspace::find_office_layout::find_office_layout;
 use crate::workspace::load_office_config::load_office_config;
+use crate::workspace::office_layout::OfficeLayout;
 use crate::workspace::workspace_error::WorkspaceError;
 
 const CONFIRM_CHOICES: [&str; 2] = ["Yes", "No"];
@@ -21,13 +22,13 @@ pub async fn locate_workspace(
     prompter: &mut impl Prompter,
     start_directory: &Path,
 ) -> Result<LocatedWorkspace, SetupError> {
-    match find_workspace_root(start_directory) {
-        Ok(root) => {
-            let github_org = load_office_config(&root)?.sign_in.github_org;
-            prompter.say(Tone::Info, &format!("Workspace: {}", root.display()))?;
+    match find_office_layout(start_directory) {
+        Ok(layout) => {
+            let github_org = load_office_config(&layout.config_file)?.sign_in.github_org;
+            prompter.say(Tone::Info, &format!("Workspace: {}", layout.root.display()))?;
 
             return Ok(LocatedWorkspace {
-                root,
+                layout,
                 is_new: false,
                 github_org,
             });
@@ -47,7 +48,7 @@ pub async fn locate_workspace(
     }
 
     Ok(LocatedWorkspace {
-        root,
+        layout: OfficeLayout::of_workspace(&root),
         is_new: true,
         github_org: None,
     })

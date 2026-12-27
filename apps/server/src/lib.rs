@@ -25,6 +25,7 @@ pub mod launch;
 pub mod limits;
 pub mod mcp;
 pub mod messages;
+pub mod multirepo;
 pub mod office;
 pub mod page;
 pub mod programs;

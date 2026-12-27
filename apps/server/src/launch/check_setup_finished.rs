@@ -1,19 +1,18 @@
-use std::path::Path;
-
 use super::launch_error::LaunchError;
 use super::read_workspace_settings::read_workspace_settings;
 use crate::github::find_github_app::find_github_app;
 use crate::settings::environment::Environment;
 use crate::settings::resolve_office_settings::resolve_office_settings;
 use crate::workspace::load_office_config::load_office_config;
+use crate::workspace::office_layout::OfficeLayout;
 
 /// Refuses to start an office nobody could sign in to: it needs a GitHub App, saved by setup or given
 /// by `AGENT_OFFICE_` variables, and the GitHub organization in `office.yml`.
-pub fn check_setup_finished(workspace_root: &Path, environment: &Environment) -> Result<(), LaunchError> {
-    let settings = resolve_office_settings(&read_workspace_settings(workspace_root)?, environment)?;
-    let config = load_office_config(workspace_root)?;
+pub fn check_setup_finished(layout: &OfficeLayout, environment: &Environment) -> Result<(), LaunchError> {
+    let settings = resolve_office_settings(&read_workspace_settings(&layout.database_file)?, environment)?;
+    let config = load_office_config(&layout.config_file)?;
     if find_github_app(config.sign_in.github_org.as_deref(), &settings).is_none() {
-        return Err(LaunchError::SetupUnfinished(workspace_root.to_path_buf()));
+        return Err(LaunchError::SetupUnfinished(layout.root.clone()));
     }
 
     Ok(())
@@ -31,6 +30,7 @@ mod tests {
     use crate::settings::save_settings::save_settings;
     use crate::settings::saved_settings::SavedSettings;
     use crate::settings::setting_key::SettingKey;
+    use crate::workspace::office_layout::OfficeLayout;
 
     const TEST_WORKSPACE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/testing/workspace");
 
@@ -57,7 +57,8 @@ mod tests {
     fn refuses_a_workspace_setup_never_ran_in_without_creating_its_database() {
         let workspace = create_workspace();
 
-        let error = check_setup_finished(workspace.path(), &Environment::new()).unwrap_err();
+        let error =
+            check_setup_finished(&OfficeLayout::of_workspace(workspace.path()), &Environment::new()).unwrap_err();
 
         assert!(matches!(error, LaunchError::SetupUnfinished(_)));
         assert!(!workspace.path().join(DATABASE_FILE_NAME).exists());
@@ -74,7 +75,7 @@ mod tests {
         save_settings(&mut connection, &settings).unwrap();
         drop(connection);
 
-        assert!(check_setup_finished(workspace.path(), &Environment::new()).is_ok());
+        assert!(check_setup_finished(&OfficeLayout::of_workspace(workspace.path()), &Environment::new()).is_ok());
     }
 
     #[test]
@@ -85,6 +86,6 @@ mod tests {
             ("AGENT_OFFICE_GITHUB_CLIENT_SECRET".to_owned(), "secret".to_owned()),
         ]);
 
-        assert!(check_setup_finished(workspace.path(), &environment).is_ok());
+        assert!(check_setup_finished(&OfficeLayout::of_workspace(workspace.path()), &environment).is_ok());
     }
 }

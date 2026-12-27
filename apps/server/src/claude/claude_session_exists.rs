@@ -1,38 +1,18 @@
 use std::path::Path;
 
-use super::claude_project_folder_name::claude_project_folder_name;
-use super::constants::{CLAUDE_PROJECTS_DIRECTORY, PROJECT_DIRECTORY_NAME_LIMIT, SESSION_FILE_EXTENSION};
-use super::find_claude_config_directory::find_claude_config_directory;
+use super::find_session_file::find_session_file;
 use crate::settings::environment::Environment;
 
 /// Whether Claude Code still has the session on disk to resume, among the workspace's sessions in
 /// the Claude Code configuration the agents run with.
 pub fn claude_session_exists(session_id: &str, workspace_root: &Path, environment: &Environment) -> bool {
-    let Some(projects) =
-        find_claude_config_directory(environment).map(|directory| directory.join(CLAUDE_PROJECTS_DIRECTORY))
-    else {
-        return false;
-    };
-    let workspace_root = match workspace_root.canonicalize() {
-        Ok(canonical) => canonical,
+    match workspace_root.canonicalize() {
+        Ok(canonical) => find_session_file(session_id, &canonical, environment).is_some(),
         Err(error) => {
             tracing::warn!(%error, "the workspace's folder could not be resolved to look for a session");
-            return false;
+            false
         }
-    };
-    let session_file = format!("{session_id}.{SESSION_FILE_EXTENSION}");
-    let folder_name = claude_project_folder_name(&workspace_root);
-    if folder_name.len() <= PROJECT_DIRECTORY_NAME_LIMIT {
-        return projects.join(folder_name).join(session_file).is_file();
     }
-    let prefix = format!("{}-", &folder_name[..PROJECT_DIRECTORY_NAME_LIMIT]);
-    let Ok(folders) = std::fs::read_dir(&projects) else {
-        return false;
-    };
-
-    folders.flatten().any(|folder| {
-        folder.file_name().to_string_lossy().starts_with(&prefix) && folder.path().join(&session_file).is_file()
-    })
 }
 
 #[cfg(test)]

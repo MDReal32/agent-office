@@ -1,14 +1,25 @@
 # Reports a Claude Code event to the office that is open in the session's workspace. It runs for every
 # tool call, so it starts no program unless an office is open. While it is, the office writes a name
-# into its workspace's run folder, and its address, its executable and the key its reports need into the
-# file of that name in the person's home. The program to run is never taken from the workspace, whose
-# files a repository may bring.
+# into the run folder of its workspace, or of the office home that has the workspace in repos/, and its
+# address, its executable and the key its reports need into the file of that name in the person's home.
+# The program to run is never taken from the workspace, whose files a repository may bring.
+
+has_open_office() {
+  for run_directory in "$1/.claude/office/run" "$1/.state/run"; do
+    if [ -f "$run_directory/hook" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
 
 find_open_office() {
   directory=$1
-  until [ -f "$directory/.claude/office/run/hook" ]; do
+  until has_open_office "$directory"; do
     if [ -e "$directory/.git" ] || [ "$directory" = "${directory%/*}" ]; then
-      return 1
+      repositories=${directory%/*}
+      [ "${repositories##*/}" = repos ] && has_open_office "${repositories%/*}"
+      return
     fi
     directory=${directory%/*}
   done
@@ -35,7 +46,7 @@ if ! find_open_office "$CLAUDE_PROJECT_DIR"; then
   find_open_office "$main_checkout${CLAUDE_PROJECT_DIR#"$worktree"}" || exit 0
 fi
 
-read -r office_name <"$directory/.claude/office/run/hook"
+read -r office_name <"$run_directory/hook"
 case $office_name in
   '' | *[!A-Za-z0-9_-]*) exit 0 ;;
 esac

@@ -6,16 +6,15 @@ use super::office_config::OfficeConfig;
 use super::validate_office_config::validate_office_config;
 use super::workspace_error::WorkspaceError;
 
-/// Reads the workspace's `office.yml`, and refuses one that is missing or wrong, naming the first
+/// Reads an `office.yml`, and refuses one that is missing or wrong, naming the first
 /// wrong field.
-pub fn load_office_config(workspace_root: &Path) -> Result<OfficeConfig, WorkspaceError> {
-    let config_file = workspace_root.join(OFFICE_CONFIG_FILE);
+pub fn load_office_config(config_file: &Path) -> Result<OfficeConfig, WorkspaceError> {
     let invalid = |problem: String| WorkspaceError::ConfigInvalid {
-        config_file: config_file.clone(),
+        config_file: config_file.to_path_buf(),
         problem,
     };
-    let Ok(text) = std::fs::read_to_string(&config_file) else {
-        return Err(WorkspaceError::ConfigNotFound(config_file));
+    let Ok(text) = std::fs::read_to_string(config_file) else {
+        return Err(WorkspaceError::ConfigNotFound(config_file.to_path_buf()));
     };
     let document: serde_norway::Value =
         serde_norway::from_str(&text).map_err(|_| invalid("it is not valid YAML".to_owned()))?;
@@ -25,6 +24,11 @@ pub fn load_office_config(workspace_root: &Path) -> Result<OfficeConfig, Workspa
             &error.inner().to_string(),
         ))
     })?;
+    if config.multirepo.is_some() && config_file.ends_with(OFFICE_CONFIG_FILE) {
+        return Err(invalid(
+            "multirepo: only the office.yml of an office home has it".to_owned(),
+        ));
+    }
     validate_office_config(&config).map_err(invalid)?;
 
     Ok(config)
@@ -114,7 +118,7 @@ work:
 
     fn problem_of(text: &str) -> String {
         let workspace = workspace_with(text);
-        match load_office_config(workspace.path()).unwrap_err() {
+        match load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE)).unwrap_err() {
             WorkspaceError::ConfigInvalid { problem, .. } => problem,
             other => panic!("expected an invalid config, got {other}"),
         }
@@ -129,8 +133,9 @@ work:
         let workspace = workspace_with(FULL_CONFIG);
 
         assert_eq!(
-            load_office_config(workspace.path()).unwrap(),
+            load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE)).unwrap(),
             OfficeConfig {
+                multirepo: None,
                 agents: ".claude/agents".to_owned(),
                 coordinator: CoordinatorConfig {
                     agent: "pm-coordinator".to_owned(),
@@ -207,7 +212,7 @@ work:
     fn keeps_the_rooms_in_the_order_the_file_lists_them() {
         let workspace = workspace_with(FULL_CONFIG);
 
-        let config = load_office_config(workspace.path()).unwrap();
+        let config = load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE)).unwrap();
 
         assert_eq!(config.rooms.keys().collect::<Vec<_>>(), ["management", "lab"]);
     }
@@ -216,7 +221,7 @@ work:
     fn fills_in_what_a_minimal_config_leaves_out() {
         let workspace = workspace_with("coordinator:\n  agent: pm-coordinator\n");
 
-        let config = load_office_config(workspace.path()).unwrap();
+        let config = load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE)).unwrap();
 
         assert_eq!(config.agents, ".claude/agents");
         assert_eq!(config.assistant, AssistantConfig::default());
@@ -230,7 +235,9 @@ work:
         let workspace =
             workspace_with("coordinator:\n  agent: pm-coordinator\nwriters:\n  hr-policy:\n    paths: [docs]\n");
 
-        let writer = &load_office_config(workspace.path()).unwrap().writers["hr-policy"];
+        let writer = &load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE))
+            .unwrap()
+            .writers["hr-policy"];
 
         assert_eq!(
             writer,
@@ -248,7 +255,7 @@ work:
         let workspace = tempfile::tempdir().unwrap();
 
         assert!(matches!(
-            load_office_config(workspace.path()).unwrap_err(),
+            load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE)).unwrap_err(),
             WorkspaceError::ConfigNotFound(_)
         ));
     }

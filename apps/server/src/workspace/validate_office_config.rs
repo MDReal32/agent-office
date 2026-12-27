@@ -8,6 +8,9 @@ use crate::validation::require_filled::require_filled as check_filled;
 /// Checks what serde can't, and names the first wrong field the way `office.yml` writes it, such as
 /// `writers.hr-policy.paths`.
 pub fn validate_office_config(config: &OfficeConfig) -> Result<(), String> {
+    if let Some(main) = config.multirepo.as_ref().and_then(|multirepo| multirepo.main.as_ref()) {
+        check_path("multirepo.main", main)?;
+    }
     check_path("agents", &config.agents)?;
     check_filled("coordinator.agent", &config.coordinator.agent)?;
     for (field, value) in [

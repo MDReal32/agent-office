@@ -1,0 +1,52 @@
+use std::time::Duration;
+
+/// Asked once, before a repository moves into an office home.
+pub const MIGRATE_QUESTION: &str = "Do you wanna migrate this repo into multirepo?";
+
+pub const MIGRATE_CHOICES: [&str; 2] = ["Yes", "No"];
+
+pub const MIGRATE: usize = 0;
+
+pub const STAY: usize = 1;
+
+pub const JOURNAL_FILE: &str = "journal.jsonl";
+
+pub const MIGRATION_LOCK_FILE: &str = "lock";
+
+/// Holds a repository's entries between their old folder and their new one, so an entry named like
+/// something the home has is never in the way.
+pub const STAGING_DIRECTORY: &str = "staging";
+
+/// Holds the untouched originals of the files a migration changes.
+pub const BACKUP_DIRECTORY: &str = "backup";
+
+/// Holds a copy of the database, to look into it without touching the original.
+pub const PREVIEW_DIRECTORY: &str = "preview";
+
+/// What macOS puts into any folder it shows, which makes no folder full.
+pub const FINDER_FILE: &str = ".DS_Store";
+
+pub const GITIGNORE_FILE: &str = ".gitignore";
+
+pub const GITMODULES_FILE: &str = ".gitmodules";
+
+pub const GIT_DIRECTORY: &str = ".git";
+
+pub const HOME_GITIGNORE: &str = ".env\nworktrees/\n.state/\n";
+
+pub const HOME_CONFIG_HEADER: &str = "# This folder is an office home: its repositories are in repos/.\n";
+
+pub const HOME_COMMIT_MESSAGE: &str = "chore: create the office home";
+
+pub const SUBMODULE_COMMIT_MESSAGE: &str = "chore: add the project as a submodule";
+
+/// Git reads these before it looks at any folder, so its commands would change another repository.
+pub const GIT_LOCATION_VARIABLES: [&str; 3] = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"];
+
+/// How often a migration looks whether the agents have saved their work.
+pub const SAVE_POLL: Duration = Duration::from_millis(500);
+
+/// How much longer than the office gives its agents to save a migration waits for them.
+pub const SAVE_MARGIN: Duration = Duration::from_secs(60);
+
+pub const DATABASE_BUSY_TIMEOUT: Duration = Duration::from_secs(10);

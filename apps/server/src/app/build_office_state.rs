@@ -49,27 +49,27 @@ use crate::work::service::work_sources::WorkSources;
 /// the floor plan read from the workspace and the chat from the database.
 pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, OfficeStateError> {
     let company = Arc::new(
-        read_company_facts(&sources.config, &sources.workspace_root, sources.time_zone.as_deref())
-            .map_err(OfficeStateError::Company)?,
+        read_company_facts(
+            &sources.config,
+            &sources.layout.workspace_root,
+            sources.time_zone.as_deref(),
+        )
+        .map_err(OfficeStateError::Company)?,
     );
     let events = Arc::new(OfficeEventBus::default());
     let hires = HireStoreService::new(sources.database.clone());
-    let floor_plan = Arc::new(FloorPlanService::new(load_floor_plan(
-        &sources.workspace_root,
-        hires.list()?,
-    )?));
+    let floor_plan = Arc::new(FloorPlanService::new(load_floor_plan(&sources.layout, hires.list()?)?));
     let founder_desks = Arc::new(FounderDesksService::new(floor_plan.clone(), events.clone()));
-    let workspace_root = Arc::new(sources.workspace_root);
+    let workspace_root = Arc::new(sources.layout.workspace_root.clone());
+    let office_root = sources.layout.root.clone();
+    let layout = Arc::new(sources.layout);
     let floor_plan_loader = Arc::new(FloorPlanLoaderService::new(
-        workspace_root.clone(),
+        layout.clone(),
         floor_plan.clone(),
         events.clone(),
         hires.clone(),
     ));
-    let rooms = Arc::new(OfficeRoomsService::new(
-        workspace_root.clone(),
-        floor_plan_loader.clone(),
-    ));
+    let rooms = Arc::new(OfficeRoomsService::new(layout.clone(), floor_plan_loader.clone()));
     let agent_files = Arc::new(AgentFilesService::new(
         workspace_root.join(&sources.config.agents),
         sources.config.coordinator.agent.clone(),
@@ -143,6 +143,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
             config: sources.config.work.clone(),
             company: company.clone(),
             coordinator: sources.config.coordinator.agent.clone(),
+            office_root,
             workspace_root: workspace_root.clone(),
             work_directory: sources.work_directory,
             database: sources.database.clone(),

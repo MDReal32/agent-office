@@ -23,6 +23,8 @@ pub struct WorkSources {
     pub company: Arc<CompanyFacts>,
     pub coordinator: String,
     pub workspace_root: Arc<PathBuf>,
+    /// The folder whose office this is: the workspace itself, or the home it is in.
+    pub office_root: PathBuf,
     /// Where the office keeps its own copies of the projects.
     pub work_directory: PathBuf,
     pub database: OfficeDatabase,

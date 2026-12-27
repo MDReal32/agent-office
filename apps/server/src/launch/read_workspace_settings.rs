@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use crate::database::constants::DATABASE_FILE_NAME;
 use crate::database::database_error::DatabaseError;
 use crate::database::open_unmigrated_database::open_unmigrated_database;
 use crate::settings::read_saved_settings::read_saved_settings;
@@ -8,14 +7,13 @@ use crate::settings::saved_settings::SavedSettings;
 
 const SETTINGS_TABLE: &str = "settings";
 
-/// The settings saved in the workspace's database, or none when setup never saved any. It neither
+/// The settings saved in the office's database, or none when setup never saved any. It neither
 /// creates nor migrates the database, so an office that refuses to start leaves it as it was.
-pub fn read_workspace_settings(workspace_root: &Path) -> Result<SavedSettings, DatabaseError> {
-    let database_file = workspace_root.join(DATABASE_FILE_NAME);
+pub fn read_workspace_settings(database_file: &Path) -> Result<SavedSettings, DatabaseError> {
     if !database_file.exists() {
         return Ok(SavedSettings::new());
     }
-    let connection = open_unmigrated_database(&database_file)?;
+    let connection = open_unmigrated_database(database_file)?;
     if !connection.table_exists(None, SETTINGS_TABLE)? {
         return Ok(SavedSettings::new());
     }
@@ -45,7 +43,7 @@ mod tests {
             .unwrap();
         let before = std::fs::read(&file).unwrap();
 
-        assert!(read_workspace_settings(workspace.path()).unwrap().is_empty());
+        assert!(read_workspace_settings(&file).unwrap().is_empty());
 
         assert_eq!(std::fs::read(&file).unwrap(), before);
     }
@@ -64,7 +62,7 @@ mod tests {
             .unwrap();
         let before = std::fs::read(&file).unwrap();
 
-        let settings = read_workspace_settings(workspace.path()).unwrap();
+        let settings = read_workspace_settings(&file).unwrap();
 
         assert_eq!(settings.get(&SettingKey::GithubClientId).unwrap(), "Iv1.app");
         assert_eq!(std::fs::read(&file).unwrap(), before);

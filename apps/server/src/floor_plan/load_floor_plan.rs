@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use super::build_floor_plan::build_floor_plan;
 use super::floor_plan::FloorPlan;
 use super::floor_plan_error::FloorPlanError;
@@ -10,12 +8,14 @@ use super::read_workspace_agents::read_workspace_agents;
 use super::workspace_agent::WorkspaceAgent;
 use crate::hiring::hire::Hire;
 use crate::workspace::load_office_config::load_office_config;
+use crate::workspace::office_layout::OfficeLayout;
 
 /// The floor plan as the workspace describes it on disk now, in its `office.yml` and its agent files,
 /// so a change to either shows without restarting the office. An agent whose pull request is still open
 /// is seated too, in the room the pull request gives it, until its file is in the workspace.
-pub fn load_floor_plan(workspace_root: &Path, hires: Vec<Hire>) -> Result<FloorPlan, FloorPlanError> {
-    let config = load_office_config(workspace_root)?;
+pub fn load_floor_plan(layout: &OfficeLayout, hires: Vec<Hire>) -> Result<FloorPlan, FloorPlanError> {
+    let workspace_root = &layout.workspace_root;
+    let config = load_office_config(&layout.config_file)?;
     let mut agents = read_workspace_agents(&workspace_root.join(&config.agents))?;
     let waiting: Vec<Hire> = hires
         .into_iter()

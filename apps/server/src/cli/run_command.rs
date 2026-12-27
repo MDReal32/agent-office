@@ -8,10 +8,15 @@ use crate::hook::report_activity::report_activity;
 use crate::launch::start_in_background::start_in_background;
 use crate::launch::start_office::start_office;
 use crate::launch::stop_office::stop_office;
+use crate::multirepo::multirepo_error::MultirepoError;
+use crate::multirepo::start_multirepo::start_multirepo;
 use crate::setup::setup_in_terminal::setup_in_terminal;
 
 /// Runs the command and prints what it answers, or says why it refused.
 pub async fn run_command(args: CliArgs) -> ExitCode {
+    if args.multirepo {
+        return run_multirepo(&args).await;
+    }
     let answered = match args.command {
         Some(CliCommand::Setup) => return end_setup().await,
         Some(CliCommand::Hook { office_url }) => {
@@ -38,6 +43,17 @@ pub async fn run_command(args: CliArgs) -> ExitCode {
             }
             ExitCode::SUCCESS
         }
+        Err(error) => refuse(&error),
+    }
+}
+
+async fn run_multirepo(args: &CliArgs) -> ExitCode {
+    if args.command.is_some() {
+        return refuse(&MultirepoError::WithCommand);
+    }
+
+    match start_multirepo(!args.no_open).await {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => refuse(&error),
     }
 }

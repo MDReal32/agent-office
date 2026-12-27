@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::floor_plan::FloorPlan;
@@ -10,12 +9,13 @@ use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::exceptions::workspace_unreadable::workspace_unreadable;
 use crate::hiring::hire_store_service::HireStoreService;
+use crate::workspace::office_layout::OfficeLayout;
 
 /// Reads the floor plan from the workspace again whenever the office changes the workspace's rooms
 /// or agents, showing the new plan on every open page.
 #[derive(Debug)]
 pub struct FloorPlanLoaderService {
-    workspace_root: Arc<PathBuf>,
+    layout: Arc<OfficeLayout>,
     floor_plan: Arc<FloorPlanService>,
     events: Arc<OfficeEventBus>,
     hires: HireStoreService,
@@ -23,13 +23,13 @@ pub struct FloorPlanLoaderService {
 
 impl FloorPlanLoaderService {
     pub fn new(
-        workspace_root: Arc<PathBuf>,
+        layout: Arc<OfficeLayout>,
         floor_plan: Arc<FloorPlanService>,
         events: Arc<OfficeEventBus>,
         hires: HireStoreService,
     ) -> Self {
         Self {
-            workspace_root,
+            layout,
             floor_plan,
             events,
             hires,
@@ -54,6 +54,6 @@ impl FloorPlanLoaderService {
     fn load(&self) -> Result<FloorPlan, HttpException> {
         let hires = self.hires.list().map_err(internal_server_error)?;
 
-        load_floor_plan(&self.workspace_root, hires).map_err(workspace_unreadable)
+        load_floor_plan(&self.layout, hires).map_err(workspace_unreadable)
     }
 }

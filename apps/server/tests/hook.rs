@@ -21,19 +21,26 @@ const EXECUTABLE: &str = env!("CARGO_BIN_EXE_agent-office");
 const HOME: &str = concat!(env!("CARGO_TARGET_TMPDIR"), "/hook-home");
 
 fn write_office_name(workspace: &Path, written: &str) {
-    let run_directory = workspace.join(".claude/office/run");
-    std::fs::create_dir_all(&run_directory).unwrap();
+    write_run_file(&workspace.join(".claude/office/run"), written);
+}
+
+fn write_run_file(run_directory: &Path, written: &str) {
+    std::fs::create_dir_all(run_directory).unwrap();
     std::fs::write(run_directory.join("hook"), written).unwrap();
 }
 
-/// Writes what an open office writes for the hook, and answers its file in the home.
+/// Writes what an open office writes for the hook, and answers its file in the person's home.
 fn announce_office(workspace: &Path, office_url: &str) -> PathBuf {
+    announce_office_in(&workspace.join(".claude/office/run"), office_url)
+}
+
+fn announce_office_in(run_directory: &Path, office_url: &str) -> PathBuf {
     let office_name = generate_secret(16).unwrap();
     let offices = Path::new(HOME).join(".agent-office/offices");
     std::fs::create_dir_all(&offices).unwrap();
     let office = offices.join(&office_name);
     std::fs::write(&office, format!("{office_url}\n{EXECUTABLE}\n{HOOK_KEY}\n")).unwrap();
-    write_office_name(workspace, &format!("{office_name}\n"));
+    write_run_file(run_directory, &format!("{office_name}\n"));
 
     office
 }
@@ -155,6 +162,33 @@ async fn finds_the_office_from_a_subfolder_and_from_any_worktree_of_its_workspac
     ] {
         assert_eq!(run_hook(&directory, &stopped(), &[]).await, (true, String::new()));
         assert_eq!(office.received().len(), 1, "{}", directory.display());
+    }
+}
+
+#[tokio::test]
+async fn finds_the_office_of_a_home_from_its_repositories_and_their_worktrees() {
+    let mut office = ActivityReceiver::start().await;
+    let folder = tempfile::tempdir().unwrap();
+    let home = folder.path().join("home");
+    let shop = home.join("repos/shop");
+    let nested = shop.join("vendor/repos/other");
+    for repository in [&home, &shop, &nested] {
+        std::fs::create_dir_all(repository.join("src")).unwrap();
+        git(repository, &["init", "-q"]);
+    }
+    git(&shop, &["commit", "-q", "--allow-empty", "-m", "start"]);
+    git(&shop, &["worktree", "add", "-q", "--detach", "../../../outside"]);
+    announce_office_in(&home.join(".state/run"), &office.url);
+
+    for (directory, reports) in [
+        (home.clone(), 1),
+        (shop.clone(), 1),
+        (shop.join("src"), 1),
+        (folder.path().join("outside"), 1),
+        (nested, 0),
+    ] {
+        assert_eq!(run_hook(&directory, &stopped(), &[]).await, (true, String::new()));
+        assert_eq!(office.received().len(), reports, "{}", directory.display());
     }
 }
 

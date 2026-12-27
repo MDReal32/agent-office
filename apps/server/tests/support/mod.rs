@@ -12,6 +12,8 @@ pub mod fake_github_call;
 pub mod fake_programs;
 pub mod fake_pull_requests;
 pub mod fake_server;
+#[cfg(unix)]
+pub mod folder_snapshot;
 pub mod occupant;
 pub mod office_response;
 pub mod play_good_agent;
@@ -21,6 +23,8 @@ pub mod scripted_prompter;
 pub mod scripted_turn;
 pub mod serve_as_github;
 pub mod serve_github_check;
+#[cfg(unix)]
+pub mod shop_repository;
 pub mod test_office;
 pub mod until;
 pub mod work_office;
