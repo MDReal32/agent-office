@@ -1,5 +1,6 @@
 import type { ProjectOverview, WorkOverview } from "@agent-office/api";
 
+import { formatPercent } from "../../locale/format-percent";
 import { PROJECT_STATE_CLASS, PROJECT_STATE_LABEL } from "./const";
 import { FeatureItem } from "./FeatureItem";
 import { IdeaItem } from "./IdeaItem";
@@ -27,7 +28,7 @@ export const ProjectSection = ({ project, overview }: ProjectSectionProps) => {
         {project.isFirst && <span className="text-neutral-400 text-xs">goes first</span>}
         {project.usageShare !== null && (
           <span className="ml-auto text-neutral-400 text-xs tabular-nums" title="Of the office's own work in 7 days">
-            {Math.round(project.usageShare)}% of usage
+            {formatPercent(project.usageShare)} of usage
           </span>
         )}
       </div>

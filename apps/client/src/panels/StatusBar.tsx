@@ -1,4 +1,5 @@
 import type { ConnectionStatus } from "../connection/types/connection-status";
+import { formatCost } from "../locale/format-cost";
 import type { OfficeState } from "../office-state/types/office-state";
 import { FLOATING_CARD_CLASS, PHASE_DOT_CLASS, PHASE_LABEL } from "./const";
 import { LimitsMeter } from "./limits/LimitsMeter";
@@ -21,7 +22,7 @@ export const StatusBar = ({ status, office, limits, onLeave }: StatusBarProps) =
       </span>
       {office?.costUsd != null && (
         <span className="text-neutral-400" title="The SDK's estimate for the whole session so far">
-          ${office.costUsd.toFixed(2)}
+          {formatCost(office.costUsd)}
         </span>
       )}
       <button type="button" onClick={onLeave} className="text-xs text-neutral-400 hover:text-neutral-100">

@@ -1,5 +1,6 @@
 import type { PlanLimitWindow } from "@agent-office/api";
 
+import { formatPercent } from "../../locale/format-percent";
 import { LIMIT_BAR_CLASS, LIMIT_PERCENT_CLASS } from "./const";
 import { formatResetTime } from "./format-reset-time";
 import { toLimitLevel } from "./to-limit-level";
@@ -31,7 +32,9 @@ export const LimitRow = ({ label, name, window }: LimitRowProps) => {
       <div aria-hidden className="h-1.5 w-28 min-w-4 shrink overflow-hidden rounded-full bg-white/10">
         <div className={`h-full rounded-full ${LIMIT_BAR_CLASS[level]}`} style={{ width: `${percent}%` }} />
       </div>
-      <span className={`w-9 shrink-0 text-right tabular-nums ${LIMIT_PERCENT_CLASS[level]}`}>{percent}%</span>
+      <span className={`min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums ${LIMIT_PERCENT_CLASS[level]}`}>
+        {formatPercent(percent)}
+      </span>
       {resets && <span className="whitespace-nowrap text-neutral-500">{resets}</span>}
     </div>
   );
