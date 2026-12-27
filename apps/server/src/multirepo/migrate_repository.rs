@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::build_home_config::build_home_config;
 use super::checkout_state::CheckoutState;
 use super::constants::PREVIEW_DIRECTORY;
 use super::copy_database::copy_database;
@@ -63,7 +64,7 @@ pub async fn migrate_repository(
     let home = OfficeLayout::of_home(root, Some(&path));
     let repository = &home.workspace_root;
     move_repository(root, repository, journal)?;
-    write_home_files(&home, Some(name), &config, journal)?;
+    write_home_files(&home, &build_home_config(name, &config), journal)?;
     check_home_config(&home)?;
     let state = home.database_file.parent().unwrap_or(root);
     if move_database(repository, state, is_resumed, journal)? {

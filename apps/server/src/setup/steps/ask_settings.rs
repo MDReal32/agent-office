@@ -1,13 +1,15 @@
 use super::ask_claude_credential::ask_claude_credential;
 use super::ask_discord::ask_discord;
+use super::ask_entrance::ask_entrance;
 use super::ask_github_app::ask_github_app;
 use super::ask_github_host::ask_github_host;
-use super::ask_github_org::ask_github_org;
+use super::ask_office_name::ask_office_name;
 use super::ask_office_url::ask_office_url;
 use crate::settings::environment::Environment;
 use crate::settings::resolve_office_settings::resolve_office_settings;
 use crate::settings::saved_settings::SavedSettings;
 use crate::settings::setting_key::SettingKey;
+use crate::setup::located_workspace::LocatedWorkspace;
 use crate::setup::prompter::Prompter;
 use crate::setup::setup_answers::SetupAnswers;
 use crate::setup::setup_context::SetupContext;
@@ -18,13 +20,17 @@ pub async fn ask_settings(
     prompter: &mut impl Prompter,
     context: &SetupContext,
     saved: &SavedSettings,
-    saved_github_org: Option<&str>,
+    located: &LocatedWorkspace,
 ) -> Result<SetupAnswers, SetupError> {
+    let office_name = match &located.office {
+        Some(office) => Some(ask_office_name(prompter, office.name.as_deref())?),
+        None => None,
+    };
     let office_url = ask_office_url(prompter, saved)?;
     let github_host = ask_github_host(prompter, saved)?;
-    let github_org = ask_github_org(prompter, saved_github_org)?;
+    let entrance = ask_entrance(prompter, located)?;
     let (client_id, client_secret) =
-        ask_github_app(prompter, context, &office_url, &github_host, &github_org, saved).await?;
+        ask_github_app(prompter, context, &office_url, &github_host, &entrance, saved).await?;
     let (claude_credential, claude_token) = ask_claude_credential(prompter, saved)?;
 
     let discord = ask_discord(prompter, context, saved).await?;
@@ -42,5 +48,9 @@ pub async fn ask_settings(
     settings.extend(discord);
     resolve_office_settings(&settings, &Environment::new())?;
 
-    Ok(SetupAnswers { settings, github_org })
+    Ok(SetupAnswers {
+        settings,
+        office_name,
+        entrance,
+    })
 }

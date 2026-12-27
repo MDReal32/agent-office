@@ -31,7 +31,7 @@ The service has a module for each of its concerns:
 | `events`                   | The event stream the page subscribes to                                                                                                                        |
 | `office`                   | Chat messages, founder desks, images                                                                                                                           |
 | `roster`                   | The rooms in `office.yml` and the agent files on the page: anyone's new agents, the superadmin's changes, Claude's drafts, and the office's own agent tools    |
-| `auth`, `github`, `access` | GitHub sign-in limited to one organization, the superadmin (the first person to sign in), which hosts are answered                                             |
+| `auth`, `github`, `access` | GitHub sign-in limited to one organization or a home's owner, the superadmin (the first person to sign in), which hosts are answered                           |
 | `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root, and its schema migrations                                                             |
 | `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                           |
 | `launch`                   | `agent-office` itself: refuses to start before setup has finished, holds the workspace's lock, serves the office, starts it in the background and stops it     |
@@ -82,7 +82,7 @@ An office home is a folder that holds a project's repository next to the office'
 
 ```text
 <home>/
-├── office.yml      the office's config, with `multirepo: main:` naming the project
+├── office.yml      the office's config, with `multirepo: main:` naming the project a migration moved in
 ├── .gitignore      .env, worktrees/, .state/
 ├── .state/         the database with the queue, chats and ideas, and the running office's files
 └── repos/<name>/   the project, a submodule with `ignore = all`

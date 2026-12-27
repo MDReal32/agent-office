@@ -1,6 +1,7 @@
 use url::Url;
 
 use crate::github::constants::GITHUB_CALLBACK_PATH;
+use crate::github::entrance::Entrance;
 use crate::settings::saved_settings::SavedSettings;
 use crate::settings::setting_key::SettingKey;
 use crate::setup::check_github_app::check_github_app;
@@ -17,21 +18,24 @@ pub async fn ask_github_app(
     context: &SetupContext,
     office_url: &str,
     github_host: &str,
-    github_org: &str,
+    entrance: &Entrance,
     saved: &SavedSettings,
 ) -> Result<(String, String), SetupError> {
     let callback_url = Url::parse(office_url)
         .and_then(|url| url.join(GITHUB_CALLBACK_PATH))
         .map_or_else(|_| format!("{office_url}{GITHUB_CALLBACK_PATH}"), String::from);
-    prompter.note(
-        "GitHub App",
-        &[
-            format!("The office signs people in with a GitHub App on {github_host}. In the App's settings:"),
-            format!("Callback URL  {callback_url}"),
+    let mut lines = vec![
+        format!("The office signs people in with a GitHub App on {github_host}. In the App's settings:"),
+        format!("Callback URL  {callback_url}"),
+    ];
+    match entrance {
+        Entrance::Members(org) => lines.extend([
             "Permission    Organization, \"Members\", read-only".to_owned(),
-            format!("Installed on  {github_org}"),
-        ],
-    )?;
+            format!("Installed on  {org}"),
+        ]),
+        Entrance::Owner(_) => lines.push("Permission    none".to_owned()),
+    }
+    prompter.note("GitHub App", &lines)?;
 
     let access_token_url = (context.find_github)(github_host).access_token_url;
     let mut client_id = saved.get(&SettingKey::GithubClientId).cloned().unwrap_or_default();

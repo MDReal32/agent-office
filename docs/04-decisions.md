@@ -274,6 +274,14 @@ The owner's specification for a self-running office and their later messages on 
 
 **It stays plain HTTP, so it is for a network one trusts.** Whoever can read the network's traffic could take over a sign-in. A certificate for a private address would have to be installed on every device. A VPN with encryption of its own is the way to use the office from elsewhere.
 
+## 2026-12-27: An office home describes the office, its repositories describe themselves
+
+**A home's `office.yml` is about the office alone.** The owner's words: it "must contain office info and under the office repos can be different orgs", and "each repo must have own office.yml too". So a home holds its name, its owner, the coordinator who talks with the owner, and the list of its repositories. How a repository is worked on stays in its own `.claude/office/office.yml`, the same file as in single mode. One file for everything lost: it would mix what differs from repository to repository, and a repository couldn't be used alone any more.
+
+**A home has one owner, who alone signs in.** One organization can't speak for repositories of several, and letting in the members of any of them would show each the others' work. More people can be let in later; taking access away again is harder. The owner is named by their GitHub login, so the GitHub App needs no permission and no installation. A list of people lost at the owner's word.
+
+**Two levels of coordinators are the next part.** The home's coordinator talks with the owner and hands an instruction to the coordinator of the repository it is for, who picks the role. A home that a migration made still has its project's settings in its own file until then.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

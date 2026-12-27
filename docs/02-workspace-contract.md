@@ -23,6 +23,28 @@ multirepo:
   main: repos/shop
 ```
 
+A home made from an empty folder has no `multirepo` section. Its `office.yml` is about the office alone, because its repositories may belong to different people and organizations:
+
+```yaml
+# The office itself. Its owner is a GitHub user and the only one who may enter.
+office:
+  name: Example Office
+  owner: octocat
+
+# The coordinator who talks with the owner
+coordinator:
+  agent: coordinator
+
+# The repositories in repos/, by their folder's name, with their address on GitHub
+repos:
+  shop:
+    github: example-org/shop
+  blog:
+    github: octocat/blog
+```
+
+A `sign-in` section has no place beside `office`; an organization belongs in its repository's own `.claude/office/office.yml`. The office refuses to start when a repository listed here has no folder in `repos/`.
+
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
 ## Agent files and desks

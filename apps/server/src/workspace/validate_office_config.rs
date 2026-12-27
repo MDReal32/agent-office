@@ -2,6 +2,7 @@ use super::is_program_name::is_program_name;
 use super::office_config::OfficeConfig;
 use super::require_workspace_path::require_workspace_path as check_path;
 use super::validate_company_config::validate_company_config;
+use super::validate_home_config::validate_home_config;
 use super::validate_work_config::validate_work_config;
 use crate::validation::require_filled::require_filled as check_filled;
 
@@ -11,6 +12,7 @@ pub fn validate_office_config(config: &OfficeConfig) -> Result<(), String> {
     if let Some(main) = config.multirepo.as_ref().and_then(|multirepo| multirepo.main.as_ref()) {
         check_path("multirepo.main", main)?;
     }
+    validate_home_config(config)?;
     check_path("agents", &config.agents)?;
     check_filled("coordinator.agent", &config.coordinator.agent)?;
     for (field, value) in [

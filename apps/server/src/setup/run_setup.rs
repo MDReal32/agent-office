@@ -24,7 +24,7 @@ const CHECKOUT_START_COMMAND: &str = "agent-office start";
 pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> Result<String, SetupError> {
     let located = locate_workspace(prompter, &context.start_directory).await?;
     let saved = read_workspace_settings(&located.layout.database_file)?;
-    let answers = ask_settings(prompter, context, &saved, located.github_org.as_deref()).await?;
+    let answers = ask_settings(prompter, context, &saved, &located).await?;
     save_answers(prompter, &located, &answers).await?;
 
     let config = load_office_config(&located.layout.config_file)?;

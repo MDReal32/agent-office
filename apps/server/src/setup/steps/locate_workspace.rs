@@ -24,13 +24,14 @@ pub async fn locate_workspace(
 ) -> Result<LocatedWorkspace, SetupError> {
     match find_office_layout(start_directory) {
         Ok(layout) => {
-            let github_org = load_office_config(&layout.config_file)?.sign_in.github_org;
+            let config = load_office_config(&layout.config_file)?;
             prompter.say(Tone::Info, &format!("Workspace: {}", layout.root.display()))?;
 
             return Ok(LocatedWorkspace {
                 layout,
                 is_new: false,
-                github_org,
+                office: config.office,
+                github_org: config.sign_in.github_org,
             });
         }
         Err(WorkspaceError::NotFound(_)) => {}
@@ -50,6 +51,7 @@ pub async fn locate_workspace(
     Ok(LocatedWorkspace {
         layout: OfficeLayout::of_workspace(&root),
         is_new: true,
+        office: None,
         github_org: None,
     })
 }

@@ -18,6 +18,7 @@ use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::floor_plan::load_floor_plan::load_floor_plan;
+use crate::github::find_entrance::find_entrance;
 use crate::github::find_github_app::find_github_app;
 use crate::hiring::hire_describer_service::HireDescriberService;
 use crate::hiring::hire_pull_request_service::HirePullRequestService;
@@ -210,7 +211,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         github_sign_ins: Arc::new(GithubSignInsService::default()),
         github: Arc::new(sources.github),
         superadmin: superadmin.clone(),
-        github_app: find_github_app(sources.config.sign_in.github_org.as_deref(), &sources.settings),
+        github_app: find_github_app(find_entrance(&sources.config), &sources.settings),
     });
 
     Ok(OfficeState {

@@ -5,13 +5,9 @@ use yaml_edit::{Document, Mapping};
 
 use super::setup_error::SetupError;
 
-const SIGN_IN_KEY: &str = "sign-in";
-
-const GITHUB_ORG_KEY: &str = "github-org";
-
-/// Sets the GitHub organization whose members may enter in the workspace's `office.yml`, keeping the
-/// rest of the file, its comments included, as it was.
-pub fn write_github_org(file: &Path, github_org: &str) -> Result<(), SetupError> {
+/// Sets `key` in a section of an `office.yml`, keeping the rest of the file, its comments included, as
+/// it was.
+pub fn write_config_value(file: &Path, section: &str, key: &str, value: &str) -> Result<(), SetupError> {
     let unreadable = |problem: String| SetupError::Read {
         file: file.to_path_buf(),
         problem,
@@ -21,12 +17,12 @@ pub fn write_github_org(file: &Path, github_org: &str) -> Result<(), SetupError>
     let root = document
         .as_mapping()
         .ok_or_else(|| unreadable("it is no mapping".to_owned()))?;
-    match root.get_mapping(SIGN_IN_KEY) {
-        Some(sign_in) => sign_in.set(GITHUB_ORG_KEY, github_org),
+    match root.get_mapping(section) {
+        Some(there) => there.set(key, value),
         None => {
-            let sign_in = Mapping::new();
-            sign_in.set(GITHUB_ORG_KEY, github_org);
-            root.set(SIGN_IN_KEY, sign_in);
+            let added = Mapping::new();
+            added.set(key, value);
+            root.set(section, added);
         }
     }
 
@@ -38,7 +34,7 @@ pub fn write_github_org(file: &Path, github_org: &str) -> Result<(), SetupError>
 
 #[cfg(test)]
 mod tests {
-    use super::write_github_org;
+    use super::write_config_value;
     use crate::setup::constants::STARTING_OFFICE_CONFIG;
     use crate::workspace::constants::OFFICE_CONFIG_FILE;
     use crate::workspace::load_office_config::load_office_config;
@@ -49,7 +45,7 @@ mod tests {
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, text).unwrap();
 
-        write_github_org(&file, github_org).unwrap();
+        write_config_value(&file, "sign-in", "github-org", github_org).unwrap();
 
         let config = load_office_config(&file).unwrap();
         assert_eq!(config.sign_in.github_org.as_deref(), Some(github_org));

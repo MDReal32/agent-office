@@ -12,8 +12,8 @@ use super::read_person_names::read_person_names;
 use crate::workspace::office_config::OfficeConfig;
 
 /// What `office.yml` says about the company, filled in from its country, and from the computer's own
-/// `time_zone` where the file names no country. A company without a name goes by its GitHub
-/// organization, or else by the workspace's folder.
+/// `time_zone` where the file names no country. A company without a name goes by its office's
+/// name, its GitHub organization, or else by the workspace's folder.
 pub fn read_company_facts(
     config: &OfficeConfig,
     workspace_root: &Path,
@@ -36,6 +36,7 @@ pub fn read_company_facts(
     let company = said
         .name
         .clone()
+        .or_else(|| config.office.as_ref().and_then(|office| office.name.clone()))
         .or_else(|| config.sign_in.github_org.clone())
         .or_else(|| {
             workspace_root

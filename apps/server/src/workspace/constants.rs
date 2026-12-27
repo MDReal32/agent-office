@@ -5,10 +5,12 @@ pub const OFFICE_CONFIG_FILE: &str = ".claude/office/office.yml";
 pub const RUN_DIRECTORY: &str = ".claude/office/run";
 
 /// Describes an office home, relative to its root. Other programs have an `office.yml` too, so the
-/// home's holds `HOME_KEY`.
+/// home's holds `HOME_KEY` or `OFFICE_KEY`.
 pub const HOME_CONFIG_FILE: &str = "office.yml";
 
 pub const HOME_KEY: &str = "multirepo";
+
+pub const OFFICE_KEY: &str = "office";
 
 /// Holds what a home's office knows and git doesn't: its database and the files of the running office.
 pub const HOME_STATE_DIRECTORY: &str = ".state";

@@ -4,6 +4,7 @@
 pub mod add_missing_submodule;
 pub mod begin_journal;
 pub mod build_home_config;
+pub mod build_new_home_config;
 pub mod check_repository;
 pub mod checkout_state;
 pub mod commit_in_home;

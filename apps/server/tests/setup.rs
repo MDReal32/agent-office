@@ -6,6 +6,7 @@ use std::process::Command;
 
 use agent_office::database::constants::DATABASE_FILE_NAME;
 use agent_office::launch::read_workspace_settings::read_workspace_settings;
+use agent_office::multirepo::build_new_home_config::build_new_home_config;
 use agent_office::settings::environment::Environment;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::settings::setting_key::SettingKey;
@@ -15,6 +16,7 @@ use agent_office::setup::setup_context::SetupContext;
 use agent_office::setup::setup_error::SetupError;
 use agent_office::workspace::constants::OFFICE_CONFIG_FILE;
 use agent_office::workspace::load_office_config::load_office_config;
+use agent_office::workspace::office_info::OfficeInfo;
 use serde_json::{Value, json};
 use support::copy_test_workspace::copy_test_workspace;
 use support::fake_discord::{BOT_TOKEN, FakeDiscord, MANAGER_TOKEN};
@@ -529,4 +531,43 @@ async fn saves_two_discord_bots_once_discord_accepts_them_and_forgets_them_again
     set_up(workspace.path(), &answers(&["Without"])).await.1.unwrap();
     let saved = read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap();
     assert!(SettingKey::DISCORD.iter().all(|key| !saved.contains_key(key)));
+}
+
+#[tokio::test]
+async fn asks_an_office_home_for_its_name_and_owner_instead_of_an_organization() {
+    let folder = tempfile::tempdir().unwrap();
+    let root = folder.path().canonicalize().unwrap();
+    std::fs::write(root.join("office.yml"), build_new_home_config("example-home")).unwrap();
+    let answers = [
+        "Example",
+        "",
+        "",
+        "my name",
+        "octocat",
+        "Iv1.right",
+        "right-secret",
+        "",
+        "",
+    ];
+
+    let (prompter, ended) = set_up(&root, &answers).await;
+
+    ended.unwrap();
+    assert_eq!(prompter.answers_left(), 0);
+    assert!(prompter.has_said("Use your username, as in your GitHub address."));
+    assert!(prompter.has_said("Permission    none"));
+    assert!(!prompter.has_said("GitHub organization"));
+    let config = load_office_config(&root.join("office.yml")).unwrap();
+    assert_eq!(
+        config.office,
+        Some(OfficeInfo {
+            name: Some("Example".to_owned()),
+            owner: Some("octocat".to_owned()),
+        })
+    );
+    assert!(read(&root, "office.yml").contains("# The coordinator who talks with the owner"));
+
+    let before = read(&root, "office.yml");
+    set_up(&root, &[""; 8]).await.1.unwrap();
+    assert_eq!(read(&root, "office.yml"), before);
 }

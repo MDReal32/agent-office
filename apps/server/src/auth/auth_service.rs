@@ -13,6 +13,7 @@ use super::office_session::OfficeSession;
 use super::superadmin_service::SuperadminService;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
+use crate::github::entrance::Entrance;
 use crate::github::github_app::GithubApp;
 use crate::github::github_authorize_request::GithubAuthorizeRequest;
 use crate::github::github_code_exchange::GithubCodeExchange;
@@ -44,8 +45,8 @@ impl AuthService {
         Ok(GithubSignInStart { url, state })
     }
 
-    /// The GitHub access token is used for these reads only and never stored: the founder's
-    /// membership of the organization, then their login, which names their desk. The first person
+    /// The GitHub access token is used for these reads only and never stored: whether the founder may
+    /// enter, and their login, which names their desk. The first person
     /// ever to sign in becomes the office's superadmin.
     pub async fn finish_github_sign_in(&self, dto: &GithubTokenDto) -> Result<OfficeSession, HttpException> {
         let app = self.github_app()?;
@@ -64,14 +65,17 @@ impl AuthService {
             })
             .await?
             .ok_or_else(invalid_github_sign_in)?;
-        if !self
-            .github
-            .is_active_org_member(&github_access_token, &app.github_org)
-            .await?
+        if let Entrance::Members(org) = &app.entrance
+            && !self.github.is_active_org_member(&github_access_token, org).await?
         {
-            return Err(github_account_refused());
+            return Err(github_account_refused(&app.entrance));
         }
         let user = self.github.find_user(&github_access_token).await?;
+        if let Entrance::Owner(owner) = &app.entrance
+            && !owner.eq_ignore_ascii_case(&user.login)
+        {
+            return Err(github_account_refused(&app.entrance));
+        }
         let superadmin = self.superadmin.claim(&user.login)?;
 
         self.access_tokens

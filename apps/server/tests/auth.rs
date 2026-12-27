@@ -1,9 +1,18 @@
 mod support;
 
+use std::sync::Arc;
+
+use agent_office::auth::auth_service::AuthService;
 use agent_office::auth::build_code_challenge::build_code_challenge;
+use agent_office::auth::github_sign_ins_service::GithubSignInsService;
+use agent_office::auth::github_token_dto::GithubTokenDto;
+use agent_office::github::entrance::Entrance;
+use agent_office::github::github_app::GithubApp;
 use agent_office::github::github_endpoints::GithubEndpoints;
+use agent_office::github::github_service::GithubService;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use axum::response::IntoResponse;
 use serde_json::json;
 use support::constants::{API, FOREIGN_HOST, OFFICE_HOST};
 use support::fake_github::FakeGithub;
@@ -260,4 +269,33 @@ async fn keeps_everyone_signed_in_and_the_superadmin_across_a_restart() {
     assert_eq!(response.status, StatusCode::OK);
     assert_eq!(session["superadmin"], true);
     assert_eq!(restarted.sign_in("second-member-code").await["superadmin"], false);
+}
+
+#[tokio::test]
+async fn lets_only_the_owner_into_an_office_home_whatever_organization_others_are_in() {
+    let (office, github) = start_office().await;
+    let auth = AuthService {
+        access_tokens: office.state.access_tokens.clone(),
+        github_sign_ins: Arc::new(GithubSignInsService::default()),
+        github: Arc::new(GithubService::with_endpoints(github.endpoints()).unwrap()),
+        superadmin: office.state.superadmin.clone(),
+        github_app: Some(GithubApp {
+            entrance: Entrance::Owner("Octocat".to_owned()),
+            client_id: "Iv1.test-app".to_owned(),
+            client_secret: "test-app-secret".to_owned(),
+            redirect_uri: "http://localhost:3500/ooauth2/callback/github".to_owned(),
+        }),
+    };
+    let sign_in = async |code: &str| {
+        let state = auth.start_github_sign_in().unwrap().state;
+        let code = code.to_owned();
+        auth.finish_github_sign_in(&GithubTokenDto { code, state }).await
+    };
+
+    let other = sign_in("second-member-code").await.unwrap_err();
+    let owner = sign_in("member-code").await.unwrap();
+
+    assert_eq!(other.into_response().status(), StatusCode::FORBIDDEN);
+    assert!(owner.superadmin);
+    assert!(github.calls().iter().all(|call| !call.path.contains("memberships")));
 }

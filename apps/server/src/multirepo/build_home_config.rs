@@ -4,12 +4,9 @@ use crate::workspace::constants::{HOME_KEY, REPOSITORIES_DIRECTORY};
 const PLAIN_PUNCTUATION: [char; 3] = ['-', '_', '.'];
 
 /// An office home's `office.yml`: what the repository's own said, untouched, below the key that makes
-/// it a home's. Without a repository the home's agents work in the home itself.
-pub fn build_home_config(repository_name: Option<&str>, config: &str) -> String {
-    let mark = repository_name.map_or_else(
-        || format!("{HOME_KEY}: {{}}\n"),
-        |name| format!("{HOME_KEY}:\n  main: {}\n", write_path(name)),
-    );
+/// it a home's.
+pub fn build_home_config(repository_name: &str, config: &str) -> String {
+    let mark = format!("{HOME_KEY}:\n  main: {}\n", write_path(repository_name));
     let start = find_document_start(config);
 
     format!(
@@ -64,7 +61,7 @@ mod tests {
             std::fs::write(&file, format!("{before}{STARTING_OFFICE_CONFIG}")).unwrap();
             let mut expected = load_office_config(&file).unwrap();
             for name in ["shop", "my shop: \"new\" #1", "-x", "1.0"] {
-                let config = build_home_config(Some(name), &format!("{before}{STARTING_OFFICE_CONFIG}"));
+                let config = build_home_config(name, &format!("{before}{STARTING_OFFICE_CONFIG}"));
                 std::fs::write(&file, &config).unwrap();
 
                 let mut read = load_office_config(&file).unwrap();
@@ -77,14 +74,5 @@ mod tests {
                 assert!(is_office_home(folder.path()));
             }
         }
-    }
-
-    #[test]
-    fn makes_a_home_without_a_repository() {
-        let folder = tempfile::tempdir().unwrap();
-        let file = folder.path().join("office.yml");
-        std::fs::write(&file, build_home_config(None, STARTING_OFFICE_CONFIG)).unwrap();
-
-        assert_eq!(load_office_config(&file).unwrap().multirepo.unwrap().main, None);
     }
 }

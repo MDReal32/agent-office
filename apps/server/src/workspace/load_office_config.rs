@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::constants::OFFICE_CONFIG_FILE;
+use super::constants::{HOME_KEY, OFFICE_CONFIG_FILE, OFFICE_KEY};
 use super::describe_config_error::describe_config_error;
 use super::office_config::OfficeConfig;
 use super::validate_office_config::validate_office_config;
@@ -24,10 +24,15 @@ pub fn load_office_config(config_file: &Path) -> Result<OfficeConfig, WorkspaceE
             &error.inner().to_string(),
         ))
     })?;
-    if config.multirepo.is_some() && config_file.ends_with(OFFICE_CONFIG_FILE) {
-        return Err(invalid(
-            "multirepo: only the office.yml of an office home has it".to_owned(),
-        ));
+    if config_file.ends_with(OFFICE_CONFIG_FILE) {
+        let homes_own = [
+            (HOME_KEY, config.multirepo.is_some()),
+            (OFFICE_KEY, config.office.is_some()),
+            ("repos", !config.repos.is_empty()),
+        ];
+        if let Some((key, _)) = homes_own.into_iter().find(|(_, is_there)| *is_there) {
+            return Err(invalid(format!("{key}: only the office.yml of an office home has it")));
+        }
     }
     validate_office_config(&config).map_err(invalid)?;
 
@@ -136,6 +141,8 @@ work:
             load_office_config(&workspace.path().join(OFFICE_CONFIG_FILE)).unwrap(),
             OfficeConfig {
                 multirepo: None,
+                office: None,
+                repos: IndexMap::new(),
                 agents: ".claude/agents".to_owned(),
                 coordinator: CoordinatorConfig {
                     agent: "pm-coordinator".to_owned(),
