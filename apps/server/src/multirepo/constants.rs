@@ -53,3 +53,8 @@ pub const SAVE_POLL: Duration = Duration::from_millis(500);
 pub const SAVE_MARGIN: Duration = Duration::from_secs(60);
 
 pub const DATABASE_BUSY_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How long a held migration lock is tried again before a migration counts as running.
+pub const LOCK_PATIENCE: Duration = Duration::from_secs(1);
+
+pub const LOCK_POLL: Duration = Duration::from_millis(5);

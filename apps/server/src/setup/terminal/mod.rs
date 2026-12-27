@@ -5,6 +5,7 @@ pub mod apply_key;
 pub mod constants;
 pub mod field_view;
 pub mod field_window;
+pub mod has_terminal;
 pub mod inline_screen;
 pub mod key_outcome;
 pub mod note_lines;

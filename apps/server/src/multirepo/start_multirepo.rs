@@ -1,4 +1,3 @@
-use std::io::IsTerminal;
 use std::path::Path;
 
 use super::add_missing_submodule::add_missing_submodule;
@@ -22,8 +21,8 @@ use crate::settings::environment::Environment;
 use crate::settings::read_environment::read_environment;
 use crate::setup::prompter::Prompter;
 use crate::setup::question::Question;
-use crate::setup::setup_error::SetupError;
 use crate::setup::setup_in_terminal::setup_in_terminal;
+use crate::setup::terminal::has_terminal::has_terminal;
 use crate::setup::terminal::terminal_prompter::TerminalPrompter;
 use crate::setup::tone::Tone;
 use crate::workspace::office_layout::OfficeLayout;
@@ -31,8 +30,9 @@ use crate::workspace::office_layout::OfficeLayout;
 const TITLE: &str = "Agent office";
 
 /// `agent-office --multirepo`: runs the office of the home it is started in, makes an empty folder one,
-/// or asks once whether to move the repository it is started in into one.
-pub async fn start_multirepo(open_browser: bool) -> Result<(), MultirepoError> {
+/// or asks once whether to move the repository it is started in into one. Answers whether it came as
+/// far as the person wanted; when setup was stopped, that was already said.
+pub async fn start_multirepo(open_browser: bool) -> Result<bool, MultirepoError> {
     let environment = read_environment();
     let programs = ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory)));
     let directory = std::env::current_dir()
@@ -47,31 +47,41 @@ pub async fn start_multirepo(open_browser: bool) -> Result<(), MultirepoError> {
 
     match look_at_folder(&directory).await? {
         FolderKind::Home(home) => start_home(&home, &environment, &programs, open_browser).await,
+        FolderKind::Empty(root) | FolderKind::Repository(root) if !has_terminal() => {
+            Err(MultirepoError::NoTerminal(root))
+        }
         FolderKind::Empty(root) => {
             let home = create_home_or_put_back(&root, &environment, &programs).await?;
-            println!("{} is an office home now.", root.display());
+            println!(
+                "{} is an office home now: a git repository with office.yml, .gitignore, .state/ and repos/.",
+                root.display()
+            );
 
             start_home(&home, &environment, &programs, open_browser).await
         }
-        FolderKind::Repository(root) => ask_and_migrate(&root, &environment, &programs, open_browser).await,
+        FolderKind::Repository(root) => {
+            ask_and_migrate(&root, &environment, &programs, open_browser).await?;
+
+            Ok(true)
+        }
         FolderKind::Other(root) => Err(MultirepoError::NotARepository(root)),
     }
 }
 
-/// A home that was never set up is set up first when there is someone to ask.
+/// A home that was never set up is set up first when there is someone to ask. Answers whether it was.
 async fn start_home(
     home: &OfficeLayout,
     environment: &Environment,
     programs: &ProgramRunner,
     open_browser: bool,
-) -> Result<(), MultirepoError> {
+) -> Result<bool, MultirepoError> {
     let is_unfinished = matches!(
         check_setup_finished(home, environment),
         Err(LaunchError::SetupUnfinished(_))
     );
-    let has_terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    if is_unfinished && has_terminal && !setup_in_terminal().await? {
-        return Err(SetupError::Stopped.into());
+    if is_unfinished && has_terminal() && !setup_in_terminal().await? {
+        println!("The office home stays. Run `agent-office --multirepo` there again to set it up.");
+        return Ok(false);
     }
     start_logging();
     if let Err(error) = add_missing_submodule(home, programs).await {
@@ -79,9 +89,11 @@ async fn start_home(
     }
 
     tokio::select! {
-        ran = open_office(home, environment, open_browser, || Ok(())) => Ok(ran?),
-        () = wait_for_hangup() => Ok(()),
+        ran = open_office(home, environment, open_browser, || Ok(())) => ran?,
+        () = wait_for_hangup() => {}
     }
+
+    Ok(true)
 }
 
 async fn ask_and_migrate(

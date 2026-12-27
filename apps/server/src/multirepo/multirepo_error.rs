@@ -16,6 +16,11 @@ pub enum MultirepoError {
         .0.display()
     )]
     NotARepository(PathBuf),
+    #[error(
+        "`--multirepo` has questions to ask about {}, and this isn't a terminal. Nothing was changed.",
+        .0.display()
+    )]
+    NoTerminal(PathBuf),
     #[error("{} can't move into an office home: {reason}. Nothing was changed.", .root.display())]
     Unfit { root: PathBuf, reason: String },
     #[error("a migration is running in {} right now.", .0.display())]

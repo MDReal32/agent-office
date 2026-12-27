@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -397,6 +398,25 @@ async fn makes_an_empty_folder_a_home_and_leaves_it_empty_when_that_fails() {
     );
     assert_eq!(git(&root, &["ls-files"]), ".gitignore\noffice.yml");
     assert_eq!(look_at_folder(&root).await.unwrap(), FolderKind::Home(home));
+}
+
+#[test]
+fn leaves_an_empty_folder_alone_when_there_is_no_terminal_to_set_it_up_in() {
+    let folder = tempfile::tempdir().unwrap();
+    let before = folder_snapshot(folder.path());
+
+    let refused = Command::new(env!("CARGO_BIN_EXE_agent-office"))
+        .args(["--multirepo", "--no-open"])
+        .current_dir(folder.path())
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+
+    assert!(!refused.status.success());
+    assert!(refused.stdout.is_empty(), "{refused:?}");
+    let said = String::from_utf8(refused.stderr).unwrap();
+    assert!(said.contains("this isn't a terminal. Nothing was changed."), "{said}");
+    assert_unchanged(&before, folder.path());
 }
 
 #[tokio::test]

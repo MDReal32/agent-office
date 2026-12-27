@@ -1,5 +1,5 @@
 use std::future::Future;
-use std::io::{IsTerminal, stdin, stdout};
+use std::io::stdout;
 use std::pin::pin;
 
 use ratatui::crossterm::event::{Event, KeyCode};
@@ -12,6 +12,7 @@ use super::constants::{
     SAVED_SECRET_HINT, SECRET_MASK, SPINNER, SPINNER_STEP, STOPPED_MARK, SUCCESS_MARK, UNPICKED_MARK, WARNING_MARK,
 };
 use super::field_view::FieldView;
+use super::has_terminal::has_terminal;
 use super::inline_screen::InlineScreen;
 use super::key_outcome::KeyOutcome;
 use super::note_lines::note_lines;
@@ -41,7 +42,7 @@ pub struct TerminalPrompter {
 
 impl TerminalPrompter {
     pub fn open(title: &str) -> Result<Self, SetupError> {
-        if !stdin().is_terminal() || !stdout().is_terminal() {
+        if !has_terminal() {
             return Err(SetupError::NoTerminal);
         }
         let mut prompter = Self::default();

@@ -53,7 +53,8 @@ async fn run_multirepo(args: &CliArgs) -> ExitCode {
     }
 
     match start_multirepo(!args.no_open).await {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
         Err(error) => refuse(&error),
     }
 }

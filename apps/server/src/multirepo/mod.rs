@@ -31,6 +31,7 @@ pub mod run_git;
 pub mod set_paused;
 pub mod start_multirepo;
 pub mod steps;
+pub mod take_lock;
 pub mod undo;
 pub mod undo_step;
 pub mod wait_for_interruption;

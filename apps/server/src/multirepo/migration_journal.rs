@@ -1,10 +1,11 @@
-use std::fs::{File, TryLockError};
+use std::fs::File;
 use std::io::{Error, Result, Write};
 use std::path::{Path, PathBuf};
 
 use super::constants::{BACKUP_DIRECTORY, GITIGNORE_FILE, JOURNAL_FILE, MIGRATION_LOCK_FILE};
 use super::journal_line::JournalLine;
 use super::read_journal::read_journal;
+use super::take_lock::take_lock;
 use super::undo::undo;
 use super::undo_step::UndoStep;
 use crate::workspace::constants::MIGRATION_DIRECTORY;
@@ -50,10 +51,8 @@ impl MigrationJournal {
         let mut options = File::options();
         options.create(true).append(true);
         let lock = options.open(folder.join(MIGRATION_LOCK_FILE))?;
-        match lock.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => return Ok(None),
-            Err(TryLockError::Error(error)) => return Err(error),
+        if !take_lock(&lock)? {
+            return Ok(None);
         }
         let journal = folder.join(JOURNAL_FILE);
         let standing = read_journal(&journal)?;
@@ -207,6 +206,8 @@ impl MigrationJournal {
 mod tests {
     use std::fs;
     use std::path::Path;
+    use std::process::Command;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     use super::MigrationJournal;
     use crate::workspace::constants::MIGRATION_DIRECTORY;
@@ -268,6 +269,32 @@ mod tests {
         assert!(MigrationJournal::open(folder.path()).unwrap().is_none());
         drop(journal);
         assert!(MigrationJournal::open(folder.path()).unwrap().is_some());
+    }
+
+    #[test]
+    fn is_not_kept_from_a_dead_migration_by_a_program_that_is_just_starting() {
+        let folder = tempfile::tempdir().unwrap();
+        let is_over = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    while !is_over.load(Ordering::Relaxed) {
+                        Command::new("true").status().unwrap();
+                    }
+                });
+            }
+            let blocked = (0..300)
+                .filter(|_| {
+                    drop(MigrationJournal::begin(folder.path()).unwrap());
+                    let opened = MigrationJournal::open(folder.path()).unwrap();
+                    fs::remove_dir_all(folder.path().join(MIGRATION_DIRECTORY)).unwrap();
+                    opened.is_none()
+                })
+                .count();
+            is_over.store(true, Ordering::Relaxed);
+
+            assert_eq!(blocked, 0);
+        });
     }
 
     #[test]
