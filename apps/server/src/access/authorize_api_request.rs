@@ -8,7 +8,7 @@ use super::exceptions::foreign_origin::foreign_origin;
 use super::exceptions::sign_in_required::sign_in_required;
 use super::founder_desk_id::FounderDeskId;
 use super::has_foreign_origin::has_foreign_origin;
-use super::is_loopback_request::is_loopback_request;
+use super::is_office_request::is_office_request;
 use super::read_bearer_token::read_bearer_token;
 use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
@@ -24,10 +24,10 @@ pub fn authorize_api_request(
     if is_post && api_path == ACTIVITY_PATH {
         return check_activity_access(request.headers(), &state.hook_key).map(|()| None);
     }
-    if !is_loopback_request(request.headers()) {
+    if !is_office_request(request.headers(), &state.settings.office_url) {
         return Err(foreign_host());
     }
-    if has_foreign_origin(request.headers()) {
+    if has_foreign_origin(request.headers(), &state.settings.office_url) {
         return Err(foreign_origin());
     }
     if is_post && api_path.starts_with(AUTH_PATH_PREFIX) {

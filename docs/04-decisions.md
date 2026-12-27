@@ -266,6 +266,14 @@ The owner's specification for a self-running office and their later messages on 
 
 **A project's part of the usage is counted in what its runs cost.** The plan's percentages don't say who used them, and tokens weigh differently from model to model. Claude Code's own amount for each run weighs them already. It is shown as a part of the whole, not as money, since a plan isn't paid by the run.
 
+## 2026-12-27: The office can be opened in the local network
+
+**The office's address may be this machine's own in the local network.** The owner wants to open the office from a phone. The office still has one address: with `http://192.168.1.20:3500` saved it listens there and on `localhost`, and GitHub sends people back there. It isn't on by default, and nothing about who may enter changes: everyone signs in with GitHub and must be in the organization. Listening on every address (`0.0.0.0`) lost, because the office would then answer in any network the machine joins, and an address that names no single host can't be checked against a request.
+
+**Only an address of a private network counts, never a name or a public address.** The office starts agents that change code, so it must not be put on the internet by a typing mistake. A request has to name that exact address, which keeps out a site that rebinds its own domain, and a page has to come from it. The hooks report over `localhost` only, because prompts and replies don't belong on the network.
+
+**It stays plain HTTP, so it is for a network one trusts.** Whoever can read the network's traffic could take over a sign-in. A certificate for a private address would have to be installed on every device. A VPN with encryption of its own is the way to use the office from elsewhere.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

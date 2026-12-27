@@ -1,5 +1,6 @@
 use super::bring_claude_code::bring_claude_code;
 use super::check_setup_finished::check_setup_finished;
+use super::find_local_url::find_local_url;
 use super::launch_error::LaunchError;
 use super::listen_address::listen_address;
 use super::office_listener::OfficeListener;
@@ -30,17 +31,28 @@ pub async fn open_office(
     let claude_executable = bring_claude_code().await?;
     let state = open_office_state(layout, environment, claude_executable, &home)?;
     let office_url = state.settings.office_url.clone();
+    let local_url = find_local_url(&office_url);
     let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());
-    let listener = OfficeListener::bind(&address)
+    let mut listener = OfficeListener::bind(&address)
         .await
         .map_err(|source| LaunchError::Listen {
             address: address.clone(),
             source,
         })?;
+    if local_url != office_url {
+        let local_address = listen_address(&local_url).unwrap_or_else(|| local_url.clone());
+        let local_listener = OfficeListener::bind(&local_address)
+            .await
+            .map_err(|source| LaunchError::Listen {
+                address: local_address,
+                source,
+            })?;
+        listener.join(local_listener);
+    }
     once_ready()?;
     start_office_tasks(&state)?;
 
-    lock.announce(&office_url, &state.hook_key)
+    lock.announce(&local_url, &state.hook_key)
         .map_err(LaunchError::RunDirectory)?;
     tracing::info!(office_url, "the office is open");
     if open_browser {

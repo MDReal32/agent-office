@@ -30,9 +30,15 @@ pub fn build_office_router(state: OfficeState, page: Option<PageSource>) -> Rout
         .merge(brief_controller())
         .merge(work_controller());
 
+    let settings = state.settings.clone();
+
     Router::new()
         .nest(OFFICE_API_PREFIX, api)
-        .fallback(move |request: Request| serve_page(page.clone(), request))
+        .fallback(move |request: Request| {
+            let page = page.clone();
+            let settings = settings.clone();
+            async move { serve_page(page, &settings.office_url, request).await }
+        })
         .layer(middleware::from_fn_with_state(state.clone(), check_office_access))
         .layer(DefaultBodyLimit::max(REQUEST_BODY_LIMIT))
         .layer(middleware::from_fn(apply_http_headers))

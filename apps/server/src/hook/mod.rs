@@ -1,6 +1,7 @@
 //! `agent-office hook`: reports a Claude Code session's events to the office that runs in its
 //! workspace. The office's plugin runs it for every event, so it starts fast and holds little.
 
+pub mod check_hook_url;
 pub mod constants;
 pub mod cut_text;
 pub mod find_prompt_entry;

@@ -31,6 +31,11 @@ impl OfficeListener {
 
         Ok(Self { listeners })
     }
+
+    /// Listens where `other` does too.
+    pub fn join(&mut self, other: Self) {
+        self.listeners.extend(other.listeners);
+    }
 }
 
 impl Listener for OfficeListener {
@@ -85,6 +90,18 @@ mod tests {
             let (_, from) = listener.accept().await;
             assert_eq!(from, page.local_addr().unwrap());
         }
+    }
+
+    #[tokio::test]
+    async fn answers_where_a_joined_listener_does() {
+        let mut listener = OfficeListener::bind("127.0.0.1:0").await.unwrap();
+        let other = OfficeListener::bind("127.0.0.1:0").await.unwrap();
+        let address = other.local_addr().unwrap();
+        listener.join(other);
+
+        let page = TcpStream::connect(address).await.unwrap();
+
+        assert_eq!(listener.accept().await.1, page.local_addr().unwrap());
     }
 
     #[tokio::test]

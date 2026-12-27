@@ -7,15 +7,15 @@ use super::is_page_request::is_page_request;
 use super::names_a_file::names_a_file;
 use super::page_source::PageSource;
 use crate::access::exceptions::foreign_host::foreign_host;
-use crate::access::is_loopback_request::is_loopback_request;
+use crate::access::is_office_request::is_office_request;
 use crate::exceptions::http_exception::HttpException;
 
 /// Answers every request no route took. A read outside the API gets the page's file, or `index.html`
 /// for a path that is no file, such as the GitHub callback, so the page's own routes load the page.
-/// The page needs no sign-in but answers only a loopback host, like the API, so a site that rebinds
-/// its own domain to this machine can't load it. Anything else, and a file the page
+/// The page needs no sign-in but answers only at the office's own address, like the API, so a site
+/// that rebinds its own domain to this machine can't load it. Anything else, and a file the page
 /// doesn't have, gets Nest's 404.
-pub async fn serve_page(page: Option<PageSource>, request: Request) -> Response {
+pub async fn serve_page(page: Option<PageSource>, office_url: &str, request: Request) -> Response {
     let method = request.method().clone();
     let path = request.uri().path().to_owned();
     let not_found = || HttpException::new(StatusCode::NOT_FOUND, format!("Cannot {method} {path}")).into_response();
@@ -23,7 +23,7 @@ pub async fn serve_page(page: Option<PageSource>, request: Request) -> Response 
         return not_found();
     };
 
-    if !is_loopback_request(request.headers()) {
+    if !is_office_request(request.headers(), office_url) {
         return foreign_host().into_response();
     }
 
