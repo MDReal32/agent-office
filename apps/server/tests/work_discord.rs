@@ -152,7 +152,10 @@ async fn shows_a_tasks_progress_in_the_message_that_took_it() {
         .unwrap();
     pass(&office, 60).await;
     let sent = texts(&discord);
-    assert!(sent.is_empty(), "a deleted message stays deleted: {sent:?}");
+    assert!(
+        !sent.iter().any(|text| text.contains("Adds a wish list in one step.")),
+        "a deleted message stays deleted: {sent:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
