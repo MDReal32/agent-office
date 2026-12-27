@@ -17,10 +17,12 @@ use crate::workspace::load_office_config::load_office_config;
 
 const CHECKOUT_START_COMMAND: &str = "agent-office start";
 
+const HOME_START_COMMAND: &str = "agent-office --multirepo";
+
 /// `agent-office setup`: finds the workspace, or makes one with the owner's agreement, and asks for
 /// each setting with the saved answer filled in. Only once everything is answered and checked does it
 /// write anything: the settings, the starting agents, the office's plugin, and the office itself as a
-/// dev dependency when it runs from its npm package. Answers how to start the office.
+/// dev dependency when it runs from its npm package, except in an office home, which is no package. Answers how to start the office.
 pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> Result<String, SetupError> {
     let located = locate_workspace(prompter, &context.start_directory).await?;
     let saved = read_workspace_settings(&located.layout.database_file)?;
@@ -49,6 +51,13 @@ pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> 
     }
 
     let start_command = match context.office_source {
+        OfficeSource::Package if located.layout.is_home() => {
+            prompter.say(
+                Tone::Info,
+                "An office home needs no package: the office is started with the command that set it up.",
+            )?;
+            HOME_START_COMMAND.to_owned()
+        }
         OfficeSource::Package => install_office_locally(prompter, workspace_root, &context.environment).await?,
         OfficeSource::Checkout(_) => {
             prompter.say(

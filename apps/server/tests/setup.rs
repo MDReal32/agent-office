@@ -571,3 +571,20 @@ async fn asks_an_office_home_for_its_name_and_owner_instead_of_an_organization()
     set_up(&root, &[""; 8]).await.1.unwrap();
     assert_eq!(read(&root, "office.yml"), before);
 }
+
+#[tokio::test]
+async fn installs_no_package_into_an_office_home() {
+    let folder = tempfile::tempdir().unwrap();
+    let root = folder.path().canonicalize().unwrap();
+    std::fs::write(root.join("office.yml"), build_new_home_config("example-home")).unwrap();
+    let answers = ["", "", "", "octocat", "Iv1.right", "right-secret", "", ""];
+
+    let (_, ended, calls) = set_up_package(&root, &answers, &[]).await;
+
+    assert_eq!(
+        ended.unwrap(),
+        "Start the office with `agent-office --multirepo` in the workspace."
+    );
+    assert_eq!(calls, [""; 0]);
+    assert!(!root.join("package.json").exists());
+}
