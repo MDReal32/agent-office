@@ -1,14 +1,14 @@
 use super::commit_in_home::commit_in_home;
-use super::constants::{GIT_DIRECTORY, GITMODULES_FILE, SUBMODULE_COMMIT_MESSAGE};
-use super::find_remote_url::find_remote_url;
-use super::is_relative_address::is_relative_address;
+use super::constants::{GIT_DIRECTORY, SUBMODULE_COMMIT_MESSAGE};
+use super::find_submodule_source::find_submodule_source;
 use super::multirepo_error::MultirepoError;
 use super::run_git::run_git;
 use super::steps::add_submodule::add_submodule;
+use super::submodule_source::SubmoduleSource;
 use crate::programs::program_runner::ProgramRunner;
 use crate::workspace::office_layout::OfficeLayout;
 
-/// Adds the home's project as a submodule once it has a remote and a commit, when it had none as it
+/// Adds the home's project as a submodule once a commit of it is on its remote, when none was as it
 /// moved in. It waits while the owner has something else staged in the home. Answers whether it added
 /// it.
 pub async fn add_missing_submodule(layout: &OfficeLayout, programs: &ProgramRunner) -> Result<bool, MultirepoError> {
@@ -28,21 +28,18 @@ pub async fn add_missing_submodule(layout: &OfficeLayout, programs: &ProgramRunn
     if !run_git(programs, &["ls-files", "--", path], home).await?.is_empty() {
         return Ok(false);
     }
-    let Some(url) = find_remote_url(programs, repository).await? else {
+    let SubmoduleSource::Ready { url, commit } = find_submodule_source(programs, repository).await? else {
         return Ok(false);
     };
-    let has_commit = !run_git(programs, &["for-each-ref", "--count=1"], repository)
-        .await?
-        .is_empty();
     let is_staged = !run_git(programs, &["diff", "--cached", "--name-only"], home)
         .await?
         .is_empty();
-    if !has_commit || is_staged || is_relative_address(&url) {
+    if is_staged {
         return Ok(false);
     }
 
-    add_submodule(programs, home, name, &url).await?;
-    commit_in_home(programs, home, SUBMODULE_COMMIT_MESSAGE, &[GITMODULES_FILE, path]).await?;
+    add_submodule(programs, home, name, &url, &commit).await?;
+    commit_in_home(programs, home, SUBMODULE_COMMIT_MESSAGE).await?;
 
     Ok(true)
 }

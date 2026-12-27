@@ -102,7 +102,7 @@ A migration goes through these steps:
 1. When an office runs there, its agents are paused, save their work and write their handoffs, and the office stops.
 2. Everything in the folder, `.git` and `.env` included, is moved to `repos/<name>`. The files are renamed, not copied, so their content, rights and times stay.
 3. The home gets its `office.yml`, `.gitignore` and `.state/`, and the database moves into `.state/`.
-4. The home becomes a git repository with one commit, and the project its submodule. A project without a remote or a commit becomes one at the first start after it has both.
+4. The home becomes a git repository with one commit, and the project its submodule, at the last commit that is on the project's remote. A project without one there becomes a submodule at the first start after it has one.
 5. `git worktree repair` tells the project's worktrees where it is now, and the office opens.
 
 Each change is written to a journal in `.agent-office-migration` before it is made. When a step fails, the office can't open, or the person presses Ctrl+C or closes the terminal, the journal is undone from its end, and an office that ran before runs again. After a crash or a power cut the folder keeps its journal: `agent-office` refuses to start there, and `agent-office --multirepo` puts everything back before it does anything else.

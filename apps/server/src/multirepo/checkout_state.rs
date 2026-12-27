@@ -43,10 +43,6 @@ impl CheckoutState {
         })
     }
 
-    pub fn has_commit(&self) -> bool {
-        !self.status.iter().any(|line| line == "# branch.oid (initial)")
-    }
-
     /// The lines that only one of the two states has.
     pub fn difference(&self, after: &Self) -> String {
         let only_in = |one: &Self, other: &Self, mark: &str| -> Vec<String> {

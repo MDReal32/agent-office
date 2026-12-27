@@ -35,6 +35,9 @@ pub const GITMODULES_FILE: &str = ".gitmodules";
 
 pub const GIT_DIRECTORY: &str = ".git";
 
+/// What git's index calls an entry that is a commit of another repository.
+pub const SUBMODULE_MODE: &str = "160000";
+
 pub const HOME_GITIGNORE: &str = ".env\nworktrees/\n.state/\n";
 
 pub const HOME_CONFIG_HEADER: &str = "# This folder is an office home: its repositories are in repos/.\n";

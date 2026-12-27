@@ -2,14 +2,15 @@ use std::path::Path;
 
 use url::Url;
 
+use super::project_remote::ProjectRemote;
 use super::run_git::run_git;
 use crate::programs::program_error::ProgramError;
 use crate::programs::program_runner::ProgramRunner;
 use crate::work::repository::constants::REMOTE;
 
 /// Where a repository is cloned from, as its settings say it, or `None` without a remote. The home
-/// commits it, so a name and password in it are left out.
-pub async fn find_remote_url(programs: &ProgramRunner, repository: &Path) -> Result<Option<String>, ProgramError> {
+/// commits the address, so a name and password in it are left out.
+pub async fn find_remote(programs: &ProgramRunner, repository: &Path) -> Result<Option<ProjectRemote>, ProgramError> {
     let remotes = run_git(programs, &["remote"], repository).await?;
     let Some(remote) = remotes
         .lines()
@@ -21,7 +22,10 @@ pub async fn find_remote_url(programs: &ProgramRunner, repository: &Path) -> Res
     let setting = format!("remote.{remote}.url");
     let url = run_git(programs, &["config", "--get", &setting], repository).await;
 
-    Ok(url.ok().as_deref().map(without_credentials))
+    Ok(url.ok().map(|url| ProjectRemote {
+        name: remote.to_owned(),
+        url: without_credentials(&url),
+    }))
 }
 
 fn without_credentials(url: &str) -> String {

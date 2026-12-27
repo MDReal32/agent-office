@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::checkout_state::CheckoutState;
 use super::constants::PREVIEW_DIRECTORY;
 use super::copy_database::copy_database;
-use super::find_remote_url::find_remote_url;
+use super::find_submodule_source::find_submodule_source;
 use super::list_worktrees::list_worktrees;
 use super::migration_journal::MigrationJournal;
 use super::multirepo_error::MultirepoError;
@@ -14,6 +14,7 @@ use super::steps::repair_worktrees::repair_worktrees;
 use super::steps::save_and_stop_office::save_and_stop_office;
 use super::steps::start_home_repository::start_home_repository;
 use super::steps::write_home_files::write_home_files;
+use super::submodule_source::SubmoduleSource;
 use crate::database::constants::DATABASE_FILE_NAME;
 use crate::launch::check_setup_finished::check_setup_finished;
 use crate::launch::is_office_running::is_office_running;
@@ -90,16 +91,13 @@ pub async fn migrate_repository(
         }
     }
 
-    let url = find_remote_url(programs, repository).await?;
-    let submodule = url
-        .as_deref()
-        .filter(|_| before.first().is_some_and(CheckoutState::has_commit))
-        .map(|url| (name, url));
+    let source = find_submodule_source(programs, repository).await?;
+    let submodule = match &source {
+        SubmoduleSource::Ready { url, commit } => Some((name, url.as_str(), commit.as_str())),
+        _ => None,
+    };
     start_home_repository(root, submodule, programs, journal).await?;
-    say(match submodule {
-        Some(_) => "Added the project to the home as a submodule",
-        None => "The project has no remote or no commit yet, so it becomes a submodule at a later start",
-    })?;
+    say(source.describe())?;
 
     Ok((home, can_start))
 }

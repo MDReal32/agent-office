@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use super::add_missing_submodule::add_missing_submodule;
+use super::check_repository::check_repository;
 use super::constants::{MIGRATE, MIGRATE_CHOICES, MIGRATE_QUESTION, STAY};
 use super::create_home_or_put_back::create_home_or_put_back;
 use super::folder_kind::FolderKind;
@@ -21,6 +22,7 @@ use crate::settings::environment::Environment;
 use crate::settings::read_environment::read_environment;
 use crate::setup::prompter::Prompter;
 use crate::setup::question::Question;
+use crate::setup::setup_error::SetupError;
 use crate::setup::setup_in_terminal::setup_in_terminal;
 use crate::setup::terminal::has_terminal::has_terminal;
 use crate::setup::terminal::terminal_prompter::TerminalPrompter;
@@ -102,6 +104,7 @@ async fn ask_and_migrate(
     programs: &ProgramRunner,
     open_browser: bool,
 ) -> Result<(), MultirepoError> {
+    check_repository(root, environment, programs).await?;
     let mut prompter = TerminalPrompter::open(TITLE)?;
     let hint = format!(
         "Everything in {} moves into repos/ there, .git and .env too. If a step fails, it all goes back.",
@@ -111,7 +114,11 @@ async fn ask_and_migrate(
         title: MIGRATE_QUESTION,
         hint: &hint,
     };
-    if prompter.choose(question, &MIGRATE_CHOICES, STAY)? != MIGRATE {
+    let answer = match prompter.choose(question, &MIGRATE_CHOICES, STAY) {
+        Err(SetupError::Stopped) => return Err(MultirepoError::NotAnswered),
+        answer => answer?,
+    };
+    if answer != MIGRATE {
         prompter.finish("Nothing was changed. The office starts as ever.")?;
         start_logging();
         return Ok(start_office(open_browser).await?);
@@ -121,7 +128,7 @@ async fn ask_and_migrate(
     let migrated = match migrated {
         Ok(migrated) => migrated,
         Err(error) => {
-            prompter.stop("The migration failed.")?;
+            prompter.stop("The repository didn't move into an office home.")?;
             return Err(error);
         }
     };

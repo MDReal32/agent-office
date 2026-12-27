@@ -234,7 +234,7 @@ The owner's specification for a self-running office and their later messages on 
 
 **Editor folders don't make a folder full.** An editor writes `.idea` or `.vscode` as soon as an empty folder is opened in it.
 
-**A project without a remote waits.** Git can't add a submodule without an address, and a made-up one would break every clone of the home. The next start after the project has a remote adds it.
+**A project without a remote waits.** Git can't add a submodule without an address, and a made-up one would break every clone of the home. The next start after a commit of the project is on its remote adds it. The home writes down the last commit the remote has, not the checked-out one, which may be only on this machine.
 
 ## Open questions
 

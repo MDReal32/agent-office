@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use super::describe_end::describe_end;
 use crate::database::database_error::DatabaseError;
 use crate::launch::launch_error::LaunchError;
 use crate::programs::program_error::ProgramError;
@@ -17,7 +18,7 @@ pub enum MultirepoError {
     )]
     NotARepository(PathBuf),
     #[error(
-        "`--multirepo` has questions to ask about {}, and this isn't a terminal. Nothing was changed.",
+        "`--multirepo` has questions to ask about {}, and this isn't a terminal. Run it in one.",
         .0.display()
     )]
     NoTerminal(PathBuf),
@@ -29,6 +30,8 @@ pub enum MultirepoError {
     CutShort,
     #[error("you stopped it")]
     Interrupted,
+    #[error("You stopped it before anything was changed.")]
+    NotAnswered,
     #[error("the agents didn't finish saving their work in time")]
     NeverSaved,
     #[error("{} isn't the same after the move:\n{difference}", .checkout.display())]
@@ -37,10 +40,11 @@ pub enum MultirepoError {
     Busy { root: PathBuf, left: String },
     #[error("the office's settings would read differently in the home")]
     ConfigChanged,
-    #[error("The migration failed: {cause}\nEverything is back as it was.{office}")]
+    #[error("{}\nEverything is back as it was.{office}", describe_end(.cause))]
     PutBack { cause: Box<MultirepoError>, office: String },
     #[error(
-        "The migration failed: {cause}\nPutting everything back stopped too: {problem}\nNothing is lost: what has moved is in {} or in {}. Clear the way and run `agent-office --multirepo` again, which puts back the rest.",
+        "{}\nPutting everything back stopped too: {problem}\nNothing is lost: what has moved is in {} or in {}. Clear the way and run `agent-office --multirepo` again, which puts back the rest.",
+        describe_end(.cause),
         .staging.display(),
         .repository.display()
     )]

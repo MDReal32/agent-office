@@ -320,6 +320,60 @@ async fn adds_the_submodule_once_the_project_has_a_remote() {
 }
 
 #[tokio::test]
+async fn writes_down_the_last_commit_that_others_can_get() {
+    let shop = ShopRepository::create();
+    shop.add_remote(&shop.root);
+    let pushed = git(&shop.root, &["rev-parse", "HEAD"]);
+    git(
+        &shop.root,
+        &["commit", "--quiet", "--allow-empty", "--message", "Only here"],
+    );
+
+    migrate_shop(&shop).await;
+
+    let root = &shop.root;
+    assert_eq!(git(root, &["rev-parse", "HEAD:repos/shop"]), pushed);
+    assert_ne!(git(&root.join("repos/shop"), &["rev-parse", "HEAD"]), pushed);
+    assert_eq!(git(root, &["status", "--porcelain"]), "");
+    let clone = shop.parent().join("clone").display().to_string();
+    git(
+        shop.parent(),
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "clone",
+            "--quiet",
+            "--recurse-submodules",
+            &root.display().to_string(),
+            &clone,
+        ],
+    );
+    assert_eq!(
+        git(&Path::new(&clone).join("repos/shop"), &["rev-parse", "HEAD"]),
+        pushed
+    );
+}
+
+#[tokio::test]
+async fn waits_with_the_submodule_until_a_commit_is_pushed() {
+    let shop = ShopRepository::create();
+    let remote = shop.parent().join("shop.git").display().to_string();
+    git(shop.parent(), &["init", "--quiet", "--bare", &remote]);
+    git(&shop.root, &["remote", "add", "origin", &remote]);
+
+    let home = migrate_shop(&shop).await;
+
+    let programs = machine_programs();
+    assert_eq!(git(&shop.root, &["ls-files"]), ".gitignore\noffice.yml");
+    assert!(!add_missing_submodule(&home, &programs).await.unwrap());
+    git(
+        &shop.root.join("repos/shop"),
+        &["push", "--quiet", "origin", "HEAD:refs/heads/develop"],
+    );
+    assert!(add_missing_submodule(&home, &programs).await.unwrap());
+}
+
+#[tokio::test]
 async fn moves_a_repository_without_an_office_or_a_commit() {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap().join("new shop");
@@ -415,7 +469,7 @@ fn leaves_an_empty_folder_alone_when_there_is_no_terminal_to_set_it_up_in() {
     assert!(!refused.status.success());
     assert!(refused.stdout.is_empty(), "{refused:?}");
     let said = String::from_utf8(refused.stderr).unwrap();
-    assert!(said.contains("this isn't a terminal. Nothing was changed."), "{said}");
+    assert!(said.contains("this isn't a terminal. Run it in one."), "{said}");
     assert_unchanged(&before, folder.path());
 }
 

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use super::constants::{GIT_DIRECTORY, GIT_LOCATION_VARIABLES};
-use super::find_remote_url::find_remote_url;
+use super::find_remote::find_remote;
 use super::is_relative_address::is_relative_address;
 use super::multirepo_error::MultirepoError;
 use crate::programs::program_runner::ProgramRunner;
@@ -37,11 +37,12 @@ pub async fn check_repository(
             "it is a worktree or a submodule of another repository. Run it in the main checkout",
         ));
     }
-    if let Some(url) = find_remote_url(programs, root).await?
-        && is_relative_address(&url)
+    if let Some(remote) = find_remote(programs, root).await?
+        && is_relative_address(&remote.url)
     {
         return Err(unfit(&format!(
-            "its remote is the relative path {url}, which would lead elsewhere. Make it a full one first"
+            "its remote is the relative path {}, which would lead elsewhere. Make it a full one first",
+            remote.url
         )));
     }
 
