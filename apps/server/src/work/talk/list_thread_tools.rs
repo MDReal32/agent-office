@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::constants::{ASK, DECIDE, READ_THREAD, SAY, SHARE_IDEA};
+use super::constants::{ASK, DECIDE, READ_HANDOFFS, READ_THREAD, SAY, SHARE_IDEA};
 use super::speaker::Speaker;
 use crate::mcp::mcp_tool::McpTool;
 use crate::work::ideas::describe_idea_input::describe_idea_input;
@@ -32,6 +32,11 @@ pub fn list_thread_tools(reader: Speaker) -> Vec<McpTool> {
         tool(
             READ_THREAD,
             "Reads this feature's thread, with whatever was answered since you last looked.",
+            nothing.clone(),
+        ),
+        tool(
+            READ_HANDOFFS,
+            "Reads what every earlier run of yours on this task wrote itself, also those that are summed up. You need it only when a summary leaves something out.",
             nothing,
         ),
         tool(

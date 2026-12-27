@@ -11,10 +11,12 @@ use super::find_standstill::find_standstill;
 use super::running_step::RunningStep;
 use crate::work::chat::constants::OFFICE_SOURCE;
 use crate::work::flow::interrupt_step::interrupt_step;
+use crate::work::flow::interruption::Interruption;
 use crate::work::flow::run_step::run_step;
 use crate::work::flow::settle_error::settle_error;
 use crate::work::flow::step_error::StepError;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::handoffs::handoff_ending::HandoffEnding;
 use crate::work::ideas::idea_round_service::IdeaRoundService;
 use crate::work::messages::find_mentioned_project::find_mentioned_project;
 use crate::work::owner::feature_topic::feature_topic;
@@ -91,7 +93,14 @@ impl WorkService {
             }
             let outcome = match self.tools.repositories.get(&task.project) {
                 Some(repository) => {
-                    interrupt_step(&self.tools, repository, task, task.clone.as_deref(), None, None).await
+                    let interruption = Interruption {
+                        clone: task.clone.clone(),
+                        ending: HandoffEnding::Saved,
+                        note: None,
+                        has_begun: task.session_id.is_some(),
+                        waits_for_question: None,
+                    };
+                    interrupt_step(&self.tools, repository, task, interruption).await
                 }
                 None => Err(StepError::Unavailable("its project is gone".to_owned())),
             };

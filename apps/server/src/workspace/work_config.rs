@@ -16,6 +16,8 @@ pub struct WorkConfig {
     pub few_agents: usize,
     /// How long an agent told to save has before the office stops it.
     pub save_minutes: u64,
+    /// How long one run of an agent may be. Then it hands over, and a new run goes on.
+    pub run_minutes: u64,
     /// When the day ends and the owner hears of the release, as `HH:MM` in the company's time zone.
     pub release_time: String,
     pub owner_chat: OwnerChatConfig,
@@ -33,6 +35,7 @@ impl Default for WorkConfig {
             parallel_agents: 4,
             few_agents: 2,
             save_minutes: 3,
+            run_minutes: 30,
             release_time: "18:00".to_owned(),
             owner_chat: OwnerChatConfig::default(),
             agents: WorkAgents::default(),

@@ -6,6 +6,7 @@ pub const THREAD_SERVER: &str = "thread";
 pub const THREAD_TOOL_PREFIX: &str = "mcp__thread__";
 
 pub const READ_THREAD: &str = "read_thread";
+pub const READ_HANDOFFS: &str = "read_handoffs";
 pub const SAY: &str = "say";
 pub const ASK: &str = "ask";
 pub const DECIDE: &str = "decide";

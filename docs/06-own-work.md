@@ -48,6 +48,14 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 
 Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
 
+## Handoffs
+
+Runs are short, and no run goes on with an earlier one's session. Every run that began leaves a handoff: what is done, what is next, and what failed and why. One that ran for `run-minutes` is told to save, and a new run goes on. When an agent was stopped before it left a word, the office writes the handoff and names the commit that holds its work. After forty full runs in a row on one step the task is parked for the owner.
+
+A new run reads what its own role left on the task, and is told to compare it with git first and to believe git. The builder's handoffs go only to the builder: a reviewer and a tester judge the work, not what is said of it.
+
+Ten handoffs become one summary, written by a fresh run that has no tools at all. The office refuses a summary that names no failed attempt although the handoffs do, and the next run then reads the handoffs themselves. They are always kept, and an agent can read them with `read_handoffs` when a summary isn't enough.
+
 ## Talking with the owner
 
 The owner writes in the office's main chat or to the coordinator in Discord. It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.

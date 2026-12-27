@@ -8,6 +8,7 @@ pub mod controller;
 pub mod coordinator;
 pub mod discord;
 pub mod flow;
+pub mod handoffs;
 pub mod ideas;
 pub mod messages;
 pub mod owner;

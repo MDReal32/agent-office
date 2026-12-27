@@ -4,7 +4,7 @@ use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use serde_json::Value;
 
-use super::constants::{ASK, DECIDE, NO_OPEN_QUESTION, READ_THREAD, SAY, SHARE_IDEA, THREAD_SERVER};
+use super::constants::{ASK, DECIDE, NO_OPEN_QUESTION, READ_HANDOFFS, READ_THREAD, SAY, SHARE_IDEA, THREAD_SERVER};
 use super::decision_input::DecisionInput;
 use super::describe_talk::describe_talk;
 use super::keep_decision::keep_decision;
@@ -18,6 +18,8 @@ use crate::mcp::mcp_tool::McpTool;
 use crate::mcp::mcp_tool_result::McpToolResult;
 use crate::validation::read_checked::read_checked;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::handoffs::describe_handoff::describe_handoff;
+use crate::work::handoffs::handoff_writer::HandoffWriter;
 use crate::work::ideas::propose_idea::propose_idea;
 use crate::work::tasks::decision::Decision;
 
@@ -46,6 +48,7 @@ impl ThreadServer {
     async fn answer(&self, name: &str, arguments: Value) -> Result<String, String> {
         match name {
             READ_THREAD => self.read().map_err(|error| error.to_string()),
+            READ_HANDOFFS => self.read_handoffs().map_err(|error| error.to_string()),
             SAY => self.say(read_checked(arguments)?),
             ASK => self.ask(read_checked(arguments)?),
             DECIDE => self.decide(read_checked(arguments)?).await,
@@ -63,6 +66,26 @@ impl ThreadServer {
         }
 
         Ok(thread.unwrap_or_else(|| "Nobody has said anything yet.".to_owned()))
+    }
+
+    fn read_handoffs(&self) -> rusqlite::Result<String> {
+        let writer = HandoffWriter {
+            task_id: self.task_id,
+            role: self.speaker,
+        };
+        let handoffs: Vec<String> = self
+            .tools
+            .handoffs
+            .handoffs_after(writer, 0)?
+            .iter()
+            .enumerate()
+            .map(|(index, handoff)| describe_handoff(index + 1, handoff))
+            .collect();
+        if handoffs.is_empty() {
+            return Ok("You are the first on this task.".to_owned());
+        }
+
+        Ok(handoffs.join("\n\n"))
     }
 
     fn say(&self, word: WordInput) -> Result<String, String> {

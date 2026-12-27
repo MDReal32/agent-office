@@ -34,3 +34,6 @@ pub const CHECKS_NOT_RUN: &str = "You approved the change, but the project's che
 pub const APP_NOT_USED: &str = "You reported a pass without using the app itself. Work the feature in the app as a person would, then answer again.";
 
 pub const NO_BUGS_NAMED: &str = "You didn't pass the feature, but named no bug. Report each bug with its steps, what you expected and what happened.";
+
+/// How many runs in a row may end because their time was up before the owner looks at the task.
+pub const LONG_RUNS_BEFORE_PARKING: u32 = 40;

@@ -21,6 +21,7 @@ pub mod finish_platform_task;
 pub mod hand_to_alpha;
 pub mod has_open_dependency;
 pub mod interrupt_step;
+pub mod interruption;
 pub mod is_learned;
 pub mod keep_test_files;
 pub mod list_screenshots;

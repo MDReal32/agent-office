@@ -13,6 +13,7 @@ pub mod step_driver_service;
 pub mod step_ending;
 pub mod step_host;
 pub mod step_order;
+pub mod step_result;
 pub mod step_run;
 pub mod stop_leftover_programs;
 pub mod summarize_report;

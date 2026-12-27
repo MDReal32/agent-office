@@ -213,6 +213,8 @@ work:
   few-agents: 2
   # How long an agent told to save has before the office stops it
   save-minutes: 3
+  # How long one run of an agent may be before it hands over to a new one
+  run-minutes: 30
   # When the owner hears of the day's release, in the company's time zone
   release-time: "18:00"
 

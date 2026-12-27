@@ -1,7 +1,7 @@
 /// The database's schema, one migration per version, applied in order from the version it is at. A
 /// migration is never changed once it has shipped; a change to the schema is a new one at the end.
 /// The first three are the Nest server's, whose databases the office still opens.
-pub const MIGRATIONS: [&str; 7] = [
+pub const MIGRATIONS: [&str; 8] = [
     "
   CREATE TABLE superadmin (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -94,5 +94,36 @@ pub const MIGRATIONS: [&str; 7] = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     body TEXT NOT NULL
   );
+  ",
+    "
+  CREATE TABLE work_handoffs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    body TEXT NOT NULL
+  );
+  CREATE INDEX work_handoffs_writer ON work_handoffs (task_id, role);
+  CREATE TABLE work_handoff_summaries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    body TEXT NOT NULL
+  );
+  CREATE INDEX work_handoff_summaries_writer ON work_handoff_summaries (task_id, role);
+  INSERT INTO work_handoffs (task_id, role, body)
+    SELECT
+      id,
+      CASE body ->> 'phase'
+        WHEN 'learn' THEN 'coordinator'
+        WHEN 'plan' THEN 'coordinator'
+        WHEN 'build' THEN 'builder'
+        WHEN 'fix' THEN 'builder'
+        WHEN 'review' THEN 'reviewer'
+        ELSE 'tester'
+      END,
+      json_object('id', 0, 'phase', body ->> 'phase', 'ending', 'saved', 'note', body -> 'note', 'written_at', 0)
+    FROM work_tasks
+    WHERE body ->> 'note' IS NOT NULL;
+  UPDATE work_handoffs SET body = json_set(body, '$.id', id);
   ",
 ];

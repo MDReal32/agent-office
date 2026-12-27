@@ -2,7 +2,9 @@ mod support;
 
 use std::sync::Arc;
 
+use agent_office::work::handoffs::handoff_ending::HandoffEnding;
 use agent_office::work::steps::constants::SAVE_PROMPT;
+use agent_office::work::talk::speaker::Speaker;
 use agent_office::work::tasks::task_phase::TaskPhase;
 use agent_office::work::tasks::task_state::TaskState;
 use futures_util::FutureExt;
@@ -184,7 +186,9 @@ work:
     let task = office.task("Keep the list");
     assert!(office.claude.turns().iter().any(|turn| turn.prompt == SAVE_PROMPT));
     assert_eq!(task.state, TaskState::Interrupted);
-    assert!(task.session_id.is_some() && task.branch.is_some() && task.note.is_some());
+    assert!(task.session_id.is_some() && task.branch.is_some());
+    let left = office.handoffs(&task, Speaker::Builder);
+    assert_eq!((left.len(), left[0].ending), (1, HandoffEnding::Saved));
     let clone = task.clone.clone().unwrap();
     assert_eq!(git(&clone, &["status", "--porcelain"]), "");
     assert_eq!(git(&clone, &["show", "HEAD:half.txt"]), "half of it");
@@ -215,7 +219,9 @@ work:
     office.work_until(|office| office.claude.steps().len() > steps).await;
     let resumed = office.claude.turns()[steps].clone();
     assert_eq!(resumed.step(), "build");
-    assert_eq!(resumed.options.resume, task.session_id);
+    assert_eq!(resumed.options.resume, None);
+    assert_ne!(Some(resumed.session_id), task.session_id);
+    assert!(resumed.prompt.contains("### Run 1, building: stopped by the office"));
     office.work_until(|office| office.has_passed(second)).await;
     assert!(office.has_passed(first));
 }

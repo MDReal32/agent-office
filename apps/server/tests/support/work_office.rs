@@ -14,9 +14,12 @@ use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::work::clock::Clock;
+use agent_office::work::handoffs::handoff::Handoff;
+use agent_office::work::handoffs::handoff_writer::HandoffWriter;
 use agent_office::work::messages::answer_plain_messages::answer_plain_messages;
 use agent_office::work::messages::answer_slow_messages::answer_slow_messages;
 use agent_office::work::messages::ask_coordinator::ask_coordinator;
+use agent_office::work::talk::speaker::Speaker;
 use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
@@ -159,6 +162,13 @@ impl WorkOffice {
 
     pub fn feature(&self, id: i64) -> Feature {
         self.state.work.tools.store.feature(id).unwrap().unwrap()
+    }
+
+    /// Everything one role left on a task, oldest first.
+    pub fn handoffs(&self, task: &WorkTask, role: Speaker) -> Vec<Handoff> {
+        let writer = HandoffWriter { task_id: task.id, role };
+
+        self.state.work.tools.handoffs.handoffs_after(writer, 0).unwrap()
     }
 
     /// Whether a task was put off until its question is answered.

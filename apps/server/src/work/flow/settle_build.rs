@@ -71,7 +71,6 @@ pub async fn settle_build(step: &StepScope<'_>) -> Result<(), StepError> {
         );
     })?;
     step.tools.change_running(task.id, |task| {
-        task.builder_session_id = task.session_id.take();
         task.pull_request_url.clone_from(&pull_request_url);
         task.commit = Some(commit);
         task.enter(TaskPhase::Review);

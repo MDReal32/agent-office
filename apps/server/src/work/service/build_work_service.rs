@@ -17,6 +17,7 @@ use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::find_hidden_paths::find_hidden_paths;
 use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::handoff_store_service::HandoffStoreService;
 use crate::work::store::idea_store_service::IdeaStoreService;
 use crate::work::store::talk_store_service::TalkStoreService;
 use crate::work::store::work_store_service::WorkStoreService;
@@ -86,6 +87,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
             sources.clock.clone(),
             talk.moved.clone(),
         ),
+        handoffs: HandoffStoreService::new(sources.database.clone()),
         talk,
         store: WorkStoreService::new(sources.database),
         usage: usage.clone(),
@@ -98,6 +100,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
             floor_plan: sources.floor_plan,
             events: sources.events,
             save_grace: Duration::from_secs(sources.config.save_minutes * 60),
+            run_length: Duration::from_secs(sources.config.run_minutes * 60),
         },
         claude: sources.claude,
         agent_files: sources.agent_files,

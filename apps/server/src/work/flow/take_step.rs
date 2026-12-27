@@ -6,11 +6,12 @@ use tokio::sync::watch;
 
 use super::add_merge_task::add_merge_task;
 use super::close_left_question::close_left_question;
-use super::constants::ALPHA_POLL;
+use super::constants::{ALPHA_POLL, LONG_RUNS_BEFORE_PARKING};
 use super::find_awaited_question::find_awaited_question;
 use super::find_test_phase::find_first_test_phase;
 use super::hand_to_alpha::hand_to_alpha;
 use super::interrupt_step::interrupt_step;
+use super::interruption::Interruption;
 use super::is_learned::is_learned;
 use super::open_step_clone::open_step_clone;
 use super::prepare_step::prepare_step;
@@ -22,11 +23,19 @@ use super::settle_test::settle_test;
 use super::step_error::StepError;
 use super::step_scope::StepScope;
 use super::work_tools::WorkTools;
+use crate::work::handoffs::handoff_ending::HandoffEnding;
+use crate::work::handoffs::handoff_writer::HandoffWriter;
+use crate::work::handoffs::note_handoff::note_handoff;
+use crate::work::handoffs::summarize_handoffs::summarize_handoffs;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::steps::step_ending::StepEnding;
 use crate::work::steps::step_order::StepOrder;
+use crate::work::steps::step_result::StepResult;
 use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::work::steps::summarize_report::summarize_report;
+use crate::work::talk::speaker::Speaker;
 use crate::work::tasks::feature::Feature;
+use crate::work::tasks::step_note::StepNote;
 use crate::work::tasks::task_phase::TaskPhase;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
@@ -71,10 +80,20 @@ pub async fn take_step(
     if !is_wanted {
         return Ok(repository.remove_clone(&clone)?);
     }
+    let writer = HandoffWriter {
+        task_id,
+        role: Speaker::of(task.phase),
+    };
+    if let Err(reason) = summarize_handoffs(tools, repository, writer, &task.title, &clone).await {
+        tracing::warn!(
+            reason,
+            "the handoffs of a task couldn't be summed up, so the next run reads them all"
+        );
+    }
     let started_at = tools.clock.now();
     let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts)?;
     let host = run.host.clone();
-    let ending = tools
+    let result = tools
         .driver
         .run(run, orders, |session_id| {
             let kept = tools.change_running(task_id, |task| task.session_id = Some(session_id.to_owned()));
@@ -85,8 +104,27 @@ pub async fn take_step(
         .await;
     stop_leftover_programs(&clone).await;
 
+    let StepResult {
+        ending,
+        note,
+        has_begun,
+    } = result;
+    let interruption = |ending, waits_for_question| Interruption {
+        clone: Some(clone.clone()),
+        ending,
+        note: note.clone(),
+        has_begun,
+        waits_for_question,
+    };
     match ending {
         StepEnding::Finished(mut report) => {
+            let note = note
+                .filter(|note| !note.done.trim().is_empty())
+                .unwrap_or_else(|| StepNote {
+                    done: summarize_report(&report),
+                    ..StepNote::default()
+                });
+            note_handoff(tools, &task, HandoffEnding::Finished, note, None)?;
             close_left_question(tools, &task)?;
             if let Some(fields) = report.as_object_mut() {
                 fields.insert("used_the_app".to_owned(), json!(host.has_used_the_app()));
@@ -100,15 +138,50 @@ pub async fn take_step(
                 _ => Ok(()),
             }
         }
-        StepEnding::Saved(note) => interrupt_step(tools, repository, &task, Some(&clone), note, None).await,
-        StepEnding::LimitReached => interrupt_step(tools, repository, &task, Some(&clone), None, None).await,
-        StepEnding::Waiting(note) => {
-            let question = find_awaited_question(tools, task_id, started_at)?;
-            interrupt_step(tools, repository, &task, Some(&clone), Some(note), Some(question)).await
+        StepEnding::Saved | StepEnding::LimitReached => {
+            interrupt_step(tools, repository, &task, interruption(HandoffEnding::Saved, None)).await
         }
-        StepEnding::Failed(reason) => Err(StepError::Agent(vec![reason])),
-        StepEnding::Unavailable(reason) => Err(StepError::Unavailable(reason)),
+        StepEnding::TimeUp => {
+            interrupt_step(tools, repository, &task, interruption(HandoffEnding::TimeUp, None)).await?;
+            if task.long_runs + 1 < LONG_RUNS_BEFORE_PARKING {
+                return Ok(());
+            }
+            Err(StepError::Blocked(format!(
+                "it still isn't done after {LONG_RUNS_BEFORE_PARKING} full runs"
+            )))
+        }
+        StepEnding::Waiting => {
+            let question = find_awaited_question(tools, task_id, started_at)?;
+            interrupt_step(
+                tools,
+                repository,
+                &task,
+                interruption(HandoffEnding::Waiting, Some(question)),
+            )
+            .await
+        }
+        StepEnding::Failed(reason) => {
+            if has_begun {
+                note_handoff(tools, &task, HandoffEnding::Failed, note_failed(note, &reason), None)?;
+            }
+            Err(StepError::Agent(vec![reason]))
+        }
+        StepEnding::Unavailable(reason) => {
+            if has_begun {
+                note_handoff(tools, &task, HandoffEnding::Saved, note_failed(note, &reason), None)?;
+            }
+            Err(StepError::Unavailable(reason))
+        }
     }
+}
+
+/// A run that broke off says why, also when its agent left no word.
+fn note_failed(note: Option<StepNote>, reason: &str) -> StepNote {
+    note.unwrap_or_else(|| StepNote {
+        done: format!("The run broke off without a note: {reason}."),
+        next: "Look at `git status` and `git log`, and go on from there.".to_owned(),
+        failed_attempts: "Not known.".to_owned(),
+    })
 }
 
 /// Skips what a project doesn't need, and answers whether an agent can start: a test waits for the

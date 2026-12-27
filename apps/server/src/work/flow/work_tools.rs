@@ -18,6 +18,7 @@ use crate::work::platform::task_platform_service::TaskPlatformService;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::handoff_store_service::HandoffStoreService;
 use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::talk::talk_service::TalkService;
 use crate::work::tasks::task_state::TaskState;
@@ -35,6 +36,7 @@ pub struct WorkTools {
     pub floor_plan: Arc<FloorPlanService>,
     pub workspace_root: Arc<PathBuf>,
     pub store: WorkStoreService,
+    pub handoffs: HandoffStoreService,
     pub talk: TalkService,
     pub ideas: IdeaService,
     pub usage: Arc<UsageWatchService>,

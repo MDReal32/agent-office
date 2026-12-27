@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::platform_task::PlatformTask;
-use super::step_note::StepNote;
 use super::task_kind::TaskKind;
 use super::task_phase::TaskPhase;
 use super::task_state::TaskState;
@@ -39,12 +38,13 @@ pub struct WorkTask {
     pub branch: Option<String>,
     /// The commit under review or test.
     pub commit: Option<String>,
-    /// The folder and session of the step under way or interrupted.
+    /// The folder and the last session of the step under way or interrupted. No run goes on with an
+    /// earlier one's session: it starts from what was handed over.
     pub clone: Option<PathBuf>,
     pub session_id: Option<String>,
-    /// The builder's own session, which a fix goes on with.
-    pub builder_session_id: Option<String>,
-    pub note: Option<StepNote>,
+    /// How often in a row its step was handed on because a run's time was up.
+    #[serde(default)]
+    pub long_runs: u32,
     /// What the last review, check or failure said to put right.
     pub feedback: Vec<String>,
     /// What the agent answered, until the office has done its own part with it.
@@ -85,8 +85,7 @@ impl WorkTask {
             commit: None,
             clone: None,
             session_id: None,
-            builder_session_id: None,
-            note: None,
+            long_runs: 0,
             feedback: Vec::new(),
             report: None,
             deployed_at: None,
@@ -104,7 +103,7 @@ impl WorkTask {
         self.state = TaskState::Waiting;
         self.clone = None;
         self.session_id = None;
-        self.note = None;
+        self.long_runs = 0;
         self.report = None;
         self.waits_until = None;
         self.waits_for_question = None;

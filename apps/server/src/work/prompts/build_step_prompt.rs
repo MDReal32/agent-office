@@ -1,5 +1,4 @@
 use super::step_brief::StepBrief;
-use crate::work::brain::project_brain::ProjectBrain;
 use crate::work::repository::constants::{CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH};
 use crate::work::talk::describe_open_question::describe_open_question;
 use crate::work::tasks::task_phase::TaskPhase;
@@ -20,36 +19,6 @@ pub fn build_step_prompt(brief: &StepBrief<'_>) -> String {
     parts.extend(describe_thread(brief));
 
     parts.join("\n\n")
-}
-
-/// What an agent that already knows its step is told when it goes on with it.
-pub fn build_resume_prompt(brief: &StepBrief<'_>) -> String {
-    let mut parts = vec![if brief.question.is_some() {
-        "You are back at your step, with your question still open. Look at the state of your folder and go on where you left off.".to_owned()
-    } else if brief.task.feedback.is_empty() {
-        "The office stopped you and starts you again now. Look at the state of your folder, go on where you left off, and finish your step.".to_owned()
-    } else {
-        "The office can't take your work yet. Put right what follows, then end with the whole answer again.".to_owned()
-    }];
-    parts.extend(describe_progress(brief));
-    parts.extend(describe_rules(brief));
-    parts.extend(describe_thread(brief));
-
-    parts.join("\n\n")
-}
-
-/// A builder that goes on may not have seen the rules its own rejection added.
-fn describe_rules(brief: &StepBrief<'_>) -> Option<String> {
-    if !brief.task.phase.is_building() {
-        return None;
-    }
-    let rules: Vec<String> = ProjectBrain::read(brief.brain)
-        .rules()
-        .iter()
-        .map(|rule| format!("{}: {}", rule.id, rule.text))
-        .collect();
-
-    list("The rules as they are now, to check your work against", &rules)
 }
 
 fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
@@ -149,14 +118,13 @@ fn test_parts(brief: &StepBrief<'_>) -> Vec<String> {
 /// What was done, tried and sent back before.
 fn describe_progress(brief: &StepBrief<'_>) -> Vec<String> {
     let mut parts = Vec::new();
-    if let Some(note) = &brief.task.note {
-        parts.push(section(
-            "The note left when this step was stopped",
-            &format!(
-                "Done: {}\nNext: {}\nTried and failed: {}",
-                note.done, note.next, note.failed_attempts
-            ),
-        ));
+    if let Some(history) = brief.history {
+        parts.push(section("What was done before you", history));
+    }
+    if brief.task.had_last_try {
+        parts.push(
+            "This is the last try before the owner has to look at it. The ones before went wrong, so go another way than they did.".to_owned(),
+        );
     }
     parts.extend(list(
         if brief.task.phase.is_test() {
@@ -212,7 +180,7 @@ fn opens_at(url: Option<&str>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{build_resume_prompt, build_step_prompt};
+    use super::build_step_prompt;
     use crate::work::prompts::step_brief::StepBrief;
     use crate::work::tasks::feature::Feature;
     use crate::work::tasks::task_kind::TaskKind;
@@ -221,7 +189,7 @@ mod tests {
     use crate::workspace::app_config::AppConfig;
     use crate::workspace::project_config::ProjectConfig;
 
-    fn write(phase: TaskPhase, build: fn(&StepBrief<'_>) -> String) -> String {
+    fn write(phase: TaskPhase) -> String {
         let feature = Feature {
             description: "People keep things for later.".to_owned(),
             ..Feature::new("shop", "add a wish list")
@@ -240,7 +208,7 @@ mod tests {
             ..ProjectConfig::default()
         };
 
-        build(&StepBrief {
+        build_step_prompt(&StepBrief {
             task: &task,
             feature: &feature,
             config: &config,
@@ -251,12 +219,13 @@ mod tests {
             conflicts: &[],
             thread: Some("- owner: Keep it simple."),
             question: None,
+            history: Some("### Run 1, building: finished"),
         })
     }
 
     #[test]
     fn tells_the_tester_what_the_feature_does_and_nothing_of_how_it_was_built() {
-        let prompt = write(TaskPhase::TestLocally, build_step_prompt);
+        let prompt = write(TaskPhase::TestLocally);
 
         assert!(prompt.contains("People keep things for later."));
         assert!(prompt.contains("yarn start It opens at http://localhost:4000"));
@@ -265,15 +234,13 @@ mod tests {
     }
 
     #[test]
-    fn gives_a_builder_the_rules_even_when_it_goes_on_with_the_rest_already_known() {
-        let fresh = write(TaskPhase::Fix, build_step_prompt);
-        assert!(fresh.contains("R1: Never show an empty page."));
-        assert!(fresh.contains("- The list is empty after a reload."));
+    fn gives_a_builder_the_rules_what_was_sent_back_and_what_was_done_before() {
+        let prompt = write(TaskPhase::Fix);
 
-        let resumed = write(TaskPhase::Fix, build_resume_prompt);
-        assert!(resumed.contains("- R1: Never show an empty page."));
-        assert!(!resumed.contains("Use the drawer component."));
-        assert!(resumed.contains("- The list is empty after a reload."));
-        assert!(resumed.ends_with("- owner: Keep it simple."));
+        assert!(prompt.contains("R1: Never show an empty page."));
+        let before = prompt.find("### Run 1").unwrap();
+        let sent_back = prompt.find("- The list is empty after a reload.").unwrap();
+        assert!(before < sent_back);
+        assert!(prompt.ends_with("- owner: Keep it simple."));
     }
 }

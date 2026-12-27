@@ -87,6 +87,7 @@ fn free_tasks(tools: &WorkTools, feature_id: i64) -> rusqlite::Result<()> {
 }
 
 fn give_new_tries(task: &mut WorkTask) {
+    task.long_runs = 0;
     task.state = TaskState::Waiting;
     task.failures = 0;
     task.had_last_try = false;

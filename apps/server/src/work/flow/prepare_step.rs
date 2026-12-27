@@ -10,10 +10,12 @@ use super::step_error::StepError;
 use super::work_tools::WorkTools;
 use super::write_yarn_settings::write_yarn_settings;
 use crate::brief::read_company_brief::read_company_brief;
-use crate::claude::claude_session_exists::claude_session_exists;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
+use crate::work::handoffs::describe_history::describe_history;
+use crate::work::handoffs::handoff_writer::HandoffWriter;
+use crate::work::handoffs::read_history::read_history;
 use crate::work::prompts::build_role_instructions::build_role_instructions;
-use crate::work::prompts::build_step_prompt::{build_resume_prompt, build_step_prompt};
+use crate::work::prompts::build_step_prompt::build_step_prompt;
 use crate::work::prompts::step_brief::StepBrief;
 use crate::work::reports::step_answer_schema::step_answer_schema;
 use crate::work::repository::project_repository::ProjectRepository;
@@ -53,18 +55,15 @@ pub fn prepare_step(
     })?;
     let mut hidden = tools.hidden.clone();
     hidden.push(repository.hub().join(".git").join("config"));
-    let kept_session = if task.phase.is_building() {
-        task.session_id.as_ref().or(task.builder_session_id.as_ref())
-    } else {
-        task.session_id.as_ref()
-    };
-    let resume = kept_session
-        .filter(|session_id| claude_session_exists(session_id, clone, &environment))
-        .cloned();
     let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
     let company_brief = company_brief(tools, task.phase);
     let thread = describe_talk(&tools.talk, feature.id, speaker)?;
     let question = tools.talk.open_question(task.id)?;
+    let writer = HandoffWriter {
+        task_id: task.id,
+        role: speaker,
+    };
+    let history = describe_history(&read_history(&tools.handoffs, writer)?);
     let brief = StepBrief {
         task,
         feature,
@@ -76,12 +75,9 @@ pub fn prepare_step(
         conflicts,
         thread: thread.as_deref(),
         question: question.as_ref(),
+        history: history.as_deref(),
     };
-    let prompt = if resume.is_some() {
-        build_resume_prompt(&brief)
-    } else {
-        build_step_prompt(&brief)
-    };
+    let prompt = build_step_prompt(&brief);
     if let Some(question) = &question {
         tools.talk.note_seen(question)?;
     }
@@ -99,7 +95,6 @@ pub fn prepare_step(
                 &repository.config,
                 agent.instructions.as_deref(),
             ),
-            resume,
             settings: Some(build_sandbox_settings(&access, &hidden, &caches)),
             program_servers: build_program_servers(&repository.config, task.phase, &access.evidence),
             mcp_servers: vec![THREAD_SERVER.to_owned()],

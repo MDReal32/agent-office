@@ -21,4 +21,6 @@ pub struct StepBrief<'a> {
     pub thread: Option<&'a str>,
     /// The agent's own question that is still open.
     pub question: Option<&'a Question>,
+    /// What the runs before this one left.
+    pub history: Option<&'a str>,
 }
