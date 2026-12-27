@@ -18,6 +18,6 @@ async fn shows_the_work_to_everyone_signed_in_and_to_nobody_else() {
 
     assert_eq!(seen.status, StatusCode::OK, "{}", seen.text);
     assert_eq!(seen.body["isPaused"], false);
-    assert_eq!(seen.body["features"][0]["request"], "Add a wish list");
+    assert_eq!(seen.body["features"][0]["title"], "Add a wish list");
     assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
 }
