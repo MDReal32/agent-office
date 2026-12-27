@@ -18,6 +18,7 @@ use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::find_hidden_paths::find_hidden_paths;
 use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::cost_store_service::CostStoreService;
 use crate::work::store::handoff_store_service::HandoffStoreService;
 use crate::work::store::idea_store_service::IdeaStoreService;
 use crate::work::store::talk_store_service::TalkStoreService;
@@ -90,6 +91,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
             sources.clock.clone(),
             talk.moved.clone(),
         ),
+        costs: CostStoreService::new(sources.database.clone()),
         handoffs: HandoffStoreService::new(sources.database.clone()),
         talk,
         store: WorkStoreService::new(sources.database),

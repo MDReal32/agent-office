@@ -19,6 +19,7 @@ use crate::work::ports::port_book::PortBook;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::step_driver_service::StepDriverService;
+use crate::work::store::cost_store_service::CostStoreService;
 use crate::work::store::handoff_store_service::HandoffStoreService;
 use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::talk::talk_service::TalkService;
@@ -38,6 +39,7 @@ pub struct WorkTools {
     pub workspace_root: Arc<PathBuf>,
     pub store: WorkStoreService,
     pub handoffs: HandoffStoreService,
+    pub costs: CostStoreService,
     pub talk: TalkService,
     pub ideas: IdeaService,
     pub usage: Arc<UsageWatchService>,
@@ -87,6 +89,17 @@ impl WorkTools {
             tracing::error!(%error, "a note for the owner can't be kept");
         }
         self.noted.notify_one();
+    }
+
+    /// Counts what an agent used to its project. A run that was cut off before its first answer cost
+    /// something too, but Claude Code doesn't say what.
+    pub fn note_cost(&self, project: &str, cost_usd: f64) {
+        if cost_usd <= 0.0 {
+            return;
+        }
+        if let Err(error) = self.costs.note(project, self.clock.now(), cost_usd) {
+            tracing::error!(%error, "what a run cost can't be kept");
+        }
     }
 
     /// The company's day, as `2026-12-25`.

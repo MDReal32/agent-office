@@ -2,6 +2,8 @@ mod support;
 
 use std::sync::Arc;
 
+use agent_office::work::controller::work_overview::WorkOverview;
+use agent_office::work::projects::project_state::ProjectState;
 use agent_office::work::tasks::feature_state::FeatureState;
 use futures_util::FutureExt;
 use serde_json::json;
@@ -60,6 +62,14 @@ async fn two_projects_are_built_at_the_same_time() {
         .collect();
     assert_eq!(builds.len(), 2);
     assert_ne!(builds[0], builds[1]);
+    let projects = WorkOverview::read(&office.state.work).unwrap().projects;
+    assert_eq!(
+        projects.iter().map(|project| &project.name).collect::<Vec<_>>(),
+        ["shop", "blog"]
+    );
+    let shares: Vec<f64> = projects.iter().map(|project| project.usage_share.unwrap()).collect();
+    assert!(shares.iter().all(|share| *share > 0.0), "{shares:?}");
+    assert!((shares.iter().sum::<f64>() - 100.0).abs() < 0.001, "{shares:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -104,6 +114,13 @@ async fn a_project_on_hold_saves_its_work_while_the_other_goes_on() {
     office
         .work_until(|office| office.state.work.running_count() == 0 && office.claude.steps().contains(&"save"))
         .await;
+    let states: Vec<ProjectState> = WorkOverview::read(&office.state.work)
+        .unwrap()
+        .projects
+        .iter()
+        .map(|project| project.state)
+        .collect();
+    assert_eq!(states, [ProjectState::Idle, ProjectState::Paused]);
     let turns_before = projects_of(&office)
         .iter()
         .filter(|project| **project == "blog")

@@ -40,5 +40,12 @@ pub async fn ask_reader(tools: &WorkTools, repository: &ProjectRepository, task:
     };
     let host = Arc::new(StepHost::new(access, None));
 
-    ask_claude_through(&tools.claude, options, host, &task.prompt, REPLY_TIMEOUT).await
+    let mut cost_usd = 0.0;
+    let answer = ask_claude_through(&tools.claude, options, host, &task.prompt, REPLY_TIMEOUT, |so_far| {
+        cost_usd = so_far;
+    })
+    .await;
+    tools.note_cost(&repository.name, cost_usd);
+
+    answer
 }

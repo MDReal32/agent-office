@@ -115,7 +115,9 @@ pub async fn take_step(
         ending,
         note,
         has_begun,
+        cost_usd,
     } = result;
+    tools.note_cost(&task.project, cost_usd);
     let interruption = |ending, waits_for_question| Interruption {
         clone: Some(clone.clone()),
         ending,

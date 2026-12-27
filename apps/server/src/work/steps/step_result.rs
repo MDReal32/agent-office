@@ -8,4 +8,6 @@ pub struct StepResult {
     pub note: Option<StepNote>,
     /// Whether the agent was there at all.
     pub has_begun: bool,
+    /// What it cost as far as Claude Code said, in dollars.
+    pub cost_usd: f64,
 }

@@ -1,5 +1,8 @@
 use serde::Serialize;
 
+use super::idea_overview::IdeaOverview;
+use super::list_projects::list_projects;
+use super::project_overview::ProjectOverview;
 use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::work_task::WorkTask;
@@ -14,12 +17,16 @@ pub struct WorkOverview {
     pub five_hour_used: Option<f64>,
     pub weekly_used: Option<f64>,
     pub running: usize,
+    pub projects: Vec<ProjectOverview>,
+    pub ideas: Vec<IdeaOverview>,
     pub features: Vec<Feature>,
     pub tasks: Vec<WorkTask>,
 }
 
 impl WorkOverview {
     pub fn read(work: &WorkService) -> rusqlite::Result<Self> {
+        let tasks = work.tools.store.tasks()?;
+        let ideas = work.tools.ideas.store.ideas()?;
         let usage = work.tools.usage.usage();
 
         Ok(Self {
@@ -28,8 +35,10 @@ impl WorkOverview {
             five_hour_used: usage.five_hour.map(|window| window.used),
             weekly_used: usage.weekly.map(|window| window.used),
             running: work.running_count(),
+            projects: list_projects(work, &tasks)?,
+            ideas: ideas.into_iter().map(IdeaOverview::from).collect(),
             features: work.tools.store.features()?,
-            tasks: work.tools.store.tasks()?,
+            tasks,
         })
     }
 }

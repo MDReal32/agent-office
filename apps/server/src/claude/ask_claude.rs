@@ -15,5 +15,5 @@ pub async fn ask_claude(
     prompt: &str,
     timeout: Duration,
 ) -> Result<Value, String> {
-    ask_claude_through(claude, options, Arc::new(OneOffHost), prompt, timeout).await
+    ask_claude_through(claude, options, Arc::new(OneOffHost), prompt, timeout, |_| {}).await
 }

@@ -12,14 +12,16 @@ use super::messages::claude_message::ClaudeMessage;
 use super::user_message::user_message;
 
 /// Asks Claude one thing in a one-off session whose tools `host` decides on, and answers its structured
-/// output or why there is none. When its model's limit ends the turn, the session goes on with its backup model. It ends with
-/// the answer, or once `timeout` is over.
+/// output or why there is none. When its model's limit ends the turn, the session goes on with its
+/// backup model. It ends with the answer, or once `timeout` is over. `on_cost` hears what the session
+/// cost so far, in dollars.
 pub async fn ask_claude_through(
     claude: &ClaudeStarter,
     options: ClaudeSessionOptions,
     host: Arc<dyn ClaudeHost>,
     prompt: &str,
     timeout: Duration,
+    mut on_cost: impl FnMut(f64) + Send,
 ) -> Result<Value, String> {
     let options = ClaudeSessionOptions {
         is_one_off: true,
@@ -34,6 +36,9 @@ pub async fn ask_claude_through(
             .map_err(|error| error.to_string())?;
         while let Some(received) = connection.messages.recv().await {
             let message = received.map_err(|error| error.to_string())?.message;
+            if let ClaudeMessage::Result(result) = &message {
+                on_cost(result.total_cost_usd);
+            }
             if backup_model.takes(&message) {
                 if matches!(message, ClaudeMessage::Result(_)) {
                     backup_model

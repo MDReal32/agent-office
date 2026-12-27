@@ -10,6 +10,7 @@ use super::read_step_answer::read_step_answer;
 use super::step_ending::StepEnding;
 use super::step_host::StepHost;
 use super::step_order::StepOrder;
+use super::step_progress::StepProgress;
 use super::step_result::StepResult;
 use super::step_run::StepRun;
 use super::summarize_report::summarize_report;
@@ -64,11 +65,14 @@ impl StepDriverService {
             assignment: run.assignment.clone(),
         });
         let (actor_id, work_id) = (run.actor_id.clone(), run.work_id.clone());
-        let mut has_begun = false;
+        let (mut has_begun, mut cost_usd) = (false, 0.0);
         let (ending, note) = self
-            .converse(run, orders, |session_id| {
-                has_begun = true;
-                on_session_id(session_id);
+            .converse(run, orders, |progress| match progress {
+                StepProgress::Session(session_id) => {
+                    has_begun = true;
+                    on_session_id(session_id);
+                }
+                StepProgress::Cost(so_far) => cost_usd = so_far,
             })
             .await;
         let (status, summary) = match &ending {
@@ -95,6 +99,7 @@ impl StepDriverService {
             ending,
             note,
             has_begun,
+            cost_usd,
         }
     }
 
@@ -102,7 +107,7 @@ impl StepDriverService {
         &self,
         run: StepRun,
         mut orders: watch::Receiver<StepOrder>,
-        mut on_session_id: impl FnMut(&str) + Send,
+        mut on_progress: impl FnMut(StepProgress<'_>) + Send,
     ) -> (StepEnding, Option<StepNote>) {
         if *orders.borrow() != StepOrder::GoOn {
             return (StepEnding::Saved, None);
@@ -126,7 +131,7 @@ impl StepDriverService {
                 &run.actor_id,
                 &mut orders,
                 &mut backup_model,
-                &mut on_session_id,
+                &mut on_progress,
             )
             .await
             .unwrap_or_else(|error| (StepEnding::Failed(error.to_string()), None));
@@ -142,7 +147,7 @@ impl StepDriverService {
         actor_id: &str,
         orders: &mut watch::Receiver<StepOrder>,
         backup_model: &mut BackupModel,
-        on_session_id: &mut (impl FnMut(&str) + Send),
+        on_progress: &mut (impl FnMut(StepProgress<'_>) + Send),
     ) -> Result<(StepEnding, Option<StepNote>), ClaudeError> {
         let mut last_heard = Instant::now();
         let mut stops_at: Option<Instant> = None;
@@ -188,7 +193,10 @@ impl StepDriverService {
             last_heard = Instant::now();
             let received = received.ok_or(ClaudeError::Closed)??;
             if let Some(session_id) = &received.session_id {
-                on_session_id(session_id);
+                on_progress(StepProgress::Session(session_id));
+            }
+            if let ClaudeMessage::Result(result) = &received.message {
+                on_progress(StepProgress::Cost(result.total_cost_usd));
             }
             let is_limited = backup_model.takes(&received.message);
             match &received.message {
