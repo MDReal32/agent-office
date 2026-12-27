@@ -207,14 +207,25 @@ async fn gives_each_agent_ports_of_its_own_and_hides_the_other_project() {
     for turn in &builds {
         let work = turn.folder.ancestors().nth(3).unwrap();
         let other = work.join(if turn.is_in("blog") { "shop" } else { "blog" });
-        let hidden = &turn.options.settings.as_ref().unwrap()["sandbox"]["filesystem"]["denyRead"];
-        let hidden: Vec<&Path> = hidden
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|path| Path::new(path.as_str().unwrap()))
-            .collect();
-        assert!(hidden.contains(&other.as_path()), "{hidden:?}");
-        assert!(!hidden.iter().any(|path| turn.folder.starts_with(path)), "{hidden:?}");
+        for denied in ["denyRead", "denyWrite"] {
+            let paths = &turn.options.settings.as_ref().unwrap()["sandbox"]["filesystem"][denied];
+            let paths: Vec<&Path> = paths
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|path| Path::new(path.as_str().unwrap()))
+                .collect();
+            assert!(paths.contains(&other.as_path()), "{denied}: {paths:?}");
+            assert!(
+                paths
+                    .iter()
+                    .any(|path| path.ends_with("blog") && !path.starts_with(work)),
+                "{denied}: {paths:?}"
+            );
+            assert!(
+                !paths.iter().any(|path| turn.folder.starts_with(path)),
+                "{denied}: {paths:?}"
+            );
+        }
     }
 }
