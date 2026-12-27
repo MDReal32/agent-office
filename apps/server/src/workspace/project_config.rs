@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 
 use super::alpha_config::AlphaConfig;
@@ -24,6 +26,8 @@ pub struct ProjectConfig {
     pub app: Option<AppConfig>,
     /// The hosts an agent's commands may reach, such as the package registry.
     pub domains: Vec<String>,
+    /// Variables every agent's commands get, none of them a secret.
+    pub environment: BTreeMap<String, String>,
     pub browser: ProgramServerConfig,
     pub alpha: Option<AlphaConfig>,
     pub mobile: Option<MobileConfig>,
@@ -44,6 +48,7 @@ impl Default for ProjectConfig {
             qa_tests: vec!["e2e".to_owned()],
             app: None,
             domains: Vec::new(),
+            environment: BTreeMap::new(),
             browser: ProgramServerConfig::playwright(),
             alpha: None,
             mobile: None,

@@ -32,6 +32,8 @@ pub fn load_office_config(workspace_root: &Path) -> Result<OfficeConfig, Workspa
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use indexmap::IndexMap;
     use std::fs;
 
@@ -98,6 +100,8 @@ work:
         platform: clickup
         list: '901'
         done-status: done
+      environment:
+        API_URL: http://localhost:4001
 ";
 
     fn workspace_with(text: &str) -> tempfile::TempDir {
@@ -184,6 +188,7 @@ work:
                         ProjectConfig {
                             directory: "../shop".to_owned(),
                             also_called: strings(&["the shop"]),
+                            environment: BTreeMap::from([("API_URL".to_owned(), "http://localhost:4001".to_owned())]),
                             tasks: Some(TaskPlatformConfig::Clickup {
                                 list: "901".to_owned(),
                                 token_variable: "CLICKUP_TOKEN".to_owned(),
@@ -304,6 +309,10 @@ work:
             (
                 "coordinator:\n  agent: pm-coordinator\nwork:\n  projects:\n    shop:\n      production: {url: \"shop.example.org:443\"}\n",
                 "work.projects.shop.production.url: must be a full address",
+            ),
+            (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  projects:\n    shop:\n      environment: {API-URL: x}\n",
+                "work.projects.shop.environment: “API-URL” isn't a variable's name",
             ),
             (
                 "departments: docs\ncoordinator:\n  agent: pm-coordinator\n",

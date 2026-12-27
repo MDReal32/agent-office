@@ -109,6 +109,7 @@ async fn send_back(step: &StepScope<'_>, bugs: &[FoundBug]) -> Result<(), StepEr
     step.tools.store.add_tasks_from(
         step.task.id,
         tasks,
+        &[],
         |task, bug_ids| {
             task.start_testing_anew();
             task.depends_on.extend(bug_ids);

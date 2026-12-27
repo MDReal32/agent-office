@@ -1,7 +1,7 @@
 use super::add_new::add_new;
 use super::change_brain::change_brain;
 use super::comment_on_pull_request::comment_on_pull_request;
-use super::constants::REPORT_UNREADABLE;
+use super::constants::{CHECKS_NOT_RUN, CHECKS_REASON_LENGTH, REPORT_UNREADABLE};
 use super::finish_platform_task::finish_platform_task;
 use super::step_error::StepError;
 use super::step_scope::StepScope;
@@ -13,6 +13,7 @@ use crate::work::repository::constants::CLONE_INTEGRATION_BRANCH;
 use crate::work::repository::merge_outcome::MergeOutcome;
 use crate::work::tasks::task_phase::TaskPhase;
 use crate::work::tasks::task_state::TaskState;
+use crate::work::text::shorten::shorten;
 
 /// Merges exactly the commit the reviewer approved, or sends the task back and keeps what it was sent
 /// back for as rules.
@@ -28,6 +29,9 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
         return send_back(step, &report.reasons).await;
     }
 
+    if !report.checks_not_run.trim().is_empty() {
+        return Err(refuse_unchecked(step, report.checks_not_run.trim())?);
+    }
     let Some(commit) = &step.task.commit else {
         return Err(StepError::Unavailable("the reviewed commit isn't known".to_owned()));
     };
@@ -63,6 +67,22 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
     finish_platform_task(step).await;
 
     Ok(())
+}
+
+/// One reviewer may have missed the way to run them; when it finds none a second time, the setup lacks
+/// something only the owner can give it. The report is forgotten, so that another review follows once
+/// the owner did.
+fn refuse_unchecked(step: &StepScope<'_>, reason: &str) -> rusqlite::Result<StepError> {
+    let was_told = step.task.feedback.iter().any(|told| told == CHECKS_NOT_RUN);
+    if !was_told {
+        return Ok(StepError::Agent(vec![CHECKS_NOT_RUN.to_owned()]));
+    }
+    step.tools.change_running(step.task.id, |task| task.report = None)?;
+
+    Ok(StepError::Blocked(format!(
+        "it is built, but the project's checks can't run here, so it isn't merged: {}",
+        shorten(reason.trim_end_matches('.'), CHECKS_REASON_LENGTH)
+    )))
 }
 
 async fn send_back(step: &StepScope<'_>, reasons: &[ReviewReason]) -> Result<(), StepError> {

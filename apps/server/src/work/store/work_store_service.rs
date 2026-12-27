@@ -80,6 +80,7 @@ impl WorkStoreService {
         &self,
         task_id: i64,
         tasks: Vec<WorkTask>,
+        after: &[i64],
         change_task: impl FnOnce(&mut WorkTask, &[i64]),
         change_feature: impl FnOnce(&mut Feature),
     ) -> rusqlite::Result<bool> {
@@ -98,6 +99,7 @@ impl WorkStoreService {
                 .depends_on
                 .iter()
                 .filter_map(|&number| ids.get(usize::try_from(number).ok()?.checked_sub(1)?).copied())
+                .chain(after.iter().copied())
                 .collect();
             write(&transaction, "work_tasks", task.id, &task)?;
             ids.push(task.id);
@@ -294,7 +296,7 @@ mod tests {
         };
         let add = || {
             store
-                .add_tasks_from(plan.id, tasks(), |plan, _| plan.state = TaskState::Done, |_| {})
+                .add_tasks_from(plan.id, tasks(), &[], |plan, _| plan.state = TaskState::Done, |_| {})
                 .unwrap()
         };
 

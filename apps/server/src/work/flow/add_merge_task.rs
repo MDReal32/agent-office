@@ -16,6 +16,7 @@ pub fn add_merge_task(tools: &WorkTools, test: &WorkTask) -> Result<(), StepErro
     tools.store.add_tasks_from(
         test.id,
         vec![merge],
+        &[],
         |test, ids| {
             test.start_testing_anew();
             test.depends_on.extend(ids);

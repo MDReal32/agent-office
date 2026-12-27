@@ -1,6 +1,6 @@
 use super::add_new::add_new;
 use super::add_platform_tasks::add_platform_tasks;
-use super::constants::GAP_LIMIT;
+use super::constants::{GAP_LIMIT, MAYBE_THERE_BY_NOW};
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
 use crate::work::repository::project_repository::ProjectRepository;
@@ -11,7 +11,8 @@ use crate::work::tasks::task_kind::TaskKind;
 use crate::work::tasks::work_task::WorkTask;
 
 /// Has a builder put right what the colleagues found missing while they talked, before the feature may
-/// pass its test. What comes too late or too often for that is a risk the release names.
+/// pass its test. It starts once the work that is under way is merged, for that may hold it. What comes
+/// too late or too often for that is a risk the release names.
 pub async fn add_gap_tasks(
     tools: &WorkTools,
     repository: &ProjectRepository,
@@ -51,10 +52,15 @@ pub async fn add_gap_tasks(
 
     let titles: Vec<&str> = new_gaps.iter().map(|gap| gap.title.as_str()).collect();
     let word = format!("I made a task of it: {}", titles.join("; "));
+    let open_builds: Vec<i64> = tasks
+        .iter()
+        .filter(|task| task.kind == TaskKind::Build && !task.state.is_over())
+        .map(|task| task.id)
+        .collect();
     let builds = new_gaps
         .iter()
         .map(|gap| WorkTask {
-            description: gap.description.clone(),
+            description: format!("{}\n\n{MAYBE_THERE_BY_NOW}", gap.description),
             acceptance: vec![gap.acceptance.clone()],
             is_bug: true,
             is_gap: true,
@@ -62,9 +68,13 @@ pub async fn add_gap_tasks(
             ..WorkTask::new(feature_id, &feature.project, TaskKind::Build, &gap.title)
         })
         .collect();
-    let was_added = tools
-        .store
-        .add_tasks_from(test.id, builds, |test, ids| test.depends_on.extend(ids), |_| {})?;
+    let was_added = tools.store.add_tasks_from(
+        test.id,
+        builds,
+        &open_builds,
+        |test, ids| test.depends_on.extend(ids),
+        |_| {},
+    )?;
     if !was_added {
         return Ok(());
     }

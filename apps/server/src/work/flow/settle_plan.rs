@@ -56,7 +56,7 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
     let was_added = step
         .tools
         .store
-        .add_tasks_from(step.task.id, tasks, finish_plan, |feature| {
+        .add_tasks_from(step.task.id, tasks, &[], finish_plan, |feature| {
             feature.title.clone_from(&plan.title);
             feature.plan_line.clone_from(&plan_line);
             feature.description.clone_from(&plan.feature_description);

@@ -1,7 +1,7 @@
 mod support;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::task_state::TaskState;
@@ -244,4 +244,48 @@ async fn takes_no_pass_from_a_tester_who_never_used_the_app() {
         .await;
 
     assert_eq!(office.feature(id).passed_commit, None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn merges_nothing_whose_checks_could_not_run_and_tells_the_owner_what_is_missing() {
+    let can_run = Arc::new(AtomicBool::new(false));
+    let office = WorkOffice::start({
+        let can_run = can_run.clone();
+        Arc::new(move |turn| {
+            let can_run = can_run.load(Ordering::Relaxed);
+            async move {
+                if turn.step() == "review" && !can_run {
+                    return finished(&json!({
+                        "verdict": "approve",
+                        "reasons": [],
+                        "red_flags": [],
+                        "summary": "It reads well.",
+                        "checks_not_run": "API_URL isn't set.",
+                    }));
+                }
+                play_good_agent(turn).await
+            }
+            .boxed()
+        })
+    });
+    let id = office.ask_for("add a wish list");
+
+    office
+        .work_until(|office| office.feature(id).state == FeatureState::Parked)
+        .await;
+
+    assert_eq!(
+        office.claude.steps(),
+        ["learn", "plan", "build", "review", "review"],
+        "another look, then the owner"
+    );
+    let files = office.remote(&["ls-tree", "-r", "--name-only", INTEGRATION]);
+    assert!(!files.contains("wishes-"), "{files}");
+    let told = office.told();
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(told[0].contains("API_URL isn't set. When it's sorted"), "{told:?}");
+
+    can_run.store(true, Ordering::Relaxed);
+    office.say(&format!("resume #{id}")).await;
+    office.work_until(|office| office.has_passed(id)).await;
 }

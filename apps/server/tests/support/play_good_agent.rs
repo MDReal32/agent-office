@@ -39,6 +39,7 @@ pub async fn play_good_agent(turn: ScriptedTurn) -> Option<Value> {
             "reasons": [],
             "red_flags": [],
             "summary": "It does what the task says.",
+            "checks_not_run": "",
         })),
         "test" => {
             assert!(

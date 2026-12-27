@@ -18,7 +18,11 @@ use crate::work::steps::write_scope::WriteScope;
 pub async fn ask_reader(tools: &WorkTools, repository: &ProjectRepository, task: ReadingTask) -> Result<Value, String> {
     let options = ClaudeSessionOptions {
         cwd: task.folder.clone(),
-        environment: build_step_environment(&tools.agent_environment, &repository.folder.join("caches")),
+        environment: build_step_environment(
+            &tools.agent_environment,
+            &repository.config.environment,
+            &repository.folder.join("caches"),
+        ),
         model: Some(task.agent.model),
         backup_model: task.agent.backup_model,
         effort: Some(task.agent.effort),

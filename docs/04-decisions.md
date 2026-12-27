@@ -210,6 +210,18 @@ The owner's specification for a self-running office and their later messages on 
 
 **Agents' commits name no tool.** Claude Code's own line about itself is turned off for them; how commits are written is the project's to say.
 
+## 2026-12-27: What the first feature in a real project changed
+
+**Nothing is merged on reading alone.** In that project no check could run, and the reviewer approved the change after reading it. A review now says what kept the checks from running, and such an approval counts for nothing: another look first, since one agent may miss the way, then the owner, who alone can put the setup right. Merging with a risk noted in the release was the other choice, but then a broken setup would let everything through.
+
+**The office tells Yarn and Node of the sandbox's proxy.** Claude Code names it in variables neither reads by itself, so no package could be installed. A settings file above the clones does it for Yarn without a change to the project, and a variable for Node. Letting commands out of the sandbox would have been simpler and is what the sandbox is there to prevent.
+
+**`~/.yarnrc.yml` stays readable, and the docs warn of it.** It can hold a token, but Yarn stops when it may not read the file, so hiding it would stop every project that uses Yarn.
+
+**A project may name harmless variables in `office.yml`.** Some projects can't even be built without a few addresses. Reading them from the project's `.env` would have handed agents its secrets.
+
+**Colleagues in a thread see the work they talk about.** They looked at what was merged, took a finished branch for lost and ordered it again. They now look into the task's own clone and are told how far each task is. A task made of a gap also waits for the work under way, since only then is it clear whether anything is missing.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

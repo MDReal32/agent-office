@@ -151,7 +151,8 @@ async fn shows_a_tasks_progress_in_the_message_that_took_it() {
         .change_feature(1, |feature| feature.reason = None)
         .unwrap();
     pass(&office, 60).await;
-    assert!(discord.sent().is_empty(), "a deleted message stays deleted");
+    let sent = texts(&discord);
+    assert!(sent.is_empty(), "a deleted message stays deleted: {sent:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

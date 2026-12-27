@@ -57,7 +57,7 @@ fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
         format!("Plan this feature of `{}`. The owner wrote:", brief.project),
         quote(&brief.feature.request),
         format!(
-            "Write `plan_line` in the language the owner wrote in; if that isn't clear, in {}. Everything else is in English.",
+            "Write `plan_line` in the language of the owner's words above, whatever languages the app and the project use; only if those words don't show one, in {}. Everything else is in English.",
             brief.owner_language
         ),
     ];

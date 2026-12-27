@@ -6,7 +6,7 @@ The office can work on projects by itself: the owner writes one line, and it pla
 
 1. **Plan.** The coordinator reads the project brain and the code, and splits the feature into tasks. They are kept in the office's database and, when the project names one, in its task platform too.
 2. **Build.** A builder does one task in a clone of its own, on a branch of its own, and checks its work against every rule of the brain. The office pushes the branch and opens an internal pull request.
-3. **Review.** Another session, which didn't write the code, approves it or sends it back with reasons. The office merges what is approved into the integration branch.
+3. **Review.** Another session, which didn't write the code, approves it or sends it back with reasons. The office merges what is approved into the integration branch, but nothing whose checks couldn't run: a reviewer who only read the code looks again, and if there is no way to run them the task is parked and the owner hears what the setup lacks.
 4. **Test.** The tester uses the app in a browser as a person would, first on this machine, then on alpha, and there on a phone too when the project has a mobile app. Running the existing tests doesn't count: a pass by a tester who never used the app is sent back. Each bug becomes a new task and each case worth keeping an end-to-end test.
 5. **Release.** The commit that passed every test goes to the branch `agent-office/release`, and one pull request to the base branch holds everything that passed so far. It is written for somebody who doesn't read code.
 6. **Report.** At `release-time` the owner gets the pull request's link, or hears that nothing is ready and why.
@@ -22,6 +22,8 @@ Only the owner merges to the base branch. The office has no command and no tool 
 | Tester                | Only `qa-tests`, in its clone                                              | The project's `domains`, its app and its alpha |
 
 Agents work in clones without a remote under `~/.agent-office`, never in a checkout a person uses. Their commands run in Claude Code's sandbox, which hides the checkouts people use, with their `.env` files, and the keys in the home folder from them, and the office checks every file they write with its own tools too. Only the office pushes.
+
+The sandbox lets commands out only through a proxy. The office has Yarn and Node use it, which pass it by otherwise. Yarn's settings in the home folder, `~/.yarnrc.yml`, can't be hidden, because Yarn stops when it may not read them: keep no token in there, but name a variable, as in `npmAuthToken: "${NPM_TOKEN:-}"`.
 
 ### When something fails
 
@@ -69,9 +71,9 @@ For a project with `production`, the office looks at its page every minute, also
 
 ## Threads and questions
 
-Each feature has a thread the coordinator, the builder, the reviewer and the tester share. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
+Each feature has a thread the coordinator, the builder, the reviewer and the tester share. Whoever answers looks into the work it is about, merged or not. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
 
-When the talk shows that the feature lacks something the owner asked for, the coordinator makes a task of it, at most five for one feature. The feature passes its test only once they are done.
+When the talk shows that the feature lacks something the owner asked for, the coordinator makes a task of it, at most five for one feature. It starts once the work under way is merged, and if that holds what was missing, nothing is built. The feature passes its test only once they are done.
 
 When nobody answers a question for `coordinator-answers-after-minutes`, the coordinator answers it or says that it can't and tags who may. After `owner-asked-after-minutes` more, the owner is asked once, the task waits, and the others go on. The time counts only while the office may speak, so not in the quiet hours, a pause or at the plan's limit.
 

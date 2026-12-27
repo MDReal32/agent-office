@@ -80,6 +80,12 @@ fn validate_project(name: &str, project: &ProjectConfig) -> Result<(), String> {
     for path in &project.qa_tests {
         require_workspace_path(&field("qa-tests"), path)?;
     }
+    if let Some(variable) = project.environment.keys().find(|variable| !is_variable_name(variable)) {
+        return Err(format!(
+            "{}: “{variable}” isn't a variable's name; use letters, digits and _",
+            field("environment")
+        ));
+    }
     if let Some(alpha) = &project.alpha {
         require_filled(&field("alpha.url"), &alpha.url)?;
         if alpha.branch.is_some() && alpha.branch == project.base_branch {
@@ -99,6 +105,14 @@ fn validate_project(name: &str, project: &ProjectConfig) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+fn is_variable_name(name: &str) -> bool {
+    !name.starts_with(|first: char| first.is_ascii_digit())
+        && !name.is_empty()
+        && name
+            .chars()
+            .all(|letter| letter.is_ascii_alphanumeric() || letter == '_')
 }
 
 fn is_web_address(address: &str) -> bool {

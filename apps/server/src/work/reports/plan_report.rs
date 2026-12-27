@@ -27,7 +27,7 @@ impl PlanReport {
             "required": ["title", "plan_line", "feature_description", "tasks", "decisions", "red_flags"],
             "properties": {
                 "title": { "type": "string", "description": "The feature in a few plain words." },
-                "plan_line": { "type": "string", "description": "The plan in one sentence for the owner, who reads no code, in the language they wrote in." },
+                "plan_line": { "type": "string", "description": "The plan in one sentence for the owner, who reads no code, in the language of their own words." },
                 "feature_description": { "type": "string", "description": "What the feature does for the people who use the app, screen by screen, with its limits and its empty and error states. The tester gets this and nothing else, so it says nothing of how it is built." },
                 "tasks": {
                     "type": "array",

@@ -250,6 +250,10 @@ work:
       qa-tests: [e2e]
       # Hosts the agents' commands may reach; default none but this machine
       domains: [registry.npmjs.org]
+      # Variables every agent's commands get, such as addresses a build asks for; default none. Never a
+      # secret: this file is in git, and agents can read them
+      environment:
+        API_URL: http://localhost:4001
       # How to start the app on this machine, in words or commands, and where it opens; default none
       app:
         start: yarn install && yarn dev

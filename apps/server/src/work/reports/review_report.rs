@@ -12,6 +12,9 @@ pub struct ReviewReport {
     pub reasons: Vec<ReviewReason>,
     pub red_flags: Vec<String>,
     pub summary: String,
+    /// Why the project's checks couldn't run; empty when they did.
+    #[serde(default)]
+    pub checks_not_run: String,
 }
 
 impl ReviewReport {
@@ -19,7 +22,7 @@ impl ReviewReport {
         json!({
             "type": "object",
             "additionalProperties": false,
-            "required": ["verdict", "reasons", "red_flags", "summary"],
+            "required": ["verdict", "reasons", "red_flags", "summary", "checks_not_run"],
             "properties": {
                 "verdict": { "type": "string", "enum": ["approve", "reject"] },
                 "reasons": {
@@ -37,7 +40,8 @@ impl ReviewReport {
                     }
                 },
                 "red_flags": texts_schema("What touches signing in, payments, stored data or permissions."),
-                "summary": { "type": "string" }
+                "summary": { "type": "string" },
+                "checks_not_run": { "type": "string", "description": "What kept you from running the project's type check, linter, build or unit tests, with the error. Empty when they ran or the project has none; end-to-end tests are the tester's." }
             }
         })
     }

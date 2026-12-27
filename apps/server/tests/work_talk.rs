@@ -426,3 +426,50 @@ async fn builds_what_the_coordinator_finds_missing_before_the_feature_passes() {
     );
     assert!(office.told().is_empty(), "the owner hears nothing of it");
 }
+
+/// A question during the review is about work nobody has merged yet.
+#[tokio::test(flavor = "multi_thread")]
+async fn shows_the_work_under_review_and_builds_nothing_twice() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            match turn.step() {
+                "review" => {
+                    turn.use_thread_tool("say", json!({ "text": "Is the list there?", "to": "coordinator" }))
+                        .await;
+                    wait_for_word(&turn, "It isn't fit for phones yet.").await;
+
+                    play_good_agent(turn).await
+                }
+                "reply" => {
+                    assert!(
+                        turn.prompt
+                            .contains("- Keep the list: built, in review, not merged yet"),
+                        "{}",
+                        turn.prompt
+                    );
+                    assert!(
+                        turn.prompt.contains("shows the work on “Keep the list”"),
+                        "{}",
+                        turn.prompt
+                    );
+                    let holds_the_work = std::fs::read_dir(&turn.options.cwd)
+                        .unwrap()
+                        .any(|file| file.unwrap().file_name().to_string_lossy().starts_with("wishes-"));
+                    assert!(holds_the_work, "it looks into the work it is asked about");
+
+                    finds_a_gap()
+                }
+                _ => play_good_agent(turn).await,
+            }
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+
+    office.work_until(|office| office.has_passed(id)).await;
+
+    let built = office.task("Keep the list");
+    let gap = office.task("Fit the page to phones");
+    assert_eq!(gap.depends_on, [built.id], "it starts from the merged work");
+    assert!(gap.description.contains("Look first whether it is there by now"));
+}

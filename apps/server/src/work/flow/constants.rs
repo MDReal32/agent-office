@@ -15,6 +15,9 @@ pub const ALPHA_POLL: i64 = 30;
 /// How many tasks the colleagues' talk may add to one feature.
 pub const GAP_LIMIT: usize = 5;
 
+/// How much of why the checks can't run the owner reads.
+pub const CHECKS_REASON_LENGTH: usize = 300;
+
 pub const LOCAL_SITES: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
 /// The branch of a clone whose commits nobody keeps.
@@ -23,6 +26,10 @@ pub const READING_BRANCH: &str = "office/reading";
 pub const REPORT_UNREADABLE: &str = "The report isn't in the form that was asked for. Give the whole answer again.";
 
 pub const NOTHING_CHANGED: &str = "Your branch changes nothing. Do the task; if it is truly done already or nothing is wrong, end again with the same answer and say in `summary` how you made sure.";
+
+pub const MAYBE_THERE_BY_NOW: &str = "This was found missing while other tasks of the feature were still under way. Look first whether it is there by now; if so, change nothing and say so.";
+
+pub const CHECKS_NOT_RUN: &str = "You approved the change, but the project's checks didn't run, and reading alone doesn't merge anything. Find a way to run them. If there is none, end with the same answer and say in `checks_not_run` exactly what fails.";
 
 pub const APP_NOT_USED: &str = "You reported a pass without using the app itself. Work the feature in the app as a person would, then answer again.";
 

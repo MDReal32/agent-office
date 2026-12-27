@@ -8,6 +8,7 @@ use super::choose_step_agent::choose_step_agent;
 use super::find_evidence_folder::find_evidence_folder;
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
+use super::write_yarn_settings::write_yarn_settings;
 use crate::brief::read_company_brief::read_company_brief;
 use crate::claude::claude_session_exists::claude_session_exists;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
@@ -43,7 +44,13 @@ pub fn prepare_step(
     let evidence = make_folder(&find_evidence_folder(repository, task))?;
     let caches = make_folder(&repository.folder.join("caches"))?;
     let access = build_step_access(repository, task.phase, clone.to_path_buf(), evidence);
-    let environment = build_step_environment(&tools.agent_environment, &caches);
+    let environment = build_step_environment(&tools.agent_environment, &repository.config.environment, &caches);
+    write_yarn_settings(&repository.folder).map_err(|source| {
+        StepError::Repository(RepositoryError::Files {
+            action: "writing Yarn's settings".to_owned(),
+            source,
+        })
+    })?;
     let mut hidden = tools.hidden.clone();
     hidden.push(repository.hub().join(".git").join("config"));
     let kept_session = if task.phase.is_building() {

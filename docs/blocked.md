@@ -12,20 +12,21 @@ What the office can't do yet, or couldn't be checked, and what it needs. Each en
 | *Message Content Intent* off                | It can only be turned on in the developer portal                                   | Turn it on for the coordinator's application; until then a word in a thread or under an idea must tag the bot                            |
 | *Public Bot* on                             | As above                                                                           | Turn it off for both applications                                                                                                        |
 | The office's own work in a real workspace   | It changes that workspace's `office.yml`, and its projects are the owner's to name | Add a `work` section, as [the contract](02-workspace-contract.md#the-offices-own-work) shows                                             |
+| A token in `~/.yarnrc.yml`                  | Agents' commands can read that file, since Yarn stops without it                   | Name a variable there instead, as [the office's own work](06-own-work.md#who-may-write-what) shows                                       |
 | Tickets in ClickUp                          | It needs a token                                                                   | Put it in the workspace's git-ignored `.env` under the name `token-variable` says                                                        |
 | The model Fable                             | The plan covers it only with paid credits, and spending is the owner's             | Nothing: agents go on with the backup model. Or buy credits                                                                              |
 | Merging, production releases, deleting data | Kept for the owner on purpose                                                      | Nothing                                                                                                                                  |
 
 ## Not verified
 
-| What                                                    | Why                                                                                                                                                  |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A whole feature on a real GitHub repository             | Real agents took three small features from one line to a release, but in a throwaway repository, on the smaller model and with a stand-in for GitHub |
-| Agents that disagree, or find something missing, live   | The coordinator hands out what is missing as a task since the first live feature showed nobody did; so far that passes with scripted agents only     |
-| The owner writing in a thread or under an idea, live    | Nobody has done it on the real server yet; it passes against the stand-in for Discord                                                                |
-| Testing on alpha and on a phone                         | The test workspace has no alpha environment, and no phone or simulator was at hand; both pass with scripted agents                                   |
-| ClickUp                                                 | No token                                                                                                                                             |
-| The sandbox on Linux, and an app reached from inside it | Only macOS was at hand. Linux and WSL 2 also need `bubblewrap` and `socat`; Windows itself has no sandbox                                            |
+| What                                                    | Why                                                                                                                                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A whole feature on a real GitHub repository             | Real agents took three small features to a release in a throwaway repository, and one in a copy of a real project to its merge; GitHub was a stand-in each time                                              |
+| Agents that disagree, or find something missing, live   | The coordinator hands out what is missing as a task since the first live feature showed nobody did; in a real project it handed out finished work again, which was put right and passes with scripted agents |
+| The owner writing in a thread or under an idea, live    | Nobody has done it on the real server yet; it passes against the stand-in for Discord                                                                                                                        |
+| Testing on alpha and on a phone                         | The test workspace has no alpha environment, and no phone or simulator was at hand; both pass with scripted agents                                                                                           |
+| ClickUp                                                 | No token                                                                                                                                                                                                     |
+| The sandbox on Linux, and an app reached from inside it | Only macOS was at hand. Linux and WSL 2 also need `bubblewrap` and `socat`; Windows itself has no sandbox                                                                                                    |
 
 ## Left out
 

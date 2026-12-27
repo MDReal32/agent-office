@@ -2,7 +2,7 @@ use super::ask_reader::ask_reader;
 use super::build_reply_instructions::build_reply_instructions;
 use super::build_reply_prompt::build_reply_prompt;
 use super::constants::{REPLY_TOOLS, TURN_TRIES};
-use super::find_reading_folder::find_reading_folder;
+use super::find_reading_place::find_reading_place;
 use super::gap::Gap;
 use super::reading_task::ReadingTask;
 use super::reply::Reply;
@@ -36,14 +36,14 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
         .get(&turn.feature.project)
         .ok_or("the feature's project is gone")?;
     let agent = choose_step_agent(tools, turn.speaker);
-    let folder = find_reading_folder(tools, repository, turn).map_err(|error| error.to_string())?;
+    let place = find_reading_place(tools, repository, turn).map_err(|error| error.to_string())?;
     let is_tester = turn.speaker == Speaker::Tester;
     let task = ReadingTask {
-        folder,
         allowed: if is_tester { &[] } else { &REPLY_TOOLS },
         instructions: build_reply_instructions(turn.speaker, agent.instructions.as_deref()),
         schema: Reply::schema(turn.speaker),
-        prompt: build_reply_prompt(tools, repository, turn).map_err(|error| error.to_string())?,
+        prompt: build_reply_prompt(tools, repository, turn, &place).map_err(|error| error.to_string())?,
+        folder: place.folder,
         agent,
     };
     let answer = ask_reader(tools, repository, task).await?;
