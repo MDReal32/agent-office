@@ -1,4 +1,5 @@
 use super::queue_place::QueuePlace;
+use super::work_target::WorkTarget;
 
 /// What the owner wants, once a message is understood. A project is None when the message names none,
 /// and an id when it names no feature. Merging to the base branch, releasing to production, deleting
@@ -12,11 +13,11 @@ pub enum OwnerCommand {
     Status,
     /// The rest of a message that was too long.
     Details,
-    Pause(Option<i64>),
-    Resume(Option<i64>),
+    Pause(WorkTarget),
+    Resume(WorkTarget),
     Cancel(Option<i64>),
     Place {
-        id: Option<i64>,
+        target: WorkTarget,
         place: QueuePlace,
     },
     Rule {

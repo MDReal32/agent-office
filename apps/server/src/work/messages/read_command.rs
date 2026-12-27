@@ -1,10 +1,13 @@
 use indexmap::IndexMap;
 
 use super::command_word::CommandWord;
-use super::constants::{COMMAND_PHRASES, FILLER_WORDS, RULE_MARKS, RULE_STARTS};
+use super::constants::{COMMAND_PHRASES, RULE_MARKS, RULE_STARTS};
 use super::owner_command::OwnerCommand;
 use super::queue_place::QueuePlace;
+use super::read_words::read_words;
 use super::split_project::split_project;
+use super::take_project_out::take_project_out;
+use super::work_target::WorkTarget;
 use crate::workspace::project_config::ProjectConfig;
 
 /// What a message asks for when that is plain without a model, or None when it isn't.
@@ -14,7 +17,7 @@ pub fn read_command(text: &str, projects: &IndexMap<String, ProjectConfig>) -> O
         Some((project, rest)) => (Some(project), rest),
         None => (None, text),
     };
-    if let Some(command) = read_phrase(text) {
+    if let Some(command) = read_phrase(text, project.as_ref(), projects) {
         return Some(command);
     }
     if let Some(rule) = read_rule(text) {
@@ -30,43 +33,47 @@ pub fn read_command(text: &str, projects: &IndexMap<String, ProjectConfig>) -> O
     })
 }
 
-fn read_phrase(text: &str) -> Option<OwnerCommand> {
-    let lowercase = text.to_lowercase().replace('\u{307}', "").replace('’', "'");
-    let mut id = None;
-    let mut words = Vec::new();
-    for word in lowercase.split_whitespace() {
-        let word = word.trim_matches(|letter: char| !letter.is_alphanumeric() && letter != '#');
-        if let Some(number) = word
-            .strip_prefix('#')
-            .unwrap_or(word)
-            .parse::<i64>()
-            .ok()
-            .filter(|_| id.is_none())
-        {
-            id = Some(number);
-        } else if !word.is_empty() && !FILLER_WORDS.contains(&word) {
-            words.push(word);
-        }
-    }
-    let phrase = words.join(" ");
-    let (word, _) = COMMAND_PHRASES
+fn read_phrase(
+    text: &str,
+    project: Option<&String>,
+    projects: &IndexMap<String, ProjectConfig>,
+) -> Option<OwnerCommand> {
+    let mut words = read_words(text);
+    let number = words
         .iter()
-        .find(|(_, phrases)| phrases.contains(&phrase.as_str()))?;
+        .position(|word| word.strip_prefix('#').unwrap_or(word).parse::<i64>().is_ok());
+    let id = number.and_then(|index| words.remove(index).trim_start_matches('#').parse().ok());
+    if let Some(word) = find_word(&words) {
+        return Some(build_command(word, project.cloned(), id));
+    }
+    let (project, words) = take_project_out(&words, projects)?;
 
-    Some(match word {
-        CommandWord::Status => OwnerCommand::Status,
-        CommandWord::Details => OwnerCommand::Details,
-        CommandWord::Pause => OwnerCommand::Pause(id),
-        CommandWord::Resume => OwnerCommand::Resume(id),
-        CommandWord::Cancel => OwnerCommand::Cancel(id),
-        CommandWord::First => place(id, QueuePlace::First),
-        CommandWord::Usual => place(id, QueuePlace::Usual),
-        CommandWord::Last => place(id, QueuePlace::Last),
-    })
+    find_word(&words).map(|word| build_command(word, Some(project), id))
 }
 
-fn place(id: Option<i64>, place: QueuePlace) -> OwnerCommand {
-    OwnerCommand::Place { id, place }
+fn find_word(words: &[String]) -> Option<CommandWord> {
+    let phrase = words.join(" ");
+
+    COMMAND_PHRASES
+        .iter()
+        .find(|(_, phrases)| phrases.contains(&phrase.as_str()))
+        .map(|(word, _)| *word)
+}
+
+fn build_command(word: CommandWord, project: Option<String>, id: Option<i64>) -> OwnerCommand {
+    let target = WorkTarget::of(project, id);
+    let place = |target, place| OwnerCommand::Place { target, place };
+
+    match word {
+        CommandWord::Status => OwnerCommand::Status,
+        CommandWord::Details => OwnerCommand::Details,
+        CommandWord::Pause => OwnerCommand::Pause(target),
+        CommandWord::Resume => OwnerCommand::Resume(target),
+        CommandWord::Cancel => OwnerCommand::Cancel(id),
+        CommandWord::First => place(target, QueuePlace::First),
+        CommandWord::Usual => place(target, QueuePlace::Usual),
+        CommandWord::Last => place(target, QueuePlace::Last),
+    }
 }
 
 fn read_rule(text: &str) -> Option<String> {
@@ -92,6 +99,7 @@ mod tests {
     use super::read_command;
     use crate::work::messages::owner_command::OwnerCommand;
     use crate::work::messages::queue_place::QueuePlace;
+    use crate::work::messages::work_target::WorkTarget;
     use crate::workspace::project_config::ProjectConfig;
 
     fn read(text: &str) -> Option<OwnerCommand> {
@@ -131,22 +139,43 @@ mod tests {
             ("Status?", OwnerCommand::Status),
             ("shop: status", OwnerCommand::Status),
             ("Vəziyyət necədir?", OwnerCommand::Status),
-            ("/pause", OwnerCommand::Pause(None)),
-            ("стоп!", OwnerCommand::Pause(None)),
-            ("please pause task #4", OwnerCommand::Pause(Some(4))),
-            ("Davam et", OwnerCommand::Resume(None)),
-            ("resume #3", OwnerCommand::Resume(Some(3))),
+            ("/pause", OwnerCommand::Pause(WorkTarget::Office)),
+            ("стоп!", OwnerCommand::Pause(WorkTarget::Office)),
+            ("please pause task #4", OwnerCommand::Pause(WorkTarget::Feature(4))),
+            ("Davam et", OwnerCommand::Resume(WorkTarget::Office)),
+            ("resume #3", OwnerCommand::Resume(WorkTarget::Feature(3))),
             ("отмени задачу 12", OwnerCommand::Cancel(Some(12))),
             (
                 "#3 first",
                 OwnerCommand::Place {
-                    id: Some(3),
+                    target: WorkTarget::Feature(3),
                     place: QueuePlace::First,
                 },
             ),
         ] {
             assert_eq!(read(text), Some(command), "{text}");
         }
+    }
+
+    #[test]
+    fn hears_which_project_a_command_is_for() {
+        let target = WorkTarget::Project("shop".to_owned());
+        for (text, command) in [
+            ("shop: pause", OwnerCommand::Pause(target.clone())),
+            ("pause the shop", OwnerCommand::Pause(target.clone())),
+            ("Shop resume!", OwnerCommand::Resume(target.clone())),
+            ("shop: pause #4", OwnerCommand::Pause(WorkTarget::Feature(4))),
+            (
+                "please prioritize shop",
+                OwnerCommand::Place {
+                    target,
+                    place: QueuePlace::First,
+                },
+            ),
+        ] {
+            assert_eq!(read(text), Some(command), "{text}");
+        }
+        assert_eq!(read("pause the bank"), None);
     }
 
     #[test]

@@ -1,11 +1,11 @@
 use std::sync::{MutexGuard, PoisonError};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::incoming_message::IncomingMessage;
-use super::rows::{change_row, list, parse, read, to_json, write};
+use super::rows::{change_row, list, parse, read, read_value, to_json, write, write_value};
 use crate::database::office_database::OfficeDatabase;
 use crate::work::messages::constants::KEPT_MESSAGE;
 use crate::work::owner::constants::NOTE_LIMIT;
@@ -125,23 +125,24 @@ impl WorkStoreService {
     }
 
     pub fn value<T: DeserializeOwned>(&self, name: &str) -> rusqlite::Result<Option<T>> {
-        let body: Option<String> = self
-            .lock()
-            .query_row("SELECT value FROM work_values WHERE name = ?1", [name], |row| {
-                row.get(0)
-            })
-            .optional()?;
-
-        body.map(|body| parse(&body)).transpose()
+        read_value(&self.lock(), name)
     }
 
     pub fn set_value(&self, name: &str, value: &impl Serialize) -> rusqlite::Result<()> {
-        self.lock().execute(
-            "INSERT OR REPLACE INTO work_values (name, value) VALUES (?1, ?2)",
-            params![name, to_json(value)?],
-        )?;
+        write_value(&self.lock(), name, value)
+    }
 
-        Ok(())
+    /// Changes a value in one go, from its default when there is none yet.
+    pub fn change_value<T: DeserializeOwned + Serialize + Default>(
+        &self,
+        name: &str,
+        change: impl FnOnce(&mut T),
+    ) -> rusqlite::Result<()> {
+        let connection = self.lock();
+        let mut value: T = read_value(&connection, name)?.unwrap_or_default();
+        change(&mut value);
+
+        write_value(&connection, name, &value)
     }
 
     /// Keeps a note for the owner, in the place of an older one about the same thing.

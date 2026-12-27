@@ -1,3 +1,4 @@
+use super::find_mentioned_project::find_mentioned_project;
 use crate::work::flow::work_tools::WorkTools;
 
 /// The project a message is about: the one it names, else the most likely one, with whether that was
@@ -10,14 +11,8 @@ pub fn choose_project(tools: &WorkTools, named: Option<&str>, text: &str) -> rus
     if let (Some((only, _)), None) = (names.next(), names.next()) {
         return Ok(Some((only.clone(), false)));
     }
-    let text = text.to_lowercase();
-    let mentioned = tools.config.projects.iter().find(|(name, config)| {
-        std::iter::once(*name)
-            .chain(&config.also_called)
-            .any(|name| text.contains(&name.to_lowercase()))
-    });
-    if let Some((name, _)) = mentioned {
-        return Ok(Some((name.clone(), true)));
+    if let Some(name) = find_mentioned_project(text, &tools.config.projects) {
+        return Ok(Some((name.to_owned(), true)));
     }
     let last = tools
         .store

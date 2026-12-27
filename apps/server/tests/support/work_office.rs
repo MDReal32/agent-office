@@ -44,6 +44,23 @@ work:
       release-without-alpha: true
 ";
 
+/// Two projects with a repository each, as in an office home.
+pub const SHOP_AND_BLOG: &str = "
+work:
+  projects:
+    shop:
+      app:
+        start: open index.html
+        url: http://localhost:4000
+      release-without-alpha: true
+    blog:
+      directory: ../blog
+      app:
+        start: open index.html
+        url: http://localhost:4001
+      release-without-alpha: true
+";
+
 /// The office working by itself on a project with a real git repository and remote, with a script for
 /// its agents, a stand-in for GitHub's pull requests and a clock that only the test moves.
 pub struct WorkOffice {
@@ -74,6 +91,9 @@ impl WorkOffice {
         git(&workspace, &["add", "--all"]);
         git(&workspace, &["commit", "--quiet", "-m", "first"]);
         git(&workspace, &["push", "--quiet", "origin", "HEAD:main"]);
+        if work.contains("../blog") {
+            create_repository(root, "blog");
+        }
         let claude = ScriptedClaude::new(script);
         let github = FakePullRequests::default();
         let time = Arc::new(AtomicI64::new(NOON));
@@ -97,6 +117,11 @@ impl WorkOffice {
         self.state.work.recover().await;
     }
 
+    /// The folder that holds the repositories, their remotes and the office's own files.
+    pub fn root(&self) -> &Path {
+        self.folder.path()
+    }
+
     pub fn workspace(&self) -> PathBuf {
         self.folder.path().join("workspace")
     }
@@ -111,11 +136,15 @@ impl WorkOffice {
     }
 
     pub fn ask_for(&self, request: &str) -> i64 {
+        self.ask_in("shop", request)
+    }
+
+    pub fn ask_in(&self, project: &str, request: &str) -> i64 {
         self.state
             .work
             .tools
             .store
-            .add_feature(Feature::new("shop", request))
+            .add_feature(Feature::new(project, request))
             .unwrap()
             .id
     }
@@ -266,6 +295,19 @@ fn open(root: &Path, claude: &ScriptedClaude, github: &FakePullRequests, time: &
         clock: Clock::new(move || time.load(Ordering::Relaxed)),
     })
     .unwrap()
+}
+
+/// A small repository with a remote of its own.
+fn create_repository(root: &Path, name: &str) {
+    let remote = format!("{name}.git");
+    git(root, &["init", "--quiet", "--bare", "-b", "main", &remote]);
+    git(root, &["clone", "--quiet", &remote, name]);
+    let checkout = root.join(name);
+    std::fs::create_dir_all(checkout.join("e2e")).unwrap();
+    std::fs::write(checkout.join("e2e/first.spec.ts"), "test('it opens');\n").unwrap();
+    git(&checkout, &["add", "--all"]);
+    git(&checkout, &["commit", "--quiet", "-m", "first"]);
+    git(&checkout, &["push", "--quiet", "origin", "HEAD:main"]);
 }
 
 /// Whether git did it.

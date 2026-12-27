@@ -13,7 +13,15 @@ pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
         describe_mode(work)?,
         format!("Claude usage: {}", describe_usage(&tools.usage.usage())),
     ];
+    let queues = work.project_queues()?;
     for project in tools.config.projects.keys() {
+        let mark = if queues.is_paused(project) {
+            " (on hold)"
+        } else if queues.first.as_ref() == Some(project) {
+            " (goes first)"
+        } else {
+            ""
+        };
         let mut features = tools.store.features()?;
         features.retain(|feature| {
             feature.project == *project && !matches!(feature.state, FeatureState::Shipped | FeatureState::Cancelled)
@@ -21,10 +29,10 @@ pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
         features.sort_by_key(|feature| (feature.state != FeatureState::Active, feature.id));
         lines.push(String::new());
         if features.is_empty() {
-            lines.push(format!("{project}: nothing to do"));
+            lines.push(format!("{project}{mark}: nothing to do"));
             continue;
         }
-        lines.push(format!("{project}:"));
+        lines.push(format!("{project}{mark}:"));
         lines.extend(features.iter().map(|feature| {
             format!(
                 "- {} (#{}): {}",

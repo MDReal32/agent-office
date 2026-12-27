@@ -46,6 +46,25 @@ pub fn write(connection: &Connection, table: &str, id: i64, row: &impl Serialize
     Ok(())
 }
 
+pub fn read_value<T: DeserializeOwned>(connection: &Connection, name: &str) -> rusqlite::Result<Option<T>> {
+    let body: Option<String> = connection
+        .query_row("SELECT value FROM work_values WHERE name = ?1", [name], |row| {
+            row.get(0)
+        })
+        .optional()?;
+
+    body.map(|body| parse(&body)).transpose()
+}
+
+pub fn write_value(connection: &Connection, name: &str, value: &impl Serialize) -> rusqlite::Result<()> {
+    connection.execute(
+        "INSERT OR REPLACE INTO work_values (name, value) VALUES (?1, ?2)",
+        params![name, to_json(value)?],
+    )?;
+
+    Ok(())
+}
+
 pub fn parse<T: DeserializeOwned>(body: &str) -> rusqlite::Result<T> {
     serde_json::from_str(body)
         .map_err(|error| rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(error)))

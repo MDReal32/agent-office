@@ -2,7 +2,7 @@ use super::cancel_feature::cancel_feature;
 use super::keep_rule::keep_rule;
 use super::owner_command::OwnerCommand;
 use super::pause_work::pause_work;
-use super::place_feature::place_feature;
+use super::place_work::place_work;
 use super::read_status::read_status;
 use super::resume_work::resume_work;
 use super::take_new_task::take_new_task;
@@ -24,10 +24,10 @@ pub async fn obey_command(
         }
         OwnerCommand::Status => read_status(work).await?,
         OwnerCommand::Details => tell_details(work)?,
-        OwnerCommand::Pause(id) => pause_work(work, id)?,
-        OwnerCommand::Resume(id) => resume_work(work, id)?,
+        OwnerCommand::Pause(target) => pause_work(work, target)?,
+        OwnerCommand::Resume(target) => resume_work(work, target)?,
         OwnerCommand::Cancel(id) => cancel_feature(work, id)?,
-        OwnerCommand::Place { id, place } => place_feature(work, id, place)?,
+        OwnerCommand::Place { target, place } => place_work(work, target, place)?,
         OwnerCommand::Rule { project, text } => keep_rule(&work.tools, project.as_deref(), &text).await?,
     };
 

@@ -43,6 +43,11 @@ impl ScriptedTurn {
         }
     }
 
+    /// Whether the agent works in a copy of this project.
+    pub fn is_in(&self, project: &str) -> bool {
+        self.folder.iter().any(|part| part == project)
+    }
+
     pub fn write(&self, path: &str, content: &str) {
         let file = self.folder.join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();

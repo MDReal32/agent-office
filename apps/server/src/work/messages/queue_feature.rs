@@ -1,5 +1,6 @@
 use super::constants::MESSAGE_QUOTE_LENGTH;
 use super::queued_feature::QueuedFeature;
+use crate::work::projects::note_messaged::note_messaged;
 use crate::work::service::describe_time::describe_time;
 use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature::Feature;
@@ -25,6 +26,7 @@ pub fn queue_feature(
         Some(message_id) => tools.store.add_feature_from(message_id, feature)?,
         None => tools.store.add_feature(feature)?,
     };
+    note_messaged(&tools.store, project)?;
     work.wake.notify_one();
 
     let id = feature.id;
@@ -38,6 +40,8 @@ pub fn queue_feature(
     };
     let start = if work.is_paused()? {
         "We're paused, so I start when you say “resume”.".to_owned()
+    } else if work.project_queues()?.is_paused(project) {
+        format!("{project} is on hold, so I start when you say “{project}: resume”.")
     } else if tools.usage.allowance().is_limited() {
         let when = tools.usage.resume_time().map_or_else(
             || "when it's free again".to_owned(),

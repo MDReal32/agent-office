@@ -41,12 +41,17 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
         ),
         tool(
             CHANGE_WORK,
-            "Pauses or resumes the whole office or one feature, cancels a feature, or changes its place in the queue. Only when the owner asks for it, and never because of the plan's limits, which the office heeds by itself.",
+            "Pauses or resumes the whole office, one project or one feature, cancels a feature, puts a feature before or after its project's others, or a project before the others. Only when the owner asks for it, and never because of the plan's limits, which the office heeds by itself.",
             json!({
                 "type": "object",
                 "properties": {
                     "change": { "type": "string", "enum": ["pause", "resume", "cancel", "first", "usual", "last"] },
-                    "id": { "type": "integer", "description": "The feature's number. Leave it out to pause or resume the whole office." }
+                    "id": { "type": "integer", "description": "The feature's number, when the change is for one feature." },
+                    "project": {
+                        "type": "string",
+                        "enum": projects,
+                        "description": "The project, when the change is for all of it. Without a number and a project, a pause or resume is for the whole office."
+                    }
                 },
                 "required": ["change"],
                 "additionalProperties": false

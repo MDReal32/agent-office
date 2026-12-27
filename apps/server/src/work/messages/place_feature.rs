@@ -3,11 +3,8 @@ use super::queue_place::QueuePlace;
 use crate::work::service::work_service::WorkService;
 
 /// Changes a feature's place among its project's. One already under way isn't interrupted for it.
-pub fn place_feature(work: &WorkService, id: Option<i64>, place: QueuePlace) -> rusqlite::Result<String> {
+pub fn place_feature(work: &WorkService, id: i64, place: QueuePlace) -> rusqlite::Result<String> {
     let store = &work.tools.store;
-    let Some(id) = id else {
-        return Ok("Which one? Give me its number, like “#3 first”.".to_owned());
-    };
     let features = store.features()?;
     let Some(feature) = features.iter().find(|feature| feature.id == id) else {
         return Ok(describe_unknown(id));

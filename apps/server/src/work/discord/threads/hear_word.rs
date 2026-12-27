@@ -6,6 +6,7 @@ use crate::work::discord::pictures::saved_pictures::SavedPictures;
 use crate::work::discord::server::constants::SERVER_PLACES;
 use crate::work::discord::server::server_places::ServerPlaces;
 use crate::work::flow::step_error::StepError;
+use crate::work::projects::note_messaged::note_messaged;
 use crate::work::service::work_service::WorkService;
 use crate::work::talk::question::Question;
 use crate::work::talk::settle_question::settle_question;
@@ -36,6 +37,7 @@ pub async fn hear_word(
     {
         return Ok(());
     }
+    note_messaged(&tools.store, &feature.project)?;
     let places: ServerPlaces = tools.store.value(SERVER_PLACES)?.unwrap_or_default();
     let (text, tagged) = name_tags(message, &places);
     let text = text.trim();

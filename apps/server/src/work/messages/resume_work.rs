@@ -1,4 +1,8 @@
+use super::describe_limit::describe_limit;
 use super::describe_unknown::describe_unknown;
+use super::describe_wait::describe_wait;
+use super::resume_project::resume_project;
+use super::work_target::WorkTarget;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::owner::feature_topic::feature_topic;
 use crate::work::service::constants::PAUSED;
@@ -8,13 +12,13 @@ use crate::work::tasks::task_kind::TaskKind;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 
-/// Goes on with the whole office, or with a parked feature, whose tasks get all their tries again.
-pub fn resume_work(work: &WorkService, id: Option<i64>) -> rusqlite::Result<String> {
+/// Goes on with the whole office, a project, or a parked feature, whose tasks get all their tries again.
+pub fn resume_work(work: &WorkService, target: WorkTarget) -> rusqlite::Result<String> {
     let tools = &work.tools;
-    let Some(id) = id else {
-        tools.store.set_value(PAUSED, &false)?;
-        work.wake.notify_one();
-        return Ok(format!("We're back on it.{}", describe_wait(work)?));
+    let id = match target {
+        WorkTarget::Office => return resume_office(work),
+        WorkTarget::Project(project) => return resume_project(work, &project),
+        WorkTarget::Feature(id) => id,
     };
     let Some(feature) = tools.store.feature(id)? else {
         return Ok(describe_unknown(id));
@@ -36,8 +40,24 @@ pub fn resume_work(work: &WorkService, id: Option<i64>) -> rusqlite::Result<Stri
     Ok(format!(
         "“{}” is back in the queue.{}",
         feature.title,
-        describe_wait(work)?
+        describe_wait(work, &feature.project)?
     ))
+}
+
+/// A project the owner held by itself stays on hold.
+fn resume_office(work: &WorkService) -> rusqlite::Result<String> {
+    work.tools.store.set_value(PAUSED, &false)?;
+    work.wake.notify_one();
+    let on_hold = work.project_queues()?.paused;
+    let rest = match on_hold.first() {
+        Some(project) => format!(
+            " Still on hold: {}. Say “{project}: resume” to go on there too.",
+            on_hold.join(", ")
+        ),
+        None => String::new(),
+    };
+
+    Ok(format!("We're back on it.{}{rest}", describe_limit(work)))
 }
 
 fn free_tasks(tools: &WorkTools, feature_id: i64) -> rusqlite::Result<()> {
@@ -75,15 +95,4 @@ fn give_new_tries(task: &mut WorkTask) {
     task.waits_until = None;
     task.waits_for_question = None;
     task.reason = None;
-}
-
-fn describe_wait(work: &WorkService) -> rusqlite::Result<&'static str> {
-    if work.is_paused()? {
-        return Ok(" But the whole office is still paused. Say “resume” to wake us up.");
-    }
-    if work.tools.usage.allowance().is_limited() {
-        return Ok(" Our Claude limit is used up for now, so the office starts as soon as it's free again.");
-    }
-
-    Ok("")
 }

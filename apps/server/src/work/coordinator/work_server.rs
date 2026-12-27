@@ -29,11 +29,12 @@ use crate::work::messages::choose_project::choose_project;
 use crate::work::messages::describe_questions::describe_questions;
 use crate::work::messages::keep_rule::keep_rule;
 use crate::work::messages::pause_work::pause_work;
-use crate::work::messages::place_feature::place_feature;
+use crate::work::messages::place_work::place_work;
 use crate::work::messages::queue_feature::queue_feature;
 use crate::work::messages::queue_place::QueuePlace;
 use crate::work::messages::read_status::read_status;
 use crate::work::messages::resume_work::resume_work;
+use crate::work::messages::work_target::WorkTarget;
 use crate::work::service::work_service::WorkService;
 use crate::work::talk::list_open_questions::list_open_questions;
 use crate::work::talk::settle_question::settle_question;
@@ -65,7 +66,7 @@ impl WorkServer {
 
         match name {
             ADD_TASK => self.add_task(&read_checked(arguments)?),
-            CHANGE_WORK => self.change(read_checked(arguments)?).map_err(|error| error.to_string()),
+            CHANGE_WORK => self.change(read_checked(arguments)?),
             REMEMBER_RULE => {
                 let rule: TaskInput = read_checked(arguments)?;
                 self.check_project(rule.project.as_deref())?;
@@ -161,17 +162,20 @@ impl WorkServer {
         Ok(done.to_owned())
     }
 
-    fn change(&self, input: ChangeInput) -> rusqlite::Result<String> {
-        let (work, id) = (&self.work, input.id);
+    fn change(&self, input: ChangeInput) -> Result<String, String> {
+        self.check_project(input.project.as_deref())?;
+        let work = &self.work;
+        let target = WorkTarget::of(input.project, input.id);
+        let changed = match input.change {
+            WorkChange::Pause => pause_work(work, target),
+            WorkChange::Resume => resume_work(work, target),
+            WorkChange::Cancel => cancel_feature(work, input.id),
+            WorkChange::First => place_work(work, target, QueuePlace::First),
+            WorkChange::Usual => place_work(work, target, QueuePlace::Usual),
+            WorkChange::Last => place_work(work, target, QueuePlace::Last),
+        };
 
-        match input.change {
-            WorkChange::Pause => pause_work(work, id),
-            WorkChange::Resume => resume_work(work, id),
-            WorkChange::Cancel => cancel_feature(work, id),
-            WorkChange::First => place_feature(work, id, QueuePlace::First),
-            WorkChange::Usual => place_feature(work, id, QueuePlace::Usual),
-            WorkChange::Last => place_feature(work, id, QueuePlace::Last),
-        }
+        changed.map_err(|error| error.to_string())
     }
 
     fn check_project(&self, named: Option<&str>) -> Result<(), String> {

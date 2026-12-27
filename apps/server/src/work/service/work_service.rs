@@ -16,8 +16,12 @@ use crate::work::flow::settle_error::settle_error;
 use crate::work::flow::step_error::StepError;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::ideas::idea_round_service::IdeaRoundService;
+use crate::work::messages::find_mentioned_project::find_mentioned_project;
 use crate::work::owner::feature_topic::feature_topic;
 use crate::work::owner::owner_note::OwnerNote;
+use crate::work::projects::constants::PROJECT_QUEUES;
+use crate::work::projects::note_messaged::note_messaged;
+use crate::work::projects::project_queues::ProjectQueues;
 use crate::work::queue::order_tasks::order_tasks;
 use crate::work::release::release_service::ReleaseService;
 use crate::work::steps::step_order::StepOrder;
@@ -103,6 +107,7 @@ impl WorkService {
         release_waiting_tasks(&self.tools)?;
         self.activate_features()?;
         let has_running = !self.lock().is_empty();
+        self.save_paused_projects()?;
         let startable = self.startable()?;
         let is_paused = self.is_paused()?;
         let has_turn = choose_turn(&self.tools)?.is_some() || self.ideas.has_open_comment(&self.tools)?;
@@ -142,6 +147,10 @@ impl WorkService {
         Ok(self.tools.store.value(PAUSED)?.unwrap_or(false))
     }
 
+    pub fn project_queues(&self) -> rusqlite::Result<ProjectQueues> {
+        Ok(self.tools.store.value(PROJECT_QUEUES)?.unwrap_or_default())
+    }
+
     pub fn running_count(&self) -> usize {
         self.lock().values().filter(|step| !step.handle.is_finished()).count()
     }
@@ -155,8 +164,21 @@ impl WorkService {
             if !source_id.starts_with(OFFICE_SOURCE) {
                 tools.presence.note_sign(tools.clock.now());
             }
+            if let Some(project) = find_mentioned_project(text, &tools.config.projects) {
+                note_messaged(&tools.store, project)?;
+            }
             tools.chat.say_as_owner(text, image_ids);
             self.inbox.send_replace(());
+        }
+
+        Ok(())
+    }
+
+    /// Has whoever works on a project the owner holds save and stop.
+    fn save_paused_projects(&self) -> rusqlite::Result<()> {
+        let queues = self.project_queues()?;
+        for step in self.lock().values().filter(|step| queues.is_paused(&step.project)) {
+            give_order(step, StepOrder::Save);
         }
 
         Ok(())
@@ -225,7 +247,13 @@ impl WorkService {
     /// task yet the one that plans it.
     fn activate_features(&self) -> rusqlite::Result<()> {
         let features = self.tools.store.features()?;
-        for project in self.tools.repositories.keys() {
+        let queues = self.project_queues()?;
+        for project in self
+            .tools
+            .repositories
+            .keys()
+            .filter(|project| !queues.is_paused(project))
+        {
             let own = |state| {
                 features
                     .iter()
@@ -270,11 +298,15 @@ impl WorkService {
     }
 
     fn startable(&self) -> rusqlite::Result<Vec<WorkTask>> {
-        Ok(order_tasks(
+        let queues = self.project_queues()?;
+        let mut startable = order_tasks(
             &self.tools.store.tasks()?,
             &self.tools.store.features()?,
             self.tools.clock.now(),
-        ))
+        );
+        startable.retain(|task| !queues.is_paused(&task.project));
+
+        Ok(startable)
     }
 
     fn start_steps(&self, startable: Vec<WorkTask>, allowance: Allowance) -> rusqlite::Result<()> {
@@ -284,7 +316,20 @@ impl WorkService {
         let places = self
             .count_places(allowance)
             .saturating_sub(running_projects.len() + speaking);
-        for task in choose_steps(startable, &running_projects, places) {
+        if startable.is_empty() || places == 0 {
+            return Ok(());
+        }
+        let mut chosen = Vec::new();
+        self.tools
+            .store
+            .change_value(PROJECT_QUEUES, |queues: &mut ProjectQueues| {
+                let startable = startable
+                    .into_iter()
+                    .filter(|task| !queues.is_paused(&task.project))
+                    .collect();
+                chosen = choose_steps(startable, &running_projects, queues, places);
+            })?;
+        for task in chosen {
             self.tools.store.change_task(task.id, |task| {
                 task.state = TaskState::Running;
                 task.waits_until = None;
