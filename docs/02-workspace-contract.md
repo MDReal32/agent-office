@@ -16,6 +16,13 @@ This page is what a repository must provide to be an agent office workspace. Eve
 
 `agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, with a name people have in the company's country, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
+In an [office home](01-architecture.md#an-office-home) the config is the home's own `office.yml`, whose `multirepo` section names the project. The project is then the workspace: every other path here is relative to it, not to the home. A project's `.claude/office/office.yml` may not have that section.
+
+```yaml
+multirepo:
+  main: repos/shop
+```
+
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
 ## Agent files and desks

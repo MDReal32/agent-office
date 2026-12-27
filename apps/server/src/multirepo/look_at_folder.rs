@@ -1,6 +1,7 @@
+use std::ffi::OsString;
 use std::path::Path;
 
-use super::constants::FINDER_FILE;
+use super::constants::UNCOUNTED_ENTRIES;
 use super::folder_kind::FolderKind;
 use crate::setup::read_git_root::read_git_root;
 use crate::workspace::find_office_layout::find_office_layout;
@@ -13,8 +14,9 @@ pub async fn look_at_folder(directory: &Path) -> Result<FolderKind, WorkspaceErr
         Ok(_) | Err(WorkspaceError::NotFound(_)) => {}
         Err(error) => return Err(error),
     }
+    let is_uncounted = |name: OsString| UNCOUNTED_ENTRIES.iter().any(|&uncounted| name == uncounted);
     let is_empty = std::fs::read_dir(directory)
-        .is_ok_and(|mut entries| entries.all(|entry| entry.is_ok_and(|entry| entry.file_name() == FINDER_FILE)));
+        .is_ok_and(|mut entries| entries.all(|entry| entry.is_ok_and(|entry| is_uncounted(entry.file_name()))));
     if is_empty {
         return Ok(FolderKind::Empty(directory.to_path_buf()));
     }

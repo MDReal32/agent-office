@@ -22,6 +22,14 @@ Setup adds scripts for them, so `yarn agent-office` or `npm run agent-office` st
 claude plugin install agent-office@agent-office --scope project
 ```
 
+The office can also keep its files out of the repository, in a folder around it. `--multirepo` starts such a folder, makes one in an empty folder, and offers to move a repository into one; when anything goes wrong on the way, it puts everything back:
+
+```bash
+npx agent-office --multirepo
+```
+
+[The architecture page](docs/01-architecture.md#an-office-home) says what it does step by step.
+
 Until the packages are on npm, [the architecture page](docs/01-architecture.md#from-a-checkout) says how to run the office from a checkout.
 
 ## How it runs

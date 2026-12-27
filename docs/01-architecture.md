@@ -35,6 +35,7 @@ The service has a module for each of its concerns:
 | `database`                 | The office's SQLite database, `agent-office.db` at the workspace's root, and its schema migrations                                                             |
 | `settings`                 | The settings `agent-office setup` saved in the database, read at start, with an `AGENT_OFFICE_` environment variable overriding each                           |
 | `launch`                   | `agent-office` itself: refuses to start before setup has finished, holds the workspace's lock, serves the office, starts it in the background and stops it     |
+| `multirepo`                | `agent-office --multirepo`: makes a folder an office home or moves a repository into one, and puts everything back when a step fails                           |
 | `setup`                    | `agent-office setup`, the terminal questions that save those settings, create a missing `office.yml`, enable the plugin and write the starting agents          |
 | `history`                  | Keeps the chat, its images and the saved session ids between restarts, in the database                                                                         |
 | `limits`                   | The subscription's usage limits                                                                                                                                |
@@ -57,12 +58,13 @@ A Claude Code process runs only while it has something to do. The coordinator's 
 
 The office runs inside its workspace, the way git runs inside a repository: `agent-office` is started in the workspace and finds the nearest `.claude/office/office.yml` from the folder it is started in. No setting names the workspace.
 
-| Command              | What it does                                                                                        |
-| -------------------- | --------------------------------------------------------------------------------------------------- |
-| `agent-office setup` | Asks for the office's settings and prepares the workspace; run it again to change them              |
-| `agent-office`       | Serves the office in the terminal, logging there, until Ctrl+C                                      |
-| `agent-office start` | Starts it in the background, waits until it is open, and ends; when it already runs, opens the page |
-| `agent-office stop`  | Stops the office that runs in this workspace                                                        |
+| Command                    | What it does                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `agent-office setup`       | Asks for the office's settings and prepares the workspace; run it again to change them               |
+| `agent-office`             | Serves the office in the terminal, logging there, until Ctrl+C                                       |
+| `agent-office start`       | Starts it in the background, waits until it is open, and ends; when it already runs, opens the page  |
+| `agent-office stop`        | Stops the office that runs in this workspace                                                         |
+| `agent-office --multirepo` | Serves the office of an [office home](#an-office-home), and makes the folder one first when it isn't |
 
 The office opens in the default browser; `--no-open` leaves the browser alone, for a server or a restart. It starts only once setup has finished, with a GitHub App saved or given by `AGENT_OFFICE_` variables and the GitHub organization in `office.yml`; otherwise, and outside a workspace or with an invalid `office.yml`, it says what is missing in one line and exits.
 
@@ -73,6 +75,41 @@ While it runs, the office keeps three files in the workspace's `.claude/office/r
 The office runs at one address, `http://localhost:3500` unless setup saved another. It is plain HTTP on this machine only: the office listens on both loopback addresses, `127.0.0.1` and `::1`, since `localhost` may mean either, and answers only requests for a loopback host, and none that a web page of another site sends. It serves the page there next to the API under its prefix, and answers any other page route with the page's `index.html`, but a file the page doesn't have with a 404. GitHub sends people back there after sign-in, so the GitHub App lists `<the office's address>/ooauth2/callback/github`, which setup prints. The page's files need no sign-in, since the page signs in through the API.
 
 A content policy lets the page load from and send to the office alone, so nothing an agent writes in the chat can make it call another address: a linked image is shown as a link and never loaded.
+
+### An office home
+
+An office home is a folder that holds a project's repository next to the office's own files, instead of the office's files inside the repository:
+
+```text
+<home>/
+├── office.yml      the office's config, with `multirepo: main:` naming the project
+├── .gitignore      .env, worktrees/, .state/
+├── .state/         the database with the queue, chats and ideas, and the running office's files
+└── repos/<name>/   the project, a submodule with `ignore = all`
+```
+
+`agent-office --multirepo` looks at the folder it is started in:
+
+| Folder                                                 | What happens                                                                                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An office home, or a folder inside one                 | The office starts                                                                                                                                     |
+| Empty, not counting `.DS_Store`, `.idea` and `.vscode` | It becomes a home, setup asks for what is missing, and the office starts                                                                              |
+| A git repository                                       | It asks once whether to migrate. *No* starts the office as `agent-office` does; *Yes* moves the repository and starts the office, asking nothing more |
+| Anything else                                          | It refuses and changes nothing                                                                                                                        |
+
+A migration goes through these steps:
+
+1. When an office runs there, its agents are paused, save their work and write their handoffs, and the office stops.
+2. Everything in the folder, `.git` and `.env` included, is moved to `repos/<name>`. The files are renamed, not copied, so their content, rights and times stay.
+3. The home gets its `office.yml`, `.gitignore` and `.state/`, and the database moves into `.state/`.
+4. The home becomes a git repository with one commit, and the project its submodule. A project without a remote or a commit becomes one at the first start after it has both.
+5. `git worktree repair` tells the project's worktrees where it is now, and the office opens.
+
+Each change is written to a journal in `.agent-office-migration` before it is made. When a step fails, the office can't open, or the person presses Ctrl+C or closes the terminal, the journal is undone from its end, and an office that ran before runs again. After a crash or a power cut the folder keeps its journal: `agent-office` refuses to start there, and `agent-office --multirepo` puts everything back before it does anything else.
+
+It refuses a repository that couldn't work after the move: a linked worktree or a submodule, one that holds the person's home folder, one whose remote is a relative path, and any while `GIT_DIR` or a variable like it is set.
+
+What is bound to the old path outside the folder stays there. The office's own conversations are carried over; the person's own Claude Code sessions in the repository are not, and a plugin installed there with `--scope project` has to be installed again in `repos/<name>`. A package manager finds the office's command only inside the project, so `npx agent-office` is run in `repos/<name>`, from where the office finds its home.
 
 ### From a checkout
 

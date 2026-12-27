@@ -26,6 +26,9 @@ pub const PREVIEW_DIRECTORY: &str = "preview";
 /// What macOS puts into any folder it shows, which makes no folder full.
 pub const FINDER_FILE: &str = ".DS_Store";
 
+/// What the system and editors put into a folder on their own, which doesn't make it a project's.
+pub const UNCOUNTED_ENTRIES: [&str; 3] = [FINDER_FILE, ".idea", ".vscode"];
+
 pub const GITIGNORE_FILE: &str = ".gitignore";
 
 pub const GITMODULES_FILE: &str = ".gitmodules";

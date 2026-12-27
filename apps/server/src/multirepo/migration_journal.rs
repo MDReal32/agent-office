@@ -1,5 +1,5 @@
 use std::fs::{File, TryLockError};
-use std::io::{Result, Write};
+use std::io::{Error, Result, Write};
 use std::path::{Path, PathBuf};
 
 use super::constants::{BACKUP_DIRECTORY, GITIGNORE_FILE, JOURNAL_FILE, MIGRATION_LOCK_FILE};
@@ -31,7 +31,7 @@ impl MigrationJournal {
         let folder = root.join(MIGRATION_DIRECTORY);
         std::fs::create_dir(&folder)?;
         let begun = Self::open(root).and_then(|journal| {
-            let mut journal = journal.ok_or_else(|| std::io::Error::other("another migration runs here"))?;
+            let mut journal = journal.ok_or_else(|| Error::other("another migration runs here"))?;
             std::fs::write(folder.join(GITIGNORE_FILE), "*\n")?;
             std::fs::create_dir(folder.join(BACKUP_DIRECTORY))?;
             journal.record(touched)?;
@@ -116,7 +116,10 @@ impl MigrationJournal {
             to: self.relative(to),
         })?;
 
-        std::fs::rename(from, to)
+        std::fs::rename(from, to).map_err(|error| {
+            let moved = format!("{} couldn't move: {error}", from.display());
+            Error::new(error.kind(), moved)
+        })
     }
 
     /// Keeps a copy of a file that is about to change.

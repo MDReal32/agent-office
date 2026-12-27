@@ -369,6 +369,8 @@ async fn makes_an_empty_folder_a_home_and_leaves_it_empty_when_that_fails() {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap();
     fs::write(root.join(".DS_Store"), "").unwrap();
+    fs::create_dir(root.join(".idea")).unwrap();
+    fs::write(root.join(".idea/misc.xml"), "").unwrap();
     assert_eq!(look_at_folder(&root).await.unwrap(), FolderKind::Empty(root.clone()));
     let before = folder_snapshot(&root);
     let environment = Environment::new();
@@ -383,7 +385,15 @@ async fn makes_an_empty_folder_a_home_and_leaves_it_empty_when_that_fails() {
         .unwrap();
     assert_eq!(
         list(&root),
-        [".DS_Store", ".git", ".gitignore", ".state", "office.yml", "repos"]
+        [
+            ".DS_Store",
+            ".git",
+            ".gitignore",
+            ".idea",
+            ".state",
+            "office.yml",
+            "repos"
+        ]
     );
     assert_eq!(git(&root, &["ls-files"]), ".gitignore\noffice.yml");
     assert_eq!(look_at_folder(&root).await.unwrap(), FolderKind::Home(home));

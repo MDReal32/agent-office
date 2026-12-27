@@ -222,6 +222,20 @@ The owner's specification for a self-running office and their later messages on 
 
 **Colleagues in a thread see the work they talk about.** They looked at what was merged, took a finished branch for lost and ordered it again. They now look into the task's own clone and are told how far each task is. A task made of a gap also waits for the work under way, since only then is it clear whether anything is missing.
 
+## 2026-12-27: A repository can move into an office home
+
+**`--multirepo` moves the folder's content, not the folder.** The home keeps the repository's path, so an editor, a terminal or a script that opens it still finds something there. Making the home next to the repository would have left two folders, and which one is the project's would have been a question.
+
+**A journal undoes a migration, not a copy.** Each change is written down before it is made and undone in reverse. A copy of the repository would have needed its size again, and putting it back would have changed the files' times and broken what holds them open. Undoing works after a crash as well, since the journal is on the disk.
+
+**The office opening is a part of the migration.** A home whose office can't start, for example because its port is taken, is worse than no home, so that puts everything back too.
+
+**No is the choice the question opens with.** Pressing Enter without reading then changes nothing.
+
+**Editor folders don't make a folder full.** An editor writes `.idea` or `.vscode` as soon as an empty folder is opened in it.
+
+**A project without a remote waits.** Git can't add a submodule without an address, and a made-up one would break every clone of the home. The next start after the project has a remote adds it.
+
 ## Open questions
 
 - **Visibility and the marketplace.** Whether the GitHub repository is private, and if so how each workspace's sessions authenticate to install the plugin from it.

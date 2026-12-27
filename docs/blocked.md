@@ -27,6 +27,8 @@ What the office can't do yet, or couldn't be checked, and what it needs. Each en
 | Testing on alpha and on a phone                         | The test workspace has no alpha environment, and no phone or simulator was at hand; both pass with scripted agents                                                                                           |
 | ClickUp                                                 | No token                                                                                                                                                                                                     |
 | The sandbox on Linux, and an app reached from inside it | Only macOS was at hand. Linux and WSL 2 also need `bubblewrap` and `socat`; Windows itself has no sandbox                                                                                                    |
+| `--multirepo` on Linux and Windows                      | Only macOS was at hand                                                                                                                                                                                       |
+| `--multirepo` with Discord connected                    | The office that was moved while its agents worked had no Discord                                                                                                                                             |
 
 ## Left out
 
