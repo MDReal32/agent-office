@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use agent_office::events::chat_message_event::ChatMessageEvent;
 use agent_office::events::office_event::OfficeEvent;
+use agent_office::roster::draw_template_person::draw_template_person;
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use support::agents::{researcher, with};
@@ -19,7 +20,8 @@ const RESEARCHER_FILE: &str = ".claude/agents/researcher.md";
 
 async fn start() -> RosterOffice {
     let office = RosterOffice::start().await;
-    office.write_file(".claude/agents/hr.md", HR_AGENT_FILE);
+    let (hr, _) = draw_template_person(HR_AGENT_FILE, "hr").unwrap();
+    office.write_file(".claude/agents/hr.md", &hr);
     office.office.claude.set_answer(description());
 
     office

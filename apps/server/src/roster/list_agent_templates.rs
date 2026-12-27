@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use super::agent_template_files::AgentTemplateFiles;
 use super::constants::EVERY_TEMPLATE_INSTRUCTIONS;
+use super::draw_template_person::draw_template_person;
 use super::fill_agent_template::fill_agent_template;
 use super::parse_agent_markdown::parse_agent_markdown;
 use super::roster_agent::RosterAgent;
@@ -9,7 +10,7 @@ use crate::company::company_facts::CompanyFacts;
 
 /// The agents a founder can start a new one from, in the order of their departments, written for
 /// `company`. Each has the instructions of its role, then those every role shares, and a person
-/// whose name nobody in the office has.
+/// of a look of their own, whose name nobody in the office has.
 pub fn list_agent_templates(
     company: &CompanyFacts,
     names_in_office: &HashSet<String>,
@@ -19,7 +20,9 @@ pub fn list_agent_templates(
             let file = AgentTemplateFiles::get(&file_name)
                 .map(|file| file.data)
                 .unwrap_or_default();
-            let (mut agent, _) = parse_agent_markdown(&String::from_utf8_lossy(&file), &file_name)
+            let seed = format!("{} {file_name}", company.company);
+            let (mut agent, _) = draw_template_person(&String::from_utf8_lossy(&file), &seed)
+                .and_then(|(drawn, _)| parse_agent_markdown(&drawn, &file_name))
                 .map_err(|reason| describe_problem(&file_name, &reason))?;
             agent.instructions = format!("{}\n\n{EVERY_TEMPLATE_INSTRUCTIONS}", agent.instructions.trim_end());
 
@@ -104,6 +107,16 @@ mod tests {
         let names = names(&templates);
         assert_eq!(names.len(), templates.len());
         assert!(!names.contains("Orkhan") && !names.contains("Nadia"));
+    }
+
+    #[test]
+    fn draws_no_two_people_alike() {
+        let looks: HashSet<String> = templates_in("Asia/Baku", &[])
+            .iter()
+            .map(|template| serde_json::to_string(&template.person.as_ref().unwrap().look).unwrap())
+            .collect();
+
+        assert_eq!(looks.len(), AgentTemplateFiles::iter().count());
     }
 
     #[test]

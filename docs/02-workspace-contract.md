@@ -14,7 +14,7 @@ This page is what a repository must provide to be an agent office workspace. Eve
 | The assistant's person file       | `assistant.person`         |
 | `.claude/settings.json`           | Claude Code's own          |
 
-`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's agent file, with a name people have in the company's country, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
+`agent-office setup` creates what a new workspace lacks: a starting `office.yml` naming the GitHub organization, HR's and the coordinator's agent files, each with a look of their own and a name people have in the company's country, and the plugin's entries in `.claude/settings.json`, whose marketplace lists the plugin's npm package at the office's version, or is the office's checkout when it runs from one. The coordinator needs no agent file of its own, and its person and instructions files are optional.
 
 In an [office home](01-architecture.md#an-office-home) the config is the home's own `office.yml`, whose `multirepo` section names the project. The project is then the workspace: every other path here is relative to it, not to the home. A project's `.claude/office/office.yml` may not have that section. Each project under `work` works in the repository of its name in `repos/`, unless its `directory` says otherwise, and two projects in one repository are refused.
 
@@ -72,6 +72,8 @@ Two agent files with the same name are refused, naming both, since the name is w
 A save from the page never undoes a change made meanwhile, by another page or by hand: the page sends what its form opened with, and when the agent or room is no longer that, the office refuses the save, writes nothing and leaves the form open with what was typed. An agent and the room picked for its department are saved together, so a refused agent leaves no new room behind, and an edit that moves no agent leaves the rooms alone.
 
 The page saves an agent only with a description of at most 5,000 characters, instructions of at most 50,000 and at most 100 tools, each named in at most 200, and a room with at most 100 departments. A comma separates tools except inside brackets, so `Bash(git add:*, git commit:*)` is one tool.
+
+The coordinator's agent file is the one `coordinator.agent` names. The office takes its instructions, model, backup model, effort, department and person from there, unless `office.yml` gives them. It reads the instructions, model, backup model and effort when it starts, so a change to those shows after a restart.
 
 ## `office.yml`
 

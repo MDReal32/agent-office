@@ -10,7 +10,7 @@ use super::workspace_agent::WorkspaceAgent;
 
 /// Every room of the workspace is drawn, also one that holds nobody yet. The coordinator is always
 /// seated first, though it may have no agent file; one that has the coordinator's name is left out,
-/// since the coordinator is described by the workspace's `office.yml`. `assistant` is the person every
+/// since `coordinator` already holds what it says. `assistant` is the person every
 /// Claude Code session outside the office is played as.
 pub fn build_floor_plan(
     layout: &FloorPlanLayout,

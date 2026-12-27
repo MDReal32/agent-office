@@ -2,6 +2,7 @@ use super::constants::{CLAUDE_SETTINGS_FILE, PLUGIN_INSTALL_COMMAND};
 use super::enable_office_plugin::enable_office_plugin;
 use super::find_setting_overrides::find_setting_overrides;
 use super::office_source::OfficeSource;
+use super::pick_starting_agents::pick_starting_agents;
 use super::prompter::Prompter;
 use super::setup_context::SetupContext;
 use super::setup_error::SetupError;
@@ -22,7 +23,8 @@ const HOME_START_COMMAND: &str = "agent-office --multirepo";
 /// `agent-office setup`: finds the workspace, or makes one with the owner's agreement, and asks for
 /// each setting with the saved answer filled in. Only once everything is answered and checked does it
 /// write anything: the settings, the starting agents, the office's plugin, and the office itself as a
-/// dev dependency when it runs from its npm package, except in an office home, which is no package. Answers how to start the office.
+/// dev dependency when it runs from its npm package, except in an office home, which
+/// is no package. Answers how to start the office.
 pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> Result<String, SetupError> {
     let located = locate_workspace(prompter, &context.start_directory).await?;
     let saved = read_workspace_settings(&located.layout.database_file)?;
@@ -33,8 +35,13 @@ pub async fn run_setup(prompter: &mut impl Prompter, context: &SetupContext) -> 
     let workspace_root = &located.layout.workspace_root;
     let company = read_company_facts(&config, workspace_root, context.time_zone.as_deref())
         .map_err(SetupError::StartingAgents)?;
-    let agents_path = config.agents;
-    for (file_name, is_written) in write_starting_agents(&workspace_root.join(&agents_path), &company)? {
+    let agents_path = &config.agents;
+    let written = write_starting_agents(
+        &workspace_root.join(agents_path),
+        &company,
+        &pick_starting_agents(&config),
+    )?;
+    for (file_name, is_written) in written {
         if is_written {
             prompter.say(Tone::Success, &format!("Wrote {file_name} to {agents_path}"))?;
         } else {

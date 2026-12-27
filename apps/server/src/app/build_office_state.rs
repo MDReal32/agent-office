@@ -177,7 +177,7 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
         running,
     };
     let turns = Arc::new(CoordinatorTurns::default());
-    let mut coordinator_role = build_coordinator_role(&workspace_root, &sources.config.coordinator)?;
+    let mut coordinator_role = build_coordinator_role(&workspace_root, &sources.config)?;
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
     let projects = &sources.config.work.projects;
     if !projects.is_empty() {

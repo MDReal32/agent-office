@@ -1,3 +1,4 @@
+use crate::floor_plan::hair_style::HairStyle;
 use std::time::Duration;
 
 use crate::auth::constants::FOUNDER_DESK_PREFIX;
@@ -80,3 +81,31 @@ instructions: the agent's system prompt in Markdown, written to the agent as \"Y
 
 /// What every agent template's instructions end with, after those of its role.
 pub const EVERY_TEMPLATE_INSTRUCTIONS: &str = include_str!("../../agent-templates/every-role.md");
+
+/// What a generated look is drawn from, all of it told apart in the 3D office.
+pub const SKIN_COLORS: [&str; 9] = [
+    "#f6d3b8", "#f1c7a5", "#e8b896", "#e0ac85", "#d8a47f", "#c68642", "#a86f45", "#8d5524", "#5c3a21",
+];
+
+pub const HAIR_COLORS: [&str; 9] = [
+    "#0c0a09", "#1c1917", "#2b1b12", "#451a03", "#78350f", "#7c2d12", "#a16207", "#d6a75c", "#57534e",
+];
+
+pub const TOP_COLORS: [&str; 16] = [
+    "#ea580c", "#e11d48", "#db2777", "#c026d3", "#7c3aed", "#4338ca", "#2563eb", "#0369a1", "#0891b2", "#0f766e",
+    "#16a34a", "#65a30d", "#ca8a04", "#b45309", "#991b1b", "#64748b",
+];
+
+pub const BOTTOM_COLORS: [&str; 7] = [
+    "#0f172a", "#1e293b", "#1f2937", "#334155", "#374151", "#312e81", "#44403c",
+];
+
+pub const WOMEN_HAIR: [HairStyle; 5] = [
+    HairStyle::Long,
+    HairStyle::Bun,
+    HairStyle::Ponytail,
+    HairStyle::Curly,
+    HairStyle::Short,
+];
+
+pub const MEN_HAIR: [HairStyle; 3] = [HairStyle::Short, HairStyle::Curly, HairStyle::Bald];

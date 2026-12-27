@@ -27,10 +27,16 @@ pub fn load_floor_plan(layout: &OfficeLayout, hires: Vec<Hire>) -> Result<FloorP
             .transpose()
             .map(Option::flatten)
     };
+    let described = agents.iter().find(|agent| agent.id == config.coordinator.agent);
     let coordinator = WorkspaceAgent {
         id: config.coordinator.agent.clone(),
-        department: config.coordinator.department.clone(),
-        person: read_person_at(config.coordinator.person.as_ref())?,
+        department: config
+            .coordinator
+            .department
+            .clone()
+            .or_else(|| described.and_then(|agent| agent.department.clone())),
+        person: read_person_at(config.coordinator.person.as_ref())?
+            .or_else(|| described.and_then(|agent| agent.person.clone())),
     };
     let assistant = read_person_at(config.assistant.person.as_ref())?;
     let mut layout = FloorPlanLayout { rooms: config.rooms };
