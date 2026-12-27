@@ -37,7 +37,7 @@ One Markdown file in the project's own repository holds its vision, taste, archi
 
 ## The plan's limits
 
-The fuller of the five-hour and the weekly window decides:
+The office itself keeps to them, in code: it measures the usage and slows down, pauses and goes on without asking any agent. The coordinator hands over every task at once and has no say in this. The fuller of the five-hour and the weekly window decides:
 
 | Fuller window | The office                                            |
 | ------------- | ----------------------------------------------------- |
