@@ -6,6 +6,7 @@ use super::build_step_access::build_step_access;
 use super::build_step_environment::build_step_environment;
 use super::choose_step_agent::choose_step_agent;
 use super::find_evidence_folder::find_evidence_folder;
+use super::find_others_folders::find_others_folders;
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
 use super::write_yarn_settings::write_yarn_settings;
@@ -14,6 +15,7 @@ use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::work::handoffs::describe_history::describe_history;
 use crate::work::handoffs::handoff_writer::HandoffWriter;
 use crate::work::handoffs::read_history::read_history;
+use crate::work::ports::put_ports_in::put_ports_in;
 use crate::work::prompts::build_role_instructions::build_role_instructions;
 use crate::work::prompts::build_step_prompt::build_step_prompt;
 use crate::work::prompts::step_brief::StepBrief;
@@ -40,13 +42,15 @@ pub fn prepare_step(
     task: &WorkTask,
     clone: &Path,
     conflicts: &[String],
+    first_port: u16,
 ) -> Result<StepRun, StepError> {
     let speaker = Speaker::of(task.phase);
     let agent = choose_step_agent(tools, speaker);
     let evidence = make_folder(&find_evidence_folder(repository, task))?;
     let caches = make_folder(&repository.folder.join("caches"))?;
-    let access = build_step_access(repository, task.phase, clone.to_path_buf(), evidence);
-    let environment = build_step_environment(&tools.agent_environment, &repository.config.environment, &caches);
+    let config = put_ports_in(&repository.config, first_port);
+    let access = build_step_access(repository, &config, task.phase, clone.to_path_buf(), evidence);
+    let environment = build_step_environment(&tools.agent_environment, &config.environment, &caches);
     write_yarn_settings(&repository.folder).map_err(|source| {
         StepError::Repository(RepositoryError::Files {
             action: "writing Yarn's settings".to_owned(),
@@ -54,6 +58,10 @@ pub fn prepare_step(
         })
     })?;
     let mut hidden = tools.hidden.clone();
+    hidden.extend(find_others_folders(
+        repository,
+        tools.repositories.values().map(AsRef::as_ref),
+    ));
     hidden.push(repository.hub().join(".git").join("config"));
     let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
     let company_brief = company_brief(tools, task.phase);
@@ -67,7 +75,8 @@ pub fn prepare_step(
     let brief = StepBrief {
         task,
         feature,
-        config: &repository.config,
+        config: &config,
+        first_port,
         project: &repository.name,
         brain: &brain,
         company_brief: company_brief.as_deref(),

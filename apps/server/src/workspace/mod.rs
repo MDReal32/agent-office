@@ -37,4 +37,5 @@ pub mod validate_work_config;
 pub mod work_agents;
 pub mod work_config;
 pub mod workspace_error;
+pub mod worktree_mode;
 pub mod writer_config;

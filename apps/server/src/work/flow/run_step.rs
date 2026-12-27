@@ -5,6 +5,7 @@ use tokio::sync::watch;
 use super::take_step::take_step;
 use super::work_tools::WorkTools;
 use crate::work::flow::settle_error::settle_error;
+use crate::work::repository::constants::SHARED_FOLDER;
 use crate::work::steps::step_order::StepOrder;
 use crate::work::tasks::task_state::TaskState;
 
@@ -22,6 +23,7 @@ pub async fn run_step(tools: &Arc<WorkTools>, task_id: i64, orders: watch::Recei
     }
 }
 
+/// The shared folder may be another task's already, and is emptied for the next one anyway.
 fn remove_cancelled_clone(tools: &WorkTools, task_id: i64) -> Result<(), String> {
     let task = tools.store.task(task_id).map_err(|error| error.to_string())?;
     let Some(task) = task.filter(|task| task.state == TaskState::Cancelled) else {
@@ -30,6 +32,10 @@ fn remove_cancelled_clone(tools: &WorkTools, task_id: i64) -> Result<(), String>
     let (Some(repository), Some(clone)) = (tools.repositories.get(&task.project), &task.clone) else {
         return Ok(());
     };
+
+    if repository.find_clone(SHARED_FOLDER).as_ref() == Some(clone) {
+        return Ok(());
+    }
 
     repository.remove_clone(clone).map_err(|error| error.to_string())
 }

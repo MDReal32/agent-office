@@ -12,6 +12,7 @@ pub mod fake_github_call;
 pub mod fake_programs;
 pub mod fake_pull_requests;
 pub mod fake_server;
+pub mod find_place;
 #[cfg(unix)]
 pub mod folder_snapshot;
 pub mod occupant;

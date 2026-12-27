@@ -17,9 +17,6 @@ pub async fn settle_build(step: &StepScope<'_>) -> Result<(), StepError> {
     let report: BuildReport = step.read_report()?;
     let repository = step.repository;
     let task = step.task;
-    repository
-        .commit_leftovers(step.clone, &format!("chore: keep the rest of {}", task.title))
-        .await?;
     let files = repository.changed_files(step.clone).await?;
     if files.is_empty() {
         let was_told = task.feedback.iter().any(|told| told == NOTHING_CHANGED);

@@ -215,6 +215,9 @@ work:
   save-minutes: 3
   # How long one run of an agent may be before it hands over to a new one
   run-minutes: 30
+  # Whether each task gets a folder of its own to work in: `on`, `off`, or `auto`, where only a task that
+  # starts while another works in the project's folder does. A project can say otherwise
+  worktrees: auto
   # When the owner hears of the day's release, in the company's time zone
   release-time: "18:00"
 
@@ -254,6 +257,8 @@ work:
       # The branch only the owner merges to; default the remote's default branch
       base-branch: main
       integration-branch: agent-office/integration
+      # Default what `work` says
+      worktrees: on
       brain: .claude/office/project-brain.md
       # The tester's end-to-end tests, which no builder can change
       qa-tests: [e2e]
@@ -262,11 +267,13 @@ work:
       # Variables every agent's commands get, such as addresses a build asks for; default none. Never a
       # secret: this file is in git, and agents can read them
       environment:
-        API_URL: http://localhost:4001
-      # How to start the app on this machine, in words or commands, and where it opens; default none
+        API_URL: http://localhost:{port+1}
+      # How to start the app on this machine, in words or commands, and where it opens; default none.
+      # `{port}` and `{port+1}` to `{port+9}` are ports that only the agent at work has, here and in
+      # `environment`
       app:
-        start: yarn install && yarn dev
-        url: http://localhost:4000
+        start: yarn install && yarn dev --port {port}
+        url: http://localhost:{port}
       # The MCP server the tester works a browser with; default Playwright's
       browser:
         command: npx

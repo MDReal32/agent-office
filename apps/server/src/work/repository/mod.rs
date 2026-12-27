@@ -8,3 +8,4 @@ pub mod project_repository;
 #[cfg(test)]
 mod project_repository_tests;
 pub mod repository_error;
+pub mod step_folders;

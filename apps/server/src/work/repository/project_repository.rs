@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use tokio::sync::Mutex;
 
@@ -13,6 +14,7 @@ use crate::programs::constants::GIT;
 use crate::programs::program_error::ProgramError;
 use crate::programs::program_runner::ProgramRunner;
 use crate::workspace::project_config::ProjectConfig;
+use crate::workspace::worktree_mode::WorktreeMode;
 
 type Outcome<T> = Result<T, RepositoryError>;
 
@@ -28,6 +30,9 @@ pub struct ProjectRepository {
     pub programs: ProgramRunner,
     /// Held while the hub changes.
     pub hub_lock: Mutex<()>,
+    pub worktrees: WorktreeMode,
+    /// Held by the step that works in the shared folder.
+    pub shared_folder: Arc<Mutex<()>>,
 }
 
 impl ProjectRepository {

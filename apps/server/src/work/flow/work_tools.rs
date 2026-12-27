@@ -15,6 +15,7 @@ use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::task_platform_service::TaskPlatformService;
+use crate::work::ports::port_book::PortBook;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::step_driver_service::StepDriverService;
@@ -57,6 +58,7 @@ pub struct WorkTools {
     pub outgoing: Notify,
     /// What no agent's command may read.
     pub hidden: Vec<PathBuf>,
+    pub ports: PortBook,
 }
 
 impl WorkTools {

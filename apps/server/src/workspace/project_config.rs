@@ -8,6 +8,7 @@ use super::mobile_config::MobileConfig;
 use super::production_config::ProductionConfig;
 use super::program_server_config::ProgramServerConfig;
 use super::task_platform_config::TaskPlatformConfig;
+use super::worktree_mode::WorktreeMode;
 
 /// A repository the office works on by itself.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -20,6 +21,7 @@ pub struct ProjectConfig {
     /// The branch only the owner merges to; the remote's default branch without one.
     pub base_branch: Option<String>,
     pub integration_branch: String,
+    pub worktrees: Option<WorktreeMode>,
     pub brain: String,
     /// The folders and files of the tester's tests, which a builder can't change.
     pub qa_tests: Vec<String>,
@@ -44,6 +46,7 @@ impl Default for ProjectConfig {
             also_called: Vec::new(),
             base_branch: None,
             integration_branch: "agent-office/integration".to_owned(),
+            worktrees: None,
             brain: ".claude/office/project-brain.md".to_owned(),
             qa_tests: vec!["e2e".to_owned()],
             app: None,

@@ -1,7 +1,9 @@
 use super::step_brief::StepBrief;
+use crate::work::ports::constants::PORTS_PER_STEP;
 use crate::work::repository::constants::{CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH};
 use crate::work::talk::describe_open_question::describe_open_question;
 use crate::work::tasks::task_phase::TaskPhase;
+use crate::workspace::app_config::AppConfig;
 
 /// The whole brief of a step, for an agent that knows nothing of it yet.
 pub fn build_step_prompt(brief: &StepBrief<'_>) -> String {
@@ -55,9 +57,9 @@ fn build_parts(brief: &StepBrief<'_>) -> Vec<String> {
     }
     if let Some(app) = &brief.config.app {
         parts.push(format!(
-            "To use the app yourself: {}{}",
-            app.start,
-            opens_at(app.url.as_deref())
+            "To use the app yourself: {} {}",
+            describe_app(app),
+            describe_ports(brief.first_port)
         ));
     }
     parts.push(format!(
@@ -78,6 +80,9 @@ fn review_parts(brief: &StepBrief<'_>) -> Vec<String> {
     ];
     parts.extend(list("Done means", &brief.task.acceptance));
     parts.push(section("The feature it is part of", &brief.feature.description));
+    if brief.config.app.is_some() {
+        parts.push(describe_ports(brief.first_port));
+    }
     parts.push(section("The project brain", brief.brain));
 
     parts
@@ -99,9 +104,9 @@ fn test_parts(brief: &StepBrief<'_>) -> Vec<String> {
         }),
         _ => brief.config.app.as_ref().map(|app| {
             format!(
-                "Test it in the app on this machine. How to start it: {}{}",
-                app.start,
-                opens_at(app.url.as_deref())
+                "Test it in the app on this machine. How to start it: {} {}",
+                describe_app(app),
+                describe_ports(brief.first_port)
             )
         }),
     };
@@ -174,8 +179,24 @@ fn list(title: &str, points: &[String]) -> Option<String> {
     Some(section(title, &points.join("\n")))
 }
 
-fn opens_at(url: Option<&str>) -> String {
-    url.map(|url| format!(" It opens at {url}")).unwrap_or_default()
+fn describe_app(app: &AppConfig) -> String {
+    let start = app.start.trim();
+    let end = if start.ends_with('.') { "" } else { "." };
+    let place = app
+        .url
+        .as_ref()
+        .map(|url| format!(" It opens at `{url}`."))
+        .unwrap_or_default();
+
+    format!("{start}{end}{place}")
+}
+
+fn describe_ports(first: u16) -> String {
+    let last = first + PORTS_PER_STEP - 1;
+
+    format!(
+        "Ports {first} to {last} are yours alone. Start every server on one of them, also where the project names another port, and open it there: other agents run their own copies at the same time, and what answers on another port isn't your work. Only when a server can't be told its port, use the one it has, if nothing listens there yet, and say so in your note."
+    )
 }
 
 #[cfg(test)]
@@ -212,6 +233,7 @@ mod tests {
             task: &task,
             feature: &feature,
             config: &config,
+            first_port: 20_010,
             project: "shop",
             brain: "- R1: Never show an empty page.",
             company_brief: None,
@@ -228,7 +250,9 @@ mod tests {
         let prompt = write(TaskPhase::TestLocally);
 
         assert!(prompt.contains("People keep things for later."));
-        assert!(prompt.contains("yarn start It opens at http://localhost:4000"));
+        assert!(
+            prompt.contains("yarn start. It opens at `http://localhost:4000`. Ports 20010 to 20019 are yours alone.")
+        );
         assert!(!prompt.contains("drawer"));
         assert!(!prompt.contains("R1"));
     }

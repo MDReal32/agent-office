@@ -7,15 +7,16 @@ use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::steps::step_access::StepAccess;
 use crate::work::steps::write_scope::WriteScope;
 use crate::work::tasks::task_phase::TaskPhase;
+use crate::workspace::project_config::ProjectConfig;
 
 /// What the agent of a step may write and open.
 pub fn build_step_access(
     repository: &ProjectRepository,
+    config: &ProjectConfig,
     phase: TaskPhase,
     clone: PathBuf,
     evidence: PathBuf,
 ) -> StepAccess {
-    let config = &repository.config;
     let writes = match phase {
         TaskPhase::Build | TaskPhase::Fix => WriteScope::AllBut(
             repository

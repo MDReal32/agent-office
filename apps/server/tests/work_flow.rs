@@ -155,7 +155,7 @@ async fn keeps_the_builder_off_the_testers_tests() {
 async fn parks_a_task_that_keeps_failing_and_goes_on_with_the_next_feature() {
     let office = WorkOffice::start(Arc::new(|turn| {
         async move {
-            if turn.folder.ends_with("2-build") {
+            if turn.place == "2-build" {
                 return Some(json!({ "outcome": "stuck", "note": { "done": "", "next": "no stamps", "failed_attempts": "" }, "report": {} }));
             }
             let is_stamps = turn.step() == "plan" && turn.prompt.contains("add stamps");
@@ -178,7 +178,7 @@ async fn parks_a_task_that_keeps_failing_and_goes_on_with_the_next_feature() {
         .claude
         .turns()
         .into_iter()
-        .filter(|turn| turn.folder.ends_with("2-build"))
+        .filter(|turn| turn.place == "2-build")
         .collect();
     assert_eq!(tries.len(), 4);
     assert_eq!(tries[3].options.resume, None, "the last try is a fresh agent's");

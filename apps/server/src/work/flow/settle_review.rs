@@ -3,6 +3,8 @@ use super::change_brain::change_brain;
 use super::comment_on_pull_request::comment_on_pull_request;
 use super::constants::{CHECKS_NOT_RUN, CHECKS_REASON_LENGTH, REPORT_UNREADABLE};
 use super::finish_platform_task::finish_platform_task;
+use super::name_reading_folder::name_reading_folder;
+use super::name_step_folder::name_step_folder;
 use super::step_error::StepError;
 use super::step_scope::StepScope;
 use crate::work::queue::note_failure::note_failure;
@@ -52,8 +54,19 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
         return Ok(());
     }
     step.repository.remove_clone(step.clone)?;
-    if let Some(clone) = step.repository.find_clone(&format!("{}-build", step.task.id)) {
-        step.repository.remove_clone(&clone)?;
+    if let Some(copy) = step.repository.find_clone(&name_reading_folder(step.task.id)) {
+        step.repository.remove_clone(&copy)?;
+    }
+    let folder = name_step_folder(step.task.id, TaskPhase::Build);
+    if !step.repository.remove_merged_folder(&folder).await? {
+        tracing::warn!(
+            folder,
+            "a merged task's folder holds work that isn't pushed, so it stays"
+        );
+        step.report_to_thread(&format!(
+            "The folder of “{}” stays, because something in it isn't on the remote.",
+            step.task.title
+        ));
     }
     step.tools.change_running(step.task.id, |task| {
         task.enter(TaskPhase::Review);

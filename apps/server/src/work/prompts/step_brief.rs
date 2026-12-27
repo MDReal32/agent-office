@@ -9,6 +9,8 @@ pub struct StepBrief<'a> {
     pub task: &'a WorkTask,
     pub feature: &'a Feature,
     pub config: &'a ProjectConfig,
+    /// The first of the ports that are the step's own.
+    pub first_port: u16,
     pub project: &'a str,
     /// The project brain's text.
     pub brain: &'a str,

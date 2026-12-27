@@ -37,3 +37,11 @@ pub const PROTECTED_PATHS: [&str; 6] = [
     ".claude/office",
     ".github",
 ];
+
+/// Where the hub keeps the last commit of a step's folder. It is never pushed.
+pub const KEPT_WORK: &str = "refs/office/kept/";
+
+/// The folder the steps of a project share, and the file beside it that says whose work it holds.
+pub const SHARED_FOLDER: &str = "shared";
+
+pub const SHARED_FOLDER_HOLDER: &str = "shared.holder";

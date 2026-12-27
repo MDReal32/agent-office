@@ -13,6 +13,7 @@ use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::constants::CLICKUP_API;
 use crate::work::platform::task_platform_service::TaskPlatformService;
+use crate::work::ports::port_book::PortBook;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::find_hidden_paths::find_hidden_paths;
@@ -50,6 +51,8 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
                 folder: sources.work_directory.join(name),
                 programs: sources.programs.clone(),
                 hub_lock: tokio::sync::Mutex::default(),
+                worktrees: config.worktrees.unwrap_or(sources.config.worktrees),
+                shared_folder: Arc::default(),
             };
             (name.clone(), Arc::new(repository))
         })
@@ -113,6 +116,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         secrets,
         http,
         hidden,
+        ports: PortBook::default(),
         presence: OwnerPresence::default(),
         noted: Notify::new(),
         outgoing: Notify::new(),

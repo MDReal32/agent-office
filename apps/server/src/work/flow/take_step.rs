@@ -13,6 +13,7 @@ use super::hand_to_alpha::hand_to_alpha;
 use super::interrupt_step::interrupt_step;
 use super::interruption::Interruption;
 use super::is_learned::is_learned;
+use super::name_step_folder::name_step_folder;
 use super::open_step_clone::open_step_clone;
 use super::prepare_step::prepare_step;
 use super::settle_build::settle_build;
@@ -21,6 +22,7 @@ use super::settle_plan::settle_plan;
 use super::settle_review::settle_review;
 use super::settle_test::settle_test;
 use super::step_error::StepError;
+use super::step_folder::StepFolder;
 use super::step_scope::StepScope;
 use super::work_tools::WorkTools;
 use crate::work::handoffs::handoff_ending::HandoffEnding;
@@ -60,16 +62,21 @@ pub async fn take_step(
         )));
     };
     let conflicts = repository.refresh().await?;
-    if let (Some(report), Some(clone)) = (&task.report, &task.clone)
-        && clone.join(".git").exists()
+    if let Some(report) = task.report.clone()
+        && has_folder(repository, &task).await
     {
-        return settle(tools, repository, &feature, &task, clone, report).await;
+        let folder = open_step_clone(repository, &mut task).await?;
+        return settle(tools, repository, &feature, &task, &folder.clone, &report).await;
     }
     if !is_ready(tools, repository, &mut task, !conflicts.is_empty()).await? {
         return Ok(());
     }
 
-    let clone = open_step_clone(repository, &mut task).await?;
+    let StepFolder { clone, hold: _hold } = open_step_clone(repository, &mut task).await?;
+    let ports = tools
+        .ports
+        .reserve()
+        .ok_or_else(|| StepError::Unavailable("no port is free on this machine".to_owned()))?;
     let kept = task.clone();
     let is_wanted = tools.change_running(task_id, |task| {
         task.phase = kept.phase;
@@ -91,7 +98,7 @@ pub async fn take_step(
         );
     }
     let started_at = tools.clock.now();
-    let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts)?;
+    let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts, ports.first)?;
     let host = run.host.clone();
     let result = tools
         .driver
@@ -126,6 +133,9 @@ pub async fn take_step(
                 });
             note_handoff(tools, &task, HandoffEnding::Finished, note, None)?;
             close_left_question(tools, &task)?;
+            repository
+                .keep_work(&name_step_folder(task_id, task.phase), &clone, &task.title)
+                .await?;
             if let Some(fields) = report.as_object_mut() {
                 fields.insert("used_the_app".to_owned(), json!(host.has_used_the_app()));
             }
@@ -161,18 +171,37 @@ pub async fn take_step(
             .await
         }
         StepEnding::Failed(reason) => {
+            let commit = keep_broken_work(repository, &task, &clone).await;
             if has_begun {
-                note_handoff(tools, &task, HandoffEnding::Failed, note_failed(note, &reason), None)?;
+                note_handoff(tools, &task, HandoffEnding::Failed, note_failed(note, &reason), commit)?;
             }
             Err(StepError::Agent(vec![reason]))
         }
         StepEnding::Unavailable(reason) => {
+            let commit = keep_broken_work(repository, &task, &clone).await;
             if has_begun {
-                note_handoff(tools, &task, HandoffEnding::Saved, note_failed(note, &reason), None)?;
+                note_handoff(tools, &task, HandoffEnding::Saved, note_failed(note, &reason), commit)?;
             }
             Err(StepError::Unavailable(reason))
         }
     }
+}
+
+/// Whether what a step left can still be settled, in its folder or from the hub.
+async fn has_folder(repository: &ProjectRepository, task: &WorkTask) -> bool {
+    let name = name_step_folder(task.id, task.phase);
+
+    task.clone.is_some()
+        && (repository.find_step_folder(&name).is_some() || repository.find_kept_work(&name).await.is_some())
+}
+
+/// What broke the run matters more than that its work can't be kept.
+async fn keep_broken_work(repository: &ProjectRepository, task: &WorkTask, clone: &Path) -> Option<String> {
+    repository
+        .keep_work(&name_step_folder(task.id, task.phase), clone, &task.title)
+        .await
+        .inspect_err(|error| tracing::warn!(%error, "the work of a run that failed can't be kept"))
+        .ok()
 }
 
 /// A run that broke off says why, also when its agent left no word.
@@ -253,5 +282,14 @@ async fn settle(
         TaskPhase::Build | TaskPhase::Fix => settle_build(&step).await,
         TaskPhase::Review => settle_review(&step).await,
         TaskPhase::TestLocally | TaskPhase::TestAlpha | TaskPhase::TestMobile => settle_test(&step).await,
+    }?;
+    if !task.phase.is_building()
+        && let Err(error) = repository
+            .forget_kept_work(&name_step_folder(task.id, task.phase))
+            .await
+    {
+        tracing::warn!(%error, "the work of a finished step stays in the hub");
     }
+
+    Ok(())
 }

@@ -14,6 +14,7 @@ use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
+use super::find_place::find_place;
 use super::scripted_turn::ScriptedTurn;
 
 /// What an agent does when it is told something: its answer, which is text where no report is asked
@@ -126,6 +127,7 @@ impl AgentSession for ScriptedSession {
         let turn = ScriptedTurn {
             prompt: message["message"]["content"].as_str().unwrap_or_default().to_owned(),
             folder: self.options.cwd.clone(),
+            place: find_place(&self.options.cwd),
             options: self.options.clone(),
             host: self.host.clone(),
             session_id: self.session_id.clone(),

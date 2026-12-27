@@ -170,18 +170,22 @@ async fn lets_colleagues_disagree_until_who_asked_decides() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn has_the_coordinator_speak_up_after_two_silent_minutes() {
-    let office = WorkOffice::start(asking_builder(Some("reviewer"), |turn| {
-        if is_the(turn, "coordinator") {
-            assert!(turn.prompt.contains("nobody has answered yet"));
+    let config = SHOP.replace("work:\n", "work:\n  worktrees: on\n");
+    let office = WorkOffice::start_with(
+        &config,
+        asking_builder(Some("reviewer"), |turn| {
+            if is_the(turn, "coordinator") {
+                assert!(turn.prompt.contains("nobody has answered yet"));
 
-            return says("I don't know that one.", None, false);
-        }
-        if is_the(turn, "reviewer") && turn.prompt.contains("I don't know that one.") {
-            return says("Then keep them.", None, true);
-        }
+                return says("I don't know that one.", None, false);
+            }
+            if is_the(turn, "reviewer") && turn.prompt.contains("I don't know that one.") {
+                return says("Then keep them.", None, true);
+            }
 
-        silence()
-    }));
+            silence()
+        }),
+    );
     let id = office.ask_for("add a wish list");
     office
         .work_until(|office| office.claude.steps().contains(&"reply"))

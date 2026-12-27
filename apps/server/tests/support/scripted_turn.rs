@@ -14,6 +14,8 @@ use serde_json::{Value, json};
 pub struct ScriptedTurn {
     pub prompt: String,
     pub folder: PathBuf,
+    /// Which task's step the folder holds, such as `2-build`, also when it is the shared one.
+    pub place: String,
     pub options: ClaudeSessionOptions,
     pub host: Arc<dyn ClaudeHost>,
     pub session_id: String,
@@ -35,8 +37,7 @@ impl ScriptedTurn {
         if schema.as_ref().is_some_and(|schema| schema.contains("why_it_failed")) {
             return "summary";
         }
-        let folder = self.folder.to_string_lossy().into_owned();
-        match folder.rsplit('-').next() {
+        match self.place.rsplit('-').next() {
             Some("plan") if schema.is_some_and(|schema| schema.contains("never_do_this")) => "learn",
             Some("plan") => "plan",
             Some("build") => "build",

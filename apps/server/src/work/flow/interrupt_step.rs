@@ -1,4 +1,5 @@
 use super::interruption::Interruption;
+use super::name_step_folder::name_step_folder;
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
 use crate::work::handoffs::handoff_ending::HandoffEnding;
@@ -18,7 +19,7 @@ pub async fn interrupt_step(
 ) -> Result<(), StepError> {
     let kept = match interruption.clone.filter(|clone| clone.join(".git").exists()) {
         Some(clone) => repository
-            .commit_leftovers(&clone, &format!("chore: save the work on {}", task.title))
+            .keep_work(&name_step_folder(task.id, task.phase), &clone, &task.title)
             .await
             .map(Some),
         None => Ok(None),

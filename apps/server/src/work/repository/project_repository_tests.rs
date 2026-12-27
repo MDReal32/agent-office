@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use tempfile::TempDir;
 use tokio::sync::Mutex;
@@ -11,6 +12,7 @@ use crate::work::repository::merge_outcome::MergeOutcome;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::repository::repository_error::RepositoryError;
 use crate::workspace::project_config::ProjectConfig;
+use crate::workspace::worktree_mode::WorktreeMode;
 
 struct Project {
     folder: TempDir,
@@ -36,6 +38,8 @@ impl Project {
             folder: root.join("office"),
             programs: ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory))),
             hub_lock: Mutex::new(()),
+            worktrees: WorktreeMode::On,
+            shared_folder: Arc::default(),
         };
         repository.refresh().await.unwrap();
 
@@ -254,9 +258,67 @@ async fn says_when_a_project_has_nowhere_to_push() {
         folder: folder.path().join("office"),
         programs: ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory))),
         hub_lock: Mutex::new(()),
+        worktrees: WorktreeMode::On,
+        shared_folder: Arc::default(),
     };
 
     let error = repository.refresh().await.unwrap_err();
 
     assert!(matches!(error, RepositoryError::Setup(_)), "{error}");
+}
+
+#[tokio::test]
+async fn removes_a_merged_folder_only_when_all_in_it_is_pushed() {
+    let project = Project::start().await;
+    let repository = &project.repository;
+    let clone = repository
+        .open_step_folder("1-build", false, "agent-office/task-1", "HEAD")
+        .await
+        .unwrap();
+    write(&clone, "app.txt", "two\n");
+    let commit = repository.keep_work("1-build", &clone, "a task").await.unwrap();
+    assert!(!repository.remove_merged_folder("1-build").await.unwrap(), "not merged");
+
+    repository.publish(&clone, "agent-office/task-1").await.unwrap();
+    repository.integrate(&commit, "Merge it").await.unwrap();
+    write(&clone, "forgotten.txt", "not committed\n");
+    assert!(
+        !repository.remove_merged_folder("1-build").await.unwrap(),
+        "not committed"
+    );
+    assert!(clone.join("forgotten.txt").exists());
+
+    std::fs::remove_file(clone.join("forgotten.txt")).unwrap();
+    assert!(repository.remove_merged_folder("1-build").await.unwrap());
+    assert!(!clone.exists());
+    assert_eq!(repository.find_kept_work("1-build").await, None);
+}
+
+#[tokio::test]
+async fn keeps_a_tasks_work_when_the_shared_folder_goes_to_another() {
+    let project = Project::start().await;
+    let repository = &project.repository;
+    let clone = repository
+        .open_step_folder("1-build", true, "agent-office/task-1", "HEAD")
+        .await
+        .unwrap();
+    write(&clone, "app.txt", "two\n");
+    let commit = repository.keep_work("1-build", &clone, "a task").await.unwrap();
+    assert_eq!(repository.find_step_folder("1-build"), Some(clone.clone()));
+
+    let other = repository
+        .open_step_folder("2-build", true, "agent-office/task-2", "HEAD")
+        .await
+        .unwrap();
+
+    assert_eq!(other, clone);
+    assert_eq!(repository.find_step_folder("1-build"), None);
+    assert_eq!(std::fs::read_to_string(other.join("app.txt")).unwrap(), "one\n");
+    let kept = repository.find_kept_work("1-build").await.unwrap();
+    assert_eq!(kept, commit);
+    let own = repository
+        .open_step_folder("1-build", false, "agent-office/task-1", &kept)
+        .await
+        .unwrap();
+    assert_eq!(std::fs::read_to_string(own.join("app.txt")).unwrap(), "two\n");
 }

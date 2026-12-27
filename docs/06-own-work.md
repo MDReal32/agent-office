@@ -23,6 +23,8 @@ Only the owner merges to the base branch. The office has no command and no tool 
 
 Agents work in clones without a remote under `~/.agent-office`, never in a checkout a person uses. Their commands run in Claude Code's sandbox, which hides the checkouts people use, with their `.env` files, and the keys in the home folder from them, and the office checks every file they write with its own tools too. Only the office pushes.
 
+An agent works in its own project only. The work folders of the office's other projects, and those of other offices on the machine, are hidden from its commands, and the office refuses its file tools every path outside its clone. In an office home the rest of the home, such as `office.yml`, stays readable for its commands, but its secrets don't.
+
 The sandbox lets commands out only through a proxy. The office has Yarn and Node use it, which pass it by otherwise. Yarn's settings in the home folder, `~/.yarnrc.yml`, can't be hidden, because Yarn stops when it may not read them: keep no token in there, but name a variable, as in `npmAuthToken: "${NPM_TOKEN:-}"`.
 
 ### When something fails
@@ -47,6 +49,22 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 | from 85 %     | has running agents save, and stops them after a while |
 
 Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
+
+## Folders and ports
+
+`worktrees` decides where a project's tasks are worked on:
+
+| Setting | A task works in                                                                 | Agents at once in the project |
+| ------- | ------------------------------------------------------------------------------- | ----------------------------- |
+| `auto`  | The project's shared folder, or its own while another agent works in the shared | As many as there are places   |
+| `on`    | Always its own folder                                                           | As many as there are places   |
+| `off`   | Always the shared folder                                                        | One                           |
+
+Despite the name these are clones, not git worktrees: a worktree writes into its repository's `.git`, which would then be open to every agent. After each run the office commits what is in the folder and keeps the commit in its own copy of the repository, so a task goes on where it was, also when another one used the shared folder meanwhile. The shared folder starts fresh for each task, and what git ignores, such as installed packages, is gone then: where installing is slow, choose `on`.
+
+When a task is merged, its own folder is removed, but only if everything in it is committed and on the remote. Otherwise it stays, and the task's thread says so.
+
+Each running agent has ten ports of its own, from 20000 on, which `office.yml` can name with `{port}`. The agent is told to start its servers there. The sandbox can't enforce that, so an app that always takes the same port still works for one agent at a time only.
 
 ## Handoffs
 
