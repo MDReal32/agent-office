@@ -82,7 +82,7 @@ fn describe_wait(work: &WorkService) -> rusqlite::Result<&'static str> {
         return Ok(" But the whole office is still paused. Say “resume” to wake us up.");
     }
     if work.tools.usage.allowance().is_limited() {
-        return Ok(" Our Claude limit is used up for now, so I start as soon as it's free again.");
+        return Ok(" Our Claude limit is used up for now, so the office starts as soon as it's free again.");
     }
 
     Ok("")

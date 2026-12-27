@@ -340,14 +340,14 @@ impl WorkService {
             |time| describe_time(time, &self.tools.company_time()),
         );
         let what = if allowance == Allowance::Pause {
-            "We hit our Claude limit, so everything is saved and waits"
+            "We hit our Claude limit, so the office saved everything and waits"
         } else {
-            "Our Claude limit is almost used up, so I start nothing new"
+            "Our Claude limit is almost used up, so the office starts nothing new"
         };
         self.tools.tell_owner(OwnerNote::news(
             LIMITS_TOPIC,
             format!(
-                "{what} ({}). I go on by myself {until}.",
+                "{what} ({}). It goes on by itself {until}.",
                 describe_usage(&self.tools.usage.usage())
             ),
         ));

@@ -43,7 +43,7 @@ pub fn queue_feature(
             || "when it's free again".to_owned(),
             |time| describe_time(time, &tools.company_time()),
         );
-        format!("Our Claude limit is used up for now, so I start {when}.")
+        format!("Our Claude limit is used up for now, so the office starts it {when}.")
     } else if let Some(current) = current {
         format!("I start it right after “{}”.", current.title)
     } else {

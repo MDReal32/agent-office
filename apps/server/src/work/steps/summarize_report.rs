@@ -13,7 +13,11 @@ pub fn summarize_report(report: &Value) -> String {
         return "Tested it, and it works.".to_owned();
     }
 
-    "Done.".to_owned()
+    if report["vision"].is_array() {
+        return "Read the project and noted how it works.".to_owned();
+    }
+
+    "Finished this step.".to_owned()
 }
 
 #[cfg(test)]
@@ -32,7 +36,8 @@ mod tests {
                 "Tested it and found a bug: It is empty",
             ),
             (json!({ "verdict": "pass", "bugs": [] }), "Tested it, and it works."),
-            (json!({ "vision": [] }), "Done."),
+            (json!({ "vision": [] }), "Read the project and noted how it works."),
+            (json!({}), "Finished this step."),
         ] {
             assert_eq!(summarize_report(&report), summary);
         }

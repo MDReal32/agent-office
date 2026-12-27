@@ -58,7 +58,7 @@ fn describe_mode(work: &WorkService) -> rusqlite::Result<String> {
     let usage = &work.tools.usage;
     let resumes = usage.resume_time().map_or_else(String::new, |time| {
         format!(
-            " I go on by myself {}.",
+            " It goes on by itself {}.",
             describe_time(time, &work.tools.company_time())
         )
     });
@@ -66,16 +66,16 @@ fn describe_mode(work: &WorkService) -> rusqlite::Result<String> {
     Ok(match usage.allowance() {
         Allowance::Normal => working,
         Allowance::FewAgents => {
-            format!("{working} I keep the team small, because we're getting close to our Claude limit.")
+            format!("{working} The office keeps the team small, because we're getting close to our Claude limit.")
         }
         Allowance::NoNewTasks => {
-            format!("{working} Our Claude limit is almost used up, so I start nothing new.{resumes}")
+            format!("{working} Our Claude limit is almost used up, so the office starts nothing new.{resumes}")
         }
         Allowance::Pause => {
-            format!("We hit our Claude limit, so everything is being saved and waits.{resumes}")
+            format!("We hit our Claude limit, so the office saves everything and waits.{resumes}")
         }
         Allowance::Unknown => {
-            format!("{working} I can't see our Claude usage, so I start nothing new until I can.")
+            format!("{working} The office can't see our Claude usage, so it starts nothing new until it can.")
         }
     })
 }

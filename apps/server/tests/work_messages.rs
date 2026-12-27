@@ -110,7 +110,7 @@ async fn answers_and_queues_while_the_limits_stop_the_work() {
     assert!(status.contains("shop: nothing to do"), "{status}");
     assert_eq!(
         office.say("shop: add a wish list").await,
-        "On it. “add a wish list” is #1 for shop. Our Claude limit is used up for now, so I start on Friday 1 January at 09:00."
+        "On it. “add a wish list” is #1 for shop. Our Claude limit is used up for now, so the office starts it on Friday 1 January at 09:00."
     );
     let said = office.say("how long will the wish list take").await;
     assert!(
