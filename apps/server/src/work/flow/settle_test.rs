@@ -28,7 +28,7 @@ pub async fn settle_test(step: &StepScope<'_>) -> Result<(), StepError> {
         return Err(refuse_blocked(step, &report.blocked_by)?);
     }
     let has_passed = report.verdict == TestVerdict::Pass && report.bugs.is_empty();
-    if has_passed && !report.used_the_app {
+    if has_passed && !report.has_tried_the_feature() {
         return Err(StepError::Agent(vec![APP_NOT_USED.to_owned()]));
     }
     if !has_passed && report.bugs.is_empty() {

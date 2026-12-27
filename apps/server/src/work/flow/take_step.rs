@@ -140,6 +140,7 @@ pub async fn take_step(
                 .await?;
             if let Some(fields) = report.as_object_mut() {
                 fields.insert("used_the_app".to_owned(), json!(host.has_used_the_app()));
+                fields.insert("opened_the_app".to_owned(), json!(host.has_opened_the_app()));
             }
             let is_wanted = tools.change_running(task_id, |task| {
                 task.report = Some(report.clone());

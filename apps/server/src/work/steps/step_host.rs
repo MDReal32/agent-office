@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
@@ -34,6 +34,7 @@ pub struct StepHost {
     access: StepAccess,
     thread: Option<ThreadServer>,
     actions: AtomicUsize,
+    has_opened: AtomicBool,
 }
 
 impl StepHost {
@@ -42,12 +43,18 @@ impl StepHost {
             access,
             thread,
             actions: AtomicUsize::new(0),
+            has_opened: AtomicBool::new(false),
         }
     }
 
     /// Whether the agent worked the app itself, as a person would.
     pub fn has_used_the_app(&self) -> bool {
         self.actions.load(Ordering::Relaxed) > 0
+    }
+
+    /// Whether the agent opened a page of the app in the browser.
+    pub fn has_opened_the_app(&self) -> bool {
+        self.has_opened.load(Ordering::Relaxed)
     }
 
     /// Whether the agent asked something in the thread and hasn't closed it.
@@ -91,6 +98,7 @@ impl StepHost {
         }
         if BROWSER_TOOLS_WITH_AN_ADDRESS.contains(&tool) && !input["url"].is_null() {
             self.check_address(&input["url"], &self.access.sites)?;
+            self.has_opened.store(true, Ordering::Relaxed);
         }
         for path in input["paths"].as_array().into_iter().flatten() {
             self.check_inside(path.as_str().unwrap_or_default())?;
@@ -281,7 +289,10 @@ mod tests {
         let host = host(&folder, WriteScope::Nothing);
         let open = |url: &str| is_allowed(&host, "mcp__browser__browser_navigate", json!({ "url": url }));
 
+        assert!(!open("https://example.com"));
+        assert!(!host.has_opened_the_app());
         assert!(open("http://localhost:4000/list"));
+        assert!(host.has_opened_the_app());
         assert!(open("https://alpha.example.org"));
         for url in [
             "https://example.com",

@@ -247,6 +247,39 @@ async fn takes_no_pass_from_a_tester_who_never_used_the_app() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn passes_a_feature_that_is_only_to_look_at_once_the_tester_opened_it() {
+    for (address, seen, passes) in [
+        (Some("http://localhost:4000/health"), "It answers ok.", true),
+        (Some("http://localhost:4000/health"), "", false),
+        (None, "It answers ok.", false),
+    ] {
+        let office =
+            WorkOffice::start(Arc::new(move |turn| {
+                async move {
+                if turn.step() == "test" {
+                    if let Some(address) = address {
+                        assert!(turn.may_use("mcp__browser__browser_navigate", json!({ "url": address })).await);
+                    }
+                    return finished(&json!({
+                        "verdict": "pass", "tried": ["Opened it."], "bugs": [], "not_verified": [], "blocked_by": "",
+                        "only_to_look_at": seen,
+                    }));
+                }
+                play_good_agent(turn).await
+            }
+            .boxed()
+            }));
+        let id = office.ask_for("say whether the app is healthy");
+
+        office
+            .work_until(|office| office.has_passed(id) || office.feature(id).state == FeatureState::Parked)
+            .await;
+
+        assert_eq!(office.has_passed(id), passes, "{address:?} {seen:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn merges_nothing_whose_checks_could_not_run_and_tells_the_owner_what_is_missing() {
     let can_run = Arc::new(AtomicBool::new(false));
     let office = WorkOffice::start({
