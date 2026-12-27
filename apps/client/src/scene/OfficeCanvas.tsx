@@ -40,7 +40,7 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
   const shadowReach = Math.max(buildingWidth, buildingDepth);
 
   return (
-    <div className="h-full w-full">
+    <div className="h-full w-full select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]">
       <Canvas
         frameloop="demand"
         shadows="percentage"
