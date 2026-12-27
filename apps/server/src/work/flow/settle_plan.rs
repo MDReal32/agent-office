@@ -1,6 +1,7 @@
 use super::add_new::add_new;
 use super::add_platform_tasks::add_platform_tasks;
 use super::change_brain::change_brain;
+use super::list_roles::list_roles;
 use super::step_error::StepError;
 use super::step_scope::StepScope;
 use crate::work::reports::plan_report::PlanReport;
@@ -27,6 +28,12 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
         }
     })
     .await?;
+    let roles: Vec<String> = step
+        .tools
+        .offices
+        .get(&step.feature.project)
+        .map(|office| list_roles(office).into_iter().map(|role| role.id).collect())
+        .unwrap_or_default();
     let new_task = |kind, title: &str| WorkTask {
         priority: step.feature.priority,
         ..WorkTask::new(step.feature.id, &step.feature.project, kind, title)
@@ -37,6 +44,7 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
         .map(|planned| WorkTask {
             description: planned.description.clone(),
             acceptance: planned.acceptance.clone(),
+            agent: planned.agent.clone().filter(|agent| roles.contains(agent)),
             depends_on: planned
                 .depends_on
                 .iter()
@@ -73,7 +81,14 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
 }
 
 fn describe(plan: &PlanReport) -> String {
-    let titles = plan.tasks.iter().map(|task| format!("\n- {}", task.title));
+    let titles = plan.tasks.iter().map(|task| {
+        let role = task.agent.as_deref().filter(|agent| !agent.is_empty());
+
+        role.map_or_else(
+            || format!("\n- {}", task.title),
+            |role| format!("\n- {} ({role})", task.title),
+        )
+    });
 
     std::iter::once(format!("My plan: {}", plan.plan_line.trim()))
         .chain(titles)

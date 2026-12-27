@@ -35,7 +35,7 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
         .repositories
         .get(&turn.feature.project)
         .ok_or("the feature's project is gone")?;
-    let agent = choose_step_agent(tools, turn.speaker);
+    let agent = choose_step_agent(tools, &turn.feature.project, turn.speaker, None);
     let place = find_reading_place(tools, repository, turn)
         .await
         .map_err(|error| error.to_string())?;

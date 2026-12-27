@@ -104,6 +104,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         usage: usage.clone(),
         clock: sources.clock,
         repositories,
+        offices: sources.offices,
         driver: StepDriverService {
             claude: sources.claude.clone(),
             running: sources.running,

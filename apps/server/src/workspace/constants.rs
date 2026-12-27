@@ -23,4 +23,7 @@ pub const REPOSITORIES_DIRECTORY: &str = "repos";
 /// Is there while a repository moves into a home, and after a move that was cut short.
 pub const MIGRATION_DIRECTORY: &str = ".agent-office-migration";
 
+/// What the coordinator is called where no `office.yml` says it.
+pub const DEFAULT_COORDINATOR: &str = "coordinator";
+
 pub const DEFAULT_AGENTS_PATH: &str = ".claude/agents";

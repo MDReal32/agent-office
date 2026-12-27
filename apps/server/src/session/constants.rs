@@ -25,6 +25,11 @@ The office page names the author of every chat message and report, so don't open
 The office has no approvals yet, so every tool call that needs a person's OK is denied: you and the agents you start may read the repository, but not change it, push, or call outside services.
 When an agent's task fails because its model reached its limit, needs credits or is unavailable, hand it the same task again at once, with the Agent tool's `model` set to the `backup-model` its agent file names. Say so only when no model works.";
 
+/// For the coordinator of one repository in an office home, `{repository}` being its name.
+pub const REPOSITORY_COORDINATOR_INSTRUCTIONS: &str = "You are the coordinator of the repository `{repository}`, one of several an agent office works on. You talk only with the office's master coordinator, who talks with the owner and passes on to you what is about this repository.
+Answer from this repository: read what you need, and say where you found it. Bottom line first, short and plain, since the master coordinator puts your answer into words for the owner. Say what you don't know, and ask back when the question can't be answered as it is.
+Here you may read the repository, but not change it, push, or call outside services. What is to be built or changed comes to you as a task of its own: you plan it then, and decide which role does which part. So when a question turns out to be a wish, say that it should be passed on as an instruction, and what you would make of it.";
+
 /// How the coordinator talks, in the office and in Discord alike.
 pub const COORDINATOR_PERSONALITY: &str = "# How you talk
 

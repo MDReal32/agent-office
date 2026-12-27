@@ -40,7 +40,7 @@ async fn ask_coordinator(tools: &WorkTools, idea: &Idea) -> Result<IdeaReply, St
         .get(&idea.project)
         .ok_or("the idea's project is gone")?;
     repository.refresh().await.map_err(|error| error.to_string())?;
-    let agent = choose_step_agent(tools, Speaker::Coordinator);
+    let agent = choose_step_agent(tools, &idea.project, Speaker::Coordinator, None);
     let task = ReadingTask {
         folder: repository.hub(),
         allowed: &REPLY_TOOLS,

@@ -19,7 +19,8 @@ use crate::mcp::mcp_server::McpServer;
 use crate::messages::message_image::MessageImage;
 
 /// PM's session, which every message not written to an agent goes to. Its first message resumes PM's
-/// session from before the last restart, so PM keeps the conversation.
+/// session from before the last restart, so PM keeps the conversation. In an office home the coordinator of
+/// each repository has one too, which only the master coordinator talks in.
 #[derive(Debug)]
 pub struct OfficeSessionService {
     tools: SessionTools,
@@ -36,7 +37,7 @@ impl OfficeSessionService {
     pub fn new(
         tools: SessionTools,
         role: SessionRole,
-        coordinator: String,
+        lead: SessionLead,
         own_tools: Vec<Arc<dyn McpServer>>,
         turns: Arc<CoordinatorTurns>,
     ) -> Self {
@@ -45,10 +46,7 @@ impl OfficeSessionService {
         Self {
             tools,
             role,
-            lead: SessionLead {
-                actor_id: coordinator,
-                conversation_id: None,
-            },
+            lead,
             own_tools,
             turns,
             prompts,

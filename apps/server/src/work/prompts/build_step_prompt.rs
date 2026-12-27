@@ -35,6 +35,20 @@ fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
     if let Some(company) = brief.company_brief {
         parts.push(section("The company", company));
     }
+    if !brief.roles.is_empty() {
+        let roles: Vec<String> = brief
+            .roles
+            .iter()
+            .map(|role| format!("- `{}`: {}", role.id, role.description.trim()))
+            .collect();
+        parts.push(section(
+            "The roles you give the tasks to",
+            &format!(
+                "{}\n\nGive each task to the one whose job it is, in `agent`. Split the work so that no task needs two of them. The office's own reviewer and tester check what they do.",
+                roles.join("\n")
+            ),
+        ));
+    }
     parts.push(section("The project brain", brief.brain));
 
     parts
@@ -235,6 +249,7 @@ mod tests {
             config: &config,
             first_port: 20_010,
             project: "shop",
+            roles: &[],
             brain: "- R1: Never show an empty page.",
             company_brief: None,
             owner_language: "English",

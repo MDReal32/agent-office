@@ -18,6 +18,9 @@ pub fn validate_home_config(config: &OfficeConfig) -> Result<(), String> {
             );
         }
     }
+    if !config.repos.is_empty() && !config.work.projects.is_empty() {
+        return Err("work.projects: each repository says in its own office.yml what is worked on in it".to_owned());
+    }
     for (name, repository) in &config.repos {
         if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\']) {
             return Err(format!("repos.{name}: must be the name of a folder in repos/"));
@@ -69,6 +72,10 @@ repos:
             ),
             ("repos: {../shop: {github: example-org/shop}}", "repos.../shop"),
             ("repos: {shop: {github: shop}}", "repos.shop.github"),
+            (
+                "repos: {shop: {github: example-org/shop}}\nwork: {projects: {shop: {}}}",
+                "work.projects",
+            ),
             ("repos: {shop: {github: example-org/shop/x}}", "repos.shop.github"),
         ] {
             let problem = problem_of(config).unwrap();

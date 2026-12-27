@@ -21,6 +21,9 @@ pub struct WorkTask {
     pub description: String,
     pub acceptance: Vec<String>,
     pub depends_on: Vec<i64>,
+    /// The agent of the project's repository its coordinator gave the task to.
+    #[serde(default)]
+    pub agent: Option<String>,
     /// Whether the tester found it, so it goes before new tasks.
     pub is_bug: bool,
     /// Whether the colleagues found it missing while they talked.
@@ -74,6 +77,7 @@ impl WorkTask {
             description: String::new(),
             acceptance: Vec::new(),
             depends_on: Vec::new(),
+            agent: None,
             is_bug: false,
             is_gap: false,
             priority: 0,

@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use super::office_state::OfficeState;
 use super::office_state_error::OfficeStateError;
 use super::office_state_sources::OfficeStateSources;
+use super::open_repository_coordinators::open_repository_coordinators;
 use crate::access::hook_key::HookKey;
 use crate::activity::activity_service::ActivityService;
 use crate::auth::access_tokens_service::AccessTokensService;
@@ -40,15 +41,23 @@ use crate::session::build_coordinator_role::build_coordinator_role;
 use crate::session::coordinator_turns::CoordinatorTurns;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::session::running_sessions::RunningSessions;
+use crate::session::session_lead::SessionLead;
 use crate::session::session_tools::SessionTools;
 use crate::work::coordinator::build_work_instructions::build_work_instructions;
+use crate::work::coordinator::describe_home::describe_home;
 use crate::work::coordinator::work_server::WorkServer;
 use crate::work::service::build_work_service::build_work_service;
 use crate::work::service::work_sources::WorkSources;
+use crate::workspace::read_home_offices::read_home_offices;
 
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
 /// the floor plan read from the workspace and the chat from the database.
-pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, OfficeStateError> {
+pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState, OfficeStateError> {
+    let home = read_home_offices(&sources.layout.root, &sources.config);
+    for (repository, problem) in &home.broken {
+        tracing::error!(repository, problem, "nothing can be done in this repository");
+    }
+    sources.config.work.projects.extend(home.projects.clone());
     let company = Arc::new(
         read_company_facts(
             &sources.config,
@@ -142,9 +151,10 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
     let work = Arc::new(
         build_work_service(WorkSources {
             config: sources.config.work.clone(),
+            offices: home.by_project.clone(),
             company: company.clone(),
             coordinator: sources.config.coordinator.agent.clone(),
-            office_root,
+            office_root: office_root.clone(),
             workspace_root: workspace_root.clone(),
             work_directory: sources.work_directory,
             database: sources.database.clone(),
@@ -186,15 +196,22 @@ pub fn build_office_state(sources: OfficeStateSources) -> Result<OfficeState, Of
             coordinator_role.instructions,
             build_work_instructions(projects)
         );
+        if !sources.config.repos.is_empty() {
+            coordinator_role.instructions = format!("{}\n\n{}", coordinator_role.instructions, describe_home(&home));
+        }
         coordinator_tools.push(Arc::new(WorkServer {
             work: work.clone(),
             turns: turns.clone(),
+            coordinators: open_repository_coordinators(&home, &session_tools, &office_root)?,
         }));
     }
     let pm = Arc::new(OfficeSessionService::new(
         session_tools.clone(),
         coordinator_role,
-        sources.config.coordinator.agent.clone(),
+        SessionLead {
+            actor_id: sources.config.coordinator.agent.clone(),
+            conversation_id: None,
+        },
         coordinator_tools,
         turns,
     ));

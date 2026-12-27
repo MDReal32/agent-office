@@ -7,6 +7,7 @@ use super::build_step_environment::build_step_environment;
 use super::choose_step_agent::choose_step_agent;
 use super::find_evidence_folder::find_evidence_folder;
 use super::find_others_folders::find_others_folders;
+use super::list_roles::list_roles;
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
 use super::write_yarn_settings::write_yarn_settings;
@@ -45,7 +46,13 @@ pub fn prepare_step(
     first_port: u16,
 ) -> Result<StepRun, StepError> {
     let speaker = Speaker::of(task.phase);
-    let agent = choose_step_agent(tools, speaker);
+    let agent = choose_step_agent(tools, &repository.name, speaker, task.agent.as_deref());
+    let office = tools.offices.get(&repository.name);
+    let roles = office
+        .filter(|_| task.phase == TaskPhase::Plan)
+        .map(|office| list_roles(office))
+        .unwrap_or_default();
+    let role_ids: Vec<String> = roles.iter().map(|role| role.id.clone()).collect();
     let evidence = make_folder(&find_evidence_folder(repository, task))?;
     let caches = make_folder(&repository.folder.join("caches"))?;
     let config = put_ports_in(&repository.config, first_port);
@@ -64,7 +71,7 @@ pub fn prepare_step(
     ));
     hidden.push(repository.hub().join(".git").join("config"));
     let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
-    let company_brief = company_brief(tools, task.phase);
+    let company_brief = company_brief(tools, &repository.name, task.phase);
     let thread = describe_talk(&tools.talk, feature.id, speaker)?;
     let question = tools.talk.open_question(task.id)?;
     let writer = HandoffWriter {
@@ -78,6 +85,7 @@ pub fn prepare_step(
         config: &config,
         first_port,
         project: &repository.name,
+        roles: &roles,
         brain: &brain,
         company_brief: company_brief.as_deref(),
         owner_language: &tools.company.language,
@@ -107,7 +115,7 @@ pub fn prepare_step(
             settings: Some(build_sandbox_settings(&access, &hidden, &caches)),
             program_servers: build_program_servers(&repository.config, task.phase, &access.evidence),
             mcp_servers: vec![THREAD_SERVER.to_owned()],
-            output_schema: Some(step_answer_schema(task.phase)),
+            output_schema: Some(step_answer_schema(task.phase, &role_ids)),
             ..ClaudeSessionOptions::default()
         },
         host: Arc::new(StepHost::new(
@@ -127,15 +135,20 @@ pub fn prepare_step(
     })
 }
 
-fn company_brief(tools: &WorkTools, phase: TaskPhase) -> Option<String> {
+/// The brief of the project's own repository, or else the office's.
+fn company_brief(tools: &WorkTools, project: &str, phase: TaskPhase) -> Option<String> {
     if phase != TaskPhase::Plan {
         return None;
     }
 
-    read_company_brief(&tools.workspace_root)
-        .unwrap_or_else(|error| {
-            tracing::warn!(reason = error.message, "the company brief can't be read for a plan");
-            None
+    let own = tools.offices.get(project).map(|office| office.root.as_path());
+    own.into_iter()
+        .chain([tools.workspace_root.as_path()])
+        .find_map(|root| {
+            read_company_brief(root).unwrap_or_else(|error| {
+                tracing::warn!(reason = error.message, "the company brief can't be read for a plan");
+                None
+            })
         })
         .map(|brief| brief.text)
 }

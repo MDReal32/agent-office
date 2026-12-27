@@ -20,8 +20,9 @@ pub struct PlanReport {
 }
 
 impl PlanReport {
-    pub fn schema() -> Value {
-        json!({
+    /// The schema of a plan, in which each task names one of the `roles` when there are any.
+    pub fn schema(roles: &[String]) -> Value {
+        let mut schema = json!({
             "type": "object",
             "additionalProperties": false,
             "required": ["title", "plan_line", "feature_description", "tasks", "decisions", "red_flags"],
@@ -48,7 +49,19 @@ impl PlanReport {
                 "decisions": decisions_schema(),
                 "red_flags": texts_schema("What touches signing in, payments, stored data or permissions.")
             }
-        })
+        });
+        if !roles.is_empty() {
+            let choices: Vec<&str> = roles.iter().map(String::as_str).chain([""]).collect();
+            schema["properties"]["tasks"]["items"]["properties"]["agent"] = json!({
+                "type": "string",
+                "enum": choices,
+                "description": "Who does the task: the one of the roles above whose job it is, or an empty string when it is none of theirs."
+            });
+            schema["properties"]["tasks"]["items"]["required"] =
+                json!(["title", "description", "acceptance", "depends_on", "agent"]);
+        }
+
+        schema
     }
 
     /// Why the plan can't be worked on, if it can't.

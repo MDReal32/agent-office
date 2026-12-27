@@ -7,11 +7,12 @@ use super::review_report::ReviewReport;
 use super::test_report::TestReport;
 use crate::work::tasks::task_phase::TaskPhase;
 
-/// The JSON Schema of a step's closing answer. Only a finished step has a report.
-pub fn step_answer_schema(phase: TaskPhase) -> Value {
+/// The JSON Schema of a step's closing answer. Only a finished step has a report,
+/// and a plan gives its tasks to `roles`.
+pub fn step_answer_schema(phase: TaskPhase, roles: &[String]) -> Value {
     let report = match phase {
         TaskPhase::Learn => BrainReport::schema(),
-        TaskPhase::Plan => PlanReport::schema(),
+        TaskPhase::Plan => PlanReport::schema(roles),
         TaskPhase::Build | TaskPhase::Fix => BuildReport::schema(),
         TaskPhase::Review => ReviewReport::schema(),
         TaskPhase::TestLocally | TaskPhase::TestAlpha | TaskPhase::TestMobile => TestReport::schema(),

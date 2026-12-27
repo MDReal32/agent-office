@@ -1,3 +1,4 @@
+use crate::roster::roster_agent::RosterAgent;
 use crate::work::talk::question::Question;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::work_task::WorkTask;
@@ -12,6 +13,8 @@ pub struct StepBrief<'a> {
     /// The first of the ports that are the step's own.
     pub first_port: u16,
     pub project: &'a str,
+    /// Who the coordinator can give the tasks to, each with what it is for.
+    pub roles: &'a [RosterAgent],
     /// The project brain's text.
     pub brain: &'a str,
     /// The workspace's company brief, for the coordinator.

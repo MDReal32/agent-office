@@ -78,14 +78,14 @@ A content policy lets the page load from and send to the office alone, so nothin
 
 ### An office home
 
-An office home is a folder that holds a project's repository next to the office's own files, instead of the office's files inside the repository:
+An office home is a folder that holds repositories next to the office's own files, instead of the office's files inside a repository. The home's coordinator is the master: it talks with the owner and passes each instruction to the coordinator of the repository it is for, which decides who there does what. How each repository is worked on is in [its own `office.yml`](02-workspace-contract.md):
 
 ```text
 <home>/
 ├── office.yml      the office's config, with `multirepo: main:` naming the project a migration moved in
 ├── .gitignore      .env, worktrees/, .state/
 ├── .state/         the database with the queue, chats and ideas, and the running office's files
-└── repos/<name>/   the project, a submodule with `ignore = all`
+└── repos/<name>/   a repository, a submodule with `ignore = all`
 ```
 
 `agent-office --multirepo` looks at the folder it is started in:

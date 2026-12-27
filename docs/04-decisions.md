@@ -292,7 +292,15 @@ The owner's specification for a self-running office and their later messages on 
 
 **A home has one owner, who alone signs in.** One organization can't speak for repositories of several, and letting in the members of any of them would show each the others' work. More people can be let in later; taking access away again is harder. The owner is named by their GitHub login, so the GitHub App needs no permission and no installation. A list of people lost at the owner's word.
 
-**Two levels of coordinators are the next part.** The home's coordinator talks with the owner and hands an instruction to the coordinator of the repository it is for, who picks the role. A home that a migration made still has its project's settings in its own file until then.
+**A home has two levels of coordinators.** The master coordinator talks with the owner. An instruction goes to the coordinator of the repository it is for, who plans it and gives each task to one of that repository's agents. This uses the queue and the plan every project already has, so limits, handoffs and turns hold for it as they are; a conversation in which coordinators pass work along by talking lost, because it would be gone after a restart and nothing would hold it to the limits. A single repository has no master: its one coordinator talks with the owner.
+
+**The master can ask, and asking changes nothing.** The repository's coordinator answers from a session in its own repository, which may only read there and remembers the talk. A wish has to go in as an instruction, so that nothing is built outside the queue.
+
+**The coordinator can't give a task to everybody.** It chooses among agents that may change files, without HR, itself, and whoever reviews or tests in that repository. So nobody judges their own work, and an agent meant only to read doesn't get to write.
+
+**A mistake in one repository's file doesn't stop the others.** That repository is left out and the coordinator says why when it comes up. Refusing to start lost, since one repository failing must never stop the rest.
+
+**A home that a migration made still has its project's settings in its own file.** It works as before, with one coordinator, until the migration writes the new shape.
 
 ## Open questions
 

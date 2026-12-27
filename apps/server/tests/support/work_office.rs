@@ -64,12 +64,33 @@ work:
       release-without-alpha: true
 ";
 
+/// An office home whose two repositories have offices of their own; the blog's names two roles.
+const HOME: &str = "office: {name: Example Office}
+coordinator: {agent: coordinator}
+company: {time-zone: Asia/Baku}
+repos:
+  shop: {github: example-org/shop}
+  blog: {github: octocat/blog}
+";
+
+const REPOSITORY_OFFICE: &str = "coordinator: {agent: coordinator}
+work:
+  model: sonnet
+  projects:
+    {name}:
+      app:
+        start: open index.html
+        url: http://localhost:4000
+      release-without-alpha: true
+";
+
 /// The office working by itself on a project with a real git repository and remote, with a script for
 /// its agents, a stand-in for GitHub's pull requests and a clock that only the test moves.
 pub struct WorkOffice {
     pub claude: ScriptedClaude,
     pub github: FakePullRequests,
     pub state: OfficeState,
+    layout: OfficeLayout,
     folder: Arc<TempDir>,
     time: Arc<AtomicI64>,
 }
@@ -100,9 +121,51 @@ impl WorkOffice {
         let claude = ScriptedClaude::new(script);
         let github = FakePullRequests::default();
         let time = Arc::new(AtomicI64::new(NOON));
+        let layout = OfficeLayout::of_workspace(&workspace);
 
         Self {
-            state: open(root, &claude, &github, &time),
+            state: open(&layout, root, &claude, &github, &time),
+            layout,
+            claude,
+            github,
+            folder: Arc::new(folder),
+            time,
+        }
+    }
+
+    /// An office home with a shop and a blog in `repos/`.
+    pub fn start_home(script: Script) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().canonicalize().unwrap();
+        let repositories = root.join("home/repos");
+        std::fs::create_dir_all(&repositories).unwrap();
+        std::fs::write(root.join("home/office.yml"), HOME).unwrap();
+        for name in ["shop", "blog"] {
+            create_repository(&root, name);
+            let repository = repositories.join(name);
+            std::fs::rename(root.join(name), &repository).unwrap();
+            let file = repository.join(OFFICE_CONFIG_FILE);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, REPOSITORY_OFFICE.replace("{name}", name)).unwrap();
+        }
+        let agents = repositories.join("blog/.claude/agents");
+        std::fs::create_dir_all(&agents).unwrap();
+        for (id, text) in [
+            ("coordinator", "The blog comes first."),
+            ("web", "You build pages."),
+            ("server", "You build services."),
+        ] {
+            let agent = format!("---\nname: {id}\ndescription: Does {id} work.\nmodel: haiku\n---\n\n{text}\n");
+            std::fs::write(agents.join(format!("{id}.md")), agent).unwrap();
+        }
+        let claude = ScriptedClaude::new(script);
+        let github = FakePullRequests::default();
+        let time = Arc::new(AtomicI64::new(NOON));
+        let layout = OfficeLayout::of_home(&root.join("home"), None);
+
+        Self {
+            state: open(&layout, &root, &claude, &github, &time),
+            layout,
             claude,
             github,
             folder: Arc::new(folder),
@@ -116,7 +179,7 @@ impl WorkOffice {
         for (_, step) in self.state.work.running.lock().unwrap().drain() {
             step.handle.abort();
         }
-        self.state = open(self.folder.path(), &self.claude, &self.github, &self.time);
+        self.state = open(&self.layout, self.folder.path(), &self.claude, &self.github, &self.time);
         self.state.work.recover().await;
     }
 
@@ -276,8 +339,13 @@ impl WorkOffice {
     }
 }
 
-fn open(root: &Path, claude: &ScriptedClaude, github: &FakePullRequests, time: &Arc<AtomicI64>) -> OfficeState {
-    let workspace_root = root.join("workspace");
+fn open(
+    layout: &OfficeLayout,
+    root: &Path,
+    claude: &ScriptedClaude,
+    github: &FakePullRequests,
+    time: &Arc<AtomicI64>,
+) -> OfficeState {
     let environment = Environment::from([
         (
             "CLAUDE_CONFIG_DIR".to_owned(),
@@ -292,9 +360,9 @@ fn open(root: &Path, claude: &ScriptedClaude, github: &FakePullRequests, time: &
     let time = time.clone();
 
     build_office_state(OfficeStateSources {
-        config: load_office_config(&workspace_root.join(OFFICE_CONFIG_FILE)).unwrap(),
+        config: load_office_config(&layout.config_file).unwrap(),
         settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
-        layout: OfficeLayout::of_workspace(&workspace_root),
+        layout: layout.clone(),
         database: open_office_database(&root.join("office.db")).unwrap(),
         github: GithubService::new("github.com").unwrap(),
         environment,

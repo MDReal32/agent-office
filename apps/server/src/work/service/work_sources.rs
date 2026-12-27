@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use indexmap::IndexMap;
+
 use crate::auth::superadmin_service::SuperadminService;
 use crate::claude::claude_starter::ClaudeStarter;
 use crate::company::company_facts::CompanyFacts;
@@ -14,12 +16,15 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::session::running_sessions::RunningSessions;
 use crate::settings::environment::Environment;
 use crate::work::clock::Clock;
+use crate::workspace::repository_office::RepositoryOffice;
 use crate::workspace::work_config::WorkConfig;
 
 /// What the office's own work is built from, most of it shared with the rest of the office.
 #[derive(Debug)]
 pub struct WorkSources {
     pub config: WorkConfig,
+    /// The office of the repository each project belongs to, in an office home.
+    pub offices: IndexMap<String, Arc<RepositoryOffice>>,
     pub company: Arc<CompanyFacts>,
     pub coordinator: String,
     pub workspace_root: Arc<PathBuf>,

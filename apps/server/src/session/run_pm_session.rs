@@ -15,7 +15,8 @@ use super::tool_denial::ToolDenial;
 use crate::mcp::mcp_server::McpServer;
 
 /// Runs PM's session, which may use only what needs nobody's approval, and `own_tools` beside the
-/// ones every session has.
+/// ones every session has. The coordinator of a repository in a home, whose talk has a name, has none
+/// of those: they are for the home's own agents.
 pub async fn run_pm_session(
     tools: SessionTools,
     role: SessionRole,
@@ -30,8 +31,10 @@ pub async fn run_pm_session(
         tasks: tasks.clone(),
         lead_id: lead.actor_id.clone(),
     });
-    let mut servers: Vec<Arc<dyn McpServer>> = vec![Arc::new(tools.office_tools_for(&lead.actor_id))];
-    servers.extend(own_tools);
+    let mut servers = own_tools;
+    if lead.conversation_id.is_none() {
+        servers.insert(0, Arc::new(tools.office_tools_for(&lead.actor_id)));
+    }
     let stage = SessionStage {
         lead,
         tasks,

@@ -1,0 +1,124 @@
+mod support;
+
+use std::sync::Arc;
+
+use futures_util::FutureExt;
+use serde_json::json;
+
+use support::play_good_agent::play_good_agent;
+use support::scripted_turn::ScriptedTurn;
+use support::work_office::WorkOffice;
+
+const QUESTION: &str = "How are pages cached?";
+
+/// A plan like the good agent's, whose task goes to `role`.
+async fn plan_for(turn: ScriptedTurn, role: &str) -> Option<serde_json::Value> {
+    let mut answer = play_good_agent(turn).await?;
+    answer["report"]["tasks"][0]["agent"] = json!(role);
+
+    Some(answer)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_repositorys_own_coordinator_plans_and_gives_the_task_to_one_of_its_roles() {
+    let office = WorkOffice::start_home(Arc::new(|turn| {
+        async move {
+            match turn.step() {
+                "plan" if turn.is_in("blog") => plan_for(turn, "web").await,
+                _ => play_good_agent(turn).await,
+            }
+        }
+        .boxed()
+    }));
+    let (blog, shop) = (
+        office.ask_in("blog", "add a search"),
+        office.ask_in("shop", "add a wish list"),
+    );
+
+    office
+        .work_until(|office| office.has_passed(blog) && office.has_passed(shop))
+        .await;
+
+    let turns = office.claude.turns();
+    let turn_of = |step: &str, project: &str| {
+        turns
+            .iter()
+            .find(|turn| turn.step() == step && turn.is_in(project))
+            .unwrap()
+    };
+    let plan = turn_of("plan", "blog");
+    assert!(plan.options.append_system_prompt.contains("The blog comes first."));
+    assert_eq!(plan.options.model.as_deref(), Some("haiku"));
+    assert!(plan.prompt.contains("- `web`: Does web work."));
+    assert!(!plan.prompt.contains("- `coordinator`"));
+    let build = turn_of("build", "blog");
+    assert!(build.options.append_system_prompt.contains("You build pages."));
+    assert_eq!(build.options.model.as_deref(), Some("haiku"));
+
+    let plan = turn_of("plan", "shop");
+    assert!(!plan.prompt.contains("The roles you give the tasks to"));
+    assert!(!plan.options.append_system_prompt.contains("The blog comes first."));
+    assert_eq!(turn_of("build", "shop").options.model.as_deref(), Some("sonnet"));
+    let desks: Vec<String> = office.thread(blog).into_iter().map(|(_, text)| text).collect();
+    assert!(
+        desks.iter().any(|text| text.contains("Keep the list (web)")),
+        "{desks:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_master_coordinator_asks_a_repositorys_coordinator_and_tells_the_owner() {
+    let office = WorkOffice::start_home(Arc::new(|turn: ScriptedTurn| {
+        async move {
+            if turn.is_for_the_coordinator() {
+                let asked = json!({ "repository": "blog", "text": QUESTION });
+                return Some(json!(turn.use_work_tool("ask_coordinator", asked).await));
+            }
+
+            turn.prompt.contains(QUESTION).then(|| json!("For an hour."))
+        }
+        .boxed()
+    }));
+
+    let answer = office.say("how long does the blog keep pages?").await;
+
+    assert!(answer.contains("For an hour."), "{answer}");
+    let turns = office.claude.turns();
+    let master = turns.iter().find(|turn| turn.is_for_the_coordinator()).unwrap();
+    assert!(master.folder.ends_with("home"));
+    assert!(
+        master
+            .options
+            .append_system_prompt
+            .contains("You are the master coordinator")
+    );
+    let asked = turns.iter().find(|turn| turn.prompt.contains(QUESTION)).unwrap();
+    assert!(asked.folder.ends_with("home/repos/blog"));
+    assert!(asked.options.mcp_servers.is_empty());
+    assert!(asked.options.append_system_prompt.contains("The blog comes first."));
+    let denied = asked.options.settings.as_ref().unwrap()["permissions"]["deny"].to_string();
+    assert!(
+        denied.contains("home/repos/shop/**") && denied.contains("home/.state/**"),
+        "{denied}"
+    );
+    assert!(!denied.contains("repos/blog"), "{denied}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_single_repository_has_no_master_coordinator() {
+    let office = WorkOffice::start(Arc::new(|turn: ScriptedTurn| {
+        async move { turn.is_for_the_coordinator().then(|| json!("Hi.")) }.boxed()
+    }));
+
+    office.say("hello").await;
+
+    let turns = office.claude.turns();
+    let coordinator = turns.iter().find(|turn| turn.is_for_the_coordinator()).unwrap();
+    assert!(!coordinator.options.append_system_prompt.contains("master coordinator"));
+    assert!(
+        !coordinator
+            .options
+            .allowed_tools
+            .contains(&"mcp__work__ask_coordinator".to_owned())
+    );
+}

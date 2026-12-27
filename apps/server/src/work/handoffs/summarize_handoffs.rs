@@ -29,7 +29,7 @@ pub async fn summarize_handoffs(
     };
     let first_run = history.first_open_run();
     let task = ReadingTask {
-        agent: choose_step_agent(tools, writer.role),
+        agent: choose_step_agent(tools, &repository.name, writer.role, None),
         folder: clone.to_path_buf(),
         allowed: &[],
         instructions: SUMMARY_INSTRUCTIONS.to_owned(),

@@ -39,3 +39,22 @@ pub struct OfficeConfig {
     #[serde(default)]
     pub work: WorkConfig,
 }
+
+impl OfficeConfig {
+    /// An office of which nothing but the coordinator is known.
+    pub fn with_coordinator(coordinator: CoordinatorConfig) -> Self {
+        Self {
+            multirepo: None,
+            office: None,
+            repos: IndexMap::new(),
+            agents: default_agents_path(),
+            coordinator,
+            assistant: AssistantConfig::default(),
+            company: CompanyConfig::default(),
+            rooms: IndexMap::new(),
+            sign_in: SignInConfig::default(),
+            writers: IndexMap::new(),
+            work: WorkConfig::default(),
+        }
+    }
+}

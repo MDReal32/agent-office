@@ -45,6 +45,10 @@ repos:
 
 A `sign-in` section has no place beside `office`; an organization belongs in its repository's own `.claude/office/office.yml`. The office refuses to start when a repository listed here has no folder in `repos/`.
 
+Each repository has an office of its own, described by its own `.claude/office/office.yml` as if it were alone: its `coordinator`, its `agents`, and under `work` its `projects`, `agents`, `model`, `backup-model`, `effort` and `worktrees`. What it doesn't name of the last four is the home's. Without a file, or without `projects` in it, the repository itself is the project, under its name in the home. A project's `directory` has to be inside its repository, and the home's own file names no `work.projects`. Everything else of a home, such as the limits, the owner's chat and the release time, is said once, in the home's file. A repository whose file is wrong is left out, with the reason in the log and told to the coordinator, and the others go on.
+
+The home's coordinator is the master coordinator, the only one who talks with the owner. It passes an instruction to the coordinator of the repository it is for, and can ask that one questions. The repository's coordinator plans the instruction with its own instructions and models, and gives each task to one of the repository's agents that may change files and has no other part in the work, by the agents' descriptions. A task none of them fits goes to `work.agents.builder`, or to the office's own builder. A workspace that is one repository has its one coordinator and no master.
+
 Everything else the agents read, such as `CLAUDE.md`, the rules and the workspace's own hooks, Claude Code loads by itself, because every session runs with the workspace as its working directory.
 
 ## Agent files and desks
@@ -275,7 +279,7 @@ work:
     # Letters, digits, - and _
     shop:
       # The project's checkout, relative to the workspace's root. The office reads only where it was cloned from.
-      # Default the workspace itself, and in an office home the repository of the project's name
+      # Default the workspace itself, and in an office home the repository whose file this is
       directory: .
       # What else the owner calls it
       also-called: [the shop, web shop]

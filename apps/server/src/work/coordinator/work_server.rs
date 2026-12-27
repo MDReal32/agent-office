@@ -2,16 +2,18 @@ use std::sync::Arc;
 
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
+use indexmap::IndexMap;
 use serde_json::Value;
 
 use super::answer_input::AnswerInput;
 use super::change_input::ChangeInput;
 use super::constants::{
-    ADD_TASK, CHANGE_WORK, DECIDE_IDEA, GET_STATUS, LIST_IDEAS, ONLY_THE_OWNER, PROPOSE_IDEA, REMEMBER_RULE,
-    SETTLE_QUESTION, WORK_SERVER,
+    ADD_TASK, ASK_COORDINATOR, CHANGE_WORK, DECIDE_IDEA, GET_STATUS, LIST_IDEAS, ONLY_THE_OWNER, PROPOSE_IDEA,
+    REMEMBER_RULE, SETTLE_QUESTION, WORK_SERVER,
 };
 use super::idea_verdict::IdeaVerdict;
 use super::list_work_tools::list_work_tools;
+use super::question_input::QuestionInput;
 use super::task_input::TaskInput;
 use super::verdict_input::VerdictInput;
 use super::work_change::WorkChange;
@@ -19,6 +21,7 @@ use crate::mcp::mcp_server::McpServer;
 use crate::mcp::mcp_tool::McpTool;
 use crate::mcp::mcp_tool_result::McpToolResult;
 use crate::session::coordinator_turns::CoordinatorTurns;
+use crate::session::office_session_service::OfficeSessionService;
 use crate::validation::read_checked::read_checked;
 use crate::work::ideas::describe_ideas::describe_ideas;
 use crate::work::ideas::idea_input::IdeaInput;
@@ -47,6 +50,8 @@ use crate::work::talk::talk_message::TalkMessage;
 pub struct WorkServer {
     pub work: Arc<WorkService>,
     pub turns: Arc<CoordinatorTurns>,
+    /// The coordinators of a home's repositories, by the repository's name.
+    pub coordinators: IndexMap<String, Arc<OfficeSessionService>>,
 }
 
 impl WorkServer {
@@ -59,6 +64,9 @@ impl WorkServer {
             return ideas
                 .map(|ideas| describe_ideas(&ideas))
                 .map_err(|error| error.to_string());
+        }
+        if name == ASK_COORDINATOR {
+            return self.ask_coordinator(read_checked(arguments)?).await;
         }
         if !self.turns.is_with_owner() {
             return Err(ONLY_THE_OWNER.to_owned());
@@ -80,6 +88,23 @@ impl WorkServer {
             DECIDE_IDEA => self.decide(read_checked(arguments)?),
             _ => Err(format!("The office has no tool called {name}.")),
         }
+    }
+
+    async fn ask_coordinator(&self, question: QuestionInput) -> Result<String, String> {
+        let Some(coordinator) = self.coordinators.get(&question.repository) else {
+            let known: Vec<&str> = self.coordinators.keys().map(String::as_str).collect();
+            return Err(format!(
+                "There is no coordinator for {}. There are ones for: {}.",
+                question.repository,
+                known.join(", ")
+            ));
+        };
+        coordinator.start();
+
+        coordinator
+            .ask(&question.text, &[])
+            .await
+            .map_err(|problem| format!("The coordinator of {} couldn't answer: {problem}.", question.repository))
     }
 
     async fn describe_work(&self) -> rusqlite::Result<String> {
@@ -198,7 +223,10 @@ impl McpServer for WorkServer {
     }
 
     fn tools(&self) -> Vec<McpTool> {
-        list_work_tools(&self.work.tools.config.projects.keys().collect::<Vec<_>>())
+        list_work_tools(
+            &self.work.tools.config.projects.keys().collect::<Vec<_>>(),
+            &self.coordinators.keys().collect::<Vec<_>>(),
+        )
     }
 
     fn call_tool<'a>(&'a self, name: &'a str, arguments: Value) -> BoxFuture<'a, McpToolResult> {

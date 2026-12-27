@@ -27,6 +27,7 @@ use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 use crate::work::text::hide_secrets::hide_secrets;
 use crate::work::usage::usage_watch_service::UsageWatchService;
+use crate::workspace::repository_office::RepositoryOffice;
 use crate::workspace::work_config::WorkConfig;
 
 /// What every step of the office's own work needs.
@@ -45,6 +46,8 @@ pub struct WorkTools {
     pub usage: Arc<UsageWatchService>,
     pub clock: Clock,
     pub repositories: IndexMap<String, Arc<ProjectRepository>>,
+    /// The office of the repository each project belongs to, in an office home.
+    pub offices: IndexMap<String, Arc<RepositoryOffice>>,
     pub driver: StepDriverService,
     pub claude: ClaudeStarter,
     pub agent_files: Arc<AgentFilesService>,

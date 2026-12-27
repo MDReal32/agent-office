@@ -1,12 +1,15 @@
 use serde_json::json;
 
 use super::constants::{
-    ADD_TASK, CHANGE_WORK, DECIDE_IDEA, GET_STATUS, LIST_IDEAS, PROPOSE_IDEA, REMEMBER_RULE, SETTLE_QUESTION,
+    ADD_TASK, ASK_COORDINATOR, CHANGE_WORK, DECIDE_IDEA, GET_STATUS, LIST_IDEAS, PROPOSE_IDEA, REMEMBER_RULE,
+    SETTLE_QUESTION,
 };
 use crate::mcp::mcp_tool::McpTool;
 use crate::work::ideas::describe_idea_input::describe_idea_input;
 
-pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
+/// The coordinator's tools. Only the master coordinator of an office home has `repositories` whose
+/// coordinators it can ask.
+pub fn list_work_tools(projects: &[&String], repositories: &[&String]) -> Vec<McpTool> {
     let project = json!({
         "type": "string",
         "enum": projects,
@@ -20,7 +23,7 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
         input_schema,
     };
 
-    vec![
+    let mut tools = vec![
         tool(
             ADD_TASK,
             "Queues something to build, change or fix, which the office then does by itself up to a release. Only for the owner.",
@@ -112,5 +115,22 @@ pub fn list_work_tools(projects: &[&String]) -> Vec<McpTool> {
                 "additionalProperties": false
             }),
         ),
-    ]
+    ];
+    if !repositories.is_empty() {
+        tools.push(tool(
+            ASK_COORDINATOR,
+            "Asks the coordinator of one repository something about it, and waits for the answer. It reads its repository for that and changes nothing.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "repository": { "type": "string", "enum": repositories },
+                    "text": { "type": "string", "description": "The question, with all it needs to know to answer it." }
+                },
+                "required": ["repository", "text"],
+                "additionalProperties": false
+            }),
+        ));
+    }
+
+    tools
 }

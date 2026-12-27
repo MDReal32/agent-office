@@ -25,6 +25,7 @@ pub mod interrupt_step;
 pub mod interruption;
 pub mod is_learned;
 pub mod keep_test_files;
+pub mod list_roles;
 pub mod list_screenshots;
 pub mod name_reading_folder;
 pub mod name_step_folder;
