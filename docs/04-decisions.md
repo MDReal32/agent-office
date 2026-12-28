@@ -343,3 +343,7 @@ The owner's specification for a self-running office and their later messages on 
 **Only what needs the owner tags them.** Everything else in the channels is silent, also the answers to what they wrote a moment ago, since they are looking at the channel then.
 
 **A gone project's channel is moved, never deleted.** Discord has no archive for channels, so it is a category of that name. While a repository of the home can't be read, nothing is moved, since nobody knows then which projects are gone. The former `tasks` channel is left where it is; the office no longer writes there, and the owner may delete it.
+
+## 2026-12-28: What two projects and a real one at once changed
+
+**Agents run Nx without its helper processes.** They talk over Unix sockets, which the sandbox refuses, and Nx then gives up when the clone's path is too long for a socket, so no check of an Nx project could run. Letting sockets through in a folder of their own worked too, but opens the sandbox further for no more than a little speed. The graph and every task come out the same.

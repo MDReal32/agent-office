@@ -6,7 +6,8 @@ use crate::settings::environment::Environment;
 /// The agents' environment with the project's own variables, and the package managers' caches in the
 /// office's own folder: the sandbox keeps an agent out of the owner's, and a cache kept between steps
 /// saves the downloads. Node is told to use the sandbox's proxy, which its own requests pass by
-/// otherwise.
+/// otherwise. Nx works without its helper processes: they talk over sockets, which the sandbox refuses,
+/// and Nx then stops when the clone's path is too long for one.
 pub fn build_step_environment(
     environment: &Environment,
     project: &BTreeMap<String, String>,
@@ -32,6 +33,8 @@ pub fn build_step_environment(
         ("MOBILEMCP_DISABLE_TELEMETRY", "1"),
         ("DO_NOT_TRACK", "1"),
         ("NODE_USE_ENV_PROXY", "1"),
+        ("NX_DAEMON", "false"),
+        ("NX_ISOLATE_PLUGINS", "false"),
     ] {
         environment.insert(variable.to_owned(), value.to_owned());
     }
@@ -60,5 +63,6 @@ mod tests {
         assert_eq!(environment.get("YARN_CACHE_FOLDER").unwrap(), "/caches/yarn-cache");
         assert_eq!(environment.get("CARGO_HOME").unwrap(), "/caches/cargo");
         assert_eq!(environment.get("NODE_USE_ENV_PROXY").unwrap(), "1");
+        assert_eq!(environment.get("NX_ISOLATE_PLUGINS").unwrap(), "false");
     }
 }
