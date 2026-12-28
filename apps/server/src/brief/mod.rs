@@ -2,6 +2,7 @@
 //! repository that people can edit and every agent reads. Claude studies the workspace and the web for
 //! it, and asks once for what it can't find.
 
+pub mod asked_study;
 pub mod brief_answer;
 pub mod brief_answers;
 pub mod brief_controller;

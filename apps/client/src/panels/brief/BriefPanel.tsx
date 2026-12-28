@@ -10,7 +10,6 @@ import { BriefRepositoryPicker } from "./BriefRepositoryPicker";
 import { BriefStudyForm } from "./BriefStudyForm";
 import { BriefStudyStatus } from "./BriefStudyStatus";
 import { BriefTextForm } from "./BriefTextForm";
-import { isUnderWay } from "./is-under-way";
 import { listChangedAnswers } from "./list-changed-answers";
 import { useCompanyBrief } from "./use-company-brief";
 
@@ -42,7 +41,7 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
   const answers = listChangedAnswers(questions, typed);
   const typedElsewhere = [...typedByRepository].some(([name, { size }]) => name !== repository && size > 0);
   useUnsavedWarning(answers.length > 0 || typedElsewhere);
-  const running = overview !== null && isUnderWay(overview);
+  const running = overview?.study.status === "running";
   const canChange = keeper.superadmin && overview !== null && !running;
 
   const keepTyped = (changed: ReadonlyMap<string, string>) =>

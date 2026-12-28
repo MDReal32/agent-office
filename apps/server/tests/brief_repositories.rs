@@ -9,8 +9,11 @@ use agent_office::brief::brief_overview::BriefOverview;
 use agent_office::brief::brief_study::BriefStudy;
 use agent_office::brief::constants::COMPANY_BRIEF_FILE;
 use agent_office::brief::study_scope::StudyScope;
+use agent_office::database::office_database::OfficeDatabase;
+use agent_office::database::open_office_database::open_office_database;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
+use support::fake_claude::HANG;
 use support::fake_github::FakeGithub;
 use support::test_office::TestOffice;
 use support::work_office::git;
@@ -25,7 +28,8 @@ repos:
 struct Home {
     office: TestOffice,
     folder: tempfile::TempDir,
-    _github: FakeGithub,
+    database: OfficeDatabase,
+    github: FakeGithub,
 }
 
 impl Home {
@@ -43,13 +47,24 @@ impl Home {
             git(&repository, &["init", "--quiet"]);
         }
         let github = FakeGithub::start().await;
-        let office = TestOffice::start_in_home(folder.path(), github.endpoints());
+        let database = open_office_database(&folder.path().join("agent-office.db")).unwrap();
+        let office = TestOffice::start_in_home(folder.path(), database.clone(), github.endpoints());
 
         Self {
             office,
             folder,
-            _github: github,
+            database,
+            github,
         }
+    }
+
+    /// Another office over the same folder and database, while the plan stands at `percent`.
+    fn restart(self, percent: i64) -> Self {
+        let office = TestOffice::start_in_home(self.folder.path(), self.database.clone(), self.github.endpoints());
+        let home = Self { office, ..self };
+        home.use_plan(percent);
+
+        home
     }
 
     fn overview(&self, repository: &str) -> BriefOverview {
@@ -184,9 +199,39 @@ async fn starts_no_study_of_many_while_the_plan_is_nearly_used_up() {
     home.office.state.brief.start_studies(None, StudyScope::All).unwrap();
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(home.studies(), [BriefStudy::Waiting, BriefStudy::Waiting]);
-    let refused = home.office.state.brief.edit(Some("shop"), edit("We sell tea."));
 
-    assert_eq!(refused.unwrap_err().status, StatusCode::CONFLICT);
+    home.office
+        .state
+        .brief
+        .edit(Some("shop"), edit("We sell tea."))
+        .unwrap();
+    home.office.claude.set_next_answers(answers_about("We write a blog."));
+    home.office
+        .state
+        .brief
+        .start_study(Some("blog"), BriefAnswers::default())
+        .unwrap();
+    home.until("the blog is studied by itself", |home| home.has_brief("blog"))
+        .await;
+
+    assert_eq!(home.studies()[0], BriefStudy::Waiting);
+    assert_eq!(home.overview("shop").brief.unwrap().text, "We sell tea.");
+}
+
+#[tokio::test]
+async fn goes_on_after_a_restart_with_the_studies_that_were_left() {
+    let home = Home::start().await;
+    home.use_plan(10);
+    home.office.claude.set_next_answers(answers_about(HANG));
+    home.office.state.brief.start_studies(None, StudyScope::All).unwrap();
+    home.until("the shop's study runs", |home| {
+        matches!(home.studies()[0], BriefStudy::Running { .. })
+    })
+    .await;
+
+    let home = home.restart(90);
+
+    assert_eq!(home.studies(), [BriefStudy::Waiting, BriefStudy::Waiting]);
 }
 
 #[tokio::test]

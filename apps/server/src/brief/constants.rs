@@ -3,6 +3,9 @@ use std::time::Duration;
 /// Where the brief lives in every repository, beside `office.yml`.
 pub const COMPANY_BRIEF_FILE: &str = ".claude/office/company-brief.md";
 
+/// Where the database keeps the studies that aren't finished.
+pub const UNFINISHED_STUDIES: &str = "unfinished-brief-studies";
+
 pub const BRIEF_MAX_LENGTH: usize = 60_000;
 
 pub const BRIEF_ANSWER_MAX_LENGTH: usize = 4000;

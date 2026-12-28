@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use super::asked_study::AskedStudy;
 use super::brief_answers::BriefAnswers;
 use super::brief_edit::BriefEdit;
 use super::brief_overview::BriefOverview;
@@ -9,7 +10,7 @@ use super::brief_study::BriefStudy;
 use super::brief_study_service::BriefStudyService;
 use super::brief_study_step::BriefStudyStep;
 use super::company_brief::CompanyBrief;
-use super::constants::{COMPANY_BRIEF_FILE, LIMIT_CHECK_INTERVAL};
+use super::constants::{COMPANY_BRIEF_FILE, LIMIT_CHECK_INTERVAL, UNFINISHED_STUDIES};
 use super::exceptions::brief_changed_elsewhere::brief_changed_elsewhere;
 use super::exceptions::brief_question_gone::brief_question_gone;
 use super::exceptions::brief_repository_not_found::brief_repository_not_found;
@@ -26,17 +27,19 @@ use crate::events::office_event_bus::OfficeEventBus;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::validation::is_blank::is_blank;
+use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::usage::usage_watch_service::UsageWatchService;
 
 /// Keeps each repository's company brief in the repository's file, where the founders' answers wait too,
 /// so neither is lost with the office. Only one study runs at a time, and the page can't change a brief
-/// while its study waits or runs.
+/// meanwhile. The database keeps the studies that aren't finished, so a restart starts them again.
 #[derive(Debug)]
 pub struct CompanyBriefService {
     pub places: Vec<BriefPlace>,
     pub events: Arc<OfficeEventBus>,
     pub studies: BriefStudyService,
     pub usage: Arc<UsageWatchService>,
+    pub store: WorkStoreService,
     pub queue: Mutex<StudyQueue>,
 }
 
@@ -94,7 +97,11 @@ impl CompanyBriefService {
         {
             let mut queue = self.start_change(place)?;
             save_answers(place, answers)?;
-            queue.add(&place.name, false);
+            queue.add(AskedStudy {
+                repository: place.name.clone(),
+                waits_for_limit: false,
+            });
+            self.keep_unfinished(&queue)?;
         }
         self.work_on_queue();
 
@@ -113,14 +120,40 @@ impl CompanyBriefService {
             let mut queue = self.lock_queue();
             for place in &self.places {
                 let is_in_scope = scope == StudyScope::All || !is_written(place);
-                if is_in_scope && !queue.is_under_way(&place.name) {
-                    queue.add(&place.name, true);
+                if is_in_scope && !queue.is_running(&place.name) && !queue.is_waiting(&place.name) {
+                    queue.add(AskedStudy {
+                        repository: place.name.clone(),
+                        waits_for_limit: true,
+                    });
                 }
             }
+            self.keep_unfinished(&queue)?;
         }
         self.work_on_queue();
 
         self.overview(repository)
+    }
+
+    /// Starts what the last run of the office left unfinished, the study it was in the middle of included.
+    pub fn resume_studies(self: &Arc<Self>) -> rusqlite::Result<()> {
+        let unfinished: Vec<AskedStudy> = self.store.value(UNFINISHED_STUDIES)?.unwrap_or_default();
+        let known: Vec<_> = unfinished
+            .into_iter()
+            .filter(|study| self.places.iter().any(|place| place.name == study.repository))
+            .collect();
+        if known.is_empty() {
+            return Ok(());
+        }
+
+        {
+            let mut queue = self.lock_queue();
+            for study in known {
+                queue.add(study);
+            }
+        }
+        self.work_on_queue();
+
+        Ok(())
     }
 
     fn work_on_queue(self: &Arc<Self>) {
@@ -166,7 +199,18 @@ impl CompanyBriefService {
                 BriefStudy::Failed { reason }
             }
         };
-        self.set_study(repository, ended);
+        {
+            let mut queue = self.lock_queue();
+            queue.finish(repository, ended);
+            if let Err(error) = self.keep_unfinished(&queue) {
+                tracing::error!(
+                    repository,
+                    reason = error.message,
+                    "a finished study stays noted as unfinished"
+                );
+            }
+        }
+        self.events.publish(OfficeEvent::BriefChanged);
     }
 
     async fn run_study(&self, repository: &str) -> Result<(), String> {
@@ -197,11 +241,17 @@ impl CompanyBriefService {
 
     fn start_change(&self, place: &BriefPlace) -> Result<MutexGuard<'_, StudyQueue>, HttpException> {
         let queue = self.lock_queue();
-        if queue.is_under_way(&place.name) {
+        if queue.is_running(&place.name) {
             return Err(brief_study_under_way());
         }
 
         Ok(queue)
+    }
+
+    fn keep_unfinished(&self, queue: &StudyQueue) -> Result<(), HttpException> {
+        self.store
+            .set_value(UNFINISHED_STUDIES, &queue.unfinished())
+            .map_err(internal_server_error)
     }
 
     fn set_study(&self, repository: &str, study: BriefStudy) {

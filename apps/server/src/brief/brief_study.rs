@@ -8,7 +8,8 @@ use super::brief_study_step::BriefStudyStep;
 pub enum BriefStudy {
     #[default]
     Idle,
-    /// Another repository's study runs, or the plan's usage lets none start.
+    /// Another repository's study runs, or the plan's usage lets none start. The brief can still be
+    /// changed.
     Waiting,
     Running {
         step: BriefStudyStep,

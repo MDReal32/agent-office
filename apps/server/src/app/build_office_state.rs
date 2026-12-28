@@ -179,6 +179,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             programs: sources.programs.clone(),
         },
         usage: work.tools.usage.clone(),
+        store: work.tools.store.clone(),
         queue: Mutex::default(),
     });
     let session_tools = SessionTools {

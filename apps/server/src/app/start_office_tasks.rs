@@ -9,10 +9,11 @@ use crate::work::production::watch_production::watch_production;
 
 /// Starts what runs beside the routes for as long as the office does: the chat's recorder, which
 /// first brings the chat back, PM's session, the check on the agents being hired, the one on
-/// sessions outside the office that went silent, and the office's own work, when it has a project.
+/// sessions outside the office that went silent, the company briefs' unfinished studies, and the office's own work, when it has a project.
 pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
     start_chat_recorder(state.history.clone(), state.events.clone())?;
     state.pm.start();
+    state.brief.resume_studies()?;
     tokio::spawn(check_hires(state.hiring.clone()));
     tokio::spawn(end_silent_sessions(state.activity.clone()));
     if !state.config.work.projects.is_empty() {

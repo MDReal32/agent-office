@@ -93,16 +93,8 @@ impl TestOffice {
     }
 
     /// The office of a home, which holds its repositories in `repos/`.
-    pub fn start_in_home(home: &Path, github: GithubEndpoints) -> Self {
-        let mut connection = Connection::open_in_memory().unwrap();
-        migrate_database(&mut connection).unwrap();
-
-        Self::start_at(
-            OfficeLayout::of_home(home, None),
-            Arc::new(Mutex::new(connection)),
-            github,
-            None,
-        )
+    pub fn start_in_home(home: &Path, database: OfficeDatabase, github: GithubEndpoints) -> Self {
+        Self::start_at(OfficeLayout::of_home(home, None), database, github, None)
     }
 
     fn start_at(
