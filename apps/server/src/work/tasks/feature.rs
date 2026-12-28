@@ -21,6 +21,9 @@ pub struct Feature {
     pub decisions: Vec<Decision>,
     pub red_flags: Vec<String>,
     pub risks: Vec<String>,
+    /// What nobody has checked yet of the merged work, for the tester.
+    #[serde(default)]
+    pub unchecked: Vec<String>,
     pub tests: Vec<TestRecord>,
     /// The commit that passed the last test.
     pub passed_commit: Option<String>,
@@ -44,6 +47,7 @@ impl Feature {
             decisions: Vec::new(),
             red_flags: Vec::new(),
             risks: Vec::new(),
+            unchecked: Vec::new(),
             tests: Vec::new(),
             passed_commit: None,
             reason: None,

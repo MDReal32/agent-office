@@ -52,12 +52,10 @@ async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
     let feature = office.feature(id);
     assert_eq!(
         feature.risks,
-        [
-            "Nobody tried a slow phone.",
-            "A list of a thousand wishes.",
-            "It was tested on the office's machine only: the project has no alpha.",
-        ]
+        ["It was tested on the office's machine only: the project has no alpha."]
     );
+    assert_eq!(feature.tests[0].not_verified, ["A list of a thousand wishes."]);
+    assert!(feature.unchecked.is_empty());
     assert_eq!(feature.tests[0].screenshots.len(), 1);
 
     let test = &office.claude.turns()[4];
@@ -65,6 +63,7 @@ async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
         !test.prompt.contains("The list is kept."),
         "the builder's words stay away"
     );
+    assert!(test.prompt.contains("- Nobody tried a slow phone."));
     let sessions: Vec<_> = office
         .claude
         .turns()

@@ -73,7 +73,7 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
         task.enter(TaskPhase::Review);
         task.state = TaskState::Done;
     })?;
-    step.change_feature(|feature| add_new(&mut feature.risks, report.still_unchecked.iter().cloned()))?;
+    step.change_feature(|feature| add_new(&mut feature.unchecked, report.still_unchecked.iter().cloned()))?;
     step.report_to_thread(&format!(
         "“{}” is approved and merged. {}",
         step.task.title,

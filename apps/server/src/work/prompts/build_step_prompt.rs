@@ -134,6 +134,10 @@ fn test_parts(brief: &StepBrief<'_>) -> Vec<String> {
     )];
     parts.extend(how);
     parts.push(section("What it does", &brief.feature.description));
+    parts.extend(list(
+        "Nobody has checked these yet. Try what you can, and name the rest in `not_verified`",
+        &brief.feature.unchecked,
+    ));
 
     parts
 }
@@ -231,6 +235,7 @@ mod tests {
     fn write(phase: TaskPhase) -> String {
         let feature = Feature {
             description: "People keep things for later.".to_owned(),
+            unchecked: vec!["A long list on a phone.".to_owned()],
             ..Feature::new("shop", "add a wish list")
         };
         let task = WorkTask {
@@ -273,6 +278,7 @@ mod tests {
         assert!(prompt.contains(
             "yarn start. It opens at `http://localhost:4000`. Ports 20010 to 20019 are yours alone, and `PORT` is set"
         ));
+        assert!(prompt.contains("in `not_verified`\n\n- A long list on a phone."));
         assert!(!prompt.contains("drawer"));
         assert!(!prompt.contains("R1"));
     }

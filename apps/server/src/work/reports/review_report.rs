@@ -49,7 +49,7 @@ impl ReviewReport {
                 "summary": { "type": "string" },
                 "checks": { "type": "string", "enum": ["ran", "none", "blocked"], "description": "Whether you ran the project's type check, linter, build and unit tests, as far as it has them. `ran`: all of them ran, also when in another way than the project's own command, on another port, or with errors in files the change doesn't touch. `none`: the project has none. `blocked`: something kept at least one from running. The browser and end-to-end tests are the tester's and don't count." },
                 "checks_not_run": { "type": "string", "description": "Only with `blocked`: which check couldn't run, and the error. Otherwise an empty string." },
-                "still_unchecked": texts_schema("Of what the builder couldn't check: only what nobody has checked yet and could matter to the people who use the app, each in one plain sentence. Leave out what you checked, what the tester will see by using the app, and what is only about the builder's own tools or servers.")
+                "still_unchecked": texts_schema("Of what the builder couldn't check: only what nobody has checked yet and could matter to the people who use the app, each in one plain sentence. The tester gets them. Leave out what you checked, and what is only about the builder's own tools or servers.")
             }
         })
     }

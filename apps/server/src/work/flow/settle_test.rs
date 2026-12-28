@@ -50,7 +50,9 @@ pub async fn settle_test(step: &StepScope<'_>) -> Result<(), StepError> {
         if !feature.tests.contains(&record) {
             feature.tests.push(record);
         }
-        add_new(&mut feature.risks, report.not_verified.iter().cloned());
+        if has_passed {
+            feature.unchecked.clear();
+        }
     })?;
     step.report_to_thread(&describe(step.task.phase, &report));
     if !has_passed {

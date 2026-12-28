@@ -54,6 +54,9 @@ fn collect_risks(facts: &ReleaseFacts<'_>) -> Vec<String> {
     let mut risks = Vec::new();
     for feature in facts.features {
         add_new(&mut risks, feature.risks.iter().cloned());
+        for test in list_last_passes(feature) {
+            add_new(&mut risks, test.not_verified.iter().cloned());
+        }
     }
     for feature in facts.parked.iter().chain(facts.cancelled) {
         let done: Vec<&str> = facts
@@ -237,7 +240,7 @@ mod tests {
             passed,
             tried: vec!["Added a wish.".to_owned()],
             bugs: bugs.iter().map(|&bug| bug.to_owned()).collect(),
-            not_verified: Vec::new(),
+            not_verified: vec![format!("Offline, passed: {passed}.")],
             screenshots: Vec::new(),
         }
     }
@@ -294,11 +297,13 @@ mod tests {
             "**Wish list, on alpha: passed.** 1 bug found before was fixed.\n\n- Added a wish.",
             "Parts of “Cards” are in here although it isn't finished: The card form.",
             "Take a backup before you merge.",
+            "- Offline, passed: true.",
             "- Keep it in a table. Why: It lasts. Instead of: a file.",
             "- #2 Cards: no key",
         ] {
             assert!(text.contains(expected), "{expected} is missing in:\n{text}");
         }
+        assert!(!text.contains("Offline, passed: false."), "a later test replaces it");
     }
 
     #[test]
