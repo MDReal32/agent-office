@@ -16,6 +16,7 @@ pub mod find_local_url;
 pub mod find_network_urls;
 pub mod find_own_executable;
 pub mod find_stop_command;
+pub mod find_tailnet_address;
 pub mod find_work_directory;
 pub mod is_office_of_workspace;
 pub mod is_office_running;
