@@ -1,8 +1,9 @@
 mod support;
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
+use agent_office::events::office_event::OfficeEvent;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::task_state::TaskState;
 use futures_util::FutureExt;
@@ -237,6 +238,18 @@ async fn takes_no_pass_from_a_tester_who_never_used_the_app() {
         }
         .boxed()
     }));
+    let said = Arc::new(Mutex::new(Vec::new()));
+    let mut events = office.state.events.subscribe().receiver;
+    tokio::spawn({
+        let said = said.clone();
+        async move {
+            while let Ok(event) = events.recv().await {
+                if let OfficeEvent::WorkFinished { summary, .. } = event {
+                    said.lock().unwrap().push(summary);
+                }
+            }
+        }
+    });
     let id = office.ask_for("add a wish list");
 
     office
@@ -244,6 +257,9 @@ async fn takes_no_pass_from_a_tester_who_never_used_the_app() {
         .await;
 
     assert_eq!(office.feature(id).passed_commit, None);
+    let said: Vec<String> = said.lock().unwrap().clone();
+    assert!(said.iter().any(|text| text.starts_with("Looked at it")), "{said:?}");
+    assert!(!said.iter().any(|text| text.starts_with("Tested it")), "{said:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

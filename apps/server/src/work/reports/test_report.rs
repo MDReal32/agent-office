@@ -54,7 +54,7 @@ impl TestReport {
                 },
                 "not_verified": texts_schema("What of the feature you couldn't try, and why."),
                 "blocked_by": { "type": "string", "description": "What kept you from using the app, or an empty string." },
-                "only_to_look_at": { "type": "string", "description": "Only when the feature gives a person nothing to press, type or choose, such as a text on a page or an address that answers: what you opened in the browser and saw there. Otherwise an empty string." }
+                "only_to_look_at": { "type": "string", "description": "Empty only when you pressed, typed or chose something in the app. When the feature gives a person nothing of that, such as a text on a page or an address that answers, say here what you opened in the browser and saw there; a pass without it is sent back." }
             }
         })
     }

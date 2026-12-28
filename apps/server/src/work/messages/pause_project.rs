@@ -16,6 +16,6 @@ pub fn pause_project(work: &WorkService, project: &str) -> rusqlite::Result<Stri
     work.wake.notify_one();
 
     Ok(format!(
-        "{project} is on hold. Whoever works on it saves first, and the other projects go on. Say “{project}: resume” when you want it back."
+        "{project} is on hold. Whoever works on it saves first, and the other projects go on. Say “resume {project}” when you want it back."
     ))
 }

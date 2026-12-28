@@ -1,4 +1,7 @@
+use serde::Deserialize;
 use serde_json::Value;
+
+use crate::work::reports::test_report::TestReport;
 
 /// One line of what a finished step's agent did, for whoever watches the office.
 pub fn summarize_report(report: &Value) -> String {
@@ -10,7 +13,13 @@ pub fn summarize_report(report: &Value) -> String {
         return format!("Tested it and found a bug: {bug}");
     }
     if text("verdict") == Some("pass") {
-        return "Tested it, and it works.".to_owned();
+        let has_tried = TestReport::deserialize(report).is_ok_and(|report| report.has_tried_the_feature());
+        let summary = if has_tried {
+            "Tested it, and it works."
+        } else {
+            "Looked at it, but has to try it in the app before it counts."
+        };
+        return summary.to_owned();
     }
 
     if report["vision"].is_array() {
@@ -22,9 +31,20 @@ pub fn summarize_report(report: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::summarize_report;
+
+    fn pass(used_the_app: bool) -> Value {
+        json!({
+            "verdict": "pass",
+            "tried": ["opened the page"],
+            "bugs": [],
+            "not_verified": [],
+            "blocked_by": "",
+            "used_the_app": used_the_app
+        })
+    }
 
     #[test]
     fn says_what_each_kind_of_step_came_to() {
@@ -35,7 +55,11 @@ mod tests {
                 json!({ "verdict": "fail", "bugs": [{ "title": "It is empty" }] }),
                 "Tested it and found a bug: It is empty",
             ),
-            (json!({ "verdict": "pass", "bugs": [] }), "Tested it, and it works."),
+            (pass(true), "Tested it, and it works."),
+            (
+                pass(false),
+                "Looked at it, but has to try it in the app before it counts.",
+            ),
             (json!({ "vision": [] }), "Read the project and noted how it works."),
             (json!({}), "Finished this step."),
         ] {

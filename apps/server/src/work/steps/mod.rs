@@ -6,6 +6,7 @@ pub mod constants;
 pub mod find_hidden_paths;
 pub mod find_programs_in;
 pub mod is_host_allowed;
+pub mod note_app_use;
 pub mod read_step_answer;
 pub mod refuse_tool;
 pub mod step_access;

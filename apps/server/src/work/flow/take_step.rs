@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use tokio::sync::watch;
 
 use super::add_merge_task::add_merge_task;
@@ -99,7 +99,6 @@ pub async fn take_step(
     }
     let started_at = tools.clock.now();
     let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts, ports.first)?;
-    let host = run.host.clone();
     let result = tools
         .driver
         .run(run, orders, |session_id| {
@@ -126,7 +125,7 @@ pub async fn take_step(
         waits_for_question,
     };
     match ending {
-        StepEnding::Finished(mut report) => {
+        StepEnding::Finished(report) => {
             let note = note
                 .filter(|note| !note.done.trim().is_empty())
                 .unwrap_or_else(|| StepNote {
@@ -138,10 +137,6 @@ pub async fn take_step(
             repository
                 .keep_work(&name_step_folder(task_id, task.phase), &clone, &task.title)
                 .await?;
-            if let Some(fields) = report.as_object_mut() {
-                fields.insert("used_the_app".to_owned(), json!(host.has_used_the_app()));
-                fields.insert("opened_the_app".to_owned(), json!(host.has_opened_the_app()));
-            }
             let is_wanted = tools.change_running(task_id, |task| {
                 task.report = Some(report.clone());
                 task.office_failures = 0;

@@ -6,6 +6,7 @@ use tokio::time::Instant;
 
 use super::close_session::close_session;
 use super::constants::{CLOSE_QUESTION_PROMPT, SAVE_PROMPT, STEP_SILENCE_LIMIT};
+use super::note_app_use::note_app_use;
 use super::read_step_answer::read_step_answer;
 use super::step_ending::StepEnding;
 use super::step_host::StepHost;
@@ -64,9 +65,10 @@ impl StepDriverService {
             task_id: run.work_id.clone(),
             assignment: run.assignment.clone(),
         });
+        let host = run.host.clone();
         let (actor_id, work_id) = (run.actor_id.clone(), run.work_id.clone());
         let (mut has_begun, mut cost_usd) = (false, 0.0);
-        let (ending, note) = self
+        let (mut ending, note) = self
             .converse(run, orders, |progress| match progress {
                 StepProgress::Session(session_id) => {
                     has_begun = true;
@@ -75,6 +77,9 @@ impl StepDriverService {
                 StepProgress::Cost(so_far) => cost_usd = so_far,
             })
             .await;
+        if let StepEnding::Finished(report) = &mut ending {
+            note_app_use(report, &host);
+        }
         let (status, summary) = match &ending {
             StepEnding::Finished(report) => (WorkFinishedStatus::Completed, summarize_report(report)),
             StepEnding::Saved | StepEnding::TimeUp => {

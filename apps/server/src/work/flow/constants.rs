@@ -16,7 +16,7 @@ pub const ALPHA_POLL: i64 = 30;
 pub const GAP_LIMIT: usize = 5;
 
 /// How much of why the checks can't run the owner reads.
-pub const CHECKS_REASON_LENGTH: usize = 300;
+pub const CHECKS_REASON_LENGTH: usize = 800;
 
 pub const LOCAL_SITES: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
