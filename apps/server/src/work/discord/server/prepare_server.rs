@@ -15,7 +15,8 @@ use crate::work::flow::work_tools::WorkTools;
 
 /// Makes what is missing in the owner's server and leaves everything else alone. What the owner
 /// renamed or moved is found by its id. Each thing is remembered as soon as it is made, so a broken
-/// try makes nothing twice.
+/// try makes nothing twice. The ideas' forum is only once it has its tags, since ideas are posted from then
+/// on, and is found by its name until then.
 pub async fn prepare_server(
     tools: &WorkTools,
     client: &DiscordClient,
@@ -37,9 +38,9 @@ pub async fn prepare_server(
         taken: &[],
     };
     let ideas = prepare_channel(client, server_id, &channels, ideas).await?;
+    prepare_idea_tags(client, &ideas, tools.config.projects.keys()).await?;
     places.ideas_channel = Some(ideas.id.clone());
     store.set_value(SERVER_PLACES, &places)?;
-    prepare_idea_tags(client, &ideas, tools.config.projects.keys()).await?;
 
     prepare_roles(tools, client, &mut places).await?;
 
