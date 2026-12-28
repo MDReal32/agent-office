@@ -85,6 +85,7 @@ async fn keeps_each_rejection_as_a_rule_the_builder_must_check() {
                     "reasons": [{ "problem": "An empty wish is kept.", "rule": "Refuse empty input.", "file": "wishes.txt" }],
                     "red_flags": [],
                     "summary": "Not yet.",
+                    "checks": "ran",
                 }));
             }
             play_good_agent(turn).await
@@ -309,6 +310,7 @@ async fn merges_nothing_whose_checks_could_not_run_and_tells_the_owner_what_is_m
                         "reasons": [],
                         "red_flags": [],
                         "summary": "It reads well.",
+                        "checks": "blocked",
                         "checks_not_run": "API_URL isn't set.",
                     }));
                 }

@@ -1,13 +1,14 @@
 use super::add_new::add_new;
 use super::change_brain::change_brain;
 use super::comment_on_pull_request::comment_on_pull_request;
-use super::constants::{CHECKS_NOT_RUN, CHECKS_REASON_LENGTH, REPORT_UNREADABLE};
+use super::constants::{CHECKS_NOT_RUN, CHECKS_REASON_LENGTH, NO_REASON_NAMED, REPORT_UNREADABLE};
 use super::finish_platform_task::finish_platform_task;
 use super::name_reading_folder::name_reading_folder;
 use super::name_step_folder::name_step_folder;
 use super::step_error::StepError;
 use super::step_scope::StepScope;
 use crate::work::queue::note_failure::note_failure;
+use crate::work::reports::project_checks::ProjectChecks;
 use crate::work::reports::review_reason::ReviewReason;
 use crate::work::reports::review_report::ReviewReport;
 use crate::work::reports::review_verdict::ReviewVerdict;
@@ -31,7 +32,7 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
         return send_back(step, &report.reasons).await;
     }
 
-    if !report.checks_not_run.trim().is_empty() {
+    if report.checks == ProjectChecks::Blocked {
         return Err(refuse_unchecked(step, report.checks_not_run.trim())?);
     }
     let Some(commit) = &step.task.commit else {
@@ -91,6 +92,7 @@ fn refuse_unchecked(step: &StepScope<'_>, reason: &str) -> rusqlite::Result<Step
         return Ok(StepError::Agent(vec![CHECKS_NOT_RUN.to_owned()]));
     }
     step.tools.change_running(step.task.id, |task| task.report = None)?;
+    let reason = if reason.is_empty() { NO_REASON_NAMED } else { reason };
 
     Ok(StepError::Blocked(format!(
         "it is built, but the project's checks can't run here, so it isn't merged: {}",

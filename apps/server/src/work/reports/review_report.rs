@@ -1,6 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::project_checks::ProjectChecks;
 use super::review_reason::ReviewReason;
 use super::review_verdict::ReviewVerdict;
 use super::texts_schema::texts_schema;
@@ -12,7 +13,8 @@ pub struct ReviewReport {
     pub reasons: Vec<ReviewReason>,
     pub red_flags: Vec<String>,
     pub summary: String,
-    /// Why the project's checks couldn't run; empty when they did.
+    pub checks: ProjectChecks,
+    /// Which checks couldn't run, and why.
     #[serde(default)]
     pub checks_not_run: String,
 }
@@ -22,7 +24,7 @@ impl ReviewReport {
         json!({
             "type": "object",
             "additionalProperties": false,
-            "required": ["verdict", "reasons", "red_flags", "summary", "checks_not_run"],
+            "required": ["verdict", "reasons", "red_flags", "summary", "checks", "checks_not_run"],
             "properties": {
                 "verdict": { "type": "string", "enum": ["approve", "reject"] },
                 "reasons": {
@@ -41,7 +43,8 @@ impl ReviewReport {
                 },
                 "red_flags": texts_schema("What touches signing in, payments, stored data or permissions."),
                 "summary": { "type": "string" },
-                "checks_not_run": { "type": "string", "description": "What kept you from running the project's type check, linter, build or unit tests, with the error. Empty when the project has none or they ran, also when they ran in another way than its own command or on another port; end-to-end tests are the tester's, and one that fails because no server runs is no check that didn't run." }
+                "checks": { "type": "string", "enum": ["ran", "none", "blocked"], "description": "Whether you ran the project's type check, linter, build and unit tests, as far as it has them. `ran`: all of them ran, also when in another way than the project's own command, on another port, or with errors in files the change doesn't touch. `none`: the project has none. `blocked`: something kept at least one from running. The browser and end-to-end tests are the tester's and don't count." },
+                "checks_not_run": { "type": "string", "description": "Only with `blocked`: which check couldn't run, and the error. Otherwise an empty string." }
             }
         })
     }

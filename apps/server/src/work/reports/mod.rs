@@ -7,6 +7,7 @@ pub mod decisions_schema;
 pub mod found_bug;
 pub mod plan_report;
 pub mod planned_task;
+pub mod project_checks;
 pub mod review_reason;
 pub mod review_report;
 pub mod review_verdict;

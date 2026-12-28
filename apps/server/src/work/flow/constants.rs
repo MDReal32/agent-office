@@ -29,7 +29,9 @@ pub const NOTHING_CHANGED: &str = "Your branch changes nothing. Do the task; if 
 
 pub const MAYBE_THERE_BY_NOW: &str = "This was found missing while other tasks of the feature were still under way. Look first whether it is there by now; if so, change nothing and say so.";
 
-pub const CHECKS_NOT_RUN: &str = "You approved the change, but the project's checks didn't run, and reading alone doesn't merge anything. Find a way to run them. If there is none, end with the same answer and say in `checks_not_run` exactly what fails.";
+pub const CHECKS_NOT_RUN: &str = "You approved the change, but the project's checks didn't run, and reading alone doesn't merge anything. Find a way to run them. When they run now, answer `ran` in `checks`. If there is no way, answer `blocked` again and say in `checks_not_run` exactly what fails.";
+
+pub const NO_REASON_NAMED: &str = "the reviewer didn't say what keeps them from running";
 
 pub const APP_NOT_USED: &str = "You reported a pass without using the app itself. Work the feature in the app as a person would, then answer again. Or, when it gives a person nothing to press, type or choose, such as a text on a page: open it in the browser and write what you saw there into `only_to_look_at`, which you left empty.";
 
