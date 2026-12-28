@@ -22,8 +22,8 @@ pub async fn obey_command(
         OwnerCommand::NewTask { project, text } => {
             return Ok(take_new_task(work, message, project.as_deref(), &text)?);
         }
-        OwnerCommand::Status => read_status(work).await?,
-        OwnerCommand::Details => tell_details(work)?,
+        OwnerCommand::Status(project) => read_status(work, project.as_deref()).await?,
+        OwnerCommand::Details => tell_details(work, &message.place)?,
         OwnerCommand::Pause(target) => pause_work(work, target)?,
         OwnerCommand::Resume(target) => resume_work(work, target)?,
         OwnerCommand::Cancel(id) => cancel_feature(work, id)?,

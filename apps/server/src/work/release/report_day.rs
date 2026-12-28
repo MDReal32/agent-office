@@ -47,16 +47,16 @@ pub fn report_day(
             titles.join(", "),
             release.pull_request_url
         );
-        return Ok(Some(OwnerNote::release(&topic, text)));
+        return Ok(Some(OwnerNote::release(&topic, text).about(project)));
     }
     if let Err(error) = release {
         let text = format!("No {project} release today, sorry. I can't open its pull request: {error}");
-        return Ok(Some(OwnerNote::news(&topic, text)));
+        return Ok(Some(OwnerNote::news(&topic, text).about(project)));
     }
     if unfinished.is_empty() {
         return Ok(None);
     }
     let text = format!("No {project} release today, it's not ready:\n{}", unfinished.join("\n"));
 
-    Ok(Some(OwnerNote::news(&topic, text)))
+    Ok(Some(OwnerNote::news(&topic, text).about(project)))
 }

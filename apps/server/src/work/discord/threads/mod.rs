@@ -4,6 +4,7 @@
 pub mod catch_up_with_threads;
 pub mod constants;
 pub mod find_lost_word;
+pub mod find_place_of_word;
 pub mod find_thread;
 pub mod hear_word;
 pub mod hear_words;
@@ -13,4 +14,6 @@ pub mod send_word;
 pub mod show_threads;
 pub mod take_word;
 pub mod thread_book;
+pub mod thread_line;
 pub mod thread_mirror;
+pub mod thread_of;

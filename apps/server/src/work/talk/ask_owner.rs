@@ -23,7 +23,8 @@ pub fn ask_owner(tools: &WorkTools, question: &Question) -> rusqlite::Result<()>
                 "We're stuck on one thing in “{}”, and none of us knows. {}\n\nWhat you say goes. That part waits for you, and the rest goes on.",
                 feature.title, question.text
             ),
-        ));
+        )
+        .about(&feature.project));
     }
     tools
         .talk

@@ -1,6 +1,7 @@
 //! What the owner tells the office and hears from it, whatever carries the messages.
 
 pub mod answer_message;
+pub mod answer_messages;
 pub mod answer_plain_messages;
 pub mod answer_slow_messages;
 pub mod ask_coordinator;
@@ -16,6 +17,7 @@ pub mod describe_unknown;
 pub mod describe_wait;
 pub mod find_mentioned_project;
 pub mod give_up_after_some_tries;
+pub mod group_by_place;
 pub mod keep_rule;
 pub mod may_ask_a_model;
 pub mod name_message;
@@ -29,7 +31,6 @@ pub mod place_work;
 pub mod queue_feature;
 pub mod queue_place;
 pub mod queued_feature;
-pub mod quote_messages;
 pub mod read_command;
 pub mod read_message;
 pub mod read_status;

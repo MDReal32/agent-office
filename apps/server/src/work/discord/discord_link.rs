@@ -37,6 +37,16 @@ impl DiscordLink {
         state.is_connected.then_some(state.since)
     }
 
+    pub fn note_channels(&self) {
+        self.lock().knows_channels = true;
+    }
+
+    /// Whether the server's channels were made, or can't be made for now. What is sent before that would
+    /// go to the owner's direct messages for want of a channel.
+    pub fn knows_channels(&self) -> bool {
+        self.lock().knows_channels
+    }
+
     fn lock(&self) -> MutexGuard<'_, LinkState> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }

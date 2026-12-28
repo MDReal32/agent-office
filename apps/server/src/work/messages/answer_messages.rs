@@ -3,9 +3,16 @@ use crate::work::store::incoming_message::IncomingMessage;
 
 const ONLY_A_PICTURE: &str = "(a picture)";
 
-/// Has an answer quote the messages it answers when the owner wrote them in the office, pictures
-/// included, since they aren't in Discord themselves.
-pub fn quote_messages(answer: OwnerNote, messages: &[IncomingMessage]) -> OwnerNote {
+/// Has an answer go where the owner wrote the messages it answers. It quotes them when they were
+/// written in the office, pictures included, since they aren't in Discord themselves.
+pub fn answer_messages(answer: OwnerNote, messages: &[IncomingMessage]) -> OwnerNote {
+    let answer = OwnerNote {
+        place: messages
+            .first()
+            .map(|message| message.place.clone())
+            .unwrap_or_default(),
+        ..answer
+    };
     if !messages.iter().all(IncomingMessage::is_from_office) {
         return answer;
     }

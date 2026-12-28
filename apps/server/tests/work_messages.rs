@@ -6,6 +6,7 @@ use std::time::Duration;
 use agent_office::office::send_message::SendMessage;
 use agent_office::work::messages::ask_coordinator::ask_coordinator;
 use agent_office::work::messages::give_up_after_some_tries::give_up_after_some_tries;
+use agent_office::work::owner::owner_place::OwnerPlace;
 use agent_office::work::store::incoming_message::IncomingMessage;
 use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::task_state::TaskState;
@@ -227,7 +228,7 @@ async fn takes_what_the_coordinator_adds_once_and_shows_its_progress_under_the_a
     office.state.pm.start();
 
     for text in ["people want to keep wishes", "you heard me about the wishes"] {
-        work.receive(text, text, &[]).unwrap();
+        work.receive(text, &OwnerPlace::General, text, &[]).unwrap();
         ask_coordinator(work, &office.state.pm).await.unwrap();
     }
 
@@ -319,6 +320,7 @@ async fn says_so_when_the_coordinator_cannot_answer() {
     let message = &IncomingMessage {
         id: 7,
         source_id: "office-1".to_owned(),
+        place: OwnerPlace::General,
         text: "hmm the thing".to_owned(),
         image_ids: Vec::new(),
     };

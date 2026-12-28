@@ -5,13 +5,14 @@ use tokio::sync::OnceCell;
 use super::constants::{HISTORY_PAGE, SUPPRESS_EMBEDS, SUPPRESS_NOTIFICATIONS};
 use super::discord_client::DiscordClient;
 use super::discord_message::DiscordMessage;
+use super::owner_channel::OwnerChannel;
 use super::read_text::read_text;
 use super::send_error::SendError;
 use crate::history::chat_image::ChatImage;
 use crate::settings::discord_settings::DiscordSettings;
 use crate::work::owner::owner_message::OwnerMessage;
 
-/// What the coordinator's bot says to the owner, in direct messages and under the ideas.
+/// What the coordinator's bot says to the owner, in direct messages, in the channels and under the ideas.
 #[derive(Debug)]
 pub struct DiscordApi {
     pub client: DiscordClient,
@@ -50,20 +51,26 @@ impl DiscordApi {
         Ok(messages)
     }
 
-    /// Sends a message for the owner with its pictures, and answers its id.
+    /// Sends a message for the owner with its pictures, and answers its id. In a channel it tags them and
+    /// makes a sound only when it calls them.
     pub async fn send(
         &self,
-        channel_id: &str,
+        channel: &OwnerChannel,
         message: &OwnerMessage,
         pictures: &[ChatImage],
     ) -> Result<String, SendError> {
-        if pictures.is_empty() {
-            return self
-                .send_text(channel_id, &message.text, &message.nonce(), message.is_silent())
-                .await;
+        let is_call = message.is_call() && !channel.is_direct;
+        let is_silent = if channel.is_direct { message.is_echo() } else { !is_call };
+        let mut body = self.write_body(&message.text, &message.nonce(), is_silent);
+        if is_call {
+            let owner_id = &self.settings.owner_id;
+            body["content"] = json!(format!("<@{owner_id}> {}", self.hide_token(&message.text)));
+            body["allowed_mentions"]["users"] = json!([owner_id]);
         }
-        let body = self.write_body(&message.text, &message.nonce(), message.is_silent());
-        let path = format!("/channels/{channel_id}/messages");
+        let path = format!("/channels/{}/messages", channel.id);
+        if pictures.is_empty() {
+            return read_text(&self.client.post(&path, &body).await?, "id");
+        }
 
         read_text(&self.client.post_with_pictures(&path, body, pictures).await?, "id")
     }
@@ -83,8 +90,8 @@ impl DiscordApi {
     }
 
     /// Shows the owner that the bot is writing to them, for some seconds or until it did.
-    pub async fn type_to_owner(&self) -> Result<(), SendError> {
-        let path = format!("/channels/{}/typing", self.direct_channel().await?);
+    pub async fn show_typing(&self, channel_id: &str) -> Result<(), SendError> {
+        let path = format!("/channels/{channel_id}/typing");
 
         self.client.post(&path, &json!({})).await.map(|_| ())
     }

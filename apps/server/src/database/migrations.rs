@@ -1,7 +1,7 @@
 /// The database's schema, one migration per version, applied in order from the version it is at. A
 /// migration is never changed once it has shipped; a change to the schema is a new one at the end.
 /// The first three are the Nest server's, whose databases the office still opens.
-pub const MIGRATIONS: [&str; 9] = [
+pub const MIGRATIONS: [&str; 10] = [
     "
   CREATE TABLE superadmin (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -134,5 +134,8 @@ pub const MIGRATIONS: [&str; 9] = [
     cost_usd REAL NOT NULL
   );
   CREATE INDEX work_costs_at ON work_costs (at);
+  ",
+    "
+  ALTER TABLE work_inbox ADD COLUMN place TEXT NOT NULL DEFAULT '\"general\"';
   ",
 ];

@@ -79,7 +79,10 @@ impl WorkServer {
                 let rule: TaskInput = read_checked(arguments)?;
                 self.check_project(rule.project.as_deref())?;
 
-                keep_rule(&self.work.tools, rule.project.as_deref(), &rule.text)
+                let place = self.work.tools.chat.place();
+                let named = rule.project.as_deref().or(place.project());
+
+                keep_rule(&self.work.tools, named, &rule.text)
                     .await
                     .map_err(|error| error.to_string())
             }
@@ -108,7 +111,7 @@ impl WorkServer {
     }
 
     async fn describe_work(&self) -> rusqlite::Result<String> {
-        let status = read_status(&self.work).await?;
+        let status = read_status(&self.work, None).await?;
 
         Ok(format!("{status}{}", describe_questions(&self.work.tools)?))
     }
@@ -134,7 +137,9 @@ impl WorkServer {
     fn add_task(&self, task: &TaskInput) -> Result<String, String> {
         self.check_project(task.project.as_deref())?;
         let tools = &self.work.tools;
-        let chosen = choose_project(tools, task.project.as_deref(), &task.text).map_err(|error| error.to_string())?;
+        let place = tools.chat.place();
+        let named = task.project.as_deref().or(place.project());
+        let chosen = choose_project(tools, named, &task.text).map_err(|error| error.to_string())?;
         let Some((project, is_guess)) = chosen else {
             return Err("The office works on no project.".to_owned());
         };
@@ -157,7 +162,9 @@ impl WorkServer {
         self.check_project(input.project.as_deref())?;
         let tools = &self.work.tools;
         let text = format!("{} {}", input.title, input.text);
-        let chosen = choose_project(tools, input.project.as_deref(), &text).map_err(|error| error.to_string())?;
+        let place = tools.chat.place();
+        let named = input.project.as_deref().or(place.project());
+        let chosen = choose_project(tools, named, &text).map_err(|error| error.to_string())?;
         let Some((project, _)) = chosen else {
             return Err("The office works on no project.".to_owned());
         };

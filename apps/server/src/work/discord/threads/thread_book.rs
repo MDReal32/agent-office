@@ -5,14 +5,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ThreadBook {
-    /// The channel the threads are in. Another one starts without threads.
-    pub channel_id: String,
+    /// The server the threads are in. Another one starts without threads.
+    pub server_id: String,
     /// Each feature's thread, or None for one the owner deleted, which stays deleted.
     pub threads: IndexMap<i64, Option<String>>,
     /// The last word that was gone by.
     pub shown: i64,
-    /// The feature whose thread was asked for without an answer yet.
-    pub making: Option<i64>,
     /// The word that was sent without an answer yet.
     pub sending: Option<i64>,
 }

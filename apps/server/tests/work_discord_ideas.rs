@@ -3,17 +3,14 @@ mod support;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_office::settings::discord_settings::DiscordSettings;
-use agent_office::work::discord::coordinator_bot::CoordinatorBot;
 use agent_office::work::ideas::idea::Idea;
 use agent_office::work::ideas::idea_state::IdeaState;
 use agent_office::work::talk::speaker::Speaker;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
-use tokio::task::JoinHandle;
 
-use support::fake_discord::{BOT_TOKEN, FakeDiscord, OWNER};
-use support::fake_server::SERVER;
+use support::connect_bot::connect_bot;
+use support::fake_discord::{FakeDiscord, OWNER};
 use support::play_good_agent::play_good_agent;
 use support::until::until;
 use support::work_office::WorkOffice;
@@ -38,19 +35,6 @@ fn office() -> WorkOffice {
         }
         .boxed()
     }))
-}
-
-fn connect(office: &WorkOffice, discord: &FakeDiscord) -> JoinHandle<()> {
-    let settings = DiscordSettings {
-        owner_id: OWNER.to_owned(),
-        server_id: SERVER.to_owned(),
-        coordinator_token: BOT_TOKEN.to_owned(),
-    };
-    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
-    let work = office.state.work.clone();
-    work.tools.chat.join_discord();
-
-    tokio::spawn(async move { bot.run(&work).await })
 }
 
 fn propose(office: &WorkOffice, title: &str, text: &str) -> i64 {
@@ -104,13 +88,13 @@ async fn posts_each_idea_once_without_a_sound() {
     let discord = FakeDiscord::start().await;
     discord.lose_answers(true);
     let first = propose(&office, TITLE, TEXT);
-    let bots = connect(&office, &discord);
+    let bots = connect_bot(&office, &discord);
     until("a post is made", || !discord.server().threads.is_empty()).await;
     settle().await;
     bots.abort();
     office.restart().await;
     discord.lose_answers(false);
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let id = post(&office, first).await;
     let ideas = &office.state.work.tools.ideas;
     let second = ideas
@@ -133,14 +117,14 @@ async fn posts_each_idea_once_without_a_sound() {
     assert_eq!(message["flags"], 4100, "no sound and no previews");
     assert_eq!(message["allowed_mentions"], json!({ "parse": [] }));
     assert_eq!(discord.buttons(&id, false), CHOICE);
-    assert!(discord.sent().is_empty(), "the owner gets no direct message");
+    assert!(discord.sent_directly().is_empty(), "the owner gets no direct message");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn builds_what_the_owner_likes_and_closes_the_post() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let id = propose(&office, TITLE, TEXT);
     let post = post(&office, id).await;
 
@@ -162,17 +146,20 @@ async fn builds_what_the_owner_likes_and_closes_the_post() {
     assert_eq!(office.state.work.tools.store.features().unwrap().len(), 1);
     assert!(has_word(&discord, &post, "On it, it's #1 now"));
     let shown = thread(&discord, &post);
-    assert_eq!(shown["applied_tags"], json!([tag(&discord, "Approved")]));
+    assert_eq!(
+        shown["applied_tags"],
+        json!([tag(&discord, "Approved"), tag(&discord, "shop")])
+    );
     assert_eq!(discord.buttons(&post, true), ["Approved"], "the first press counts");
     assert!(discord.server().is_archived(&post));
-    assert!(discord.sent().is_empty(), "the owner gets no direct message");
+    assert!(discord.sent_directly().is_empty(), "the owner gets no direct message");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn remembers_why_the_owner_turned_an_idea_down() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let id = propose(&office, TITLE, TEXT);
     let post = post(&office, id).await;
 
@@ -181,7 +168,7 @@ async fn remembers_why_the_owner_turned_an_idea_down() {
     assert!(discord.server().is_archived(&post));
     assert_eq!(
         thread(&discord, &post)["applied_tags"],
-        json!([tag(&discord, "Rejected")])
+        json!([tag(&discord, "Rejected"), tag(&discord, "shop")])
     );
 
     discord.server().open_thread(&post);
@@ -203,7 +190,7 @@ async fn remembers_why_the_owner_turned_an_idea_down() {
 async fn designs_an_idea_anew_with_what_the_owner_says() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let id = propose(&office, TITLE, TEXT);
     let post = post(&office, id).await;
 
@@ -239,7 +226,7 @@ async fn designs_an_idea_anew_with_what_the_owner_says() {
 async fn takes_the_buttons_away_when_the_owner_decides_in_the_chat() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let id = propose(&office, TITLE, TEXT);
     let post = post(&office, id).await;
     discord.write_in_thread(&post, "By mail is slow.", json!({}));
@@ -269,7 +256,7 @@ async fn takes_the_buttons_away_when_the_owner_decides_in_the_chat() {
 async fn keeps_open_ideas_open_unless_the_owner_puts_them_away() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let resting = propose(&office, TITLE, TEXT);
     let closed = propose(&office, "Night look", "Dark colours after sunset.");
     let deleted = propose(&office, "Coupons", "Ten percent off for regulars.");

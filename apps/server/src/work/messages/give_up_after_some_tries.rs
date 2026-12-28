@@ -1,6 +1,6 @@
+use super::answer_messages::answer_messages;
 use super::constants::{ANSWER_TRIES, MESSAGE_TRIES};
 use super::name_message::name_message;
-use super::quote_messages::quote_messages;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::service::work_service::WorkService;
 use crate::work::store::incoming_message::IncomingMessage;
@@ -22,7 +22,7 @@ pub fn give_up_after_some_tries(work: &WorkService, messages: &[IncomingMessage]
         "Sorry, I couldn't do anything with {}: {error}. Can you say it another way?",
         name_message(first)
     ));
-    work.tools.tell_owner(quote_messages(reply, messages));
+    work.tools.tell_owner(answer_messages(reply, messages));
     for message in messages {
         store.finish_incoming(message.id)?;
     }

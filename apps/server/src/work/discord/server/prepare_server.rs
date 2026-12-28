@@ -1,13 +1,13 @@
 use super::channel_wish::ChannelWish;
 use super::check_permissions::check_permissions;
-use super::constants::{
-    FORUM_CHANNEL, IDEAS_CHANNEL, IDEAS_TOPIC, SERVER_PLACES, TASKS_CHANNEL, TASKS_TOPIC, TEXT_CHANNEL,
-};
+use super::constants::{FORUM_CHANNEL, IDEAS_CHANNEL, IDEAS_TOPIC, SERVER_PLACES};
 use super::permissions::BOT_PERMISSIONS;
 use super::prepare_channel::prepare_channel;
+use super::prepare_channels::prepare_channels;
 use super::prepare_idea_tags::prepare_idea_tags;
 use super::prepare_roles::prepare_roles;
-use super::prepare_webhook::prepare_webhook;
+use super::put_channels_away::put_channels_away;
+use super::read_places::read_places;
 use super::server_places::ServerPlaces;
 use crate::work::discord::discord_client::DiscordClient;
 use crate::work::discord::send_error::SendError;
@@ -23,36 +23,23 @@ pub async fn prepare_server(
 ) -> Result<ServerPlaces, SendError> {
     check_permissions(client, server_id, &BOT_PERMISSIONS).await?;
     let store = &tools.store;
-    let mut places = store
-        .value::<ServerPlaces>(SERVER_PLACES)?
-        .filter(|places| places.server_id == server_id)
-        .unwrap_or_else(|| ServerPlaces {
-            server_id: server_id.to_owned(),
-            ..ServerPlaces::default()
-        });
+    let mut places = read_places(store, server_id)?;
     let channels = client.get(&format!("/guilds/{server_id}/channels")).await?;
 
-    let tasks = ChannelWish {
-        kind: TEXT_CHANNEL,
-        name: TASKS_CHANNEL,
-        topic: TASKS_TOPIC,
-        known_id: places.tasks_channel.as_deref(),
-    };
-    let tasks = prepare_channel(client, server_id, &channels, tasks).await?;
-    places.tasks_channel = Some(tasks.id.clone());
-    store.set_value(SERVER_PLACES, &places)?;
-    prepare_webhook(client, &tasks.id).await?;
+    put_channels_away(tools, client, &channels, &mut places).await?;
+    prepare_channels(tools, client, &channels, &mut places).await?;
 
     let ideas = ChannelWish {
         kind: FORUM_CHANNEL,
         name: IDEAS_CHANNEL,
         topic: IDEAS_TOPIC,
         known_id: places.ideas_channel.as_deref(),
+        taken: &[],
     };
     let ideas = prepare_channel(client, server_id, &channels, ideas).await?;
     places.ideas_channel = Some(ideas.id.clone());
     store.set_value(SERVER_PLACES, &places)?;
-    prepare_idea_tags(client, &ideas).await?;
+    prepare_idea_tags(client, &ideas, tools.config.projects.keys()).await?;
 
     prepare_roles(tools, client, &mut places).await?;
 

@@ -12,6 +12,7 @@ pub async fn tell_later_answers(tools: &WorkTools, turns: &CoordinatorTurns) {
         match answers.recv().await {
             Ok(text) => tools.tell_owner(OwnerNote {
                 in_chat: true,
+                place: tools.chat.place(),
                 feature_ids: tools.chat.take_new_features(),
                 ..OwnerNote::reply(text)
             }),

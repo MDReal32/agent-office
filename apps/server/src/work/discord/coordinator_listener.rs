@@ -2,7 +2,9 @@ use serde_json::Value;
 use tokio::sync::Notify;
 
 use super::catch_up::catch_up;
-use super::constants::{INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES, INTENT_SERVER_MESSAGES};
+use super::constants::{
+    INTENT_DIRECT_MESSAGE_TYPING, INTENT_DIRECT_MESSAGES, INTENT_SERVER_MESSAGES, INTENT_SERVER_TYPING,
+};
 use super::discord_api::DiscordApi;
 use super::discord_link::DiscordLink;
 use super::discord_message::DiscordMessage;
@@ -21,7 +23,7 @@ pub struct CoordinatorListener<'a> {
     pub work: &'a WorkService,
     pub api: &'a DiscordApi,
     pub link: &'a DiscordLink,
-    /// Wakes whoever goes by the owner's words in the threads.
+    /// Wakes whoever goes by the owner's words in the server.
     pub heard: &'a Notify,
     pub board: &'a IdeaBoard,
 }
@@ -41,7 +43,7 @@ impl CoordinatorListener<'_> {
 
 impl GatewayListener for CoordinatorListener<'_> {
     fn intents(&self) -> u64 {
-        INTENT_SERVER_MESSAGES | INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING
+        INTENT_SERVER_MESSAGES | INTENT_SERVER_TYPING | INTENT_DIRECT_MESSAGES | INTENT_DIRECT_MESSAGE_TYPING
     }
 
     async fn begin(&self) -> Result<(), String> {
@@ -68,7 +70,9 @@ impl GatewayListener for CoordinatorListener<'_> {
 
     async fn take(&self, name: &str, event: Value) -> Result<(), String> {
         match name {
-            "TYPING_START" => take_typing(&self.work.tools, &self.api.settings, &event),
+            "TYPING_START" => {
+                take_typing(&self.work.tools, &self.api.settings, &event).map_err(|error| error.to_string())?;
+            }
             "MESSAGE_CREATE" => match serde_json::from_value::<DiscordMessage>(event) {
                 Ok(message) => self
                     .take_any_message(&message)

@@ -22,6 +22,7 @@ use crate::work::ideas::idea_round_service::IdeaRoundService;
 use crate::work::messages::find_mentioned_project::find_mentioned_project;
 use crate::work::owner::feature_topic::feature_topic;
 use crate::work::owner::owner_note::OwnerNote;
+use crate::work::owner::owner_place::OwnerPlace;
 use crate::work::projects::constants::PROJECT_QUEUES;
 use crate::work::projects::note_messaged::note_messaged;
 use crate::work::projects::project_queues::ProjectQueues;
@@ -168,14 +169,20 @@ impl WorkService {
 
     /// Takes a message of the owner's, once, by the name it has where it was written, and shows it in
     /// the office's chat.
-    pub fn receive(&self, source_id: &str, text: &str, image_ids: &[String]) -> rusqlite::Result<()> {
+    pub fn receive(
+        &self,
+        source_id: &str,
+        place: &OwnerPlace,
+        text: &str,
+        image_ids: &[String],
+    ) -> rusqlite::Result<()> {
         let tools = &self.tools;
-        if tools.store.add_incoming(source_id, text, image_ids)? {
+        if tools.store.add_incoming(source_id, place, text, image_ids)? {
             tools.presence.note_message(tools.clock.now());
             if !source_id.starts_with(OFFICE_SOURCE) {
                 tools.presence.note_sign(tools.clock.now());
             }
-            if let Some(project) = find_mentioned_project(text, &tools.config.projects) {
+            if let Some(project) = find_mentioned_project(text, &tools.config.projects).or(place.project()) {
                 note_messaged(&tools.store, project)?;
             }
             tools.chat.say_as_owner(text, image_ids);
@@ -441,13 +448,16 @@ impl WorkService {
                 if is_owner_asked(&own) {
                     continue;
                 }
-                self.tools.tell_owner(OwnerNote::question(
-                    &feature_topic(feature.id),
-                    format!(
-                        "“{}” is stuck and I need you. {reason}. When it's sorted, say “resume #{}”.",
-                        feature.title, feature.id
-                    ),
-                ));
+                self.tools.tell_owner(
+                    OwnerNote::question(
+                        &feature_topic(feature.id),
+                        format!(
+                            "“{}” is stuck and I need you. {reason}. When it's sorted, say “resume #{}”.",
+                            feature.title, feature.id
+                        ),
+                    )
+                    .about(&feature.project),
+                );
             }
         }
 

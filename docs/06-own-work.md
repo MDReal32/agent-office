@@ -93,7 +93,7 @@ Ten handoffs become one summary, written by a fresh run that has no tools at all
 
 ## Talking with the owner
 
-The owner writes in the office's main chat or to the coordinator in Discord. It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.
+The owner writes in the office's main chat or to the coordinator in [Discord](#discord). It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.
 
 - **`shop: add a wish list`** starts a feature in the project `shop`.
 - **`status`**, **`pause`**, **`resume`**, **`cancel #3`**, **`first #3`**, **`last #3`** and **`details`** are answered from the office's own state, without a model, so they work at the limit too. A number names one feature.
@@ -103,8 +103,8 @@ The owner writes in the office's main chat or to the coordinator in Discord. It 
 The office decides when it speaks, in one queue, so no agent and no prompt can flood the owner:
 
 - It waits until the owner has been quiet for ten seconds and answers everything they wrote in one message. Discord shows it typing meanwhile. A long answer is cut, and the rest comes on "details".
-- After a task there is one reply with the plan. Its progress is edited into that message.
-- What isn't urgent is bundled into one message an hour at most. Nothing is said about commits, reviews, passed tests or retries.
+- After a task there is one reply with the plan. In Discord, how far the task is gets edited into its message, which makes no sound.
+- What isn't urgent is bundled into one message an hour at most, each part of it in its project's channel. Nothing is said about commits, reviews, passed tests or retries.
 - A ready release and a question only the owner can answer go out at once, several questions as one numbered list, but not in the quiet hours. That production is down goes out at any hour.
 - After a break in the connection there is one summary, not every missed message.
 
@@ -114,7 +114,7 @@ For a project with `production`, the office looks at its page every minute, also
 
 ## Threads and questions
 
-Each feature has a thread the coordinator, the builder, the reviewer and the tester share. Whoever answers looks into the work it is about, merged or not. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
+Each feature has a thread, in Discord under the task's message, that the coordinator, the builder, the reviewer and the tester share. Whoever answers looks into the work it is about, merged or not. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
 
 When the talk shows that the feature lacks something the owner asked for, the coordinator makes a task of it, at most five for one feature. It starts once the work under way is merged, and if that holds what was missing, nothing is built. The feature passes its test only once they are done.
 
@@ -122,7 +122,7 @@ When nobody answers a question for `coordinator-answers-after-minutes`, the coor
 
 ## Ideas
 
-Agents hand in ideas for the project while they work. An idea is never built before the owner agrees, and one like an earlier one isn't posted. Each is a post in the Discord forum `ideas` with two buttons:
+Agents hand in ideas for the project while they work. An idea is never built before the owner agrees, and one like an earlier one isn't posted. Each is a post in the Discord forum `ideas`, tagged with its project, with two buttons:
 
 - **Build it** makes the feature and its ticket, posts the link, tags the post *Approved* and closes it.
 - **No** tags it *Rejected* and closes it.
@@ -132,10 +132,23 @@ The first click counts and the buttons go away. Only the owner's clicks and comm
 
 ## Discord
 
-The office uses one bot, an application at [discord.com/developers](https://discord.com/developers/applications). It writes with the owner, and with nobody else, and shows the ideas. It also makes the channels `tasks` and `ideas`, the agents' roles, the threads and the webhook the agents speak through.
+The office uses one bot, an application at [discord.com/developers](https://discord.com/developers/applications). It writes with the owner, and with nobody else. It makes these channels in the server, and an office with one repository gets the same with one project:
+
+| Channel              | For                                                                    |
+| -------------------- | ---------------------------------------------------------------------- |
+| `general`            | The office itself, its limits, or several projects                     |
+| One for each project | Only that project, such as `shop`; each task has one message there     |
+| `ideas`              | A forum with one post per idea, tagged with its project to filter them |
+
+- **A task is one message** in its project's channel. The coordinator keeps it up to date, from `◐ Building → testing → ready for you` to `✅ Released`, and the agents talk in the thread under it. A task given in the project's channel gets it as the answer; one given elsewhere is answered there, and its message appears in the project's channel.
+- **What the owner writes in a project's channel is for that project**, `pause` and `status` included. A reply to a task's message is about that task. In `general` the coordinator works out the project and says which one it took.
+- **Only three things make a sound**, in a new message that tags the owner: a release that is ready, a question only they can answer, and production being down.
+- **A direct message to the bot is answered there.** The office also writes there when a channel is missing, so nothing is lost.
+- **A project that leaves the office has its channel moved** to the category `archive`, with everything in it, and back when the project returns. The office deletes no channel. One the owner deletes is made again at the next start; until then its messages go to `general`.
+- **The owner may rename and move everything.** A channel that is there already under the right name is taken as it is, and what was written in it before isn't read.
 
 1. Make the application. On its *Bot* page, turn off *Public Bot*, so nobody else can add it.
-2. On the same page, turn on *Message Content Intent* if the owner wants to write in threads and under ideas without tagging the bot. Without it, Discord shows the bot only direct messages and those that tag it.
+2. On the same page, turn on *Message Content Intent*, so the bot can read what the owner writes in the channels, threads and ideas. Without it, Discord shows the bot only direct messages and those that tag it.
 3. Run `agent-office setup` and choose Discord. It asks for the owner's user ID, the server's ID and the token, and checks them with Discord. If the bot isn't in the server yet, it prints the link that lets it in with exactly the permissions below.
 4. Start the office again. The bot makes what is missing; a second start changes nothing.
 
@@ -145,11 +158,11 @@ The settings are saved in the office's database, which only its user can read an
 | ------------------------ | -------------------------------------------------------- |
 | View Channels            |                                                          |
 | Read Message History     | Finding what came in while the office was away           |
-| Send Messages            | A new post in `ideas`                                    |
+| Send Messages            | Writing in the channels, a new post in `ideas`           |
 | Send Messages in Threads | New versions of an idea, answers to comments             |
 | Attach Files             | Pictures from the office's chat                          |
 | Manage Threads           | Tagging, closing and reopening posts                     |
-| Manage Channels          | Making `tasks` and `ideas`                               |
+| Manage Channels          | Making the channels, putting a gone project's away       |
 | Manage Roles             | Making the coordinator's, builder's, reviewer's and QA's |
 | Manage Webhooks          | Letting each agent speak under its own name              |
 | Create Public Threads    | One thread for each feature                              |

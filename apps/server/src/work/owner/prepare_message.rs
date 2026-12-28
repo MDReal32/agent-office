@@ -11,7 +11,8 @@ use super::sending_moment::SendingMoment;
 use super::write_owner_message::write_owner_message;
 use crate::work::flow::work_tools::WorkTools;
 
-/// The one message to send now, or None, made of what the office's chat shows already.
+/// The next message to send now, or None, made of what the office's chat shows already and is said in one
+/// place.
 /// `connected_since` is when the office could last start telling the owner anything: what is older
 /// becomes one summary. An answer the chat is about to show is waited for, so it comes in the same one.
 pub fn prepare_message(tools: &WorkTools, connected_since: i64) -> rusqlite::Result<Option<OwnerMessage>> {
@@ -41,6 +42,8 @@ pub fn prepare_message(tools: &WorkTools, connected_since: i64) -> rusqlite::Res
     if notes.is_empty() {
         return Ok(None);
     }
+    let place = notes[0].place.clone();
+    notes.retain(|note| note.place == place);
     if !is_second_try {
         let attempt = SendingAttempt {
             note_ids: notes.iter().map(|note| note.id).collect(),
@@ -52,7 +55,12 @@ pub fn prepare_message(tools: &WorkTools, connected_since: i64) -> rusqlite::Res
     let quoted: Vec<OwnerNote> = notes.iter().map(quote).collect();
     let (text, rest) = cut_message(&write_owner_message(&quoted, was_away), MESSAGE_LENGTH);
 
-    Ok(Some(OwnerMessage { notes, text, rest }))
+    Ok(Some(OwnerMessage {
+        place,
+        notes,
+        text,
+        rest,
+    }))
 }
 
 fn quote(note: &OwnerNote) -> OwnerNote {

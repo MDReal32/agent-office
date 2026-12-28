@@ -6,6 +6,7 @@ use crate::work::discord::threads::name_tags::name_tags;
 use crate::work::flow::step_error::StepError;
 use crate::work::ideas::idea::Idea;
 use crate::work::ideas::idea_state::IdeaState;
+use crate::work::owner::owner_place::OwnerPlace;
 use crate::work::service::work_service::WorkService;
 
 /// Does what the owner's comment under an idea asks for. While the idea is open it is about the idea,
@@ -32,7 +33,9 @@ pub fn hear_comment(
             .map(|id| format!(", which is #{id} now"))
             .unwrap_or_default();
         let to_coordinator = format!("Under the idea “{}”{feature}: {}", idea.title, pictures.complete(text));
-        work.receive(&format!("discord-{}", message.id), &to_coordinator, &pictures.image_ids)?;
+        let place = OwnerPlace::Project(idea.project.clone());
+        let source_id = format!("discord-{}", message.id);
+        work.receive(&source_id, &place, &to_coordinator, &pictures.image_ids)?;
     }
 
     Ok(tools.ideas.comment(idea.id, &pictures.mention(text), &message.id)?)

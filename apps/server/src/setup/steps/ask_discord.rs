@@ -34,6 +34,8 @@ pub async fn ask_discord(
         "Discord bot",
         &[
             "Make one application at discord.com/developers, with a bot.".to_owned(),
+            "On its Bot page, turn on Message Content Intent, so it can read what you write in the channels."
+                .to_owned(),
             "It writes with you, and only with you, and makes the channels and roles.".to_owned(),
             "Its token is saved in the office's own database, never in a .env.".to_owned(),
         ],

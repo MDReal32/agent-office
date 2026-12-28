@@ -27,7 +27,7 @@ pub fn note_page_state(
             if outage.is_told {
                 let minutes = (now - outage.since) / 60;
                 let text = format!("{project} is back up. It was down for about {minutes} minutes.");
-                tools.tell_owner(OwnerNote::news(&topic, text));
+                tools.tell_owner(OwnerNote::news(&topic, text).about(project));
             }
 
             Ok(())
@@ -39,13 +39,16 @@ pub fn note_page_state(
             });
             if !outage.is_told && now - outage.since >= i64::from(config.down_after_minutes) * 60 {
                 outage.is_told = true;
-                tools.tell_owner(OwnerNote::production_down(
-                    &topic,
-                    format!(
-                        "🔴 {project} is down in production: {how}. Bringing it back is yours, I can't touch \
+                tools.tell_owner(
+                    OwnerNote::production_down(
+                        &topic,
+                        format!(
+                            "🔴 {project} is down in production: {how}. Bringing it back is yours, I can't touch \
                          production. Want us to look for the cause? Say “{project}: find out why production is down”."
-                    ),
-                ));
+                        ),
+                    )
+                    .about(project),
+                );
             }
 
             store.set_value(&topic, &Some(outage))

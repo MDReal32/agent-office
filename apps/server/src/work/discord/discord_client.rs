@@ -4,7 +4,7 @@ use reqwest::multipart::{Form, Part};
 use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde_json::{Value, json};
 
-use super::constants::{ANSWER_TIMEOUT, DELETED, DISCORD_USER_AGENT, UNREASONED_WAIT};
+use super::constants::{ALREADY_THERE, ANSWER_TIMEOUT, DELETED, DISCORD_USER_AGENT, UNREASONED_WAIT};
 use super::pictures::constants::UPLOAD_TIMEOUT;
 use super::read_text::read_text;
 use super::send_error::SendError;
@@ -123,6 +123,9 @@ impl DiscordClient {
         }
         if answer["code"].as_u64().is_some_and(|code| DELETED.contains(&code)) {
             return Err(SendError::Gone);
+        }
+        if answer["code"] == ALREADY_THERE {
+            return Err(SendError::AlreadyThere);
         }
         let reason = format!(
             "Discord answered {status}: {}",

@@ -16,9 +16,9 @@ use crate::settings::discord_settings::DiscordSettings;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::service::work_service::WorkService;
 
-/// The office's only bot, through which the owner and the office talk in direct messages, and nobody else
-/// does. It also keeps the owner's server as the office needs it, shows the agents' threads and the ideas
-/// there, and reads what the owner writes in them.
+/// The office's only bot, through which the owner and the office talk, and nobody else does. It keeps the
+/// owner's server as the office needs it, writes in its channels, shows the agents' threads and the ideas
+/// there, and reads what the owner writes in all of them.
 #[derive(Debug)]
 pub struct CoordinatorBot {
     api: DiscordApi,
@@ -51,7 +51,7 @@ impl CoordinatorBot {
             stay_connected("coordinator", &self.api.client, &listener),
             send_notes(&work.tools, &self.api, &self.link),
             show_typing(work, &self.api, &self.link),
-            repeat_sending("the owner's words in the threads", &self.heard, || {
+            repeat_sending("the owner's words in the server", &self.heard, || {
                 hear_words(work, &self.api).boxed()
             }),
             repeat_sending("the ideas in Discord", &work.tools.ideas.changed, || {
@@ -62,8 +62,9 @@ impl CoordinatorBot {
     }
 
     async fn tend_server(&self, tools: &WorkTools) {
-        let places = keep_server(tools, &self.api.client, &self.api.settings.server_id).await;
+        let server_id = &self.api.settings.server_id;
+        keep_server(tools, &self.api.client, server_id, &self.link).await;
 
-        show_threads(tools, &self.api.client, &places).await;
+        show_threads(tools, &self.api.client, server_id).await;
     }
 }

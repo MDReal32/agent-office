@@ -1,11 +1,14 @@
 use serde_json::json;
 
+use super::find_tag::find_tag;
 use super::name_word::name_word;
+use super::read_forum::read_forum;
 use crate::work::discord::constants::{SUPPRESS_EMBEDS, SUPPRESS_NOTIFICATIONS};
 use crate::work::discord::discord_api::DiscordApi;
 use crate::work::discord::list_threads_named::list_threads_named;
 use crate::work::discord::read_text::read_text;
 use crate::work::discord::send_error::SendError;
+use crate::work::discord::server::name_project_tag::name_project_tag;
 use crate::work::discord::threads::constants::{THREAD_NAME_LIMIT, THREAD_REST};
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::ideas::idea::Idea;
@@ -32,7 +35,7 @@ pub async fn find_post(
         Some(post_id) => post_id,
         None if idea.state == IdeaState::Open => {
             tools.ideas.store.change(idea.id, |idea| idea.is_posting = true)?;
-            make_post(api, forum_id, &name, &name_word(&idea.words[0])).await?
+            make_post(api, forum_id, &name, idea).await?
         }
         None => return Ok(None),
     };
@@ -45,13 +48,17 @@ pub async fn find_post(
     Ok(Some(post_id))
 }
 
-/// Opens a post without a sound. Its first message has the same id as the post.
-async fn make_post(api: &DiscordApi, forum_id: &str, name: &str, text: &str) -> Result<String, SendError> {
+/// Opens a post without a sound, tagged with the idea's project. Its first message has the same id as
+/// the post.
+async fn make_post(api: &DiscordApi, forum_id: &str, name: &str, idea: &Idea) -> Result<String, SendError> {
+    let forum = read_forum(api, forum_id).await?;
+    let tag = find_tag(&forum, &name_project_tag(&idea.project));
     let body = json!({
         "name": name,
+        "applied_tags": tag.into_iter().collect::<Vec<_>>(),
         "auto_archive_duration": THREAD_REST,
         "message": {
-            "content": api.hide_token(text),
+            "content": api.hide_token(&name_word(&idea.words[0])),
             "allowed_mentions": { "parse": [] },
             "flags": SUPPRESS_EMBEDS | SUPPRESS_NOTIFICATIONS
         }

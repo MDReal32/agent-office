@@ -22,11 +22,22 @@ pub async fn prepare_channel(
     let found = same_kind
         .iter()
         .find(|channel| channel["id"].as_str().is_some_and(|id| wish.known_id == Some(id)))
-        .or_else(|| same_kind.iter().find(|channel| channel["name"] == wish.name));
+        .or_else(|| {
+            same_kind.iter().find(|channel| {
+                let is_taken = channel["id"]
+                    .as_str()
+                    .is_some_and(|id| wish.taken.iter().any(|taken| taken == id));
+
+                channel["name"] == wish.name && !is_taken
+            })
+        });
     let channel = match found {
         Some(channel) => (*channel).clone(),
         None => {
-            let body = json!({ "name": wish.name, "type": wish.kind, "topic": wish.topic });
+            let mut body = json!({ "name": wish.name, "type": wish.kind });
+            if !wish.topic.is_empty() {
+                body["topic"] = json!(wish.topic);
+            }
             let channel = client.post(&format!("/guilds/{server_id}/channels"), &body).await?;
             tracing::info!(channel = wish.name, "made a channel in the Discord server");
 

@@ -4,17 +4,24 @@ use std::time::Duration;
 pub const SERVER_PLACES: &str = "discord-server";
 
 pub const TEXT_CHANNEL: u64 = 0;
+pub const CATEGORY: u64 = 4;
 pub const FORUM_CHANNEL: u64 = 15;
 
-pub const TASKS_CHANNEL: &str = "tasks";
-pub const TASKS_TOPIC: &str =
-    "One thread per task, where the agents talk while they work. Your word ends any discussion.";
+pub const GENERAL_CHANNEL: &str = "general";
+pub const GENERAL_TOPIC: &str = "You and the coordinator, about the office itself or several projects.";
+
+/// The category for the channels of projects the office no longer has.
+pub const ARCHIVE_CATEGORY: &str = "archive";
 
 pub const IDEAS_CHANNEL: &str = "ideas";
 pub const IDEAS_TOPIC: &str = "One post per idea. The buttons make it a task or close it, and a comment with something better gets a new version.";
 
 pub const APPROVED_TAG: &str = "Approved";
 pub const REJECTED_TAG: &str = "Rejected";
+
+/// How many tags a forum may have, and how long a tag's name may be.
+pub const FORUM_TAG_LIMIT: usize = 20;
+pub const TAG_NAME_LIMIT: usize = 20;
 
 /// The webhook through which the agents speak under their own names.
 pub const WEBHOOK_NAME: &str = "Agent office";

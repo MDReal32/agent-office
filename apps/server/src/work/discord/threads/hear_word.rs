@@ -6,6 +6,7 @@ use crate::work::discord::pictures::saved_pictures::SavedPictures;
 use crate::work::discord::server::constants::SERVER_PLACES;
 use crate::work::discord::server::server_places::ServerPlaces;
 use crate::work::flow::step_error::StepError;
+use crate::work::owner::owner_place::OwnerPlace;
 use crate::work::projects::note_messaged::note_messaged;
 use crate::work::service::work_service::WorkService;
 use crate::work::talk::question::Question;
@@ -75,7 +76,9 @@ pub async fn hear_word(
         feature.title,
         pictures.complete(text)
     );
-    work.receive(&format!("discord-{}", message.id), &to_coordinator, &pictures.image_ids)?;
+    let place = OwnerPlace::Project(feature.project.clone());
+    let source_id = format!("discord-{}", message.id);
+    work.receive(&source_id, &place, &to_coordinator, &pictures.image_ids)?;
 
     Ok(tools.talk.say(TalkMessage { to: None, ..word }, false).map(|_| ())?)
 }

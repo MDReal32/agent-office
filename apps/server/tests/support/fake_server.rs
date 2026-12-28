@@ -30,6 +30,10 @@ impl FakeServer {
         self.channels.iter().find(|channel| channel["name"] == name).unwrap()
     }
 
+    pub fn has_place(&self, id: &str) -> bool {
+        self.channels.iter().chain(&self.threads).any(|place| place["id"] == id)
+    }
+
     /// Opens a thread as a message in it does, and answers whether there is one.
     pub fn open_thread(&mut self, id: &str) -> bool {
         let thread = self.threads.iter_mut().find(|thread| thread["id"] == id);
@@ -116,9 +120,11 @@ async fn list_roles(State(discord): State<FakeDiscord>, headers: HeaderMap) -> R
     answer(&discord, &headers, |server| Json(server.roles.clone()).into_response())
 }
 
-async fn list_webhooks(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
+async fn list_webhooks(State(discord): State<FakeDiscord>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     answer(&discord, &headers, |server| {
-        Json(server.webhooks.clone()).into_response()
+        let mut webhooks = server.webhooks.clone();
+        webhooks.retain(|webhook| webhook["channel_id"] == id);
+        Json(webhooks).into_response()
     })
 }
 
@@ -147,18 +153,15 @@ async fn make_thread(
     };
     let loses_answers = discord.has_lost_answers();
     let thread_id = discord.next_id();
-    if parent["type"] == 15 {
-        let message = body["message"].take();
-        let changes = json!({
-            "id": thread_id,
-            "author": { "id": BOT_ID, "bot": true, "username": "Coordinator" },
-            "allowed_mentions": message["allowed_mentions"],
-            "flags": message["flags"]
-        });
-        discord.write_in_thread(&thread_id, message["content"].as_str().unwrap(), changes);
-    } else {
-        assert_eq!(body["type"], 11);
-    }
+    assert_eq!(parent["type"], 15, "only a forum starts a thread without a message");
+    let message = body["message"].take();
+    let changes = json!({
+        "id": thread_id,
+        "author": { "id": BOT_ID, "bot": true, "username": "Coordinator" },
+        "allowed_mentions": message["allowed_mentions"],
+        "flags": message["flags"]
+    });
+    discord.write_in_thread(&thread_id, message["content"].as_str().unwrap(), changes);
     answer(&discord, &headers, |server| {
         body["id"] = json!(thread_id);
         body["parent_id"] = json!(id);
@@ -191,10 +194,16 @@ async fn make_role(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(
     })
 }
 
-async fn make_webhook(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(mut body): Json<Value>) -> Response {
+async fn make_webhook(
+    State(discord): State<FakeDiscord>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(mut body): Json<Value>,
+) -> Response {
     answer(&discord, &headers, |server| {
         server.changes += 1;
         body["id"] = json!(format!("90{}", server.changes));
+        body["channel_id"] = json!(id);
         body["token"] = json!("the-webhook-token");
         body["user"] = json!({ "id": BOT_ID });
         server.webhooks.push(body.clone());

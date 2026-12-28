@@ -10,18 +10,28 @@ use super::take_project_out::take_project_out;
 use super::work_target::WorkTarget;
 use crate::workspace::project_config::ProjectConfig;
 
-/// What a message asks for when that is plain without a model, or None when it isn't.
-pub fn read_command(text: &str, projects: &IndexMap<String, ProjectConfig>) -> Option<OwnerCommand> {
+/// What a message asks for when that is plain without a model, or None when it isn't. `here` is the
+/// project whose channel it was written in, which a command is for when it names none. A wish needs
+/// the project's name even there, since anything else may be just talk.
+pub fn read_command(
+    text: &str,
+    projects: &IndexMap<String, ProjectConfig>,
+    here: Option<&str>,
+) -> Option<OwnerCommand> {
     let text = text.trim();
     let (project, text) = match split_project(text, projects) {
         Some((project, rest)) => (Some(project), rest),
         None => (None, text),
     };
-    if let Some(command) = read_phrase(text, project.as_ref(), projects) {
+    let meant = project.clone().or_else(|| here.map(str::to_owned));
+    if let Some(command) = read_phrase(text, meant.as_ref(), projects) {
         return Some(command);
     }
     if let Some(rule) = read_rule(text) {
-        return Some(OwnerCommand::Rule { project, text: rule });
+        return Some(OwnerCommand::Rule {
+            project: meant,
+            text: rule,
+        });
     }
     if project.is_none() || text.is_empty() || text.ends_with('?') {
         return None;
@@ -61,11 +71,11 @@ fn find_word(words: &[String]) -> Option<CommandWord> {
 }
 
 fn build_command(word: CommandWord, project: Option<String>, id: Option<i64>) -> OwnerCommand {
-    let target = WorkTarget::of(project, id);
+    let target = WorkTarget::of(project.clone(), id);
     let place = |target, place| OwnerCommand::Place { target, place };
 
     match word {
-        CommandWord::Status => OwnerCommand::Status,
+        CommandWord::Status => OwnerCommand::Status(project),
         CommandWord::Details => OwnerCommand::Details,
         CommandWord::Pause => OwnerCommand::Pause(target),
         CommandWord::Resume => OwnerCommand::Resume(target),
@@ -103,12 +113,18 @@ mod tests {
     use crate::workspace::project_config::ProjectConfig;
 
     fn read(text: &str) -> Option<OwnerCommand> {
+        read_in(text, None)
+    }
+
+    fn read_in(text: &str, here: Option<&str>) -> Option<OwnerCommand> {
         let shop = ProjectConfig {
             also_called: vec!["The Shop".to_owned()],
             ..ProjectConfig::default()
         };
 
-        read_command(text, &IndexMap::from([("shop".to_owned(), shop)]))
+        let projects = IndexMap::from([("shop".to_owned(), shop), ("blog".to_owned(), ProjectConfig::default())]);
+
+        read_command(text, &projects, here)
     }
 
     fn shop() -> Option<String> {
@@ -136,9 +152,9 @@ mod tests {
     #[test]
     fn knows_the_short_commands_in_three_languages() {
         for (text, command) in [
-            ("Status?", OwnerCommand::Status),
-            ("shop: status", OwnerCommand::Status),
-            ("Vəziyyət necədir?", OwnerCommand::Status),
+            ("Status?", OwnerCommand::Status(None)),
+            ("shop: status", OwnerCommand::Status(shop())),
+            ("Vəziyyət necədir?", OwnerCommand::Status(None)),
             ("/pause", OwnerCommand::Pause(WorkTarget::Office)),
             ("стоп!", OwnerCommand::Pause(WorkTarget::Office)),
             ("please pause task #4", OwnerCommand::Pause(WorkTarget::Feature(4))),
@@ -154,6 +170,27 @@ mod tests {
             ),
         ] {
             assert_eq!(read(text), Some(command), "{text}");
+        }
+    }
+
+    #[test]
+    fn takes_a_command_in_a_projects_channel_for_that_project() {
+        let shop = WorkTarget::Project("shop".to_owned());
+        let blog = WorkTarget::Project("blog".to_owned());
+        for (text, command) in [
+            ("status", Some(OwnerCommand::Status(Some("shop".to_owned())))),
+            ("pause", Some(OwnerCommand::Pause(shop))),
+            ("pause blog", Some(OwnerCommand::Pause(blog))),
+            (
+                "never use red",
+                Some(OwnerCommand::Rule {
+                    project: Some("shop".to_owned()),
+                    text: "never use red".to_owned(),
+                }),
+            ),
+            ("add a wish list", None),
+        ] {
+            assert_eq!(read_in(text, Some("shop")), command, "{text}");
         }
     }
 

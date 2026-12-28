@@ -15,6 +15,7 @@ use crate::session::agent_conversations_service::AgentConversationsService;
 use crate::session::mentionable_agent_ids::mentionable_agent_ids;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::work::chat::constants::OFFICE_SOURCE;
+use crate::work::owner::owner_place::OwnerPlace;
 use crate::work::service::work_service::WorkService;
 
 /// Hands each founder's message to the one it is for: PM, or a department agent directly, in the
@@ -57,7 +58,12 @@ impl ChatService {
             .collect::<Result<Vec<_>, _>>()?;
 
         self.work
-            .receive(&format!("{OFFICE_SOURCE}{}", Uuid::new_v4()), text, &image_ids)
+            .receive(
+                &format!("{OFFICE_SOURCE}{}", Uuid::new_v4()),
+                &OwnerPlace::General,
+                text,
+                &image_ids,
+            )
             .map_err(internal_server_error)
     }
 }

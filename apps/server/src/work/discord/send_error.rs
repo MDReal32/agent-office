@@ -15,6 +15,9 @@ pub enum SendError {
     /// It will never be taken.
     #[error("{0}")]
     Refused(String),
+    /// It was done before.
+    #[error("it is there already")]
+    AlreadyThere,
     /// What it is about was deleted.
     #[error("it was deleted")]
     Gone,

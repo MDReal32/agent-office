@@ -1,6 +1,8 @@
 use serde_json::{Value, json};
 
 use super::constants::TAG_LIMIT;
+use super::find_tag::find_tag;
+use super::read_forum::read_forum;
 use super::update_buttons::update_buttons;
 use crate::work::discord::discord_api::DiscordApi;
 use crate::work::discord::send_error::SendError;
@@ -19,11 +21,7 @@ pub async fn close_post(
 ) -> Result<(), SendError> {
     let path = format!("/channels/{post_id}");
     let post = api.client.get(&path).await?;
-    let forum = api.client.get(&format!("/channels/{forum_id}")).await;
-    let forum = match forum {
-        Err(SendError::Gone) => return Err(SendError::Forbidden("the ideas channel was deleted".to_owned())),
-        forum => forum?,
-    };
+    let forum = read_forum(api, forum_id).await?;
     if post["thread_metadata"]["archived"] == true {
         api.client.patch(&path, &json!({ "archived": false })).await?;
     }
@@ -39,13 +37,7 @@ fn choose_tags(post: &Value, forum: &Value, state: IdeaState) -> Vec<Value> {
     } else {
         REJECTED_TAG
     };
-    let verdict = forum["available_tags"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|tag| tag["name"] == name)
-        .map(|tag| tag["id"].clone());
-    let mut tags: Vec<Value> = verdict.into_iter().collect();
+    let mut tags: Vec<Value> = find_tag(forum, name).into_iter().collect();
     for tag in post["applied_tags"].as_array().into_iter().flatten() {
         if !tags.contains(tag) && tags.len() < TAG_LIMIT {
             tags.push(tag.clone());

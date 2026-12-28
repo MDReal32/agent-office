@@ -34,6 +34,8 @@ use crate::workspace::work_config::WorkConfig;
 #[derive(Debug)]
 pub struct WorkTools {
     pub config: WorkConfig,
+    /// Whether every repository of the home could be read, so a project that isn't in the config is gone.
+    pub knows_all_projects: bool,
     pub company: Arc<CompanyFacts>,
     pub coordinator: String,
     pub floor_plan: Arc<FloorPlanService>,

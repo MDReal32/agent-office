@@ -5,8 +5,8 @@ use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature_state::FeatureState;
 use crate::work::usage::allowance::Allowance;
 
-/// What runs, waits and is parked, and how much of the plan is used, all from what the office knows.
-pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
+/// What runs, waits and is parked, in every project or in `only`, and how much of the plan is used, all from what the office knows.
+pub fn describe_status(work: &WorkService, only: Option<&str>) -> rusqlite::Result<String> {
     let tools = &work.tools;
     let tasks = tools.store.tasks()?;
     let mut lines = vec![
@@ -14,7 +14,8 @@ pub fn describe_status(work: &WorkService) -> rusqlite::Result<String> {
         format!("Claude usage: {}", describe_usage(&tools.usage.usage())),
     ];
     let queues = work.project_queues()?;
-    for project in tools.config.projects.keys() {
+    let is_meant = |project: &&String| only.is_none_or(|only| only == *project);
+    for project in tools.config.projects.keys().filter(is_meant) {
         let mark = if queues.is_paused(project) {
             " (on hold)"
         } else if queues.first.as_ref() == Some(project) {

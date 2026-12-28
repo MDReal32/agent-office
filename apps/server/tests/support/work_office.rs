@@ -19,6 +19,7 @@ use agent_office::work::handoffs::handoff_writer::HandoffWriter;
 use agent_office::work::messages::answer_plain_messages::answer_plain_messages;
 use agent_office::work::messages::answer_slow_messages::answer_slow_messages;
 use agent_office::work::messages::ask_coordinator::ask_coordinator;
+use agent_office::work::owner::owner_place::OwnerPlace;
 use agent_office::work::talk::speaker::Speaker;
 use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
@@ -270,7 +271,8 @@ impl WorkOffice {
     pub async fn say(&self, text: &str) -> String {
         self.told();
         let work = &self.state.work;
-        work.receive(&uuid::Uuid::new_v4().to_string(), text, &[]).unwrap();
+        work.receive(&uuid::Uuid::new_v4().to_string(), &OwnerPlace::General, text, &[])
+            .unwrap();
         answer_plain_messages(work).await.unwrap();
         answer_slow_messages(work).await.unwrap();
         self.state.pm.start();

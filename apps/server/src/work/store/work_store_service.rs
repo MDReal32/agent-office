@@ -10,6 +10,7 @@ use crate::database::office_database::OfficeDatabase;
 use crate::work::messages::constants::KEPT_MESSAGE;
 use crate::work::owner::constants::NOTE_LIMIT;
 use crate::work::owner::owner_note::OwnerNote;
+use crate::work::owner::owner_place::OwnerPlace;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
@@ -202,10 +203,16 @@ impl WorkStoreService {
 
     /// Keeps a message for later, and answers whether it is new: the same may be handed over
     /// twice after a break in the connection.
-    pub fn add_incoming(&self, source_id: &str, text: &str, image_ids: &[String]) -> rusqlite::Result<bool> {
+    pub fn add_incoming(
+        &self,
+        source_id: &str,
+        place: &OwnerPlace,
+        text: &str,
+        image_ids: &[String],
+    ) -> rusqlite::Result<bool> {
         let added = self.lock().execute(
-            "INSERT OR IGNORE INTO work_inbox (source_id, text, image_ids) VALUES (?1, ?2, ?3)",
-            params![source_id, text, to_json(&image_ids)?],
+            "INSERT OR IGNORE INTO work_inbox (source_id, place, text, image_ids) VALUES (?1, ?2, ?3, ?4)",
+            params![source_id, to_json(place)?, text, to_json(&image_ids)?],
         )?;
 
         Ok(added > 0)
@@ -213,13 +220,14 @@ impl WorkStoreService {
 
     pub fn incoming(&self) -> rusqlite::Result<Vec<IncomingMessage>> {
         self.lock()
-            .prepare("SELECT id, source_id, text, image_ids FROM work_inbox WHERE handled = 0 ORDER BY id")?
+            .prepare("SELECT id, source_id, place, text, image_ids FROM work_inbox WHERE handled = 0 ORDER BY id")?
             .query_map([], |row| {
                 Ok(IncomingMessage {
                     id: row.get(0)?,
                     source_id: row.get(1)?,
-                    text: row.get(2)?,
-                    image_ids: parse(&row.get::<_, String>(3)?)?,
+                    place: parse(&row.get::<_, String>(2)?)?,
+                    text: row.get(3)?,
+                    image_ids: parse(&row.get::<_, String>(4)?)?,
                 })
             })?
             .collect()
@@ -252,6 +260,7 @@ mod tests {
     use super::WorkStoreService;
     use crate::database::migrate_database::migrate_database;
     use crate::work::owner::owner_note::OwnerNote;
+    use crate::work::owner::owner_place::OwnerPlace;
     use crate::work::tasks::feature::Feature;
     use crate::work::tasks::task_kind::TaskKind;
     use crate::work::tasks::task_state::TaskState;
@@ -332,11 +341,19 @@ mod tests {
     fn takes_a_message_from_the_owner_once() {
         let store = store();
 
-        assert!(store.add_incoming("discord-1", "status", &[]).unwrap());
+        assert!(
+            store
+                .add_incoming("discord-1", &OwnerPlace::Direct, "status", &[])
+                .unwrap()
+        );
         let message = store.incoming().unwrap().remove(0);
         store.finish_incoming(message.id).unwrap();
 
-        assert!(!store.add_incoming("discord-1", "status", &[]).unwrap());
+        assert!(
+            !store
+                .add_incoming("discord-1", &OwnerPlace::Direct, "status", &[])
+                .unwrap()
+        );
         assert!(store.incoming().unwrap().is_empty());
     }
 

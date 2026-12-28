@@ -152,6 +152,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
     let work = Arc::new(
         build_work_service(WorkSources {
             config: sources.config.work.clone(),
+            knows_all_projects: home.broken.is_empty(),
             offices: home.by_project.clone(),
             company: company.clone(),
             coordinator: sources.config.coordinator.agent.clone(),

@@ -11,6 +11,7 @@ pub const DISCORD_USER_AGENT: &str = concat!(
 );
 
 pub const INTENT_SERVER_MESSAGES: u64 = 1 << 9;
+pub const INTENT_SERVER_TYPING: u64 = 1 << 11;
 pub const INTENT_DIRECT_MESSAGES: u64 = 1 << 12;
 pub const INTENT_DIRECT_MESSAGE_TYPING: u64 = 1 << 14;
 
@@ -20,6 +21,12 @@ pub const TIME_SHIFT: u32 = 22;
 
 /// What Discord answers about a channel, a thread or a message that was deleted.
 pub const DELETED: [u64; 2] = [10003, 10008];
+
+/// What Discord answers when a message has a thread already.
+pub const ALREADY_THERE: u64 = 160_004;
+
+pub const NOTHING_TO_READ: &str =
+    "I can't open that one, sorry. I read text and pictures, up to about 4 MB each. Can you write it?";
 
 /// How often the office looks for what became due, such as news after an hour.
 pub const SEND_LOOK: Duration = Duration::from_secs(5);

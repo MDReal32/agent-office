@@ -8,6 +8,7 @@ use crate::events::chat_message_event::ChatMessageEvent;
 use crate::events::office_event::OfficeEvent;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::history::chat_image_store_service::ChatImageStoreService;
+use crate::work::owner::owner_place::OwnerPlace;
 
 /// The owner's conversation with the coordinator as the office's chat shows it, wherever its messages
 /// were written.
@@ -20,6 +21,8 @@ pub struct OwnerChat {
     is_on_discord: AtomicBool,
     /// The features the coordinator took on in the turn under way.
     new_features: Mutex<Vec<i64>>,
+    /// Where the owner last wrote to the coordinator.
+    place: Mutex<OwnerPlace>,
 }
 
 impl OwnerChat {
@@ -36,6 +39,7 @@ impl OwnerChat {
             coordinator,
             is_on_discord: AtomicBool::new(false),
             new_features: Mutex::default(),
+            place: Mutex::default(),
         }
     }
 
@@ -72,6 +76,14 @@ impl OwnerChat {
     /// The features taken on since this was last asked.
     pub fn take_new_features(&self) -> Vec<i64> {
         std::mem::take(&mut self.new_features.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    pub fn talk_in(&self, place: OwnerPlace) {
+        *self.place.lock().unwrap_or_else(PoisonError::into_inner) = place;
+    }
+
+    pub fn place(&self) -> OwnerPlace {
+        self.place.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     fn say(&self, actor_id: String, text: &str, image_ids: &[String]) {

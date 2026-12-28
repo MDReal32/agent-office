@@ -1,6 +1,6 @@
+use super::answer_messages::answer_messages;
 use super::constants::KEPT_MESSAGE;
 use super::name_message::name_message;
-use super::quote_messages::quote_messages;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::service::describe_time::describe_time;
 use crate::work::service::work_service::WorkService;
@@ -30,7 +30,7 @@ pub async fn may_ask_a_model(work: &WorkService, messages: &[IncomingMessage]) -
             "I have to think about {}, and our Claude limit is used up for now. I'll answer {when}. “status”, “pause” and “project: what you want” work right away.",
             name_message(last)
         ));
-        tools.tell_owner(quote_messages(reply, &new));
+        tools.tell_owner(answer_messages(reply, &new));
     }
 
     Ok(false)

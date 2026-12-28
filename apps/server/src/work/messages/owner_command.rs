@@ -10,7 +10,8 @@ pub enum OwnerCommand {
         project: Option<String>,
         text: String,
     },
-    Status,
+    /// How everything is, or one project.
+    Status(Option<String>),
     /// The rest of a message that was too long.
     Details,
     Pause(WorkTarget),

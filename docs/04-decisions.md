@@ -208,7 +208,7 @@ The owner's specification for a self-running office and their later messages on 
 
 **No privileged intent is asked for.** A bot that asks for *Message Content* without being granted it isn't connected at all. The office connects without it and reads messages again over the API, which holds their text once the owner turns the intent on in the developer portal; until then it sees direct messages and those that tag the bot.
 
-**One thread per feature, and one open question per task.** A thread per task lost because the agents of a feature need the same talk. Sessions that only answer in a thread can't change files. An owner's word that ends with a question mark asks something and settles nothing. What the owner writes in a thread without tagging anyone also reaches the coordinator, which answers in the direct messages. A thread deleted in Discord stays deleted there and goes on in the office.
+**One thread per feature, and one open question per task.** A thread per task lost because the agents of a feature need the same talk. Sessions that only answer in a thread can't change files. An owner's word that ends with a question mark asks something and settles nothing. What the owner writes in a thread without tagging anyone also reaches the coordinator, which answers in the project's channel. A thread deleted in Discord stays deleted there and goes on in the office.
 
 **Ideas are decided with buttons that work once.** The first version used the owner's 👍 and 👎; they could be pressed twice, taken back and mixed up, and the owner asked for buttons. A click while the office is offline is lost, and Discord tells the person so. An idea rejected without a word is remembered as rejected, but gets no line in the brain until a comment gives a reason, since a guessed reason would steer later work. There is no round that asks agents for ideas; they hand them in while they work, which costs nothing extra.
 
@@ -331,3 +331,15 @@ The owner's specification for a self-running office and their later messages on 
 **An agent file is read the way Claude Code reads it.** A description such as `What people see: pages, texts` isn't valid YAML without quotes, but Claude Code takes it, so many agent files have one. The office left such an agent out, and a coordinator never gave it a task.
 
 **The first sign-in says who the owner of a home is.** Setup asked for a GitHub username, which can be mistyped, and then nobody gets in. Now it asks for the App's client ID and secret and has the owner sign in at once, which also shows that the callback address is right before anything is saved. Making the first person who enters the running office its owner lost: on a local network that could be anybody who is faster. Setup's link holds a secret only the terminal shows.
+
+## 2026-12-28: The Discord server has one channel per project
+
+**Each project has a channel, and there is no channel for tasks.** The owner didn't like `tasks` and couldn't tell which project a direct message was about. In a project's channel the place says it. Categories with several channels per project lost, because most of them would stay empty.
+
+**A task is one message that is kept up to date, and the agents' talk is in its thread.** The talk is there for whoever opens it and in nobody's way. When the answer to the owner already stands in the project's channel, it becomes that message, so nothing is said twice.
+
+**One `ideas` forum for all projects.** Forum tags filter by project, and the owner has one place to decide. A forum holds twenty tags, so from the nineteenth project on, ideas have no project tag; the log says so.
+
+**Only what needs the owner tags them.** Everything else in the channels is silent, also the answers to what they wrote a moment ago, since they are looking at the channel then.
+
+**A gone project's channel is moved, never deleted.** Discord has no archive for channels, so it is a category of that name. While a repository of the home can't be read, nothing is moved, since nobody knows then which projects are gone. The former `tasks` channel is left where it is; the office no longer writes there, and the owner may delete it.

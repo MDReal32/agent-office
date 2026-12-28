@@ -52,7 +52,7 @@ struct FakeDiscordState {
     sent: IndexMap<String, (String, Value)>,
     /// What was answered to pressed buttons.
     click_answers: Vec<Value>,
-    typed: usize,
+    typed: Vec<String>,
     introductions: Vec<Value>,
     heartbeats: usize,
 }
@@ -89,6 +89,7 @@ impl FakeDiscord {
                 "/channels/{id}/messages/{message}",
                 get(tell_message).patch(edit_message),
             )
+            .route("/channels/{id}/messages/{message}/threads", post(start_thread))
             .route("/channels/{id}/typing", post(type_in_channel))
             .route("/files/{name}", get(give_file))
             .route("/interactions/{message}/{token}/callback", post(answer_click))
@@ -199,7 +200,16 @@ impl FakeDiscord {
 
     /// The owner starts to type to the bot.
     pub fn type_something(&self) {
-        let event = json!({ "channel_id": DIRECT_CHANNEL, "user_id": OWNER, "timestamp": 1 });
+        self.type_event(json!({ "channel_id": DIRECT_CHANNEL, "user_id": OWNER, "timestamp": 1 }));
+    }
+
+    /// The owner starts to type in a channel of the server's.
+    pub fn type_in(&self, channel: &str) {
+        let id = self.channel_id(channel);
+        self.type_event(json!({ "guild_id": SERVER, "channel_id": id, "user_id": OWNER, "timestamp": 1 }));
+    }
+
+    fn type_event(&self, event: Value) {
         self.events.send(("TYPING_START", event)).unwrap();
     }
 
@@ -210,7 +220,12 @@ impl FakeDiscord {
 
     /// How often the bot was shown typing.
     pub fn typed(&self) -> usize {
-        self.lock().typed
+        self.lock().typed.len()
+    }
+
+    /// The channels the bot was shown typing in.
+    pub fn typed_in(&self) -> Vec<String> {
+        self.lock().typed.clone()
     }
 
     /// A file that comes with a message, with what Discord tells of it.
@@ -249,12 +264,62 @@ impl FakeDiscord {
         }
     }
 
+    pub fn channel_id(&self, name: &str) -> String {
+        self.server().channel(name)["id"].as_str().unwrap().to_owned()
+    }
+
+    /// The owner writes in a channel of the server's.
+    pub fn write_in(&self, channel: &str, text: &str, changes: Value) {
+        self.write_in_thread(&self.channel_id(channel), text, changes);
+    }
+
+    /// What the bot sent in a channel of the server's.
+    pub fn sent_in(&self, channel: &str) -> Vec<String> {
+        self.sent_with(channel)
+            .iter()
+            .map(|body| body["content"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    /// The whole messages the bot sent in a channel of the server's, each with its id.
+    pub fn sent_with(&self, channel: &str) -> Vec<Value> {
+        let channel = self.channel_id(channel);
+
+        self.lock()
+            .sent
+            .iter()
+            .filter(|(_, (sent_in, _))| *sent_in == channel)
+            .map(|(id, (_, body))| {
+                let mut body = body.clone();
+                body["id"] = json!(id);
+                body
+            })
+            .collect()
+    }
+
+    fn find_sent(&self, channel: &str, nonce: &str) -> Option<String> {
+        self.lock()
+            .sent
+            .iter()
+            .find(|(_, (sent_in, body))| sent_in == channel && body["nonce"] == nonce)
+            .map(|(id, _)| id.clone())
+    }
+
     /// What the bot sent, with the channel it went to.
     pub fn sent(&self) -> Vec<(String, String)> {
         self.lock()
             .sent
             .values()
             .map(|(channel, body)| (channel.clone(), body["content"].as_str().unwrap().to_owned()))
+            .collect()
+    }
+
+    /// What the bot sent the owner alone.
+    pub fn sent_directly(&self) -> Vec<String> {
+        self.sent()
+            .into_iter()
+            .filter(|(channel, _)| channel == DIRECT_CHANNEL)
+            .map(|(_, text)| text)
             .collect()
     }
 
@@ -447,15 +512,24 @@ async fn take_message(
     if body["content"].as_str().unwrap().chars().count() > 2000 {
         return StatusCode::BAD_REQUEST.into_response();
     }
+    let is_known = channel == DIRECT_CHANNEL || discord.server().has_place(&channel);
+    if !is_known {
+        return unknown_channel();
+    }
     let nonce = body["nonce"].as_str().unwrap().to_owned();
     assert!(nonce.len() <= 25, "{nonce}");
-    if channel != DIRECT_CHANNEL {
+    let is_thread = discord.server().threads.iter().any(|thread| thread["id"] == channel);
+    if is_thread {
         return take_message_in_server(&discord, &channel, &body);
     }
-    let mut state = discord.lock();
-    let id = format!("sent-{nonce}");
-    state.sent.entry(id.clone()).or_insert((channel, body));
-    if state.loses_answers {
+    let known = discord.find_sent(&channel, &nonce);
+    let id = known.unwrap_or_else(|| {
+        let id = discord.next_id();
+        discord.lock().sent.insert(id.clone(), (channel, body));
+
+        id
+    });
+    if discord.has_lost_answers() {
         return StatusCode::BAD_GATEWAY.into_response();
     }
 
@@ -480,11 +554,15 @@ fn read_body(headers: &HeaderMap, body: &[u8]) -> Value {
     message
 }
 
-async fn type_in_channel(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
+async fn type_in_channel(
+    State(discord): State<FakeDiscord>,
+    Path(channel): Path<String>,
+    headers: HeaderMap,
+) -> Response {
     if let Some(refusal) = discord.refuse(&headers) {
         return refusal;
     }
-    discord.lock().typed += 1;
+    discord.lock().typed.push(channel);
 
     StatusCode::NO_CONTENT.into_response()
 }
@@ -564,7 +642,8 @@ async fn edit_message(
     if let Some(refusal) = discord.refuse(&headers) {
         return refusal;
     }
-    if channel != DIRECT_CHANNEL {
+    let is_thread = discord.server().threads.iter().any(|thread| thread["id"] == channel);
+    if is_thread {
         if discord.server().is_archived(&channel) {
             let answer = json!({ "code": 50083, "message": "Thread is archived" });
             return (StatusCode::BAD_REQUEST, Json(answer)).into_response();
@@ -607,6 +686,39 @@ async fn tell_message(
     Json(message).into_response()
 }
 
+/// Starts the one thread a message can have, which gets the message's id.
+async fn start_thread(
+    State(discord): State<FakeDiscord>,
+    Path((channel, message)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(mut body): Json<Value>,
+) -> Response {
+    if let Some(refusal) = discord.refuse(&headers) {
+        return refusal;
+    }
+    let is_there = discord
+        .lock()
+        .sent
+        .get(&message)
+        .is_some_and(|(sent_in, _)| *sent_in == channel);
+    if !is_there {
+        let answer = json!({ "code": 10008, "message": "Unknown Message" });
+        return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+    }
+    if discord.server().threads.iter().any(|thread| thread["id"] == message) {
+        let answer = json!({ "code": 160_004, "message": "A thread has already been created for this message" });
+        return (StatusCode::BAD_REQUEST, Json(answer)).into_response();
+    }
+    body["id"] = json!(message);
+    body["parent_id"] = json!(channel);
+    discord.server().threads.push(body.clone());
+    if discord.has_lost_answers() {
+        return StatusCode::BAD_GATEWAY.into_response();
+    }
+
+    Json(body).into_response()
+}
+
 /// Takes what is said through a webhook, and tells everybody of it.
 async fn take_words(
     State(discord): State<FakeDiscord>,
@@ -629,7 +741,16 @@ async fn take_words(
     }
     assert_eq!(query["wait"], "true");
     let thread = &query["thread_id"];
-    if !discord.server().threads.iter().any(|known| known["id"] == **thread) {
+    let is_in_its_channel = {
+        let server = discord.server();
+        let webhook = server.webhooks.iter().find(|webhook| webhook["id"] == id).unwrap();
+
+        server
+            .threads
+            .iter()
+            .any(|known| known["id"] == **thread && known["parent_id"] == webhook["channel_id"])
+    };
+    if !is_in_its_channel {
         return unknown_channel();
     }
     let changes = json!({

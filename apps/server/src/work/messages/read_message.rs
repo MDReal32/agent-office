@@ -9,5 +9,5 @@ pub fn read_message(tools: &WorkTools, message: &IncomingMessage) -> Option<Owne
         return None;
     }
 
-    read_command(&message.text, &tools.config.projects)
+    read_command(&message.text, &tools.config.projects, message.place.project())
 }

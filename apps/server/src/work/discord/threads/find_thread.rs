@@ -1,63 +1,56 @@
 use serde_json::json;
 
-use super::constants::{PUBLIC_THREAD, THREAD_BOOK, THREAD_NAME_LIMIT, THREAD_REST};
+use super::constants::{THREAD_BOOK, THREAD_NAME_LIMIT, THREAD_REST};
 use super::thread_book::ThreadBook;
 use super::thread_mirror::ThreadMirror;
-use crate::work::discord::list_threads_named::list_threads_named;
+use super::thread_of::ThreadOf;
 use crate::work::discord::read_text::read_text;
 use crate::work::discord::send_error::SendError;
+use crate::work::discord::server::server_places::ServerPlaces;
+use crate::work::discord::tasks::name_task::name_task;
+use crate::work::discord::tasks::read_cards::read_cards;
+use crate::work::discord::tasks::task_card::TaskCard;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::feature_state::FeatureState;
 
-/// The feature's thread, a new one for a feature that has none yet, or None when it needs none: the
-/// owner deleted it, or the feature was over before Discord was there.
+/// The feature's thread, which starts under the message that shows how far it is.
 pub async fn find_thread(
     mirror: &ThreadMirror<'_>,
+    places: &ServerPlaces,
     book: &mut ThreadBook,
     feature: &Feature,
-) -> Result<Option<String>, SendError> {
+) -> Result<ThreadOf, SendError> {
     if let Some(known) = book.threads.get(&feature.id) {
-        return Ok(known.clone());
+        return Ok(known.clone().map_or(ThreadOf::Never, ThreadOf::Open));
     }
-    if matches!(feature.state, FeatureState::Shipped | FeatureState::Cancelled) {
-        return Ok(None);
-    }
-    let name = name_thread(feature);
-    let made = if book.making == Some(feature.id) {
-        list_threads_named(mirror.client, &mirror.places.server_id, mirror.channel_id, &name)
-            .await?
-            .into_iter()
-            .next()
-    } else {
-        None
-    };
-    let thread_id = match made {
-        Some(thread_id) => thread_id,
+    let store = &mirror.tools.store;
+    let card = match read_cards(store, &places.server_id)?.cards.get(&feature.id) {
+        Some(Some(card)) => card.clone(),
+        Some(None) => return Ok(ThreadOf::Never),
         None => {
-            book.making = Some(feature.id);
-            mirror.tools.store.set_value(THREAD_BOOK, book)?;
-            make_thread(mirror, &name).await?
+            let is_over = matches!(feature.state, FeatureState::Shipped | FeatureState::Cancelled);
+            if is_over || places.channel_of_project(&feature.project).is_none() {
+                return Ok(ThreadOf::Never);
+            }
+            return Ok(ThreadOf::Later);
         }
     };
-    book.threads.insert(feature.id, Some(thread_id.clone()));
-    book.making = None;
-    mirror.tools.store.set_value(THREAD_BOOK, book)?;
+    let thread = start_thread(mirror, &card, &name_task(feature, THREAD_NAME_LIMIT)).await?;
+    book.threads.insert(feature.id, thread.clone());
+    store.set_value(THREAD_BOOK, book)?;
 
-    Ok(Some(thread_id))
+    Ok(thread.map_or(ThreadOf::Never, ThreadOf::Open))
 }
 
-fn name_thread(feature: &Feature) -> String {
-    let title = feature.title.split_whitespace().collect::<Vec<_>>().join(" ");
-
-    format!("#{} {title}", feature.id)
-        .chars()
-        .take(THREAD_NAME_LIMIT)
-        .collect()
-}
-
-async fn make_thread(mirror: &ThreadMirror<'_>, name: &str) -> Result<String, SendError> {
-    let body = json!({ "name": name, "type": PUBLIC_THREAD, "auto_archive_duration": THREAD_REST });
-    let path = format!("/channels/{}/threads", mirror.channel_id);
-
-    read_text(&mirror.client.post(&path, &body).await?, "id")
+/// Starts the thread, or answers None when the message is gone. Discord gives a thread the id of its
+/// message and starts only one there, so one that was started without an answer is found by that.
+async fn start_thread(mirror: &ThreadMirror<'_>, card: &TaskCard, name: &str) -> Result<Option<String>, SendError> {
+    let body = json!({ "name": name, "auto_archive_duration": THREAD_REST });
+    let path = format!("/channels/{}/messages/{}/threads", card.channel_id, card.message_id);
+    match mirror.client.post(&path, &body).await {
+        Ok(thread) => read_text(&thread, "id").map(Some),
+        Err(SendError::AlreadyThere) => Ok(Some(card.message_id.clone())),
+        Err(SendError::Gone) => Ok(None),
+        Err(error) => Err(error),
+    }
 }

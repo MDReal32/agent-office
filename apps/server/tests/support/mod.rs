@@ -3,6 +3,7 @@
 pub mod activity_receiver;
 pub mod agents;
 pub mod chat_office;
+pub mod connect_bot;
 pub mod constants;
 pub mod copy_test_workspace;
 pub mod fake_claude;

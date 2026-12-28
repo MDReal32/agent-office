@@ -3,17 +3,15 @@ mod support;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_office::settings::discord_settings::DiscordSettings;
-use agent_office::work::discord::coordinator_bot::CoordinatorBot;
 use agent_office::work::talk::question::Question;
 use agent_office::work::talk::speaker::Speaker;
 use agent_office::work::talk::talk_message::TalkMessage;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
-use tokio::task::JoinHandle;
 
-use support::fake_discord::{BOT_TOKEN, FakeDiscord, Hidden, OWNER};
-use support::fake_server::{BOT_ID, SERVER};
+use support::connect_bot::connect_bot;
+use support::fake_discord::{FakeDiscord, Hidden};
+use support::fake_server::BOT_ID;
 use support::play_good_agent::play_good_agent;
 use support::until::until;
 use support::work_office::WorkOffice;
@@ -22,19 +20,6 @@ const QUESTION: &str = "Should a wish without a title be kept?";
 
 fn office() -> WorkOffice {
     WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()))
-}
-
-fn connect(office: &WorkOffice, discord: &FakeDiscord) -> JoinHandle<()> {
-    let settings = DiscordSettings {
-        owner_id: OWNER.to_owned(),
-        server_id: SERVER.to_owned(),
-        coordinator_token: BOT_TOKEN.to_owned(),
-    };
-    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
-    let work = office.state.work.clone();
-    work.tools.chat.join_discord();
-
-    tokio::spawn(async move { bot.run(&work).await })
 }
 
 fn say(office: &WorkOffice, message: TalkMessage) {
@@ -90,7 +75,7 @@ async fn settle() {
 async fn shows_each_word_once_under_its_speakers_name() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let first = office.ask_for("add a wish list");
     ask(&office, first);
     say(&office, TalkMessage::new(first, Speaker::Reviewer, "Keep it."));
@@ -109,7 +94,7 @@ async fn shows_each_word_once_under_its_speakers_name() {
         let tasks = server
             .channels
             .iter()
-            .find(|channel| channel["name"] == "tasks")
+            .find(|channel| channel["name"] == "shop")
             .unwrap();
         assert_eq!(server.threads[0]["parent_id"], tasks["id"]);
         let role = server.roles.iter().find(|role| role["name"] == "Reviewer").unwrap();
@@ -127,7 +112,7 @@ async fn shows_each_word_once_under_its_speakers_name() {
         assert_eq!(message["flags"], 4100, "no sound and no previews");
     }
     assert_eq!(office.thread(first).len(), 2, "nothing comes back as an echo");
-    assert!(discord.sent().is_empty(), "the owner gets no direct message");
+    assert!(discord.sent_directly().is_empty(), "the owner gets no direct message");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -136,7 +121,7 @@ async fn repeats_nothing_when_answers_get_lost_or_the_office_restarts() {
     let discord = FakeDiscord::start().await;
     let feature = office.ask_for("add a wish list");
     say(&office, TalkMessage::new(feature, Speaker::Builder, "One."));
-    let bots = connect(&office, &discord);
+    let bots = connect_bot(&office, &discord);
     let id = thread(&discord).await;
     wait_for_words(&discord, &id, 1).await;
 
@@ -150,23 +135,25 @@ async fn repeats_nothing_when_answers_get_lost_or_the_office_restarts() {
     say(&office, TalkMessage::new(feature, Speaker::Builder, "Three."));
     say(&office, TalkMessage::new(other, Speaker::Builder, "Another."));
     discord.lose_answers(false);
-    let bots = connect(&office, &discord);
+    let bots = connect_bot(&office, &discord);
     until("the other thread is there", || discord.server().threads.len() == 2).await;
     settle().await;
 
     let texts: Vec<_> = discord.words_in(&id).into_iter().map(|(_, text)| text).collect();
     assert_eq!(texts, ["One.", "Two.", "Three."]);
 
+    let last = office.ask_for("add coupons");
+    until("the third task is shown", || discord.sent_in("shop").len() == 3).await;
+    settle().await;
     bots.abort();
     discord.lose_answers(true);
-    let last = office.ask_for("add coupons");
     say(&office, TalkMessage::new(last, Speaker::Builder, "Here."));
-    let bots = connect(&office, &discord);
+    let bots = connect_bot(&office, &discord);
     until("a third thread is made", || discord.server().threads.len() == 3).await;
     settle().await;
     bots.abort();
     discord.lose_answers(false);
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let third = discord.server().threads[2]["id"].as_str().unwrap().to_owned();
     wait_for_words(&discord, &third, 1).await;
     settle().await;
@@ -177,7 +164,7 @@ async fn repeats_nothing_when_answers_get_lost_or_the_office_restarts() {
 async fn goes_on_when_the_owner_deletes_a_thread_or_the_webhook() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let first = office.ask_for("add a wish list");
     say(&office, TalkMessage::new(first, Speaker::Builder, "One."));
     let id = thread(&discord).await;
@@ -204,7 +191,7 @@ async fn goes_on_when_the_owner_deletes_a_thread_or_the_webhook() {
 async fn takes_the_owners_word_in_a_thread_as_the_last_one() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let feature = office.ask_for("add a wish list");
     office.work_until(|office| !office.tasks().is_empty()).await;
     let asked = ask(&office, feature);
@@ -243,7 +230,7 @@ async fn takes_the_owners_word_in_a_thread_as_the_last_one() {
 async fn hands_a_word_to_whom_it_is_said() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let feature = office.ask_for("add a wish list");
     say(&office, TalkMessage::new(feature, Speaker::Builder, "I start."));
     let id = thread(&discord).await;
@@ -286,7 +273,7 @@ async fn hands_a_word_to_whom_it_is_said() {
 async fn reads_words_the_gateway_hides_and_says_when_it_cannot() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     let feature = office.ask_for("add a wish list");
     say(&office, TalkMessage::new(feature, Speaker::Builder, "I start."));
     let id = thread(&discord).await;
@@ -311,7 +298,7 @@ async fn reads_words_the_gateway_hides_and_says_when_it_cannot() {
 async fn catches_up_with_what_was_written_while_it_was_away() {
     let office = office();
     let discord = FakeDiscord::start().await;
-    let bots = connect(&office, &discord);
+    let bots = connect_bot(&office, &discord);
     let feature = office.ask_for("add a wish list");
     say(&office, TalkMessage::new(feature, Speaker::Builder, "I start."));
     let id = thread(&discord).await;
@@ -322,7 +309,7 @@ async fn catches_up_with_what_was_written_while_it_was_away() {
 
     discord.write_in_thread(&id, "written meanwhile", json!({}));
     discord.write_in_thread(&id, "somebody else's", json!({ "author": { "id": "43" } }));
-    connect(&office, &discord);
+    connect_bot(&office, &discord);
     until("it is heard", || is_heard(&office, feature, "written meanwhile")).await;
     settle().await;
 

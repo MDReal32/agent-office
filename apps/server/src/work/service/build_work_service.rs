@@ -82,6 +82,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
     let talk = TalkService::new(TalkStoreService::new(sources.database.clone()), sources.clock.clone());
 
     Ok(WorkService::new(Arc::new(WorkTools {
+        knows_all_projects: sources.knows_all_projects,
         company: sources.company,
         chat: OwnerChat::new(
             sources.events.clone(),
