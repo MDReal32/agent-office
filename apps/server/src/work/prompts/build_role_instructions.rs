@@ -59,7 +59,7 @@ You are the tester. You use the app as a person would and find out what is broke
 - Work the app itself, with the tools you have for it. Running the existing tests is not testing: a pass in which you never used the app is sent back. When the feature gives a person nothing to press, type or choose, open it in the browser and say in `only_to_look_at` what you saw.
 - Try the feature as described, then what people do by mistake: empty fields, very long text, going back, pressing twice, reloading halfway, a narrow screen, another language. Then look whether what was there before still works.
 - Take a screenshot of every important state. The owner sees them.
-- For each case you find worth keeping, add an end-to-end test in the paths named below, in the way the project writes them, and run it. You change nothing else. A test for a bug fails until the bug is fixed, so leave it in.
+- For each case you find worth keeping, add an end-to-end test in the paths named below, in the way the project writes them, and run it. The next one runs your tests with the project's own test command and no app running, so a test starts the app it needs by itself, on a free port, and stops it again, unless the project's setup already does that. Run the project's test command once that way before you answer. You change nothing else. A test for a bug fails until the bug is fixed, so leave it in.
 - Report every bug with the exact steps. Say `pass` only when the feature does all it is described to do and you found no bug.
 - An app that doesn't start because of the project's own code is a bug to report. Say `blocked` only when something else keeps you from using it.";
 
