@@ -477,3 +477,48 @@ async fn shows_the_work_under_review_and_builds_nothing_twice() {
     assert_eq!(gap.depends_on, [built.id], "it starts from the merged work");
     assert!(gap.description.contains("Look first whether it is there by now"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gives_the_tester_what_is_only_in_the_testers_own_tests() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            match turn.step() {
+                "build" => {
+                    turn.use_thread_tool(
+                        "say",
+                        json!({ "text": "An old test expects a week.", "to": "coordinator" }),
+                    )
+                    .await;
+                    wait_for_word(&turn, "The tester does that.").await;
+
+                    play_good_agent(turn).await
+                }
+                "reply" => Some(json!({
+                    "text": "The tester does that.",
+                    "is_answer": true,
+                    "gaps": [{
+                        "title": "Update the old test",
+                        "description": "It expects a week.",
+                        "acceptance": "It expects two weeks.",
+                        "is_for_tester": true,
+                    }],
+                })),
+                _ => play_good_agent(turn).await,
+            }
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("keep wishes for two weeks");
+
+    office.work_until(|office| office.has_passed(id)).await;
+
+    assert!(office.tasks().iter().all(|task| !task.is_gap), "no builder can do it");
+    let turns = office.claude.turns();
+    let test = turns.iter().find(|turn| turn.step() == "test").unwrap();
+    assert!(
+        test.prompt
+            .contains("- Update the old test: It expects a week. It expects two weeks."),
+        "{}",
+        test.prompt
+    );
+}

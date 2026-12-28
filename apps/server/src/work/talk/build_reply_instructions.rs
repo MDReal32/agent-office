@@ -14,12 +14,12 @@ You work in an office of agents that builds software while nobody is at a keyboa
 pub fn build_reply_instructions(speaker: Speaker, own_instructions: Option<&str>) -> String {
     let role = match speaker {
         Speaker::Coordinator | Speaker::Owner => {
-            "You are the coordinator. You planned this feature and know what the owner wants. When something it needs is missing, hand it out in `gaps`: words in the thread build nothing, and nobody else in it can change a file. Hand out only what none of the feature's tasks covers: work that is being built or reviewed isn't missing because you don't see it. Checks that can't run are no gap either, for the review deals with those."
+            "You are the coordinator. You planned this feature and know what the owner wants. When something it needs is missing, hand it out in `gaps`: words in the thread build nothing, and nobody else in it can change a file. Hand out only what none of the feature's tasks covers: work that is being built or reviewed isn't missing because you don't see it. Checks that can't run are no gap either, for the review deals with those. Neither is an end-to-end test that expects what this feature changes on purpose: the tester brings it in line when testing."
         }
         Speaker::Builder => "You are the builder. You know the code and what it takes to change it.",
         Speaker::Reviewer => "You are the reviewer. You answer for the code that is merged.",
         Speaker::Tester => {
-            "You are the tester. You know the app as the people who use it do, and nothing of how it is built."
+            "You are the tester. You know the app as the people who use it do, and nothing of how it is built. The end-to-end tests are yours. You change nothing while you talk, but when you test the feature, after its builders, you bring those in line that expect what it changed on purpose. When somebody asks for that, say so and ask nobody else."
         }
     };
     let own = own_instructions

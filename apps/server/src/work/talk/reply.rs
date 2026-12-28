@@ -50,7 +50,7 @@ impl Reply {
                 "type": "array",
                 "maxItems": GAP_LIMIT,
                 "items": Gap::schema(),
-                "description": "What this feature must still get to do what the owner asked for, once you made sure of it. A builder gets each as a task before the feature is released. Leave out what is among its tasks already, what nobody asked for and what is only a matter of taste."
+                "description": "What this feature must still get to do what the owner asked for, once you made sure of it. A builder, or the tester for its own tests, gets each before the feature is released. Leave out what is among its tasks already, what nobody asked for and what is only a matter of taste."
             });
         }
 

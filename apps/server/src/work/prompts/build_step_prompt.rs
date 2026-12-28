@@ -135,6 +135,10 @@ fn test_parts(brief: &StepBrief<'_>) -> Vec<String> {
     parts.extend(how);
     parts.push(section("What it does", &brief.feature.description));
     parts.extend(list(
+        "Your colleagues found this in your tests. Put right what still is so",
+        &brief.task.acceptance,
+    ));
+    parts.extend(list(
         "Nobody has checked these yet. Try what you can, and name the rest in `not_verified`",
         &brief.feature.unchecked,
     ));
