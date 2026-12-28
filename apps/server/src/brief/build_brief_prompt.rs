@@ -1,4 +1,5 @@
 use super::company_brief::CompanyBrief;
+use super::constants::OFFICE_ASSUMPTIONS;
 use super::project_history::ProjectHistory;
 use super::research_finding::ResearchFinding;
 use crate::company::company_facts::CompanyFacts;
@@ -15,7 +16,7 @@ pub fn build_brief_prompt(
 ) -> Result<String, serde_json::Error> {
     let mut parts = vec![
         task.to_owned(),
-        format!("What the office could tell by itself: {}", describe_company(company)),
+        format!("{OFFICE_ASSUMPTIONS} {}", describe_company(company)),
     ];
     for (tag, name, text) in [
         ("repository", "The repository on GitHub", &history.repository),

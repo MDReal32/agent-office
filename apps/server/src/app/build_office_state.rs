@@ -108,7 +108,14 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         last_reading: tokio::sync::Mutex::default(),
         last_event: std::sync::Mutex::default(),
     });
-    let brief_places = list_brief_places(&home, &workspace_root, &company);
+    let brief_places = list_brief_places(
+        &home,
+        &sources.config,
+        &workspace_root,
+        &company,
+        sources.time_zone.as_deref(),
+    )
+    .map_err(OfficeStateError::Company)?;
     let drafter = Arc::new(AgentDrafterService {
         workspace_root: workspace_root.clone(),
         brief_root: match brief_places.as_slice() {

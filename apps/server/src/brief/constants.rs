@@ -53,6 +53,9 @@ pub const ISSUE_ARGUMENTS: [&str; 8] = [
     "number,title,labels",
 ];
 
+/// Heads what the office works out about the company, mostly from where its computer stands.
+pub const OFFICE_ASSUMPTIONS: &str = "What the office goes by until somebody says otherwise. It comes from where the office's computer stands, except for what `company` in the repository's `.claude/office/office.yml` says. So it tells where the people who build the product are, and nothing about the product's customers, their language or its prices: write those as a guess unless the repository, the research or a founder says them.";
+
 pub const BRIEF_READING_TASK: &str = "You prepare a company brief: what everyone who works for this company must know to do work that fits it, from the product to the money.
 In this step, read the workspace and decide what has to be looked up outside it. Read its CLAUDE.md, README, docs and past decisions, its product texts, prices, plans, legal pages, emails and translations, its data model, its integrations and its settings files. Never open a file that holds secrets.
 Then list the topics somebody without access to this workspace should look up on the web: the company's own website and what it says, what customers write about it, its competitors and their prices, how large its market is and what is changing there, the laws, taxes and data rules for what it does in the countries it serves, and what customers there expect of such a product.

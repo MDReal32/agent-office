@@ -165,6 +165,8 @@ changes: null
 
 An answer can be typed on the page or into the file, and the next study writes the brief with it and asks no more. A study keeps what a person added or changed, and when the file changes while it runs, it writes nothing and says so.
 
+In a home each repository's `company` section says whose brief it is. What it leaves out is the home's, unless it names a country of its own, and its name defaults to the repository's. A study writes what the office only assumed from its computer's time zone as a guess.
+
 With several repositories the page has a picker for the one it shows, and the superadmin can have all of them studied, or those without a brief. Studies run one after another. One asked for by itself starts even when the plan's usage lets no new work start; many at once wait for that, and a failed one doesn't stop the next. A restart goes on with those that weren't finished, and a brief can be changed by hand while its study waits.
 
 A study's sessions don't open files that commonly hold secrets: `.env` files, `*.pem`, `*.key`, the office's database and `.git`. A secret kept anywhere else in the workspace can be read by it, as by any agent.
