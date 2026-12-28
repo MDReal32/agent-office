@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use agent_office::settings::discord_settings::DiscordSettings;
 use agent_office::work::discord::coordinator_bot::CoordinatorBot;
-use agent_office::work::discord::manager_bot::ManagerBot;
 use agent_office::work::ideas::idea::Idea;
 use agent_office::work::ideas::idea_state::IdeaState;
 use agent_office::work::talk::speaker::Speaker;
@@ -13,7 +12,7 @@ use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
-use support::fake_discord::{BOT_TOKEN, FakeDiscord, MANAGER_TOKEN, OWNER};
+use support::fake_discord::{BOT_TOKEN, FakeDiscord, OWNER};
 use support::fake_server::SERVER;
 use support::play_good_agent::play_good_agent;
 use support::until::until;
@@ -46,16 +45,12 @@ fn connect(office: &WorkOffice, discord: &FakeDiscord) -> JoinHandle<()> {
         owner_id: OWNER.to_owned(),
         server_id: SERVER.to_owned(),
         coordinator_token: BOT_TOKEN.to_owned(),
-        manager_token: MANAGER_TOKEN.to_owned(),
     };
-    let manager = ManagerBot::new(reqwest::Client::new(), &discord.address, &settings);
-    let coordinator = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
+    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
     let work = office.state.work.clone();
     work.tools.chat.join_discord();
 
-    tokio::spawn(async move {
-        tokio::join!(manager.run(&work), coordinator.run(&work));
-    })
+    tokio::spawn(async move { bot.run(&work).await })
 }
 
 fn propose(office: &WorkOffice, title: &str, text: &str) -> i64 {

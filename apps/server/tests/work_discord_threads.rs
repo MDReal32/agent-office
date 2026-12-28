@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use agent_office::settings::discord_settings::DiscordSettings;
 use agent_office::work::discord::coordinator_bot::CoordinatorBot;
-use agent_office::work::discord::manager_bot::ManagerBot;
 use agent_office::work::talk::question::Question;
 use agent_office::work::talk::speaker::Speaker;
 use agent_office::work::talk::talk_message::TalkMessage;
@@ -13,8 +12,8 @@ use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
-use support::fake_discord::{BOT_TOKEN, FakeDiscord, Hidden, MANAGER_TOKEN, OWNER};
-use support::fake_server::{COORDINATOR_ID, SERVER};
+use support::fake_discord::{BOT_TOKEN, FakeDiscord, Hidden, OWNER};
+use support::fake_server::{BOT_ID, SERVER};
 use support::play_good_agent::play_good_agent;
 use support::until::until;
 use support::work_office::WorkOffice;
@@ -30,16 +29,12 @@ fn connect(office: &WorkOffice, discord: &FakeDiscord) -> JoinHandle<()> {
         owner_id: OWNER.to_owned(),
         server_id: SERVER.to_owned(),
         coordinator_token: BOT_TOKEN.to_owned(),
-        manager_token: MANAGER_TOKEN.to_owned(),
     };
-    let manager = ManagerBot::new(reqwest::Client::new(), &discord.address, &settings);
-    let coordinator = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
+    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
     let work = office.state.work.clone();
     work.tools.chat.join_discord();
 
-    tokio::spawn(async move {
-        tokio::join!(manager.run(&work), coordinator.run(&work));
-    })
+    tokio::spawn(async move { bot.run(&work).await })
 }
 
 fn say(office: &WorkOffice, message: TalkMessage) {
@@ -282,8 +277,8 @@ async fn hands_a_word_to_whom_it_is_said() {
         ["In the thread of #1 “add a wish list”: make it the first one"]
     );
     assert!(due("make it the first one").is_none());
-    let mention = json!({ "mentions": [{ "id": COORDINATOR_ID, "bot": true }] });
-    discord.write_in_thread(&id, &format!("<@{COORDINATOR_ID}> is it far?"), mention);
+    let mention = json!({ "mentions": [{ "id": BOT_ID, "bot": true }] });
+    discord.write_in_thread(&id, &format!("<@{BOT_ID}> is it far?"), mention);
     until("the coordinator gets that too", || incoming(&office).len() == 2).await;
 }
 

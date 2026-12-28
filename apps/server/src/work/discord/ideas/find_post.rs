@@ -22,7 +22,7 @@ pub async fn find_post(
         return Ok(idea.post_id.clone());
     }
     let title = idea.title.split_whitespace().collect::<Vec<_>>().join(" ");
-    let name: String = api.hide_tokens(&title).chars().take(THREAD_NAME_LIMIT).collect();
+    let name: String = api.hide_token(&title).chars().take(THREAD_NAME_LIMIT).collect();
     let made = if idea.is_posting {
         find_made_post(tools, api, forum_id, &name).await?
     } else {
@@ -51,7 +51,7 @@ async fn make_post(api: &DiscordApi, forum_id: &str, name: &str, text: &str) -> 
         "name": name,
         "auto_archive_duration": THREAD_REST,
         "message": {
-            "content": api.hide_tokens(text),
+            "content": api.hide_token(text),
             "allowed_mentions": { "parse": [] },
             "flags": SUPPRESS_EMBEDS | SUPPRESS_NOTIFICATIONS
         }

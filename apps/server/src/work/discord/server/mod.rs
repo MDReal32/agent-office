@@ -1,4 +1,4 @@
-//! The manager's silent work: the channels, roles and webhook the office needs in the owner's server.
+//! What the bot does without a word: the channels, roles and webhook the office needs in the owner's server.
 
 pub mod channel_wish;
 pub mod check_permissions;

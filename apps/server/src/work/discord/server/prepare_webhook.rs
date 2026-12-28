@@ -6,7 +6,7 @@ use crate::work::discord::discord_client::DiscordClient;
 use crate::work::discord::read_text::read_text;
 use crate::work::discord::send_error::SendError;
 
-/// The manager's own webhook in the channel, or a new one. Its token is read from Discord each time
+/// The bot's own webhook in the channel, or a new one. Its token is read from Discord each time
 /// and kept nowhere.
 pub async fn prepare_webhook(client: &DiscordClient, channel_id: &str) -> Result<Webhook, SendError> {
     let me = read_text(&client.get("/users/@me").await?, "id")?;

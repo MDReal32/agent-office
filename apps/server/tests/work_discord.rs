@@ -22,7 +22,7 @@ use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 
-use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, MANAGER_TOKEN, OWNER, PICTURE};
+use support::fake_discord::{BOT_TOKEN, DIRECT_CHANNEL, FakeDiscord, OWNER, PICTURE};
 use support::fake_server::SERVER;
 use support::play_good_agent::play_good_agent;
 use support::scripted_claude::Script;
@@ -38,7 +38,6 @@ fn settings() -> DiscordSettings {
         owner_id: OWNER.to_owned(),
         server_id: SERVER.to_owned(),
         coordinator_token: BOT_TOKEN.to_owned(),
-        manager_token: MANAGER_TOKEN.to_owned(),
     }
 }
 

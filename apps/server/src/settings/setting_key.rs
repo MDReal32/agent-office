@@ -10,11 +10,10 @@ pub enum SettingKey {
     DiscordOwnerId,
     DiscordServerId,
     DiscordCoordinatorToken,
-    DiscordManagerToken,
 }
 
 impl SettingKey {
-    pub const ALL: [SettingKey; 10] = [
+    pub const ALL: [SettingKey; 9] = [
         SettingKey::OfficeUrl,
         SettingKey::GithubHost,
         SettingKey::GithubClientId,
@@ -24,14 +23,12 @@ impl SettingKey {
         SettingKey::DiscordOwnerId,
         SettingKey::DiscordServerId,
         SettingKey::DiscordCoordinatorToken,
-        SettingKey::DiscordManagerToken,
     ];
 
-    pub const DISCORD: [SettingKey; 4] = [
+    pub const DISCORD: [SettingKey; 3] = [
         SettingKey::DiscordOwnerId,
         SettingKey::DiscordServerId,
         SettingKey::DiscordCoordinatorToken,
-        SettingKey::DiscordManagerToken,
     ];
 
     pub fn name(self) -> &'static str {
@@ -45,7 +42,6 @@ impl SettingKey {
             SettingKey::DiscordOwnerId => "discord_owner_id",
             SettingKey::DiscordServerId => "discord_server_id",
             SettingKey::DiscordCoordinatorToken => "discord_coordinator_token",
-            SettingKey::DiscordManagerToken => "discord_manager_token",
         }
     }
 
@@ -61,8 +57,7 @@ impl SettingKey {
             SettingKey::ClaudeCredential
             | SettingKey::DiscordOwnerId
             | SettingKey::DiscordServerId
-            | SettingKey::DiscordCoordinatorToken
-            | SettingKey::DiscordManagerToken => None,
+            | SettingKey::DiscordCoordinatorToken => None,
             SettingKey::ClaudeToken => Some("AGENT_OFFICE_CLAUDE_TOKEN"),
         }
     }
@@ -79,7 +74,6 @@ impl SettingKey {
             SettingKey::DiscordOwnerId => "discordOwnerId",
             SettingKey::DiscordServerId => "discordServerId",
             SettingKey::DiscordCoordinatorToken => "discordCoordinatorToken",
-            SettingKey::DiscordManagerToken => "discordManagerToken",
         }
     }
 }

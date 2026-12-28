@@ -19,7 +19,7 @@ use agent_office::workspace::load_office_config::load_office_config;
 use agent_office::workspace::office_info::OfficeInfo;
 use serde_json::{Value, json};
 use support::copy_test_workspace::copy_test_workspace;
-use support::fake_discord::{BOT_TOKEN, FakeDiscord, MANAGER_TOKEN};
+use support::fake_discord::{BOT_TOKEN, FakeDiscord};
 use support::fake_server::SERVER;
 use support::scripted_prompter::ScriptedPrompter;
 use support::serve_github_check::serve_github_check;
@@ -483,35 +483,23 @@ async fn says_what_to_run_when_the_install_fails() {
 }
 
 #[tokio::test]
-async fn saves_two_discord_bots_once_discord_accepts_them_and_forgets_them_again() {
+async fn saves_the_discord_bot_once_discord_accepts_it_and_forgets_it_again() {
     let workspace = create_workspace();
     set_up(workspace.path(), &FIRST_ANSWERS).await.1.unwrap();
     let discord = FakeDiscord::start().await;
-    discord.server().lacks_manager = true;
+    discord.server().lacks_bot = true;
     let answers = |last: &[&'static str]| [&[""; 7][..], last].concat();
     let environment = [("DISCORD_BOT_TOKEN", "the workspace's own"), ("DISCORD_OWNER_ID", "99")];
 
-    let first = answers(&[
-        "With two bots",
-        "me",
-        "42",
-        SERVER,
-        "wrong",
-        MANAGER_TOKEN,
-        "",
-        "",
-        BOT_TOKEN,
-        BOT_TOKEN,
-    ]);
+    let first = answers(&["With a bot", "me", "42", SERVER, "wrong"]);
     let (prompter, ended) = set_up_with(&discord.address, workspace.path(), checkout(), &first, &environment).await;
     assert!(matches!(ended, Err(SetupError::Stopped)));
     assert!(prompter.has_said("Give the id, a long number."));
-    assert!(prompter.has_said("Discord doesn't know the coordinator's token."));
-    assert!(prompter.has_said("Both tokens belong to the same bot"));
+    assert!(prompter.has_said("Discord doesn't know the bot's token."));
 
-    let second = answers(&["With two bots", "42", SERVER, BOT_TOKEN, MANAGER_TOKEN]);
+    let second = answers(&["With a bot", "42", SERVER, BOT_TOKEN]);
     let (prompter, _) = set_up_with(&discord.address, workspace.path(), checkout(), &second, &environment).await;
-    assert!(prompter.has_said("The manager isn't in that server. Let it in, then try again: https://discord.com/oauth2/authorize?client_id=102&scope=bot&permissions="));
+    assert!(prompter.has_said("The bot isn't in that server. Let it in, then try again: https://discord.com/oauth2/authorize?client_id=101&scope=bot&permissions="));
     assert_eq!(
         read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME))
             .unwrap()
@@ -519,13 +507,13 @@ async fn saves_two_discord_bots_once_discord_accepts_them_and_forgets_them_again
         None
     );
 
-    discord.server().lacks_manager = false;
+    discord.server().lacks_bot = false;
     let (_, ended) = set_up_with(&discord.address, workspace.path(), checkout(), &second, &environment).await;
     ended.unwrap();
     let saved = read_workspace_settings(&workspace.path().join(DATABASE_FILE_NAME)).unwrap();
     assert_eq!(
         SettingKey::DISCORD.map(|key| saved[&key].as_str()),
-        ["42", SERVER, BOT_TOKEN, MANAGER_TOKEN]
+        ["42", SERVER, BOT_TOKEN]
     );
 
     set_up(workspace.path(), &answers(&["Without"])).await.1.unwrap();

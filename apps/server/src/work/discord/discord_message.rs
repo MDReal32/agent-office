@@ -64,7 +64,6 @@ mod tests {
             owner_id: "42".to_owned(),
             server_id: "7".to_owned(),
             coordinator_token: "the-token".to_owned(),
-            manager_token: "the-other-token".to_owned(),
         };
         let mut message = json!({
             "id": "100", "channel_id": "5", "author": { "id": "42" }, "content": "status", "type": 0

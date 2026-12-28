@@ -5,11 +5,10 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
-use super::fake_discord::{FakeDiscord, MANAGER_TOKEN, unknown_channel};
+use super::fake_discord::{FakeDiscord, unknown_channel};
 
 pub const SERVER: &str = "7";
-pub const COORDINATOR_ID: &str = "101";
-pub const MANAGER_ID: &str = "102";
+pub const BOT_ID: &str = "101";
 
 /// The owner's Discord server, with what is in it.
 #[derive(Debug, Default)]
@@ -22,8 +21,8 @@ pub struct FakeServer {
     pub changes: usize,
     /// Whether it refuses to make a role, as when something breaks in the middle.
     pub refuses_roles: bool,
-    /// Whether the manager was let in.
-    pub lacks_manager: bool,
+    /// Whether the bot was left out.
+    pub lacks_bot: bool,
 }
 
 impl FakeServer {
@@ -76,10 +75,6 @@ pub fn server_routes() -> Router<FakeDiscord> {
         .route("/channels/{id}/webhooks", get(list_webhooks).post(make_webhook))
 }
 
-fn is_manager(headers: &HeaderMap) -> bool {
-    headers["authorization"] == format!("Bot {MANAGER_TOKEN}")
-}
-
 fn answer(discord: &FakeDiscord, headers: &HeaderMap, work: impl FnOnce(&mut FakeServer) -> Response) -> Response {
     if let Some(refusal) = discord.refuse(headers) {
         return refusal;
@@ -93,13 +88,7 @@ fn forbid() -> Response {
 }
 
 async fn tell_bot(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
-    let id = if is_manager(&headers) {
-        MANAGER_ID
-    } else {
-        COORDINATOR_ID
-    };
-
-    answer(&discord, &headers, |_| Json(json!({ "id": id })).into_response())
+    answer(&discord, &headers, |_| Json(json!({ "id": BOT_ID })).into_response())
 }
 
 async fn list_servers(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
@@ -110,7 +99,7 @@ async fn list_servers(State(discord): State<FakeDiscord>, headers: HeaderMap) ->
 
 async fn tell_server(State(discord): State<FakeDiscord>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     answer(&discord, &headers, |server| {
-        if id != SERVER || (server.lacks_manager && is_manager(&headers)) {
+        if id != SERVER || server.lacks_bot {
             return forbid();
         }
         Json(json!({ "id": id })).into_response()
@@ -159,17 +148,15 @@ async fn make_thread(
     let loses_answers = discord.has_lost_answers();
     let thread_id = discord.next_id();
     if parent["type"] == 15 {
-        assert!(!is_manager(&headers), "only the coordinator posts ideas");
         let message = body["message"].take();
         let changes = json!({
             "id": thread_id,
-            "author": { "id": COORDINATOR_ID, "bot": true, "username": "Coordinator" },
+            "author": { "id": BOT_ID, "bot": true, "username": "Coordinator" },
             "allowed_mentions": message["allowed_mentions"],
             "flags": message["flags"]
         });
         discord.write_in_thread(&thread_id, message["content"].as_str().unwrap(), changes);
     } else {
-        assert!(is_manager(&headers), "only the manager makes threads");
         assert_eq!(body["type"], 11);
     }
     answer(&discord, &headers, |server| {
@@ -184,7 +171,6 @@ async fn make_thread(
 }
 
 async fn make_channel(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(mut body): Json<Value>) -> Response {
-    assert!(is_manager(&headers), "only the manager makes channels");
     answer(&discord, &headers, |server| {
         server.changes += 1;
         body["id"] = json!(format!("70{}", server.changes));
@@ -194,7 +180,6 @@ async fn make_channel(State(discord): State<FakeDiscord>, headers: HeaderMap, Js
 }
 
 async fn make_role(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(mut body): Json<Value>) -> Response {
-    assert!(is_manager(&headers), "only the manager makes roles");
     answer(&discord, &headers, |server| {
         if server.refuses_roles {
             return StatusCode::BAD_GATEWAY.into_response();
@@ -207,12 +192,11 @@ async fn make_role(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(
 }
 
 async fn make_webhook(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(mut body): Json<Value>) -> Response {
-    assert!(is_manager(&headers), "only the manager makes webhooks");
     answer(&discord, &headers, |server| {
         server.changes += 1;
         body["id"] = json!(format!("90{}", server.changes));
         body["token"] = json!("the-webhook-token");
-        body["user"] = json!({ "id": MANAGER_ID });
+        body["user"] = json!({ "id": BOT_ID });
         server.webhooks.push(body.clone());
         Json(body).into_response()
     })

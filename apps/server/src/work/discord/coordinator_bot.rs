@@ -7,14 +7,18 @@ use super::discord_link::DiscordLink;
 use super::ideas::idea_board::IdeaBoard;
 use super::repeat_sending::repeat_sending;
 use super::send_notes::send_notes;
+use super::server::keep_server::keep_server;
 use super::show_typing::show_typing;
 use super::stay_connected::stay_connected;
 use super::threads::hear_words::hear_words;
+use super::threads::show_threads::show_threads;
 use crate::settings::discord_settings::DiscordSettings;
+use crate::work::flow::work_tools::WorkTools;
 use crate::work::service::work_service::WorkService;
 
-/// The bot through which the owner and the office talk in direct messages, and nobody else does. It also
-/// reads what the owner writes in the tasks' threads, and shows the ideas.
+/// The office's only bot, through which the owner and the office talk in direct messages, and nobody else
+/// does. It also keeps the owner's server as the office needs it, shows the agents' threads and the ideas
+/// there, and reads what the owner writes in them.
 #[derive(Debug)]
 pub struct CoordinatorBot {
     api: DiscordApi,
@@ -52,7 +56,14 @@ impl CoordinatorBot {
             }),
             repeat_sending("the ideas in Discord", &work.tools.ideas.changed, || {
                 self.board.show(&work.tools, &self.api).boxed()
-            })
+            }),
+            self.tend_server(&work.tools)
         );
+    }
+
+    async fn tend_server(&self, tools: &WorkTools) {
+        let places = keep_server(tools, &self.api.client, &self.api.settings.server_id).await;
+
+        show_threads(tools, &self.api.client, &places).await;
     }
 }

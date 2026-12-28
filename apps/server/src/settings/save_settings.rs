@@ -4,6 +4,9 @@ use super::saved_settings::SavedSettings;
 use super::setting_key::SettingKey;
 use crate::database::run_in_transaction::run_in_transaction;
 
+/// Setup once saved a second Discord bot's token, which nothing reads any more.
+const SECOND_BOT_TOKEN: &str = "discord_manager_token";
+
 /// Replaces every saved setting with `settings`: a setting it leaves out is removed.
 pub fn save_settings(connection: &mut Connection, settings: &SavedSettings) -> rusqlite::Result<()> {
     run_in_transaction(connection, |transaction| {
@@ -20,6 +23,8 @@ pub fn save_settings(connection: &mut Connection, settings: &SavedSettings) -> r
                 }
             }
         }
+        transaction.execute("DELETE FROM settings WHERE name = ?1", [SECOND_BOT_TOKEN])?;
+
         Ok(())
     })
 }
@@ -28,7 +33,7 @@ pub fn save_settings(connection: &mut Connection, settings: &SavedSettings) -> r
 mod tests {
     use rusqlite::Connection;
 
-    use super::save_settings;
+    use super::{SECOND_BOT_TOKEN, save_settings};
     use crate::database::migrate_database::migrate_database;
     use crate::settings::read_saved_settings::read_saved_settings;
     use crate::settings::saved_settings::SavedSettings;
@@ -42,6 +47,24 @@ mod tests {
 
     fn saved(pairs: &[(SettingKey, &str)]) -> SavedSettings {
         pairs.iter().map(|(key, value)| (*key, (*value).to_owned())).collect()
+    }
+
+    #[test]
+    fn forgets_the_second_bots_token() {
+        let mut connection = open_test_database();
+        connection
+            .execute(
+                "INSERT INTO settings (name, value) VALUES (?1, 'old')",
+                [SECOND_BOT_TOKEN],
+            )
+            .unwrap();
+
+        save_settings(&mut connection, &saved(&[])).unwrap();
+
+        let left: i64 = connection
+            .query_row("SELECT count(*) FROM settings", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(left, 0);
     }
 
     #[test]

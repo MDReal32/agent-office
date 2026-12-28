@@ -29,7 +29,7 @@ None: alpha doesn't exist for this project, and the new part shows itself in Dis
 
 ## What was tried
 
-- **On a real Discord server:** both bots connected, and made the channels and roles. A direct message got one answer and appeared once in the office; a message and a picture from the office appeared in Discord. An idea was rejected with its button, and its post was tagged and closed. A second start made nothing twice.
+- **On a real Discord server, with the two bots there were then:** both connected, and made the channels and roles. A direct message got one answer and appeared once in the office; a message and a picture from the office appeared in Discord. An idea was rejected with its button, and its post was tagged and closed. A second start made nothing twice.
 - **With real agents, on the smaller model:** three small features of a throwaway shop, each from one line to the release pull request without a person. GitHub was a stand-in. The first showed that agents took one refused command for a ban on all commands, so its tester needed three tries, and that a gap the agents agreed on in their thread was built by nobody. Both were put right, and the next two features passed at the first try, in about two minutes each. The coordinator understood plain sentences, split a line into two features, and kept its one message up to date.
 - **With real agents in a copy of a real project:** one small feature, planned, built and merged in about eight minutes. It showed that agents couldn't install packages, that a reviewer approved what it couldn't check, and that colleagues who didn't see the finished branch ordered it a second time. All three were put right: installing was tried again in the same sandbox, the other two with scripted agents. The feature's test and release weren't reached.
 - **With scripted agents, real git and stand-ins for GitHub and Discord:** a feature from one line to its release pull request; pausing at 85 % also when the agent doesn't react; going on after the reset; a restart in the middle; a task that keeps failing; a builder who tries to change the tester's tests; strangers who write to the bot; Discord being away.
@@ -56,9 +56,9 @@ The reasons are in [the decisions](04-decisions.md). Those you may see different
 - Agents hand in ideas while they work; nobody asks them for some every day.
 - A project without alpha isn't released unless its settings allow it.
 - The coordinator replies in simple English, whichever language you write in.
-- The bots do without *Message Content Intent*: tag the coordinator in threads until you turn it on.
+- The bot does without *Message Content Intent*: tag the coordinator in threads until you turn it on.
 - When production is down, the office tells you, but starts nothing by itself.
 
 ## Parked, waiting for you
 
-[What is blocked](blocked.md) lists it: a git remote, new bot tokens, taking *Administrator* from both bots, and the office's own work in a real workspace.
+[What is blocked](blocked.md) lists it: a git remote, a new bot token, taking *Administrator* from the bot, and the office's own work in a real workspace.

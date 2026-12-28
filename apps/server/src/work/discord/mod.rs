@@ -20,8 +20,6 @@ pub mod gateway_session;
 pub mod ideas;
 pub mod link_state;
 pub mod list_threads_named;
-pub mod manager_bot;
-pub mod manager_listener;
 pub mod message_reference;
 pub mod note_seen;
 pub mod pictures;

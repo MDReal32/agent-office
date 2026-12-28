@@ -3,7 +3,7 @@ use super::check_permissions::check_permissions;
 use super::constants::{
     FORUM_CHANNEL, IDEAS_CHANNEL, IDEAS_TOPIC, SERVER_PLACES, TASKS_CHANNEL, TASKS_TOPIC, TEXT_CHANNEL,
 };
-use super::permissions::MANAGER_PERMISSIONS;
+use super::permissions::BOT_PERMISSIONS;
 use super::prepare_channel::prepare_channel;
 use super::prepare_idea_tags::prepare_idea_tags;
 use super::prepare_roles::prepare_roles;
@@ -21,7 +21,7 @@ pub async fn prepare_server(
     client: &DiscordClient,
     server_id: &str,
 ) -> Result<ServerPlaces, SendError> {
-    check_permissions("manager", client, server_id, &MANAGER_PERMISSIONS).await?;
+    check_permissions(client, server_id, &BOT_PERMISSIONS).await?;
     let store = &tools.store;
     let mut places = store
         .value::<ServerPlaces>(SERVER_PLACES)?

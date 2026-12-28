@@ -18,14 +18,16 @@ pub fn read_discord_settings(
             String::new()
         })
     });
-    let [coordinator_token, manager_token] = [SettingKey::DiscordCoordinatorToken, SettingKey::DiscordManagerToken]
-        .map(|key| {
-            let token = settings.get(&key).cloned().unwrap_or_default();
-            if token.is_empty() {
-                issues.push((key, "the office uses Discord, but this bot's token isn't saved"));
-            }
-            token
-        });
+    let coordinator_token = settings
+        .get(&SettingKey::DiscordCoordinatorToken)
+        .cloned()
+        .unwrap_or_default();
+    if coordinator_token.is_empty() {
+        issues.push((
+            SettingKey::DiscordCoordinatorToken,
+            "the office uses Discord, but its bot's token isn't saved",
+        ));
+    }
     if !issues.is_empty() {
         return Err(issues);
     }
@@ -34,7 +36,6 @@ pub fn read_discord_settings(
         owner_id,
         server_id,
         coordinator_token,
-        manager_token,
     }))
 }
 
@@ -51,7 +52,6 @@ mod tests {
 
         settings.insert(SettingKey::DiscordOwnerId, "42".to_owned());
         settings.insert(SettingKey::DiscordServerId, "a server".to_owned());
-        settings.insert(SettingKey::DiscordManagerToken, "manager".to_owned());
         let wrong: Vec<SettingKey> = read_discord_settings(&settings)
             .unwrap_err()
             .into_iter()

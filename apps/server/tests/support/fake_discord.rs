@@ -16,10 +16,9 @@ use tokio_tungstenite::accept_async;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 
-use super::fake_server::{COORDINATOR_ID, FakeServer, SERVER, server_routes};
+use super::fake_server::{BOT_ID, FakeServer, SERVER, server_routes};
 
 pub const BOT_TOKEN: &str = "the-bot-token";
-pub const MANAGER_TOKEN: &str = "the-manager-token";
 pub const OWNER: &str = "42";
 /// The picture behind every attached file whose name ends with `.png`.
 pub const PICTURE: &[u8] = b"\x89PNG\r\n\x1a\nthe pixels";
@@ -339,7 +338,7 @@ impl FakeDiscord {
             }
             2 => {
                 state.introductions.push(payload.clone());
-                if payload["d"]["token"] != BOT_TOKEN && payload["d"]["token"] != MANAGER_TOKEN {
+                if payload["d"]["token"] != BOT_TOKEN {
                     return Answer::Close(4004);
                 }
                 state.forgets_sessions = false;
@@ -370,11 +369,9 @@ impl FakeDiscord {
         if self.lock().is_down {
             return Some(StatusCode::SERVICE_UNAVAILABLE.into_response());
         }
-        let is_known = headers.get("authorization").is_some_and(|value| {
-            [BOT_TOKEN, MANAGER_TOKEN]
-                .map(|token| format!("Bot {token}"))
-                .contains(&value.to_str().unwrap().to_owned())
-        });
+        let is_known = headers
+            .get("authorization")
+            .is_some_and(|value| value.to_str().unwrap() == format!("Bot {BOT_TOKEN}"));
         let is_named = headers
             .get("user-agent")
             .is_some_and(|value| value.to_str().unwrap().starts_with("DiscordBot ("));
@@ -513,7 +510,7 @@ fn take_message_in_server(discord: &FakeDiscord, channel: &str, body: &Value) ->
         .find(|message| message["nonce"] == body["nonce"]);
     if known.is_none() {
         let changes = json!({
-            "author": { "id": COORDINATOR_ID, "bot": true, "username": "Coordinator" },
+            "author": { "id": BOT_ID, "bot": true, "username": "Coordinator" },
             "nonce": body["nonce"],
             "allowed_mentions": body["allowed_mentions"],
             "flags": body["flags"]

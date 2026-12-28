@@ -92,7 +92,7 @@ impl DiscordApi {
     /// Changes the text of a message the bot sent.
     pub async fn edit(&self, channel_id: &str, message_id: &str, text: &str) -> Result<(), SendError> {
         let body = json!({
-            "content": self.hide_tokens(text),
+            "content": self.hide_token(text),
             "allowed_mentions": { "parse": [] },
             "flags": SUPPRESS_EMBEDS
         });
@@ -107,7 +107,7 @@ impl DiscordApi {
         let sound = if is_silent { SUPPRESS_NOTIFICATIONS } else { 0 };
 
         json!({
-            "content": self.hide_tokens(text),
+            "content": self.hide_token(text),
             "nonce": nonce,
             "enforce_nonce": true,
             "allowed_mentions": { "parse": [] },
@@ -115,8 +115,7 @@ impl DiscordApi {
         })
     }
 
-    pub fn hide_tokens(&self, text: &str) -> String {
+    pub fn hide_token(&self, text: &str) -> String {
         text.replace(&self.settings.coordinator_token, "[hidden]")
-            .replace(&self.settings.manager_token, "[hidden]")
     }
 }

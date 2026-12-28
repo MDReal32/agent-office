@@ -202,7 +202,7 @@ The owner's specification for a self-running office and their later messages on 
 
 **The office's chat holds the conversation, and Discord mirrors it.** Each message is kept once under the id it has where it was written, so nothing is doubled or echoed, and the chat goes on while Discord is away. Making Discord the source lost because the office would then be silent without it.
 
-**Two bots.** The coordinator's writes with the owner alone, and the manager's makes channels and roles and never speaks. So the token that can change the server isn't the one in the conversation. Agents speak through a webhook, each under its own name; they have no pictures there, since Discord would load those from a public address the office doesn't have.
+**One bot.** The coordinator's bot writes with the owner alone, and also makes the channels and roles and shows the threads. There used to be a second, silent one for the server, so that the token in the conversation couldn't change the server; the owner wants a single one, which is one application and one token to set up. No bot command changes the server, and an office that has two goes on with the coordinator's. Agents speak through a webhook, each under its own name; they have no pictures there, since Discord would load those from a public address the office doesn't have.
 
 **The Discord settings are saved by `agent-office setup`, not in `.env`.** The specification wanted environment variables; the owner decided otherwise. The office's database is git-ignored and only its user can read it, as the GitHub App's secret already is. A workspace may also have a `DISCORD_BOT_TOKEN` of another bot, which the office must never use.
 

@@ -132,31 +132,30 @@ The first click counts and the buttons go away. Only the owner's clicks and comm
 
 ## Discord
 
-The office uses two bots, each an application of its own at [discord.com/developers](https://discord.com/developers/applications):
+The office uses one bot, an application at [discord.com/developers](https://discord.com/developers/applications). It writes with the owner, and with nobody else, and shows the ideas. It also makes the channels `tasks` and `ideas`, the agents' roles, the threads and the webhook the agents speak through.
 
-- the **coordinator** writes with the owner, and with nobody else, and shows the ideas;
-- the **manager** makes the channels `tasks` and `ideas`, the agents' roles, the threads and the webhook the agents speak through, and says nothing.
-
-1. Make both applications. On each one's *Bot* page, turn off *Public Bot*, so nobody else can add it.
-2. On the coordinator's *Bot* page, turn on *Message Content Intent* if the owner wants to write in threads and under ideas without tagging the bot. Without it, Discord shows the bot only direct messages and those that tag it.
-3. Run `agent-office setup` and choose Discord. It asks for the owner's user ID, the server's ID and the two tokens, and checks them with Discord. For a bot that isn't in the server yet it prints the link that lets it in with exactly the permissions below.
-4. Start the office again. The manager makes what is missing; a second start changes nothing.
+1. Make the application. On its *Bot* page, turn off *Public Bot*, so nobody else can add it.
+2. On the same page, turn on *Message Content Intent* if the owner wants to write in threads and under ideas without tagging the bot. Without it, Discord shows the bot only direct messages and those that tag it.
+3. Run `agent-office setup` and choose Discord. It asks for the owner's user ID, the server's ID and the token, and checks them with Discord. If the bot isn't in the server yet, it prints the link that lets it in with exactly the permissions below.
+4. Start the office again. The bot makes what is missing; a second start changes nothing.
 
 The settings are saved in the office's database, which only its user can read and git ignores. They are never read from the environment or a `.env`, shown or logged.
 
-| Permission               | Coordinator | Manager | For                                                      |
-| ------------------------ | ----------- | ------- | -------------------------------------------------------- |
-| View Channels            | yes         | yes     |                                                          |
-| Read Message History     | yes         | yes     | Finding what came in while the office was away           |
-| Send Messages            | yes         |         | A new post in `ideas`                                    |
-| Send Messages in Threads | yes         |         | New versions of an idea, answers to comments             |
-| Attach Files             | yes         |         | Pictures from the office's chat                          |
-| Manage Threads           | yes         |         | Tagging, closing and reopening posts                     |
-| Manage Channels          |             | yes     | Making `tasks` and `ideas`                               |
-| Manage Roles             |             | yes     | Making the coordinator's, builder's, reviewer's and QA's |
-| Manage Webhooks          |             | yes     | Letting each agent speak under its own name              |
-| Create Public Threads    |             | yes     | One thread for each feature                              |
+| Permission               | For                                                      |
+| ------------------------ | -------------------------------------------------------- |
+| View Channels            |                                                          |
+| Read Message History     | Finding what came in while the office was away           |
+| Send Messages            | A new post in `ideas`                                    |
+| Send Messages in Threads | New versions of an idea, answers to comments             |
+| Attach Files             | Pictures from the office's chat                          |
+| Manage Threads           | Tagging, closing and reopening posts                     |
+| Manage Channels          | Making `tasks` and `ideas`                               |
+| Manage Roles             | Making the coordinator's, builder's, reviewer's and QA's |
+| Manage Webhooks          | Letting each agent speak under its own name              |
+| Create Public Threads    | One thread for each feature                              |
 
-Neither bot needs *Administrator*. The office works with it and says so in its log, because a leaked token could then do anything in the server.
+It doesn't need *Administrator*. The office works with it and says so in its log, because a leaked token could then do anything in the server.
+
+An office set up with two bots goes on with the coordinator's, which then needs all of these permissions. The other one can be removed from the server.
 
 Discord being away never stops the office: the conversation goes on in its chat, and Discord catches up when it's back.
