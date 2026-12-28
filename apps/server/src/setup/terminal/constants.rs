@@ -35,3 +35,9 @@ pub const PROBLEM_ROWS: u16 = 2;
 pub const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 pub const SPINNER_STEP: Duration = Duration::from_millis(80);
+
+/// How often an open question looks whether its terminal is still there.
+pub const TERMINAL_CHECK_INTERVAL: Duration = Duration::from_secs(1);
+
+/// What a shell reports for a program that ended with its terminal.
+pub const TERMINAL_GONE_EXIT_CODE: i32 = 129;

@@ -1,4 +1,5 @@
 use std::io::{Result, Stdout, stdout};
+use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use ratatui::backend::CrosstermBackend;
@@ -8,16 +9,23 @@ use ratatui::crossterm::terminal::{disable_raw_mode, enable_raw_mode};
 use ratatui::text::{Line, Text};
 use ratatui::{Terminal, TerminalOptions, Viewport};
 
+use super::end_with_terminal::end_with_terminal;
+
 /// A few rows under the terminal's last line, redrawn as the person types. It leaves nothing behind
 /// when it closes, and gives the terminal back as it was.
 pub struct InlineScreen {
     terminal: Option<Terminal<CrosstermBackend<Stdout>>>,
+    /// Ends the program with its terminal for as long as the screen is open.
+    _watched: Sender<()>,
 }
 
 impl InlineScreen {
     pub fn open(rows: u16) -> Result<Self> {
         enable_raw_mode()?;
-        let mut screen = Self { terminal: None };
+        let mut screen = Self {
+            terminal: None,
+            _watched: end_with_terminal(),
+        };
         execute!(stdout(), EnableBracketedPaste)?;
         let options = TerminalOptions {
             viewport: Viewport::Inline(rows),

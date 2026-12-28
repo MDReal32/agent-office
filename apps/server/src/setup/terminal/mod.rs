@@ -3,10 +3,12 @@
 
 pub mod apply_key;
 pub mod constants;
+pub mod end_with_terminal;
 pub mod field_view;
 pub mod field_window;
 pub mod has_terminal;
 pub mod inline_screen;
+pub mod is_terminal_gone;
 pub mod key_outcome;
 pub mod note_lines;
 pub mod paint;
