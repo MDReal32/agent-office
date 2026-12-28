@@ -1,3 +1,4 @@
+import type { BriefAnswer } from "@agent-office/api";
 import { useState } from "react";
 
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
@@ -5,6 +6,7 @@ import { DOCK_SCROLL_CLASS } from "../dock/const";
 import { PanelHeader } from "../dock/PanelHeader";
 import { useUnsavedWarning } from "../form/use-unsaved-warning";
 import { ChatMarkdown } from "../markdown/ChatMarkdown";
+import { BriefRepositoryPicker } from "./BriefRepositoryPicker";
 import { BriefStudyForm } from "./BriefStudyForm";
 import { BriefStudyStatus } from "./BriefStudyStatus";
 import { BriefTextForm } from "./BriefTextForm";
@@ -20,18 +22,34 @@ interface BriefPanelProps {
 /**
  * What the office knows about the company, which every agent works by. The superadmin has it studied,
  * answers what the study couldn't find and corrects the text; everyone else reads it. The
- * typed answers live here, so they outlast the form while the text is edited or a study runs.
+ * typed answers live here by repository, so they outlast the form while the text is edited, a study runs
+ * or another repository is picked.
  */
 export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
-  const { overview, loadError, save, study } = useCompanyBrief(keeper, open, change);
+  const { overview, repositories, repository, loadError, pick, save, study, studyMany } = useCompanyBrief(
+    keeper,
+    open,
+    change
+  );
   const [editing, setEditing] = useState(false);
-  const [typed, setTyped] = useState<ReadonlyMap<string, string>>(new Map());
+  const [typedByRepository, setTypedByRepository] = useState<ReadonlyMap<string, ReadonlyMap<string, string>>>(
+    new Map()
+  );
   const brief = overview?.brief ?? null;
   const questions = brief?.questions ?? [];
+  const typed = typedByRepository.get(repository ?? "") ?? new Map<string, string>();
   const answers = listChangedAnswers(questions, typed);
-  useUnsavedWarning(answers.length > 0);
-  const running = overview?.study.status === "running";
+  const typedElsewhere = [...typedByRepository].some(([name, { size }]) => name !== repository && size > 0);
+  useUnsavedWarning(answers.length > 0 || typedElsewhere);
+  const running = overview?.study.status === "running" || overview?.study.status === "waiting";
   const canChange = keeper.superadmin && overview !== null && !running;
+
+  const keepTyped = (changed: ReadonlyMap<string, string>) =>
+    setTypedByRepository(new Map(typedByRepository).set(repository ?? "", changed));
+  const sendAnswers = async (sent: BriefAnswer[]) => {
+    await study(sent);
+    keepTyped(new Map());
+  };
 
   return (
     <div className={DOCK_SCROLL_CLASS}>
@@ -40,13 +58,22 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
         title="Company brief"
         note="What every agent knows about the company: its customers, its money, its rules and what comes next."
       />
+      {repositories.length > 1 && !editing && (
+        <BriefRepositoryPicker
+          repositories={repositories}
+          picked={repository}
+          superadmin={keeper.superadmin}
+          onPick={pick}
+          onStudyMany={studyMany}
+        />
+      )}
       {loadError && <p className="wrap-anywhere text-red-400 text-sm">{loadError}</p>}
       {!overview && !loadError && <p className="text-neutral-400 text-sm">Reading the brief…</p>}
       {overview && <BriefStudyStatus study={overview.study} />}
       {overview && !brief && !running && !editing && (
         <p className="text-neutral-300 text-sm">
-          There is no brief yet. Claude writes it from the workspace, the project's history and the web, marks what is a
-          fact and what a guess, and asks you once for what it can't find.
+          There is no brief yet. Claude writes it from the repository, its history and the web, marks what is a fact and
+          what a guess, and asks you once for what it can't find.
           {!keeper.superadmin && " Only the superadmin can start that."}
         </p>
       )}
@@ -64,10 +91,10 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
             <BriefStudyForm
               questions={questions}
               typed={typed}
-              onTypedChange={setTyped}
+              onTypedChange={keepTyped}
               answers={answers}
               written={brief !== null}
-              onStudy={study}
+              onStudy={sendAnswers}
               onEdit={() => setEditing(true)}
             />
           )}

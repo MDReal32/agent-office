@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-/// Where the brief lives in every workspace, beside `office.yml`.
+/// Where the brief lives in every repository, beside `office.yml`.
 pub const COMPANY_BRIEF_FILE: &str = ".claude/office/company-brief.md";
 
 pub const BRIEF_MAX_LENGTH: usize = 60_000;
@@ -17,6 +17,9 @@ pub const BRIEF_BACKUP_MODEL: &str = "opus";
 
 /// How long each of a study's three steps may take.
 pub const BRIEF_STEP_TIMEOUT: Duration = Duration::from_mins(45);
+
+/// How often studies that wait for the plan's limit look whether they may start.
+pub const LIMIT_CHECK_INTERVAL: Duration = Duration::from_secs(5);
 
 pub const BRIEF_READING_TOOLS: [&str; 3] = ["Read", "Grep", "Glob"];
 

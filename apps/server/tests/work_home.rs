@@ -2,6 +2,7 @@ mod support;
 
 use std::sync::Arc;
 
+use agent_office::brief::constants::COMPANY_BRIEF_FILE;
 use futures_util::FutureExt;
 use serde_json::json;
 
@@ -102,6 +103,40 @@ async fn the_master_coordinator_asks_a_repositorys_coordinator_and_tells_the_own
         "{denied}"
     );
     assert!(!denied.contains("repos/blog"), "{denied}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_repository_is_planned_with_its_own_brief_and_never_with_another_ones() {
+    let office = WorkOffice::start_home(Arc::new(|turn| play_good_agent(turn).boxed()));
+    let home = office.state.work.tools.workspace_root.clone();
+    for (folder, text) in [
+        (home.to_path_buf(), "The home sells all."),
+        (home.join("repos/shop"), "The shop sells tea."),
+    ] {
+        let file = folder.join(COMPANY_BRIEF_FILE);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    let (blog, shop) = (
+        office.ask_in("blog", "add a search"),
+        office.ask_in("shop", "add a wish list"),
+    );
+
+    office
+        .work_until(|office| office.has_passed(blog) && office.has_passed(shop))
+        .await;
+
+    let turns = office.claude.turns();
+    let plan_of = |project: &str| {
+        turns
+            .iter()
+            .find(|turn| turn.step() == "plan" && turn.is_in(project))
+            .unwrap()
+    };
+    assert!(plan_of("shop").prompt.contains("The shop sells tea."));
+    for other in ["The shop sells tea.", "The home sells all."] {
+        assert!(!plan_of("blog").prompt.contains(other), "{other}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

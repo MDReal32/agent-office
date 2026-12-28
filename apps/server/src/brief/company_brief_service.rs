@@ -1,149 +1,245 @@
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::brief_answers::BriefAnswers;
 use super::brief_edit::BriefEdit;
 use super::brief_overview::BriefOverview;
+use super::brief_place::BriefPlace;
+use super::brief_repository::BriefRepository;
 use super::brief_study::BriefStudy;
 use super::brief_study_service::BriefStudyService;
 use super::brief_study_step::BriefStudyStep;
 use super::company_brief::CompanyBrief;
-use super::constants::COMPANY_BRIEF_FILE;
+use super::constants::{COMPANY_BRIEF_FILE, LIMIT_CHECK_INTERVAL};
 use super::exceptions::brief_changed_elsewhere::brief_changed_elsewhere;
 use super::exceptions::brief_question_gone::brief_question_gone;
+use super::exceptions::brief_repository_not_found::brief_repository_not_found;
 use super::exceptions::brief_study_under_way::brief_study_under_way;
 use super::format_company_brief::format_company_brief;
+use super::keep_out_of_git::keep_out_of_git;
+use super::next_study::NextStudy;
 use super::read_company_brief::read_company_brief;
+use super::study_queue::StudyQueue;
+use super::study_scope::StudyScope;
 use super::write_with_folder::write_with_folder;
 use crate::events::office_event::OfficeEvent;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::validation::is_blank::is_blank;
+use crate::work::usage::usage_watch_service::UsageWatchService;
 
-/// Keeps the company brief in the workspace's file, where the founders' answers wait too, so neither is
-/// lost with the office. Only one study runs at a time, and the page can't change the brief meanwhile.
+/// Keeps each repository's company brief in the repository's file, where the founders' answers wait too,
+/// so neither is lost with the office. Only one study runs at a time, and the page can't change a brief
+/// while its study waits or runs.
 #[derive(Debug)]
 pub struct CompanyBriefService {
-    pub workspace_root: Arc<PathBuf>,
+    pub places: Vec<BriefPlace>,
     pub events: Arc<OfficeEventBus>,
     pub studies: BriefStudyService,
-    pub study: Mutex<BriefStudy>,
+    pub usage: Arc<UsageWatchService>,
+    pub queue: Mutex<StudyQueue>,
 }
 
 impl CompanyBriefService {
-    pub fn overview(&self) -> Result<BriefOverview, HttpException> {
+    pub fn overview(&self, repository: Option<&str>) -> Result<BriefOverview, HttpException> {
+        let place = self.find_place(repository)?;
+        let brief = read_company_brief(&place.root)?;
+        let queue = self.lock_queue();
+
         Ok(BriefOverview {
-            brief: read_company_brief(&self.workspace_root)?,
-            study: self.lock_study().clone(),
+            repository: place.name.clone(),
+            brief,
+            study: queue.study_of(&place.name),
+            repositories: self
+                .places
+                .iter()
+                .map(|place| BriefRepository {
+                    name: place.name.clone(),
+                    written: is_written(place),
+                    study: queue.study_of(&place.name),
+                })
+                .collect(),
         })
     }
 
-    pub fn edit(&self, edit: BriefEdit) -> Result<BriefOverview, HttpException> {
+    pub fn edit(&self, repository: Option<&str>, edit: BriefEdit) -> Result<BriefOverview, HttpException> {
+        let place = self.find_place(repository)?;
         {
-            let _study = self.start_change()?;
-            let current = read_company_brief(&self.workspace_root)?;
+            let _queue = self.start_change(place)?;
+            let current = read_company_brief(&place.root)?;
             if current.as_ref().map(|brief| &brief.text) != edit.replaces.as_ref() {
                 return Err(brief_changed_elsewhere());
             }
-            self.write(&CompanyBrief {
-                text: edit.text,
-                changes: None,
-                ..current.unwrap_or_default()
-            })?;
+            write(
+                place,
+                &CompanyBrief {
+                    text: edit.text,
+                    changes: None,
+                    ..current.unwrap_or_default()
+                },
+            )?;
         }
         self.events.publish(OfficeEvent::BriefChanged);
 
-        self.overview()
+        self.overview(repository)
     }
 
     /// Keeps the answers and starts a study, which goes on when the page that asked goes away.
-    pub fn start_study(self: &Arc<Self>, answers: BriefAnswers) -> Result<BriefOverview, HttpException> {
-        let current = {
-            let mut study = self.start_change()?;
-            let current = self.save_answers(answers)?;
-            *study = BriefStudy::Running {
-                step: BriefStudyStep::Reading,
-            };
+    pub fn start_study(
+        self: &Arc<Self>,
+        repository: Option<&str>,
+        answers: BriefAnswers,
+    ) -> Result<BriefOverview, HttpException> {
+        let place = self.find_place(repository)?;
+        {
+            let mut queue = self.start_change(place)?;
+            save_answers(place, answers)?;
+            queue.add(&place.name, false);
+        }
+        self.work_on_queue();
 
-            current
-        };
-        self.events.publish(OfficeEvent::BriefChanged);
-        let service = self.clone();
-        tokio::spawn(async move {
-            let ended = match service.run_study(current).await {
-                Ok(()) => BriefStudy::Idle,
-                Err(reason) => {
-                    tracing::warn!(reason, "the study for the company brief failed");
-                    BriefStudy::Failed { reason }
-                }
-            };
-            service.set_study(ended);
-        });
-
-        self.overview()
+        self.overview(repository)
     }
 
-    async fn run_study(&self, current: Option<CompanyBrief>) -> Result<(), String> {
+    /// Has every repository in `scope` studied that isn't already, one after another and each only while
+    /// the plan's usage lets new work start.
+    pub fn start_studies(
+        self: &Arc<Self>,
+        repository: Option<&str>,
+        scope: StudyScope,
+    ) -> Result<BriefOverview, HttpException> {
+        self.find_place(repository)?;
+        {
+            let mut queue = self.lock_queue();
+            for place in &self.places {
+                let is_in_scope = scope == StudyScope::All || !is_written(place);
+                if is_in_scope && !queue.is_under_way(&place.name) {
+                    queue.add(&place.name, true);
+                }
+            }
+        }
+        self.work_on_queue();
+
+        self.overview(repository)
+    }
+
+    fn work_on_queue(self: &Arc<Self>) {
+        self.events.publish(OfficeEvent::BriefChanged);
+        if !self.lock_queue().start_work() {
+            return;
+        }
+
+        let service = self.clone();
+        tokio::spawn(async move {
+            loop {
+                let may_start = service.usage.allowance().may_start();
+                let next = service.lock_queue().take_next(may_start);
+                match next {
+                    NextStudy::Repository(repository) => service.study(&repository).await,
+                    NextStudy::AfterTheLimit => service.wait_for_limit().await,
+                    NextStudy::Nothing => break,
+                }
+            }
+        });
+    }
+
+    /// Has the usage read, which nobody else does while the office has no work, and waits a moment when it
+    /// still lets nothing start.
+    async fn wait_for_limit(&self) {
+        self.usage.refresh().await;
+        if !self.usage.allowance().may_start() {
+            tokio::time::sleep(LIMIT_CHECK_INTERVAL).await;
+        }
+    }
+
+    async fn study(&self, repository: &str) {
+        self.set_study(
+            repository,
+            BriefStudy::Running {
+                step: BriefStudyStep::Reading,
+            },
+        );
+        let ended = match self.run_study(repository).await {
+            Ok(()) => BriefStudy::Idle,
+            Err(reason) => {
+                tracing::warn!(repository, reason, "the study for the company brief failed");
+                BriefStudy::Failed { reason }
+            }
+        };
+        self.set_study(repository, ended);
+    }
+
+    async fn run_study(&self, repository: &str) -> Result<(), String> {
+        let place = self.find_place(Some(repository)).map_err(|error| error.message)?;
+        let current = read_company_brief(&place.root).map_err(|error| error.message)?;
         let brief = self
             .studies
-            .study(current.as_ref(), |step| self.set_study(BriefStudy::Running { step }))
+            .study(place, current.as_ref(), |step| {
+                self.set_study(repository, BriefStudy::Running { step });
+            })
             .await?;
-        let on_disk = read_company_brief(&self.workspace_root).map_err(|error| error.message)?;
+        let on_disk = read_company_brief(&place.root).map_err(|error| error.message)?;
         if on_disk != current {
             return Err(format!(
                 "{COMPANY_BRIEF_FILE} was changed during the study, so it was left as it is"
             ));
         }
 
-        self.write(&brief).map_err(|error| error.message)
+        write(place, &brief).map_err(|error| error.message)
     }
 
-    fn save_answers(&self, answers: BriefAnswers) -> Result<Option<CompanyBrief>, HttpException> {
-        let mut current = read_company_brief(&self.workspace_root)?;
-        if answers.answers.is_empty() {
-            return Ok(current);
-        }
-        for answer in answers.answers {
-            let question = current
-                .as_mut()
-                .and_then(|brief| {
-                    brief
-                        .questions
-                        .iter_mut()
-                        .find(|asked| asked.question == answer.question)
-                })
-                .ok_or_else(brief_question_gone)?;
-            question.answer = Some(answer.answer.trim().to_owned()).filter(|text| !is_blank(text));
-        }
-        if let Some(brief) = &current {
-            self.write(brief)?;
-        }
-
-        Ok(current)
+    fn find_place(&self, repository: Option<&str>) -> Result<&BriefPlace, HttpException> {
+        self.places
+            .iter()
+            .find(|place| repository.is_none_or(|name| name == place.name))
+            .ok_or_else(|| brief_repository_not_found(repository.unwrap_or_default()))
     }
 
-    fn write(&self, brief: &CompanyBrief) -> Result<(), HttpException> {
-        let markdown = format_company_brief(brief).map_err(internal_server_error)?;
-
-        write_with_folder(&self.workspace_root.join(COMPANY_BRIEF_FILE), &markdown).map_err(internal_server_error)
-    }
-
-    fn start_change(&self) -> Result<MutexGuard<'_, BriefStudy>, HttpException> {
-        let study = self.lock_study();
-        if matches!(*study, BriefStudy::Running { .. }) {
+    fn start_change(&self, place: &BriefPlace) -> Result<MutexGuard<'_, StudyQueue>, HttpException> {
+        let queue = self.lock_queue();
+        if queue.is_under_way(&place.name) {
             return Err(brief_study_under_way());
         }
 
-        Ok(study)
+        Ok(queue)
     }
 
-    fn set_study(&self, study: BriefStudy) {
-        *self.lock_study() = study;
+    fn set_study(&self, repository: &str, study: BriefStudy) {
+        self.lock_queue().set(repository, study);
         self.events.publish(OfficeEvent::BriefChanged);
     }
 
-    fn lock_study(&self) -> MutexGuard<'_, BriefStudy> {
-        self.study.lock().unwrap_or_else(PoisonError::into_inner)
+    fn lock_queue(&self) -> MutexGuard<'_, StudyQueue> {
+        self.queue.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+fn is_written(place: &BriefPlace) -> bool {
+    place.root.join(COMPANY_BRIEF_FILE).is_file()
+}
+
+fn save_answers(place: &BriefPlace, answers: BriefAnswers) -> Result<(), HttpException> {
+    if answers.answers.is_empty() {
+        return Ok(());
+    }
+    let mut current = read_company_brief(&place.root)?.ok_or_else(brief_question_gone)?;
+    for answer in answers.answers {
+        let question = current
+            .questions
+            .iter_mut()
+            .find(|asked| asked.question == answer.question)
+            .ok_or_else(brief_question_gone)?;
+        question.answer = Some(answer.answer.trim().to_owned()).filter(|text| !is_blank(text));
+    }
+
+    write(place, &current)
+}
+
+fn write(place: &BriefPlace, brief: &CompanyBrief) -> Result<(), HttpException> {
+    let markdown = format_company_brief(brief).map_err(internal_server_error)?;
+    if place.is_kept_out_of_git {
+        keep_out_of_git(&place.root, COMPANY_BRIEF_FILE).map_err(internal_server_error)?;
+    }
+
+    write_with_folder(&place.root.join(COMPANY_BRIEF_FILE), &markdown).map_err(internal_server_error)
 }

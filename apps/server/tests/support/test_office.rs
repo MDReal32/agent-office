@@ -19,7 +19,6 @@ use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
 use agent_office::work::clock::Clock;
-use agent_office::workspace::constants::OFFICE_CONFIG_FILE;
 use agent_office::workspace::load_office_config::load_office_config;
 use agent_office::workspace::office_layout::OfficeLayout;
 use axum::Router;
@@ -90,6 +89,28 @@ impl TestOffice {
         github: GithubEndpoints,
         page: Option<PageSource>,
     ) -> Self {
+        Self::start_at(OfficeLayout::of_workspace(&workspace_root), database, github, page)
+    }
+
+    /// The office of a home, which holds its repositories in `repos/`.
+    pub fn start_in_home(home: &Path, github: GithubEndpoints) -> Self {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate_database(&mut connection).unwrap();
+
+        Self::start_at(
+            OfficeLayout::of_home(home, None),
+            Arc::new(Mutex::new(connection)),
+            github,
+            None,
+        )
+    }
+
+    fn start_at(
+        layout: OfficeLayout,
+        database: OfficeDatabase,
+        github: GithubEndpoints,
+        page: Option<PageSource>,
+    ) -> Self {
         let claude_config = tempfile::tempdir().unwrap();
         let environment = Environment::from([
             (
@@ -105,9 +126,9 @@ impl TestOffice {
         let claude = FakeClaude::default();
         let programs = FakePrograms::default();
         let state = build_office_state(OfficeStateSources {
-            config: load_office_config(&workspace_root.join(OFFICE_CONFIG_FILE)).unwrap(),
+            config: load_office_config(&layout.config_file).unwrap(),
             settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
-            layout: OfficeLayout::of_workspace(&workspace_root),
+            layout,
             database,
             github: GithubService::with_endpoints(github).unwrap(),
             environment,

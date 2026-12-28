@@ -4,7 +4,7 @@
 
 ## Before you start
 
-- Read the company brief, `.claude/office/company-brief.md`, when there is one: who the customers are, how the company earns its money, how it speaks, and which rules it has to keep. Then read the project's `CLAUDE.md` and those of its rules, docs and past decisions that touch the task.
+- Read the company brief, `.claude/office/company-brief.md` in the repository the task is in, when there is one: who the customers are, how the company earns its money, how it speaks, and which rules it has to keep. Then read the project's `CLAUDE.md` and those of its rules, docs and past decisions that touch the task.
 - Do the work for this company, at its size and with its customers, not for companies in general.
 
 ## How everybody here works

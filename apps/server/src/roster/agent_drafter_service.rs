@@ -30,6 +30,8 @@ use crate::validation::read_checked::read_checked;
 #[derive(Debug)]
 pub struct AgentDrafterService {
     pub workspace_root: Arc<PathBuf>,
+    /// The repository whose brief fits every agent, None in a home of several, which are different products.
+    pub brief_root: Option<PathBuf>,
     pub agent_environment: Arc<Environment>,
     pub claude: ClaudeStarter,
     pub coordinator: String,
@@ -53,7 +55,10 @@ impl AgentDrafterService {
 
         let rooms = self.rooms.list()?;
         let project_notes = read_project_notes(&self.workspace_root).map_err(internal_server_error)?;
-        let company_brief = read_company_brief(&self.workspace_root)?;
+        let company_brief = match &self.brief_root {
+            Some(root) => read_company_brief(root)?,
+            None => None,
+        };
         let prompt = build_agent_draft_prompt(&AgentDraftContext {
             request: &request,
             rooms: &rooms,

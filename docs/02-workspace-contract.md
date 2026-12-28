@@ -146,9 +146,9 @@ An agent listed under `writers` may use the file tools inside its `paths`, run i
 
 ## The company brief
 
-`.claude/office/company-brief.md` says what everyone working for the company must know: what it does, its customers, how it earns money, its market, its rules, its brand, how it builds, where it stands, its risks and what comes next. Every statement names its source and says whether it is a fact, a founder's word or a guess. Commit it, so the whole team and every session have it. Each of the office's sessions is told to read it before work that depends on it.
+`.claude/office/company-brief.md` says what everyone working for the company must know: what it does, its customers, how it earns money, its market, its rules, its brand, how it builds, where it stands, its risks and what comes next. Every repository of a home has its own, since each is a product with customers of its own, and a project is planned only with its repository's. Every statement names its source and says whether it is a fact, a founder's word or a guess. Commit it, so the whole team and every session have it. In a home the office leaves that to the owner: a brief tells plans and risks, and a repository may be public, so the office adds the file to the repository's `.git/info/exclude` and git doesn't see it. To commit one, use `git add --force`. Each of the office's sessions is told to read it before work that depends on it.
 
-The superadmin has it written from the page, which takes three Claude sessions and reads the whole workspace, or writes it by hand; the office takes any Markdown file. What only a founder can answer stands above the text, with what the office goes by until then:
+The superadmin has it written from the page, which takes three Claude sessions and reads the whole repository, or writes it by hand; the office takes any Markdown file. What only a founder can answer stands above the text, with what the office goes by until then:
 
 ```markdown
 ---
@@ -164,6 +164,8 @@ changes: null
 ```
 
 An answer can be typed on the page or into the file, and the next study writes the brief with it and asks no more. A study keeps what a person added or changed, and when the file changes while it runs, it writes nothing and says so.
+
+With several repositories the page has a picker for the one it shows, and the superadmin can have all of them studied, or those without a brief. Studies run one after another. One asked for by itself starts even when the plan's usage lets no new work start; many at once wait for that, and a failed one doesn't stop the next. The office forgets the waiting ones when it stops.
 
 A study's sessions don't open files that commonly hold secrets: `.env` files, `*.pem`, `*.key`, the office's database and `.git`. A secret kept anywhere else in the workspace can be read by it, as by any agent.
 

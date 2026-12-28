@@ -13,10 +13,9 @@ use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::github_sign_ins_service::GithubSignInsService;
 use crate::auth::superadmin_service::SuperadminService;
-use crate::brief::brief_study::BriefStudy;
 use crate::brief::brief_study_service::BriefStudyService;
 use crate::brief::company_brief_service::CompanyBriefService;
-use crate::brief::list_studied_repositories::list_studied_repositories;
+use crate::brief::list_brief_places::list_brief_places;
 use crate::company::read_company_facts::read_company_facts;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
@@ -109,27 +108,19 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         last_reading: tokio::sync::Mutex::default(),
         last_event: std::sync::Mutex::default(),
     });
+    let brief_places = list_brief_places(&home, &workspace_root, &company);
     let drafter = Arc::new(AgentDrafterService {
         workspace_root: workspace_root.clone(),
+        brief_root: match brief_places.as_slice() {
+            [place] => Some(place.root.clone()),
+            _ => None,
+        },
         agent_environment: agent_environment.clone(),
         claude: sources.claude.clone(),
         coordinator: sources.config.coordinator.agent.clone(),
         company: company.clone(),
         agent_files: agent_files.clone(),
         rooms: rooms.clone(),
-    });
-    let brief = Arc::new(CompanyBriefService {
-        workspace_root: workspace_root.clone(),
-        events: events.clone(),
-        studies: BriefStudyService {
-            workspace_root: workspace_root.clone(),
-            repositories: list_studied_repositories(&home, &workspace_root),
-            agent_environment: agent_environment.clone(),
-            claude: sources.claude.clone(),
-            programs: sources.programs.clone(),
-            company: company.clone(),
-        },
-        study: Mutex::new(BriefStudy::default()),
     });
     let hiring = Arc::new(HiringService {
         workspace_root: workspace_root.clone(),
@@ -179,6 +170,17 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         })
         .map_err(OfficeStateError::HttpClient)?,
     );
+    let brief = Arc::new(CompanyBriefService {
+        places: brief_places,
+        events: events.clone(),
+        studies: BriefStudyService {
+            agent_environment: agent_environment.clone(),
+            claude: sources.claude.clone(),
+            programs: sources.programs.clone(),
+        },
+        usage: work.tools.usage.clone(),
+        queue: Mutex::default(),
+    });
     let session_tools = SessionTools {
         workspace_root: workspace_root.clone(),
         agent_environment,

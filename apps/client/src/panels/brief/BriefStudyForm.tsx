@@ -51,7 +51,7 @@ export const BriefStudyForm = ({
         </details>
       )}
       {error && <p className="wrap-anywhere text-red-400 text-xs">{error}</p>}
-      <p className="text-neutral-400 text-xs">A study reads the whole workspace and the web, so it takes a while.</p>
+      <p className="text-neutral-400 text-xs">A study reads the whole repository and the web, so it takes a while.</p>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" onClick={onEdit} className={BUTTON_CLASS}>
           {written ? "Edit the text" : "Write it yourself"}

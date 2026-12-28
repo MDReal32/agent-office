@@ -1,16 +1,15 @@
 use super::company_brief::CompanyBrief;
-use super::describe_project_history::describe_project_history;
 use super::project_history::ProjectHistory;
 use super::research_finding::ResearchFinding;
 use crate::company::company_facts::CompanyFacts;
 use crate::roster::describe_company::describe_company;
 
-/// A step's task and what the office gives it to read: where the company is, each repository's history, the
+/// A step's task and what the office gives it to read: where the company is, the project's history, the
 /// brief there is with the founders' answers, and what the web said once that is known.
 pub fn build_brief_prompt(
     task: &str,
     company: &CompanyFacts,
-    histories: &[ProjectHistory],
+    history: &ProjectHistory,
     brief: Option<&CompanyBrief>,
     findings: Option<&[ResearchFinding]>,
 ) -> Result<String, serde_json::Error> {
@@ -18,7 +17,16 @@ pub fn build_brief_prompt(
         task.to_owned(),
         format!("What the office could tell by itself: {}", describe_company(company)),
     ];
-    parts.extend(histories.iter().flat_map(describe_project_history));
+    for (tag, name, text) in [
+        ("repository", "The repository on GitHub", &history.repository),
+        ("commits", "Its newest commits", &history.commits),
+        ("issues", "Its open issues", &history.issues),
+    ] {
+        parts.push(match text {
+            Some(text) => format!("{name}:\n<{tag}>\n{text}\n</{tag}>"),
+            None => format!("{name}: not known."),
+        });
+    }
     if let Some(brief) = brief {
         parts.push(format!(
             "The company brief there is:\n<company-brief>\n{}\n</company-brief>",

@@ -135,20 +135,21 @@ pub fn prepare_step(
     })
 }
 
-/// The brief of the project's own repository, or else the office's.
+/// The brief of the project's own repository. A home's repository without one gets none, since another
+/// product's customers and prices would lead the plan astray.
 fn company_brief(tools: &WorkTools, project: &str, phase: TaskPhase) -> Option<String> {
     if phase != TaskPhase::Plan {
         return None;
     }
 
-    let own = tools.offices.get(project).map(|office| office.root.as_path());
-    own.into_iter()
-        .chain([tools.workspace_root.as_path()])
-        .find_map(|root| {
-            read_company_brief(root).unwrap_or_else(|error| {
-                tracing::warn!(reason = error.message, "the company brief can't be read for a plan");
-                None
-            })
+    let root = tools
+        .offices
+        .get(project)
+        .map_or(tools.workspace_root.as_path(), |office| office.root.as_path());
+    read_company_brief(root)
+        .unwrap_or_else(|error| {
+            tracing::warn!(reason = error.message, "the company brief can't be read for a plan");
+            None
         })
         .map(|brief| brief.text)
 }

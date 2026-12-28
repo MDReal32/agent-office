@@ -1,23 +1,29 @@
 import {
+  BRIEF_ALL_STUDIES_ROUTE,
   BRIEF_ROUTE,
   BRIEF_STUDIES_ROUTE,
   type BriefAnswer,
   type BriefAnswers,
   type BriefEdit,
-  type BriefOverview
+  type BriefOverview,
+  type BriefStudyRequest,
+  type BriefStudyScope
 } from "@agent-office/api";
 import { useCallback, useEffect, useState } from "react";
 
 import { describeError } from "../../connection/describe-error";
 import { requestOffice } from "../../connection/request-office";
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
+import { addRepository } from "./add-repository";
 
 /**
- * The company brief and its study, read again each time the panel opens and whenever `change`, the
- * office's newest word that they stand differently, is another one.
+ * The picked repository's brief and its study, the first repository's until one is picked. It is read
+ * again each time the panel opens and whenever `change`, the office's newest word that the briefs stand
+ * differently, is another one.
  */
 export const useCompanyBrief = (keeper: OfficeSessionKeeper, open: boolean, change: object | null) => {
-  const [overview, setOverview] = useState<BriefOverview | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<BriefOverview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,10 +32,10 @@ export const useCompanyBrief = (keeper: OfficeSessionKeeper, open: boolean, chan
     }
     let replaced = false;
     const read = async () => {
-      const response = await requestOffice(keeper, BRIEF_ROUTE);
-      const loaded: BriefOverview = await response.json();
+      const response = await requestOffice(keeper, addRepository(BRIEF_ROUTE, picked));
+      const overview: BriefOverview = await response.json();
       if (!replaced) {
-        setOverview(loaded);
+        setLoaded(overview);
         setLoadError(null);
       }
     };
@@ -41,25 +47,29 @@ export const useCompanyBrief = (keeper: OfficeSessionKeeper, open: boolean, chan
     return () => {
       replaced = true;
     };
-  }, [keeper, open, change]);
+  }, [keeper, open, change, picked]);
 
-  const save = useCallback(
-    async (edit: BriefEdit) => {
-      const response = await requestOffice(keeper, BRIEF_ROUTE, "PUT", edit);
-      const saved: BriefOverview = await response.json();
-      setOverview(saved);
+  const send = useCallback(
+    async (route: string, method: string, body: BriefEdit | BriefAnswers | BriefStudyRequest) => {
+      const response = await requestOffice(keeper, addRepository(route, picked), method, body);
+      const overview: BriefOverview = await response.json();
+      setLoaded(overview);
     },
-    [keeper]
+    [keeper, picked]
   );
 
-  const study = useCallback(
-    async (answers: BriefAnswer[]) => {
-      const response = await requestOffice(keeper, BRIEF_STUDIES_ROUTE, "POST", { answers } satisfies BriefAnswers);
-      const started: BriefOverview = await response.json();
-      setOverview(started);
-    },
-    [keeper]
-  );
+  const save = useCallback((edit: BriefEdit) => send(BRIEF_ROUTE, "PUT", edit), [send]);
+  const study = useCallback((answers: BriefAnswer[]) => send(BRIEF_STUDIES_ROUTE, "POST", { answers }), [send]);
+  const studyMany = useCallback((scope: BriefStudyScope) => send(BRIEF_ALL_STUDIES_ROUTE, "POST", { scope }), [send]);
 
-  return { overview, loadError, save, study };
+  return {
+    overview: picked === null || loaded?.repository === picked ? loaded : null,
+    repositories: loaded?.repositories ?? [],
+    repository: picked ?? loaded?.repository ?? null,
+    loadError,
+    pick: setPicked,
+    save,
+    study,
+    studyMany
+  };
 };

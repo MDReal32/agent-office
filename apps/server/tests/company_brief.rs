@@ -60,7 +60,9 @@ fn prompt(office: &RosterOffice, index: usize) -> String {
 async fn studies_the_workspace_and_the_web_in_sessions_that_never_have_both() {
     let office = RosterOffice::start().await;
     let (_, empty) = office.send(Method::GET, BRIEF, None).await;
-    assert_eq!(empty, json!({ "brief": null, "study": { "status": "idle" } }));
+    assert_eq!(empty["brief"], Value::Null);
+    assert_eq!(empty["study"], json!({ "status": "idle" }));
+    assert_eq!(empty["repositories"].as_array().unwrap().len(), 1);
     office.office.claude.set_next_answers(study_answers(TOPIC));
 
     let overview = study(&office, json!([])).await;
@@ -106,6 +108,25 @@ async fn saves_the_brief_where_the_office_has_no_folder_yet() {
 
     assert_eq!(overview["study"], json!({ "status": "idle" }));
     assert!(office.read_file(COMPANY_BRIEF_FILE).contains("We sell tea."));
+}
+
+#[tokio::test]
+async fn only_the_superadmin_has_every_repository_studied() {
+    let office = RosterOffice::start().await;
+    let route = format!("{API}{STUDIES}/all");
+    let request = json!({ "scope": "missing" });
+
+    let refused = office
+        .office
+        .request(Method::POST, &route, &office.member, Some(&request))
+        .await;
+    let (status, overview) = office.send(Method::POST, "/brief/studies/all", Some(&request)).await;
+    let (unknown, _) = office.send(Method::GET, "/brief?repository=bakery", None).await;
+
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    assert_eq!(status, StatusCode::ACCEPTED, "{overview}");
+    assert_eq!(overview["repositories"][0]["study"]["status"], "waiting");
+    assert_eq!(unknown, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

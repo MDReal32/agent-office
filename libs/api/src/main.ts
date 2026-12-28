@@ -3,10 +3,12 @@ export type { GithubSignIn } from "./auth/types/github-sign-in";
 export type { GithubTokenRequest } from "./auth/types/github-token-request";
 export type { OfficeSession } from "./auth/types/office-session";
 export {
+  BRIEF_ALL_STUDIES_ROUTE,
   BRIEF_ANSWER_MAX_LENGTH,
   BRIEF_MAX_LENGTH,
   BRIEF_ROUTE,
   BRIEF_STUDIES_ROUTE,
+  BRIEF_STUDY_SCOPES,
   BRIEF_STUDY_STEPS
 } from "./brief/const";
 export type { BriefAnswer } from "./brief/types/brief-answer";
@@ -14,7 +16,10 @@ export type { BriefAnswers } from "./brief/types/brief-answers";
 export type { BriefEdit } from "./brief/types/brief-edit";
 export type { BriefOverview } from "./brief/types/brief-overview";
 export type { BriefQuestion } from "./brief/types/brief-question";
+export type { BriefRepository } from "./brief/types/brief-repository";
 export type { BriefStudy } from "./brief/types/brief-study";
+export type { BriefStudyRequest } from "./brief/types/brief-study-request";
+export type { BriefStudyScope } from "./brief/types/brief-study-scope";
 export type { BriefStudyStep } from "./brief/types/brief-study-step";
 export type { CompanyBrief } from "./brief/types/company-brief";
 export { OFFICE_EVENT, PLAN_ITEM_STATUS } from "./events/const";
