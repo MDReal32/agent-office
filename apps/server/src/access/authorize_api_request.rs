@@ -24,10 +24,10 @@ pub fn authorize_api_request(
     if is_post && api_path == ACTIVITY_PATH {
         return check_activity_access(request.headers(), &state.hook_key).map(|()| None);
     }
-    if !is_office_request(request.headers(), &state.settings.office_url) {
+    if !is_office_request(request.headers(), &state.settings) {
         return Err(foreign_host());
     }
-    if has_foreign_origin(request.headers(), &state.settings.office_url) {
+    if has_foreign_origin(request.headers(), &state.settings) {
         return Err(foreign_origin());
     }
     if is_post && api_path.starts_with(AUTH_PATH_PREFIX) {

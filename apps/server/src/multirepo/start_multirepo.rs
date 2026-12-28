@@ -13,6 +13,7 @@ use super::put_back_unfinished::put_back_unfinished;
 use crate::cli::start_logging::start_logging;
 use crate::launch::check_setup_finished::check_setup_finished;
 use crate::launch::launch_error::LaunchError;
+use crate::launch::launch_options::LaunchOptions;
 use crate::launch::open_office::open_office;
 use crate::launch::start_office::start_office;
 use crate::launch::wait_for_hangup::wait_for_hangup;
@@ -34,7 +35,7 @@ const TITLE: &str = "Agent office";
 /// `agent-office --multirepo`: runs the office of the home it is started in, makes an empty folder one,
 /// or asks once whether to move the repository it is started in into one. Answers whether it came as
 /// far as the person wanted; when setup was stopped, that was already said.
-pub async fn start_multirepo(open_browser: bool) -> Result<bool, MultirepoError> {
+pub async fn start_multirepo(options: LaunchOptions) -> Result<bool, MultirepoError> {
     let environment = read_environment();
     let programs = ProgramRunner::new(|program, args, directory| Box::pin(run_program(program, args, directory)));
     let directory = std::env::current_dir()
@@ -48,7 +49,7 @@ pub async fn start_multirepo(open_browser: bool) -> Result<bool, MultirepoError>
     }
 
     match look_at_folder(&directory).await? {
-        FolderKind::Home(home) => start_home(&home, &environment, &programs, open_browser).await,
+        FolderKind::Home(home) => start_home(&home, &environment, &programs, options).await,
         FolderKind::Empty(root) | FolderKind::Repository(root) if !has_terminal() => {
             Err(MultirepoError::NoTerminal(root))
         }
@@ -59,10 +60,10 @@ pub async fn start_multirepo(open_browser: bool) -> Result<bool, MultirepoError>
                 root.display()
             );
 
-            start_home(&home, &environment, &programs, open_browser).await
+            start_home(&home, &environment, &programs, options).await
         }
         FolderKind::Repository(root) => {
-            ask_and_migrate(&root, &environment, &programs, open_browser).await?;
+            ask_and_migrate(&root, &environment, &programs, options).await?;
 
             Ok(true)
         }
@@ -75,7 +76,7 @@ async fn start_home(
     home: &OfficeLayout,
     environment: &Environment,
     programs: &ProgramRunner,
-    open_browser: bool,
+    options: LaunchOptions,
 ) -> Result<bool, MultirepoError> {
     let is_unfinished = matches!(
         check_setup_finished(home, environment),
@@ -91,7 +92,7 @@ async fn start_home(
     }
 
     tokio::select! {
-        ran = open_office(home, environment, open_browser, || Ok(())) => ran?,
+        ran = open_office(home, environment, options, || Ok(())) => ran?,
         () = wait_for_hangup() => {}
     }
 
@@ -102,7 +103,7 @@ async fn ask_and_migrate(
     root: &Path,
     environment: &Environment,
     programs: &ProgramRunner,
-    open_browser: bool,
+    options: LaunchOptions,
 ) -> Result<(), MultirepoError> {
     check_repository(root, environment, programs).await?;
     let mut prompter = TerminalPrompter::open(TITLE)?;
@@ -121,7 +122,7 @@ async fn ask_and_migrate(
     if answer != MIGRATE {
         prompter.finish("Nothing was changed. The office starts as ever.")?;
         start_logging();
-        return Ok(start_office(open_browser).await?);
+        return Ok(start_office(options).await?);
     }
 
     let migrated = migrate_or_put_back(root, environment, programs, |said| Ok(prompter.say(Tone::Info, said)?)).await;
@@ -141,5 +142,5 @@ async fn ask_and_migrate(
     prompter.finish("The repository is in its office home now. Starting the office.")?;
     start_logging();
 
-    open_migrated_office(migrated, environment, open_browser).await
+    open_migrated_office(migrated, environment, options).await
 }

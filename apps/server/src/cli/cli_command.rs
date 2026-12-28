@@ -10,6 +10,9 @@ pub enum CliCommand {
         /// Starts the office without opening it in the browser.
         #[arg(long)]
         no_open: bool,
+        /// Opens the office to the local network too, at every address this machine has there.
+        #[arg(long)]
+        host: bool,
     },
     /// Stops the office that runs in this workspace.
     Stop,

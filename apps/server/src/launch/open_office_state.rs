@@ -1,8 +1,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
+use super::find_network_urls::find_network_urls;
 use super::find_work_directory::find_work_directory;
 use super::launch_error::LaunchError;
+use super::launch_options::LaunchOptions;
 use crate::app::build_office_state::build_office_state;
 use crate::app::office_state::OfficeState;
 use crate::app::office_state_sources::OfficeStateSources;
@@ -28,6 +30,7 @@ pub fn open_office_state(
     environment: &Environment,
     claude_executable: PathBuf,
     home: &Path,
+    options: LaunchOptions,
 ) -> Result<OfficeState, LaunchError> {
     let config = load_office_config(&layout.config_file)?;
     let database = open_office_database(&layout.database_file)?;
@@ -35,7 +38,8 @@ pub fn open_office_state(
         let connection = database.lock().unwrap_or_else(PoisonError::into_inner);
         read_saved_settings(&connection).map_err(DatabaseError::from)?
     };
-    let settings = resolve_office_settings(&saved, environment)?;
+    let mut settings = resolve_office_settings(&saved, environment)?;
+    settings.network_urls = find_network_urls(&settings.office_url, options)?;
 
     let github = GithubService::new(&settings.github_host).map_err(LaunchError::GithubClient)?;
 

@@ -7,7 +7,10 @@ use super::build_background_command::build_background_command;
 use super::check_setup_finished::check_setup_finished;
 use super::constants::{LAUNCH_POLL, LOG_FILE_NAME, START_TIMEOUT};
 use super::create_run_directory::create_run_directory;
+use super::describe_addresses::describe_addresses;
+use super::find_network_urls::find_network_urls;
 use super::launch_error::LaunchError;
+use super::launch_options::LaunchOptions;
 use super::office_lock::OfficeLock;
 use super::open_in_browser::open_in_browser;
 use super::read_log_tail::read_log_tail;
@@ -23,24 +26,29 @@ use crate::workspace::office_layout::OfficeLayout;
 pub async fn open_office_in_background(
     layout: &OfficeLayout,
     environment: &Environment,
-    open_browser: bool,
+    options: LaunchOptions,
 ) -> Result<String, LaunchError> {
     check_setup_finished(layout, environment)?;
     let office_url = resolve_office_settings(&read_workspace_settings(&layout.database_file)?, environment)?.office_url;
 
     let home = std::env::home_dir().ok_or(LaunchError::NoHome)?;
     let Some(lock) = OfficeLock::take(layout, &home).map_err(LaunchError::RunDirectory)? else {
-        if open_browser {
+        if options.open_browser {
             open_in_browser(&office_url);
         }
-        return Ok(format!("The office is already open at {office_url}"));
+        let host_hint = if options.on_network {
+            ". To open it to the local network, stop it with `agent-office stop` and start it again with --host"
+        } else {
+            ""
+        };
+        return Ok(format!("The office is already open at {office_url}{host_hint}"));
     };
     bring_claude_code().await?;
     create_run_directory(&layout.run_directory).map_err(LaunchError::RunDirectory)?;
     let log_file = layout.run_directory.join(LOG_FILE_NAME);
     let log = File::create(&log_file).map_err(LaunchError::RunDirectory)?;
     drop(lock);
-    let mut office = build_background_command(&layout.root, log)
+    let mut office = build_background_command(&layout.root, log, options)
         .and_then(|mut command| command.spawn())
         .map_err(LaunchError::Background)?;
 
@@ -58,11 +66,12 @@ pub async fn open_office_in_background(
         sleep(LAUNCH_POLL).await;
     }
 
-    if open_browser {
+    if options.open_browser {
         open_in_browser(&office_url);
     }
     Ok(format!(
-        "The office is open at {office_url}\nIt runs in the background: stop it with `agent-office stop`. Its log is {}",
+        "The office is open.\n\n{}\n\nIt runs in the background: stop it with `agent-office stop`. Its log is {}",
+        describe_addresses(&office_url, &find_network_urls(&office_url, options)?, options),
         log_file.display()
     ))
 }

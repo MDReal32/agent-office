@@ -14,6 +14,10 @@ pub struct CliArgs {
     #[arg(long)]
     pub no_open: bool,
 
+    /// Opens the office to the local network too, at every address this machine has there.
+    #[arg(long)]
+    pub host: bool,
+
     /// Runs the office from a home that holds its repositories in folders of their own. It makes an empty
     /// folder one, and asks before it moves a repository into one.
     #[arg(long)]

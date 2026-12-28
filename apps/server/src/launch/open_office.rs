@@ -1,9 +1,10 @@
 use super::bring_claude_code::bring_claude_code;
 use super::check_setup_finished::check_setup_finished;
+use super::describe_addresses::describe_addresses;
 use super::find_local_url::find_local_url;
 use super::launch_error::LaunchError;
-use super::listen_address::listen_address;
-use super::office_listener::OfficeListener;
+use super::launch_options::LaunchOptions;
+use super::listen_at_urls::listen_at_urls;
 use super::office_lock::OfficeLock;
 use super::open_in_browser::open_in_browser;
 use super::open_office_state::open_office_state;
@@ -20,7 +21,7 @@ use crate::workspace::office_layout::OfficeLayout;
 pub async fn open_office(
     layout: &OfficeLayout,
     environment: &Environment,
-    open_browser: bool,
+    options: LaunchOptions,
     once_ready: impl FnOnce() -> Result<(), LaunchError>,
 ) -> Result<(), LaunchError> {
     check_setup_finished(layout, environment)?;
@@ -29,33 +30,18 @@ pub async fn open_office(
         .map_err(LaunchError::RunDirectory)?
         .ok_or_else(|| LaunchError::AlreadyRunning(layout.root.clone()))?;
     let claude_executable = bring_claude_code().await?;
-    let state = open_office_state(layout, environment, claude_executable, &home)?;
+    let state = open_office_state(layout, environment, claude_executable, &home, options)?;
     let office_url = state.settings.office_url.clone();
     let local_url = find_local_url(&office_url);
-    let address = listen_address(&office_url).unwrap_or_else(|| office_url.clone());
-    let mut listener = OfficeListener::bind(&address)
-        .await
-        .map_err(|source| LaunchError::Listen {
-            address: address.clone(),
-            source,
-        })?;
-    if local_url != office_url {
-        let local_address = listen_address(&local_url).unwrap_or_else(|| local_url.clone());
-        let local_listener = OfficeListener::bind(&local_address)
-            .await
-            .map_err(|source| LaunchError::Listen {
-                address: local_address,
-                source,
-            })?;
-        listener.join(local_listener);
-    }
+    let addresses = describe_addresses(&office_url, &state.settings.network_urls, options);
+    let listener = listen_at_urls(state.settings.urls().chain([local_url.as_str()])).await?;
     once_ready()?;
     start_office_tasks(&state)?;
 
     lock.announce(&local_url, &state.hook_key)
         .map_err(LaunchError::RunDirectory)?;
-    tracing::info!(office_url, "the office is open");
-    if open_browser {
+    println!("\n{addresses}\n");
+    if options.open_browser {
         open_in_browser(&office_url);
     }
 
@@ -67,5 +53,8 @@ pub async fn open_office(
         wait_for_shutdown(),
     )
     .await
-    .map_err(|source| LaunchError::Listen { address, source })
+    .map_err(|source| LaunchError::Listen {
+        address: office_url,
+        source,
+    })
 }

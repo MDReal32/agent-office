@@ -1,8 +1,11 @@
 mod support;
 
+use agent_office::launch::find_network_urls::find_network_urls;
+use agent_office::launch::launch_options::LaunchOptions;
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::time::Duration;
 
 use agent_office::claude::find_claude_executable::find_claude_executable;
 use support::copy_test_workspace::copy_test_workspace;
@@ -58,7 +61,7 @@ fn starts_the_office_in_the_background_once_and_stops_it() {
     let stopped = agent_office(workspace.path(), port, &["stop"]);
 
     assert!(started.status.success(), "{}", printed(&started));
-    assert!(printed(&started).contains(&format!("The office is open at http://localhost:{port}")));
+    assert!(printed(&started).contains(&format!("Local:    http://localhost:{port}")));
     assert!(started_again.status.success() && printed(&started_again).contains("already open"));
     assert!(!in_the_terminal.status.success() && printed(&in_the_terminal).contains("already running"));
     assert!(was_open);
@@ -78,4 +81,35 @@ fn says_why_the_office_never_opened_and_leaves_nothing_running() {
     assert!(!started.status.success());
     assert!(printed(&started).contains("can't listen on"), "{}", printed(&started));
     assert!(printed(&agent_office(workspace.path(), port, &["stop"])).contains("No office is running"));
+}
+
+#[test]
+fn opens_to_the_local_network_only_with_host() {
+    let workspace = copy_test_workspace();
+    let port = free_port();
+    let options = LaunchOptions {
+        open_browser: false,
+        on_network: true,
+    };
+    let network_urls = find_network_urls(&format!("http://localhost:{port}"), options).unwrap();
+    let answers_there = |url: &String| {
+        let address = url.strip_prefix("http://").unwrap();
+        TcpStream::connect_timeout(&address.parse().unwrap(), Duration::from_secs(2)).is_ok()
+    };
+
+    let started = agent_office(workspace.path(), port, &["start", "--no-open"]);
+    let was_there = network_urls.iter().any(answers_there);
+    agent_office(workspace.path(), port, &["stop"]);
+    let shared = agent_office(workspace.path(), port, &["start", "--no-open", "--host"]);
+    let is_there = network_urls.iter().all(answers_there);
+    let was_local = answers(port);
+    agent_office(workspace.path(), port, &["stop"]);
+
+    assert!(printed(&started).contains("use --host"), "{}", printed(&started));
+    assert!(!was_there);
+    assert!(is_there && was_local, "{}", printed(&shared));
+    for url in &network_urls {
+        assert!(printed(&shared).contains(&format!("Network:  {url}")));
+        assert!(printed(&shared).contains(&format!("{url}/ooauth2/callback/github")));
+    }
 }

@@ -5,6 +5,7 @@ use super::cli_args::CliArgs;
 use super::cli_command::CliCommand;
 use super::start_logging::start_logging;
 use crate::hook::report_activity::report_activity;
+use crate::launch::launch_options::LaunchOptions;
 use crate::launch::start_in_background::start_in_background;
 use crate::launch::start_office::start_office;
 use crate::launch::stop_office::stop_office;
@@ -14,8 +15,12 @@ use crate::setup::setup_in_terminal::setup_in_terminal;
 
 /// Runs the command and prints what it answers, or says why it refused.
 pub async fn run_command(args: CliArgs) -> ExitCode {
+    let options = LaunchOptions {
+        open_browser: !args.no_open,
+        on_network: args.host,
+    };
     if args.multirepo {
-        return run_multirepo(&args).await;
+        return run_multirepo(&args, options).await;
     }
     let answered = match args.command {
         Some(CliCommand::Setup) => return end_setup().await,
@@ -25,14 +30,19 @@ pub async fn run_command(args: CliArgs) -> ExitCode {
                 Err(error) => refuse(&error),
             };
         }
-        Some(CliCommand::Start { no_open }) => {
+        Some(CliCommand::Start { no_open, host }) => {
             start_logging();
-            start_in_background(!no_open).await.map(Some)
+            start_in_background(LaunchOptions {
+                open_browser: !no_open,
+                on_network: host,
+            })
+            .await
+            .map(Some)
         }
         Some(CliCommand::Stop) => stop_office().await.map(Some),
         None => {
             start_logging();
-            start_office(!args.no_open).await.map(|()| None)
+            start_office(options).await.map(|()| None)
         }
     };
 
@@ -47,12 +57,12 @@ pub async fn run_command(args: CliArgs) -> ExitCode {
     }
 }
 
-async fn run_multirepo(args: &CliArgs) -> ExitCode {
+async fn run_multirepo(args: &CliArgs, options: LaunchOptions) -> ExitCode {
     if args.command.is_some() {
         return refuse(&MultirepoError::WithCommand);
     }
 
-    match start_multirepo(!args.no_open).await {
+    match start_multirepo(options).await {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(error) => refuse(&error),

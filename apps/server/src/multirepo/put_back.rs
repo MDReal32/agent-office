@@ -4,6 +4,7 @@ use super::constants::STAGING_DIRECTORY;
 use super::migration_journal::MigrationJournal;
 use super::multirepo_error::MultirepoError;
 use crate::launch::is_office_running::is_office_running;
+use crate::launch::launch_options::LaunchOptions;
 use crate::launch::open_office_in_background::open_office_in_background;
 use crate::settings::environment::Environment;
 use crate::workspace::constants::REPOSITORIES_DIRECTORY;
@@ -30,7 +31,11 @@ pub async fn put_back(
     let old = OfficeLayout::of_workspace(root);
     let has_ended = was_running && is_office_running(&old).is_ok_and(|is_running| !is_running);
     let office = if has_ended {
-        match open_office_in_background(&old, environment, false).await {
+        let options = LaunchOptions {
+            open_browser: false,
+            on_network: false,
+        };
+        match open_office_in_background(&old, environment, options).await {
             Ok(_) => "\nIts office runs again, in the background.".to_owned(),
             Err(error) => format!("\nIts office didn't open again: {error}"),
         }

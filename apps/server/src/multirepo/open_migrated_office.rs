@@ -5,6 +5,7 @@ use super::multirepo_error::MultirepoError;
 use super::put_back::put_back;
 use super::wait_for_interruption::wait_for_interruption;
 use crate::launch::launch_error::LaunchError;
+use crate::launch::launch_options::LaunchOptions;
 use crate::launch::open_office::open_office;
 use crate::settings::environment::Environment;
 
@@ -13,7 +14,7 @@ use crate::settings::environment::Environment;
 pub async fn open_migrated_office(
     migrated: MigratedOffice,
     environment: &Environment,
-    open_browser: bool,
+    options: LaunchOptions,
 ) -> Result<(), MultirepoError> {
     let MigratedOffice {
         home,
@@ -30,7 +31,7 @@ pub async fn open_migrated_office(
     let ran = tokio::select! {
         biased;
         () = wait_for_interruption(&is_over) => Err(MultirepoError::Interrupted),
-        ran = open_office(&home, environment, open_browser, once_ready) => ran.map_err(MultirepoError::from),
+        ran = open_office(&home, environment, options, once_ready) => ran.map_err(MultirepoError::from),
     };
 
     match ran {

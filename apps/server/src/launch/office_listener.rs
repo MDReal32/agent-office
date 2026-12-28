@@ -8,7 +8,7 @@ use tokio::net::{TcpListener, TcpStream, lookup_host};
 /// Listens on every address the office's host stands for. `localhost` is both `127.0.0.1` and `::1`:
 /// an office on only one of them would leave the other to a different program, which the browser may
 /// open instead.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct OfficeListener {
     listeners: Vec<TcpListener>,
 }

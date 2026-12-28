@@ -74,6 +74,7 @@ pub fn resolve_office_settings(
 
     Ok(OfficeSettings {
         office_url,
+        network_urls: Vec::new(),
         github_host,
         github_client_id,
         github_client_secret,
@@ -110,6 +111,7 @@ mod tests {
             resolve_office_settings(&SavedSettings::new(), &Environment::new()).unwrap(),
             OfficeSettings {
                 office_url: "http://localhost:3500".to_owned(),
+                network_urls: Vec::new(),
                 github_host: "github.com".to_owned(),
                 github_client_id: None,
                 github_client_secret: None,

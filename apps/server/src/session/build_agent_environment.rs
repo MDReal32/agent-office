@@ -32,6 +32,7 @@ mod tests {
     fn settings(claude_credential: ClaudeCredential) -> OfficeSettings {
         OfficeSettings {
             office_url: "http://localhost:3500".to_owned(),
+            network_urls: Vec::new(),
             github_host: "github.com".to_owned(),
             github_client_id: None,
             github_client_secret: None,

@@ -3,21 +3,26 @@
 
 pub mod bring_claude_code;
 pub mod build_background_command;
+pub mod build_network_urls;
 pub mod check_setup_finished;
 pub mod clear_announcement;
 pub mod constants;
 pub mod create_run_directory;
+pub mod describe_addresses;
 pub mod end_office;
 pub mod find_browser_command;
 pub mod find_hook_target;
 pub mod find_local_url;
+pub mod find_network_urls;
 pub mod find_own_executable;
 pub mod find_stop_command;
 pub mod find_work_directory;
 pub mod is_office_of_workspace;
 pub mod is_office_running;
 pub mod launch_error;
+pub mod launch_options;
 pub mod listen_address;
+pub mod listen_at_urls;
 pub mod office_listener;
 pub mod office_lock;
 pub mod open_in_browser;

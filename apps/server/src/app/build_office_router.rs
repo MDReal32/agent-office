@@ -37,7 +37,7 @@ pub fn build_office_router(state: OfficeState, page: Option<PageSource>) -> Rout
         .fallback(move |request: Request| {
             let page = page.clone();
             let settings = settings.clone();
-            async move { serve_page(page, &settings.office_url, request).await }
+            async move { serve_page(page, &settings, request).await }
         })
         .layer(middleware::from_fn_with_state(state.clone(), check_office_access))
         .layer(DefaultBodyLimit::max(REQUEST_BODY_LIMIT))
