@@ -35,7 +35,7 @@ pub fn open_repository_coordinators(
                 .cloned()
                 .chain([office_root.join(HOME_STATE_DIRECTORY)])
                 .collect();
-            let desk = office.coordinator_desk();
+            let desk = office.coordinator_desk.clone();
             let session = OfficeSessionService::new(
                 SessionTools {
                     workspace_root: Arc::new(office.root.clone()),

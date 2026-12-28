@@ -103,7 +103,7 @@ async fn puts_a_projects_channel_away_with_the_project_and_brings_it_back() {
     assert_eq!(discord.server().channels.len(), 4, "a broken repository isn't gone");
 
     std::fs::write(&blog, blog_office).unwrap();
-    let without_blog = home_office.replace("  blog: {github: octocat/blog}\n", "");
+    let without_blog = home_office.replace("  blog: {github: example-org/blog}\n", "");
     std::fs::write(home.join("office.yml"), without_blog).unwrap();
     office.restart().await;
     let second = prepare(&office, &discord).await.unwrap();

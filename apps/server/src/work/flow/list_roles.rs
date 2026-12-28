@@ -70,7 +70,8 @@ mod tests {
             std::fs::write(root.join(format!(".claude/agents/{id}.md")), text).unwrap();
         }
         std::fs::write(root.join(".claude/agents/broken.md"), "---\nname: [\n---\n").unwrap();
-        let office = read_repository_office("shop", root, &WorkConfig::default()).unwrap();
+        let office =
+            read_repository_office("shop", root, "shop-coordinator".to_owned(), &WorkConfig::default()).unwrap();
 
         let ids: Vec<String> = list_roles(&office).into_iter().map(|agent| agent.id).collect();
 

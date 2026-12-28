@@ -70,9 +70,13 @@ const HOME: &str = "office: {name: Example Office}
 coordinator: {agent: coordinator}
 company: {time-zone: Asia/Baku}
 repos:
-  shop: {github: example-org/shop}
-  blog: {github: octocat/blog}
 ";
+
+const COORDINATOR_PERSON: &str = r##"person:
+  name: Aysel
+  gender: female
+  look: {"skin": "#c98e64", "hair": "bun", "hairColor": "#1c1410", "top": "#0f766e", "bottom": "#1e293b", "glasses": false, "beard": false}
+"##;
 
 const REPOSITORY_OFFICE: &str = "coordinator: {agent: coordinator}
 work:
@@ -136,12 +140,21 @@ impl WorkOffice {
 
     /// An office home with a shop and a blog in `repos/`.
     pub fn start_home(script: Script) -> Self {
+        Self::start_home_of(&["shop", "blog"], script)
+    }
+
+    /// An office home with these of the two repositories. The blog has a coordinator and roles of its own.
+    pub fn start_home_of(names: &[&str], script: Script) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let root = folder.path().canonicalize().unwrap();
         let repositories = root.join("home/repos");
         std::fs::create_dir_all(&repositories).unwrap();
-        std::fs::write(root.join("home/office.yml"), HOME).unwrap();
-        for name in ["shop", "blog"] {
+        let repos: String = names
+            .iter()
+            .map(|name| format!("  {name}: {{github: example-org/{name}}}\n"))
+            .collect();
+        std::fs::write(root.join("home/office.yml"), format!("{HOME}{repos}")).unwrap();
+        for name in names {
             create_repository(&root, name);
             let repository = repositories.join(name);
             std::fs::rename(root.join(name), &repository).unwrap();
@@ -156,7 +169,8 @@ impl WorkOffice {
             ("web", "You build pages."),
             ("server", "You build services."),
         ] {
-            let agent = format!("---\nname: {id}\ndescription: Does {id} work.\nmodel: haiku\n---\n\n{text}\n");
+            let person = if id == "coordinator" { COORDINATOR_PERSON } else { "" };
+            let agent = format!("---\nname: {id}\ndescription: Does {id} work.\nmodel: haiku\n{person}---\n\n{text}\n");
             std::fs::write(agents.join(format!("{id}.md")), agent).unwrap();
         }
         let claude = ScriptedClaude::new(script);

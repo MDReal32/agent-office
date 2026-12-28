@@ -16,3 +16,13 @@ pub struct HomeOffices {
     /// The repositories nothing can be done in, each with why.
     pub broken: IndexMap<String, String>,
 }
+
+impl HomeOffices {
+    /// The office of the home's only repository, whose coordinator talks with the owner itself.
+    pub fn only_office(&self) -> Option<&Arc<RepositoryOffice>> {
+        match self.offices.as_slice() {
+            [office] if self.broken.is_empty() => Some(office),
+            _ => None,
+        }
+    }
+}

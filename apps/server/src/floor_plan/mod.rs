@@ -28,6 +28,7 @@ pub mod place_agent;
 pub mod pull_request_link;
 pub mod quote_plain_values;
 pub mod read_frontmatter;
+pub mod read_only_coordinator_person;
 pub mod read_person;
 pub mod read_workspace_agent;
 pub mod read_workspace_agents;

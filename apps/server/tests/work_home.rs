@@ -105,6 +105,45 @@ async fn the_master_coordinator_asks_a_repositorys_coordinator_and_tells_the_own
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_coordinator_of_a_homes_only_repository_talks_with_the_owner_itself() {
+    let office = WorkOffice::start_home_of(
+        &["blog"],
+        Arc::new(|turn: ScriptedTurn| {
+            async move {
+                if turn.is_for_the_coordinator() {
+                    return Some(json!("Hi."));
+                }
+                play_good_agent(turn).await
+            }
+            .boxed()
+        }),
+    );
+    let feature = office.ask_in("blog", "add a search");
+
+    office.say("hello").await;
+    office.work_until(|office| office.has_passed(feature)).await;
+
+    let turns = office.claude.turns();
+    let coordinator = turns.iter().find(|turn| turn.is_for_the_coordinator()).unwrap();
+    assert!(coordinator.folder.ends_with("home/repos/blog"));
+    assert_eq!(coordinator.options.model.as_deref(), Some("haiku"));
+    let instructions = &coordinator.options.append_system_prompt;
+    assert!(instructions.contains("The blog comes first."));
+    assert!(!instructions.contains("master coordinator"));
+    assert!(
+        !coordinator
+            .options
+            .allowed_tools
+            .contains(&"mcp__work__ask_coordinator".to_owned())
+    );
+
+    let plan = office.state.floor_plan.current();
+    let desk = plan.occupants.iter().find(|desk| desk.id == plan.coordinator).unwrap();
+    assert_eq!(desk.person.as_ref().unwrap().name, "Aysel");
+    assert!(!plan.occupants.iter().any(|desk| desk.id == "blog-coordinator"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_single_repository_has_no_master_coordinator() {
     let office = WorkOffice::start(Arc::new(|turn: ScriptedTurn| {
         async move { turn.is_for_the_coordinator().then(|| json!("Hi.")) }.boxed()

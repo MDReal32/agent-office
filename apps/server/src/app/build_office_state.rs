@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use indexmap::IndexMap;
+
 use super::office_state::OfficeState;
 use super::office_state_error::OfficeStateError;
 use super::office_state_sources::OfficeStateSources;
@@ -189,7 +191,17 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         running,
     };
     let turns = Arc::new(CoordinatorTurns::default());
-    let mut coordinator_role = build_coordinator_role(&workspace_root, &sources.config)?;
+    let only_office = home.only_office();
+    let (coordinator_root, mut coordinator_role) = match only_office {
+        Some(office) => (
+            Arc::new(office.root.clone()),
+            build_coordinator_role(&office.root, &office.config)?,
+        ),
+        None => (
+            workspace_root.clone(),
+            build_coordinator_role(&workspace_root, &sources.config)?,
+        ),
+    };
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
     let projects = &sources.config.work.projects;
     if !projects.is_empty() {
@@ -198,17 +210,25 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             coordinator_role.instructions,
             build_work_instructions(projects)
         );
-        if !sources.config.repos.is_empty() {
+        let has_master = only_office.is_none() && !sources.config.repos.is_empty();
+        if has_master {
             coordinator_role.instructions = format!("{}\n\n{}", coordinator_role.instructions, describe_home(&home));
         }
         coordinator_tools.push(Arc::new(WorkServer {
             work: work.clone(),
             turns: turns.clone(),
-            coordinators: open_repository_coordinators(&home, &session_tools, &office_root)?,
+            coordinators: if has_master {
+                open_repository_coordinators(&home, &session_tools, &office_root)?
+            } else {
+                IndexMap::new()
+            },
         }));
     }
     let pm = Arc::new(OfficeSessionService::new(
-        session_tools.clone(),
+        SessionTools {
+            workspace_root: coordinator_root,
+            ..session_tools.clone()
+        },
         coordinator_role,
         SessionLead {
             actor_id: sources.config.coordinator.agent.clone(),

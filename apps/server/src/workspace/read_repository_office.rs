@@ -12,7 +12,12 @@ use super::workspace_error::WorkspaceError;
 
 /// A repository's office as its own `office.yml` describes it, or as the office has it by default while it has
 /// none. The models and worktrees it doesn't name are the home's.
-pub fn read_repository_office(name: &str, root: &Path, home: &WorkConfig) -> Result<RepositoryOffice, WorkspaceError> {
+pub fn read_repository_office(
+    name: &str,
+    root: &Path,
+    coordinator_desk: String,
+    home: &WorkConfig,
+) -> Result<RepositoryOffice, WorkspaceError> {
     let file = root.join(OFFICE_CONFIG_FILE);
     let mut config = if file.exists() {
         load_office_config(&file)?
@@ -44,6 +49,7 @@ pub fn read_repository_office(name: &str, root: &Path, home: &WorkConfig) -> Res
     Ok(RepositoryOffice {
         name: name.to_owned(),
         root: root.to_path_buf(),
+        coordinator_desk,
         config,
     })
 }

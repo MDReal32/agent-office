@@ -11,9 +11,16 @@ use super::read_repository_projects::read_repository_projects;
 /// so that a mistake in one repository never keeps the others from working.
 pub fn read_home_offices(home: &Path, config: &OfficeConfig) -> HomeOffices {
     let mut read = HomeOffices::default();
+    let desk_of = |name: &str| {
+        if config.needs_master() {
+            format!("{name}-coordinator")
+        } else {
+            config.coordinator.agent.clone()
+        }
+    };
     for name in config.repos.keys() {
         let root = home.join(REPOSITORIES_DIRECTORY).join(name);
-        let office = match read_repository_office(name, &root, &config.work) {
+        let office = match read_repository_office(name, &root, desk_of(name), &config.work) {
             Ok(office) => Arc::new(office),
             Err(error) => {
                 read.broken.insert(name.clone(), error.to_string());
@@ -118,7 +125,7 @@ repos:
         assert_eq!(work("shop"), ("sonnet".to_owned(), Some("opus".to_owned())));
         assert_eq!(work("blog"), ("opus".to_owned(), Some("haiku".to_owned())));
         assert_eq!(read.offices[1].config.coordinator.agent, "coordinator");
-        assert_eq!(read.offices[1].coordinator_desk(), "blog-coordinator");
+        assert_eq!(read.offices[1].coordinator_desk, "blog-coordinator");
         assert!(read.broken["wiki"].contains("coordinator: is required"));
         assert!(read.broken["docs"].contains("work.projects.docs.directory"));
         assert!(read.broken["copy"].contains("a project called shop too"));

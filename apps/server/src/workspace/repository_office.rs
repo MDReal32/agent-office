@@ -9,16 +9,13 @@ pub struct RepositoryOffice {
     /// What the home calls the repository, which is its folder in `repos/`.
     pub name: String,
     pub root: PathBuf,
+    /// Where the repository's coordinator is drawn and talks: the office's own desk for the coordinator when
+    /// the repository is the home's only one, and one with the repository's name beside a master.
+    pub coordinator_desk: String,
     pub config: OfficeConfig,
 }
 
 impl RepositoryOffice {
-    /// Where the repository's coordinator is drawn and talks. The home has one of its own, so the
-    /// repository's name tells them apart.
-    pub fn coordinator_desk(&self) -> String {
-        format!("{}-coordinator", self.name)
-    }
-
     pub fn agents_directory(&self) -> PathBuf {
         self.root.join(&self.config.agents)
     }

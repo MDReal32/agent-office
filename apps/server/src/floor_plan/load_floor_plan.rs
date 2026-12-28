@@ -3,6 +3,7 @@ use super::floor_plan::FloorPlan;
 use super::floor_plan_error::FloorPlanError;
 use super::floor_plan_layout::FloorPlanLayout;
 use super::mark_waiting_hires::mark_waiting_hires;
+use super::read_only_coordinator_person::read_only_coordinator_person;
 use super::read_person::read_person;
 use super::read_workspace_agents::read_workspace_agents;
 use super::workspace_agent::WorkspaceAgent;
@@ -35,8 +36,11 @@ pub fn load_floor_plan(layout: &OfficeLayout, hires: Vec<Hire>) -> Result<FloorP
             .department
             .clone()
             .or_else(|| described.and_then(|agent| agent.department.clone())),
-        person: read_person_at(config.coordinator.person.as_ref())?
-            .or_else(|| described.and_then(|agent| agent.person.clone())),
+        person: match read_only_coordinator_person(&layout.root, &config) {
+            Some(person) => Some(person),
+            None => read_person_at(config.coordinator.person.as_ref())?
+                .or_else(|| described.and_then(|agent| agent.person.clone())),
+        },
     };
     let assistant = read_person_at(config.assistant.person.as_ref())?;
     let mut layout = FloorPlanLayout { rooms: config.rooms };

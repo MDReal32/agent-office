@@ -14,7 +14,7 @@ pub fn choose_step_agent(tools: &WorkTools, project: &str, speaker: Speaker, bui
     let office = tools.offices.get(project);
     let work = office.map_or(&tools.config, |office| &office.config.work);
     let agents = &work.agents;
-    let coordinator = office.map_or_else(|| tools.coordinator.clone(), |office| office.coordinator_desk());
+    let coordinator = office.map_or_else(|| tools.coordinator.clone(), |office| office.coordinator_desk.clone());
     let (name, desk) = match speaker {
         Speaker::Coordinator | Speaker::Owner => (agents.planner.as_deref(), coordinator),
         Speaker::Builder => (builder.or(agents.builder.as_deref()), "builder".to_owned()),

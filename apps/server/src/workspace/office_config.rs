@@ -41,6 +41,12 @@ pub struct OfficeConfig {
 }
 
 impl OfficeConfig {
+    /// Whether a master coordinator talks with the owner. It belongs to the office and stands above the
+    /// repositories' own coordinators, so with fewer than two of them a coordinator does it alone.
+    pub fn needs_master(&self) -> bool {
+        self.repos.len() > 1
+    }
+
     /// An office of which nothing but the coordinator is known.
     pub fn with_coordinator(coordinator: CoordinatorConfig) -> Self {
         Self {

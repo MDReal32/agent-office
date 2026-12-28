@@ -53,7 +53,8 @@ mod tests {
             "---\nname: coordinator\nmodel: haiku\n---\n\nThe shop comes first.\n",
         )
         .unwrap();
-        let office = read_repository_office("shop", &shop, &WorkConfig::default()).unwrap();
+        let office =
+            read_repository_office("shop", &shop, "shop-coordinator".to_owned(), &WorkConfig::default()).unwrap();
 
         let role = build_repository_coordinator_role(&office, &[PathBuf::from("/home/repos/blog")]).unwrap();
 
