@@ -11,7 +11,7 @@ use agent_office::github::github_app::GithubApp;
 use agent_office::github::github_endpoints::GithubEndpoints;
 use agent_office::github::github_service::GithubService;
 use axum::body::Body;
-use axum::http::{Request, StatusCode, header};
+use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use axum::response::IntoResponse;
 use serde_json::json;
 use support::constants::{API, FOREIGN_HOST, OFFICE_HOST};
@@ -91,6 +91,31 @@ async fn has_no_password_sign_in() {
         .await;
 
     assert_eq!(response.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn comes_back_to_the_address_the_page_was_opened_at() {
+    let (office, github) = start_office().await;
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri(format!("{API}/auth/github/sign-ins"))
+        .header(header::HOST, "127.0.0.1:3500")
+        .header(header::ORIGIN, "http://127.0.0.1:3500")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from("{}"))
+        .unwrap();
+
+    let started = office.send(request).await;
+    let state = started.body["state"].as_str().unwrap();
+    office.finish_github_sign_in("member-code", state).await;
+
+    let expected = "http://127.0.0.1:3500/ooauth2/callback/github";
+    let url = Url::parse(started.body["url"].as_str().unwrap()).unwrap();
+    assert!(
+        url.query_pairs()
+            .any(|(name, value)| name == "redirect_uri" && value == expected)
+    );
+    assert_eq!(github.calls()[0].body.as_ref().unwrap()["redirect_uri"], expected);
 }
 
 #[tokio::test]
@@ -287,7 +312,7 @@ async fn lets_only_the_owner_into_an_office_home_whatever_organization_others_ar
         }),
     };
     let sign_in = async |code: &str| {
-        let state = auth.start_github_sign_in().unwrap().state;
+        let state = auth.start_github_sign_in(&HeaderMap::new()).unwrap().state;
         let code = code.to_owned();
         auth.finish_github_sign_in(&GithubTokenDto { code, state }).await
     };

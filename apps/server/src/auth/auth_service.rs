@@ -1,11 +1,14 @@
 use std::sync::Arc;
 
+use axum::http::HeaderMap;
+
 use super::access_tokens_service::AccessTokensService;
 use super::build_code_challenge::build_code_challenge;
 use super::constants::FOUNDER_DESK_PREFIX;
 use super::exceptions::github_account_refused::github_account_refused;
 use super::exceptions::github_sign_in_not_configured::github_sign_in_not_configured;
 use super::exceptions::invalid_github_sign_in::invalid_github_sign_in;
+use super::find_callback_url::find_callback_url;
 use super::github_sign_in_start::GithubSignInStart;
 use super::github_sign_ins_service::GithubSignInsService;
 use super::github_token_dto::GithubTokenDto;
@@ -31,13 +34,18 @@ pub struct AuthService {
 
 impl AuthService {
     /// The code verifier stays on the server: only its challenge goes to GitHub, and the page gets
-    /// back the state alone, to check against the one GitHub returns.
-    pub fn start_github_sign_in(&self) -> Result<GithubSignInStart, HttpException> {
+    /// back the state alone, to check against the one GitHub returns, at the address `headers` say it is
+    /// open at.
+    pub fn start_github_sign_in(&self, headers: &HeaderMap) -> Result<GithubSignInStart, HttpException> {
         let app = self.github_app()?;
-        let (state, code_verifier) = self.github_sign_ins.open().map_err(internal_server_error)?;
+        let callback_url = find_callback_url(headers, &app.redirect_uri);
+        let (state, code_verifier) = self
+            .github_sign_ins
+            .open(&callback_url)
+            .map_err(internal_server_error)?;
         let url = self.github.build_authorize_url(&GithubAuthorizeRequest {
             client_id: &app.client_id,
-            redirect_uri: &app.redirect_uri,
+            redirect_uri: &callback_url,
             state: &state,
             code_challenge: &build_code_challenge(&code_verifier),
         })?;
@@ -50,7 +58,7 @@ impl AuthService {
     /// ever to sign in becomes the office's superadmin.
     pub async fn finish_github_sign_in(&self, dto: &GithubTokenDto) -> Result<OfficeSession, HttpException> {
         let app = self.github_app()?;
-        let code_verifier = self
+        let sign_in = self
             .github_sign_ins
             .consume(&dto.state)
             .ok_or_else(invalid_github_sign_in)?;
@@ -60,8 +68,8 @@ impl AuthService {
                 client_id: &app.client_id,
                 client_secret: &app.client_secret,
                 code: &dto.code,
-                redirect_uri: &app.redirect_uri,
-                code_verifier: &code_verifier,
+                redirect_uri: &sign_in.callback_url,
+                code_verifier: &sign_in.code_verifier,
             })
             .await?
             .ok_or_else(invalid_github_sign_in)?;

@@ -17,8 +17,8 @@ pub struct GithubSignInsService {
 }
 
 impl GithubSignInsService {
-    /// Starts a sign-in, and answers its state and code verifier.
-    pub fn open(&self) -> Result<(String, String), getrandom::Error> {
+    /// Starts a sign-in that comes back to `callback_url`, and answers its state and code verifier.
+    pub fn open(&self, callback_url: &str) -> Result<(String, String), getrandom::Error> {
         let state = generate_secret(GITHUB_SIGN_IN_SECRET_BYTES)?;
         let code_verifier = generate_secret(GITHUB_SIGN_IN_SECRET_BYTES)?;
         let now = now_millis();
@@ -36,6 +36,7 @@ impl GithubSignInsService {
             hash_secret(&state),
             PendingGithubSignIn {
                 code_verifier: code_verifier.clone(),
+                callback_url: callback_url.to_owned(),
                 expires_at: now + GITHUB_SIGN_IN_TTL_MS,
             },
         );
@@ -43,16 +44,15 @@ impl GithubSignInsService {
         Ok((state, code_verifier))
     }
 
-    /// The code verifier of the sign-in `state` started, once, or None for a state that expired, was
-    /// used or was never handed out.
-    pub fn consume(&self, state: &str) -> Option<String> {
+    /// The sign-in `state` started, once, or None for a state that expired, was used or was never handed out.
+    pub fn consume(&self, state: &str) -> Option<PendingGithubSignIn> {
         let mut pending = self
             .pending_by_state_hash
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         let sign_in = pending.remove(&hash_secret(state))?;
 
-        (sign_in.expires_at > now_millis()).then_some(sign_in.code_verifier)
+        (sign_in.expires_at > now_millis()).then_some(sign_in)
     }
 }
 
@@ -61,12 +61,18 @@ mod tests {
     use super::GithubSignInsService;
     use crate::auth::constants::MAX_PENDING_GITHUB_SIGN_INS;
 
+    const CALLBACK_URL: &str = "http://localhost:3500/ooauth2/callback/github";
+
     #[test]
     fn hands_back_a_state_verifier_once() {
         let sign_ins = GithubSignInsService::default();
-        let (state, code_verifier) = sign_ins.open().unwrap();
+        let (state, code_verifier) = sign_ins.open(CALLBACK_URL).unwrap();
 
-        assert_eq!(sign_ins.consume(&state), Some(code_verifier));
+        let sign_in = sign_ins.consume(&state).unwrap();
+        assert_eq!(
+            (sign_in.code_verifier, sign_in.callback_url.as_str()),
+            (code_verifier, CALLBACK_URL)
+        );
         assert_eq!(sign_ins.consume(&state), None);
         assert_eq!(sign_ins.consume("made-up-state"), None);
     }
@@ -75,14 +81,14 @@ mod tests {
     fn remembers_only_so_many_started_sign_ins() {
         let sign_ins = GithubSignInsService::default();
         for _ in 0..MAX_PENDING_GITHUB_SIGN_INS * 2 {
-            sign_ins.open().unwrap();
+            sign_ins.open(CALLBACK_URL).unwrap();
         }
-        let (state, code_verifier) = sign_ins.open().unwrap();
+        let (state, code_verifier) = sign_ins.open(CALLBACK_URL).unwrap();
 
         assert_eq!(
             sign_ins.pending_by_state_hash.lock().unwrap().len(),
             MAX_PENDING_GITHUB_SIGN_INS
         );
-        assert_eq!(sign_ins.consume(&state), Some(code_verifier));
+        assert_eq!(sign_ins.consume(&state).unwrap().code_verifier, code_verifier);
     }
 }

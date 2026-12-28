@@ -1,5 +1,5 @@
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::routing::post;
 use axum::{Json, Router};
 
@@ -19,8 +19,9 @@ pub fn auth_controller() -> Router<OfficeState> {
 
 async fn start_github_sign_in(
     State(state): State<OfficeState>,
+    headers: HeaderMap,
 ) -> Result<(StatusCode, Json<GithubSignInStart>), HttpException> {
-    Ok((StatusCode::CREATED, Json(state.auth.start_github_sign_in()?)))
+    Ok((StatusCode::CREATED, Json(state.auth.start_github_sign_in(&headers)?)))
 }
 
 async fn github_token(
