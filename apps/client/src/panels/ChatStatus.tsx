@@ -1,5 +1,6 @@
 import type { OfficeState } from "../office-state/types/office-state";
 import { formatPersonName } from "../scene/format-person-name";
+import { findCoordinatorName } from "./find-coordinator-name";
 import { WorkingNote } from "./WorkingNote";
 
 interface ChatStatusProps {
@@ -8,7 +9,7 @@ interface ChatStatusProps {
 }
 
 /**
- * What the conversation's other side is doing now: PM working or its session stopped, or the assistant
+ * What the conversation's other side is doing now: the coordinator working or its session stopped, or the assistant
  * at work in a Claude Code session.
  */
 export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
@@ -17,9 +18,10 @@ export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
     return desk?.status === "working" ? <WorkingNote>{formatPersonName(desk.occupant)} is working…</WorkingNote> : null;
   }
 
+  const coordinator = findCoordinatorName(office);
   if (office.pmStopped) {
-    return <p className="text-xs text-red-400">PM's session stopped. Your next message starts it again.</p>;
+    return <p className="text-xs text-red-400">{coordinator}'s session stopped. Your next message starts it again.</p>;
   }
 
-  return office.turnInProgress ? <WorkingNote>PM is working…</WorkingNote> : null;
+  return office.turnInProgress ? <WorkingNote>{coordinator} is working…</WorkingNote> : null;
 };

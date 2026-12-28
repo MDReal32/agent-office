@@ -28,19 +28,19 @@ const assistantDesk: Occupant = {
 };
 
 describe("formatConversationName", () => {
-  it("names PM's conversation PM", () => {
-    expect(formatConversationName(null, undefined)).toBe("PM");
+  it("names the coordinator's conversation after the coordinator", () => {
+    expect(formatConversationName(null, undefined, "Aysel")).toBe("Aysel");
   });
 
   it("names a session's conversation after the person at its desk", () => {
-    expect(formatConversationName("session-464ad7ab", assistantDesk)).toBe("Nurlan · 464ad7ab");
+    expect(formatConversationName("session-464ad7ab", assistantDesk, "Aysel")).toBe("Nurlan · 464ad7ab");
   });
 
   it("names an agent's conversation after its person and role", () => {
     const devops: Occupant = { ...assistantDesk, id: "devops-engineer", roomId: "systems", department: "devops" };
 
-    expect(formatConversationName("devops-engineer", devops)).toBe("Nurlan · DevOps engineer");
-    expect(formatConversationName("Explore", undefined)).toBe("Explore");
+    expect(formatConversationName("devops-engineer", devops, "Aysel")).toBe("Nurlan · DevOps engineer");
+    expect(formatConversationName("Explore", undefined, "Aysel")).toBe("Explore");
   });
 });
 
@@ -56,7 +56,7 @@ describe("findChatAuthor", () => {
     const author = findChatAuthor(office, "session-0f3e9a12");
 
     expect(author && formatChatAuthor("session-0f3e9a12", author)).toEqual({ name: "Nurlan", role: "Assistant" });
-    expect(formatConversationName("session-0f3e9a12", author)).toBe("Nurlan · 0f3e9a12");
+    expect(formatConversationName("session-0f3e9a12", author, "Aysel")).toBe("Nurlan · 0f3e9a12");
   });
 
   it("finds nobody for an actor that is neither at a desk nor a session", () => {

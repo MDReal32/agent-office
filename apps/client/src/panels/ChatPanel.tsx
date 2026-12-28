@@ -14,7 +14,9 @@ import {
   FLOATING_CARD_CLASS
 } from "./const";
 import { findChatAuthor } from "./find-chat-author";
+import { findCoordinatorName } from "./find-coordinator-name";
 import { formatChatAuthor } from "./format-chat-author";
+import { SessionNote } from "./SessionNote";
 import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
@@ -23,10 +25,10 @@ interface ChatPanelProps {
 }
 
 /**
- * The chat with PM and the Claude Code sessions: only its field until it is clicked, then the
- * conversation grows up above it, which a click elsewhere or Escape closes again, or full screen. The field
- * always writes to PM, since a session outside the office is written to in Claude Code; the picker
- * only chooses which conversation to read, and sending turns it back to PM's.
+ * The chat with the coordinator and the agents: only its field until it is clicked, then the
+ * conversation grows up above it, which a click elsewhere or Escape closes again, or full screen. A
+ * Claude Code session outside the office can be read here and is written to in Claude Code, so it has a
+ * note in place of the field, until the chat closes or another conversation is picked.
  */
 export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
   const panel = useRef<HTMLElement>(null);
@@ -39,17 +41,20 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       ? pickedConversation
       : latestConversationId(office.chat);
   const occupants = [...office.desks.values()].map(({ occupant }) => occupant);
-  const agentId = conversationId !== null && !conversationId.startsWith(SESSION_DESK_PREFIX) ? conversationId : null;
-  const addressee = agentId === null ? null : formatChatAuthor(agentId, findChatAuthor(office, agentId)).name;
+  const isSession = conversationId?.startsWith(SESSION_DESK_PREFIX) ?? false;
+  const addressee =
+    conversationId === null ? null : formatChatAuthor(conversationId, findChatAuthor(office, conversationId)).name;
+  const coordinatorName = findCoordinatorName(office);
 
   const close = useCallback(() => {
     setOpen(false);
     setFullscreen(false);
+    setPickedConversation(picked => (picked?.startsWith(SESSION_DESK_PREFIX) ? undefined : picked));
   }, []);
   useOutsidePointerDown(panel, open && !fullscreen, close);
 
   const send = async (text: string, images: MessageImage[]) => {
-    const sent = await onSend(text, images, agentId);
+    const sent = await onSend(text, images, conversationId);
     setPickedConversation(sent.conversationId);
   };
 
@@ -84,13 +89,23 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
         </div>
       </div>
       <div className={open ? "border-t border-white/10" : ""}>
-        <ChatComposer
-          occupants={occupants}
-          coordinator={office.coordinator}
-          addressee={addressee}
-          onSend={send}
-          onFocus={() => setOpen(true)}
-        />
+        {isSession && addressee !== null && (
+          <SessionNote
+            assistant={addressee}
+            coordinator={coordinatorName}
+            onLeave={() => setPickedConversation(null)}
+          />
+        )}
+        <div hidden={isSession}>
+          <ChatComposer
+            occupants={occupants}
+            coordinator={office.coordinator}
+            addressee={addressee}
+            coordinatorName={coordinatorName}
+            onSend={send}
+            onFocus={() => setOpen(true)}
+          />
+        </div>
       </div>
     </section>
   );

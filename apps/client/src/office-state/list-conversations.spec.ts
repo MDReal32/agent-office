@@ -23,7 +23,7 @@ describe("listConversations", () => {
     const chat = [entry(0, "session-b"), entry(1, null), entry(2, "session-a"), entry(3, "session-b")];
 
     expect(listConversations({ chat, desks: new Map() })).toEqual([null, "session-b", "session-a"]);
-    expect(latestConversationId(chat)).toBe("session-b");
+    expect(latestConversationId(chat)).toBeNull();
   });
 
   it("lists a session at a desk that has said nothing yet, after those that have", () => {

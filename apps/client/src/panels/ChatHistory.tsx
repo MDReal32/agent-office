@@ -5,6 +5,7 @@ import { ChatBubble } from "./ChatBubble";
 import { ChatStatus } from "./ChatStatus";
 import { STICK_TO_END_PX } from "./const";
 import { findChatAuthor } from "./find-chat-author";
+import { findCoordinatorName } from "./find-coordinator-name";
 import { PlanCard } from "./PlanCard";
 
 interface ChatHistoryProps {
@@ -44,7 +45,7 @@ export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
       {entries.length === 0 && drafts.length === 0 && !plan && (
         <p className="text-sm text-neutral-500">
           {conversationId === null
-            ? "Write to PM to start the day, or type @ to ask an agent directly."
+            ? `Write to ${findCoordinatorName(office)} to start the day, or type @ to ask an agent directly.`
             : "Nothing said in this session yet."}
         </p>
       )}

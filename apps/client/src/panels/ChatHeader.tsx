@@ -1,6 +1,7 @@
 import type { OfficeState } from "../office-state/types/office-state";
 import { ExpandIcon } from "./ExpandIcon";
 import { findChatAuthor } from "./find-chat-author";
+import { findCoordinatorName } from "./find-coordinator-name";
 import { formatConversationName } from "./format-conversation-name";
 import { MinimizeIcon } from "./MinimizeIcon";
 import { ShrinkIcon } from "./ShrinkIcon";
@@ -33,7 +34,11 @@ export const ChatHeader = ({
     >
       {conversations.map(id => (
         <option key={id ?? ""} value={id ?? ""}>
-          {formatConversationName(id, id === null ? undefined : findChatAuthor(office, id))}
+          {formatConversationName(
+            id,
+            id === null ? undefined : findChatAuthor(office, id),
+            findCoordinatorName(office)
+          )}
         </option>
       ))}
     </select>

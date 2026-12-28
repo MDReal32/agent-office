@@ -27,11 +27,19 @@ interface ChatComposerProps {
   occupants: Occupant[];
   coordinator: string;
   addressee: string | null;
+  coordinatorName: string;
   onSend: (text: string, images: MessageImage[]) => Promise<void>;
   onFocus: () => void;
 }
 
-export const ChatComposer = ({ occupants, coordinator, addressee, onSend, onFocus }: ChatComposerProps) => {
+export const ChatComposer = ({
+  occupants,
+  coordinator,
+  addressee,
+  coordinatorName,
+  onSend,
+  onFocus
+}: ChatComposerProps) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -221,8 +229,8 @@ export const ChatComposer = ({ occupants, coordinator, addressee, onSend, onFocu
           onFocus={onFocus}
           onClick={onFocus}
           rows={1}
-          aria-label={`Message to ${addressee ?? "PM"}`}
-          placeholder={composerPlaceholder(addressee)}
+          aria-label={`Message to ${addressee ?? coordinatorName}`}
+          placeholder={composerPlaceholder(addressee, coordinatorName)}
           className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500"
         />
         <button
