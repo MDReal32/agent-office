@@ -26,6 +26,7 @@ pub mod serve_as_github;
 pub mod serve_github_check;
 #[cfg(unix)]
 pub mod shop_repository;
+pub mod sign_owner_in;
 pub mod test_office;
 pub mod until;
 pub mod work_office;

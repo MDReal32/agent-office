@@ -1,6 +1,7 @@
 //! `agent-office setup`: asks for the office's settings in the terminal, and prepares the workspace.
 
 pub mod add_office_scripts;
+pub mod build_callback_url;
 pub mod check_discord;
 pub mod check_github_app;
 pub mod constants;
@@ -32,6 +33,7 @@ pub mod setup_answers;
 pub mod setup_context;
 pub mod setup_error;
 pub mod setup_in_terminal;
+pub mod sign_in;
 pub mod starting_agent;
 pub mod starting_agents;
 pub mod steps;

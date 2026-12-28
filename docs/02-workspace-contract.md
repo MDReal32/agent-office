@@ -26,7 +26,7 @@ multirepo:
 A home made from an empty folder has no `multirepo` section. Its `office.yml` is about the office alone, because its repositories may belong to different people and organizations:
 
 ```yaml
-# The office itself. Its owner is a GitHub user and the only one who may enter.
+# The office itself. Its owner is a GitHub user and the only one who may enter: whoever signed in during setup.
 office:
   name: Example Office
   owner: octocat

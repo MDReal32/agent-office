@@ -1,5 +1,6 @@
 mod support;
 
+use std::net::TcpListener;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,6 +24,7 @@ use support::fake_discord::{BOT_TOKEN, FakeDiscord};
 use support::fake_server::SERVER;
 use support::scripted_prompter::ScriptedPrompter;
 use support::serve_github_check::serve_github_check;
+use support::sign_owner_in::sign_owner_in;
 use tempfile::TempDir;
 
 /// Names and texts of the files a workspace starts with.
@@ -83,6 +85,9 @@ async fn set_up_with(
         time_zone: Some("Asia/Baku".to_owned()),
         find_github: Box::new(move |_| endpoints.clone()),
         discord_api: discord_api.to_owned(),
+        open_page: Box::new(|link| {
+            tokio::spawn(sign_owner_in(link.to_owned()));
+        }),
     };
     let mut prompter = ScriptedPrompter::new(answers);
     let ended = run_setup(&mut prompter, &context).await;
@@ -101,6 +106,13 @@ async fn set_up_from(
 
 async fn set_up(directory: &Path, answers: &[&str]) -> (ScriptedPrompter, Result<String, SetupError>) {
     set_up_from(directory, checkout(), answers, &[]).await
+}
+
+/// Where no program listens, for an office that setup signs its owner in at.
+fn free_address() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+
+    format!("http://localhost:{}", listener.local_addr().unwrap().port())
 }
 
 fn read(directory: &Path, file: &str) -> String {
@@ -522,27 +534,18 @@ async fn saves_the_discord_bot_once_discord_accepts_it_and_forgets_it_again() {
 }
 
 #[tokio::test]
-async fn asks_an_office_home_for_its_name_and_owner_instead_of_an_organization() {
+async fn signs_the_owner_of_an_office_home_in_instead_of_asking_for_an_organization() {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap();
     std::fs::write(root.join("office.yml"), build_new_home_config("example-home")).unwrap();
-    let answers = [
-        "Example",
-        "",
-        "",
-        "my name",
-        "octocat",
-        "Iv1.right",
-        "right-secret",
-        "",
-        "",
-    ];
+    let answers = ["Example", &free_address(), "", "Iv1.right", "right-secret", "", ""];
 
     let (prompter, ended) = set_up(&root, &answers).await;
 
     ended.unwrap();
     assert_eq!(prompter.answers_left(), 0);
-    assert!(prompter.has_said("Use your username, as in your GitHub address."));
+    assert!(prompter.has_said("You're signed in as octocat."));
+    assert!(!prompter.has_said("username"));
     assert!(prompter.has_said("Permission    none"));
     assert!(!prompter.has_said("GitHub organization"));
     let config = load_office_config(&root.join("office.yml")).unwrap();
@@ -556,8 +559,26 @@ async fn asks_an_office_home_for_its_name_and_owner_instead_of_an_organization()
     assert!(read(&root, "office.yml").contains("# The coordinator who talks with the owner"));
 
     let before = read(&root, "office.yml");
-    set_up(&root, &[""; 8]).await.1.unwrap();
+    let (prompter, ended) = set_up(&root, &[""; 8]).await;
+    ended.unwrap();
+    assert!(!prompter.has_said("You're signed in"));
     assert_eq!(read(&root, "office.yml"), before);
+}
+
+#[tokio::test]
+async fn saves_nothing_when_nobody_can_sign_in_at_the_offices_address() {
+    let folder = tempfile::tempdir().unwrap();
+    let root = folder.path().canonicalize().unwrap();
+    std::fs::write(root.join("office.yml"), build_new_home_config("example-home")).unwrap();
+    let before = read_tree(&root);
+    let other_program = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", other_program.local_addr().unwrap());
+
+    let (_, ended) = set_up(&root, &["", &address, "", "Iv1.right", "right-secret"]).await;
+
+    let problem = ended.unwrap_err().to_string();
+    assert!(problem.contains("can't be used"), "{problem}");
+    assert_eq!(read_tree(&root), before);
 }
 
 #[tokio::test]
@@ -565,7 +586,8 @@ async fn installs_no_package_into_an_office_home() {
     let folder = tempfile::tempdir().unwrap();
     let root = folder.path().canonicalize().unwrap();
     std::fs::write(root.join("office.yml"), build_new_home_config("example-home")).unwrap();
-    let answers = ["", "", "", "octocat", "Iv1.right", "right-secret", "", ""];
+    let address = free_address();
+    let answers = ["", &address, "", "Iv1.right", "right-secret", "", ""];
 
     let (_, ended, calls) = set_up_package(&root, &answers, &[]).await;
 

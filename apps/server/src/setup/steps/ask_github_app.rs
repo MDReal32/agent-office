@@ -1,9 +1,6 @@
-use url::Url;
-
-use crate::github::constants::GITHUB_CALLBACK_PATH;
-use crate::github::entrance::Entrance;
 use crate::settings::saved_settings::SavedSettings;
 use crate::settings::setting_key::SettingKey;
+use crate::setup::build_callback_url::build_callback_url;
 use crate::setup::check_github_app::check_github_app;
 use crate::setup::github_check::GithubCheck;
 use crate::setup::prompter::Prompter;
@@ -12,28 +9,26 @@ use crate::setup::setup_context::SetupContext;
 use crate::setup::setup_error::SetupError;
 use crate::setup::tone::Tone;
 
-/// Asks for the GitHub App's client ID and secret until GitHub accepts them, and answers both.
+/// Asks for the GitHub App's client ID and secret until GitHub accepts them, and answers both. An App
+/// that lets in the members of `github_org` needs more than one that lets in the owner alone.
 pub async fn ask_github_app(
     prompter: &mut impl Prompter,
     context: &SetupContext,
     office_url: &str,
     github_host: &str,
-    entrance: &Entrance,
+    github_org: Option<&str>,
     saved: &SavedSettings,
 ) -> Result<(String, String), SetupError> {
-    let callback_url = Url::parse(office_url)
-        .and_then(|url| url.join(GITHUB_CALLBACK_PATH))
-        .map_or_else(|_| format!("{office_url}{GITHUB_CALLBACK_PATH}"), String::from);
     let mut lines = vec![
         format!("The office signs people in with a GitHub App on {github_host}. In the App's settings:"),
-        format!("Callback URL  {callback_url}"),
+        format!("Callback URL  {}", build_callback_url(office_url)),
     ];
-    match entrance {
-        Entrance::Members(org) => lines.extend([
+    match github_org {
+        Some(org) => lines.extend([
             "Permission    Organization, \"Members\", read-only".to_owned(),
             format!("Installed on  {org}"),
         ]),
-        Entrance::Owner(_) => lines.push("Permission    none".to_owned()),
+        None => lines.push("Permission    none".to_owned()),
     }
     prompter.note("GitHub App", &lines)?;
 

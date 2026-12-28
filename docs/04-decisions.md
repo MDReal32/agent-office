@@ -329,3 +329,5 @@ The owner's specification for a self-running office and their later messages on 
 **HR and the coordinator are system agents.** The office can't work without them, so the page marks them and offers no way to remove them, and the server refuses it. Both can be changed like any agent.
 
 **An agent file is read the way Claude Code reads it.** A description such as `What people see: pages, texts` isn't valid YAML without quotes, but Claude Code takes it, so many agent files have one. The office left such an agent out, and a coordinator never gave it a task.
+
+**The first sign-in says who the owner of a home is.** Setup asked for a GitHub username, which can be mistyped, and then nobody gets in. Now it asks for the App's client ID and secret and has the owner sign in at once, which also shows that the callback address is right before anything is saved. Making the first person who enters the running office its owner lost: on a local network that could be anybody who is faster. Setup's link holds a secret only the terminal shows.

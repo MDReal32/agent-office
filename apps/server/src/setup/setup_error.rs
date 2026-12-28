@@ -16,6 +16,8 @@ pub enum SetupError {
     Terminal(#[source] std::io::Error),
     #[error("Couldn't check the GitHub App with {host}: {reason}. Nothing was saved.")]
     GithubCheck { host: String, reason: String },
+    #[error("Couldn't sign you in with GitHub: {reason}. Nothing was saved.")]
+    SignIn { reason: String },
     #[error("Couldn't check the bots with Discord: {reason}. Nothing was saved.")]
     DiscordCheck { reason: String },
     #[error("Installing the office failed: `{command}` ended with {ended}. Run it yourself, then setup again.")]
