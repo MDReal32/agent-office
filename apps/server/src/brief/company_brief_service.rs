@@ -14,6 +14,7 @@ use super::exceptions::brief_question_gone::brief_question_gone;
 use super::exceptions::brief_study_under_way::brief_study_under_way;
 use super::format_company_brief::format_company_brief;
 use super::read_company_brief::read_company_brief;
+use super::write_with_folder::write_with_folder;
 use crate::events::office_event::OfficeEvent;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::exceptions::http_exception::HttpException;
@@ -125,7 +126,7 @@ impl CompanyBriefService {
     fn write(&self, brief: &CompanyBrief) -> Result<(), HttpException> {
         let markdown = format_company_brief(brief).map_err(internal_server_error)?;
 
-        std::fs::write(self.workspace_root.join(COMPANY_BRIEF_FILE), markdown).map_err(internal_server_error)
+        write_with_folder(&self.workspace_root.join(COMPANY_BRIEF_FILE), &markdown).map_err(internal_server_error)
     }
 
     fn start_change(&self) -> Result<MutexGuard<'_, BriefStudy>, HttpException> {

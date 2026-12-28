@@ -16,6 +16,7 @@ use crate::auth::superadmin_service::SuperadminService;
 use crate::brief::brief_study::BriefStudy;
 use crate::brief::brief_study_service::BriefStudyService;
 use crate::brief::company_brief_service::CompanyBriefService;
+use crate::brief::list_studied_repositories::list_studied_repositories;
 use crate::company::read_company_facts::read_company_facts;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
@@ -122,6 +123,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         events: events.clone(),
         studies: BriefStudyService {
             workspace_root: workspace_root.clone(),
+            repositories: list_studied_repositories(&home, &workspace_root),
             agent_environment: agent_environment.clone(),
             claude: sources.claude.clone(),
             programs: sources.programs.clone(),

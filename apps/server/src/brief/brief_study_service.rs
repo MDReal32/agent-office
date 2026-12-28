@@ -36,6 +36,8 @@ use crate::validation::validate::Validate;
 #[derive(Debug)]
 pub struct BriefStudyService {
     pub workspace_root: Arc<PathBuf>,
+    /// Where the history the brief tells of is: the workspace, or each repository of a home.
+    pub repositories: Vec<PathBuf>,
     pub agent_environment: Arc<Environment>,
     pub claude: ClaudeStarter,
     pub programs: ProgramRunner,
@@ -49,9 +51,12 @@ impl BriefStudyService {
         current: Option<&CompanyBrief>,
         on_step: impl Fn(BriefStudyStep),
     ) -> Result<CompanyBrief, String> {
-        let history = read_project_history(&self.programs, &self.workspace_root).await;
+        let mut histories = Vec::new();
+        for repository in &self.repositories {
+            histories.push(read_project_history(&self.programs, &self.workspace_root, repository).await);
+        }
         let build_prompt = |task, findings| {
-            build_brief_prompt(task, &self.company, &history, current, findings).map_err(|error| error.to_string())
+            build_brief_prompt(task, &self.company, &histories, current, findings).map_err(|error| error.to_string())
         };
         let topics: BriefTopics = self
             .ask(

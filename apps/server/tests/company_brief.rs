@@ -97,6 +97,18 @@ async fn studies_the_workspace_and_the_web_in_sessions_that_never_have_both() {
 }
 
 #[tokio::test]
+async fn saves_the_brief_where_the_office_has_no_folder_yet() {
+    let office = RosterOffice::start().await;
+    std::fs::remove_dir_all(office.workspace.path().join(".claude/office")).unwrap();
+    office.office.claude.set_next_answers(study_answers(TOPIC));
+
+    let overview = study(&office, json!([])).await;
+
+    assert_eq!(overview["study"], json!({ "status": "idle" }));
+    assert!(office.read_file(COMPANY_BRIEF_FILE).contains("We sell tea."));
+}
+
+#[tokio::test]
 async fn keeps_a_founders_answers_and_gives_them_to_the_next_study() {
     let office = RosterOffice::start().await;
     office.office.claude.set_next_answers(study_answers(TOPIC));
