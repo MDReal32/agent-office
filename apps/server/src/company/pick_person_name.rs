@@ -3,11 +3,13 @@ use std::collections::HashSet;
 use super::person_names::PersonNames;
 use crate::floor_plan::gender::Gender;
 
-/// A name for that gender which nobody in the office has and which wasn't `given` before; it is given
-/// from then on. When the office has used them all up, one that wasn't given yet, and at last the first.
+/// A name for that gender which nobody in the office has and which wasn't `given` before, looked for
+/// from the place `drawn` on, so that companies in one country don't all have the same people; it is
+/// given from then on. None when they are all taken.
 pub fn pick_person_name(
     names: &PersonNames,
     gender: Gender,
+    drawn: usize,
     in_office: &HashSet<String>,
     given: &mut HashSet<String>,
 ) -> Option<String> {
@@ -15,13 +17,12 @@ pub fn pick_person_name(
         Gender::Female => &names.female,
         Gender::Male => &names.male,
     };
-    let is_new = |name: &&String| !given.contains(*name);
     let name = fitting
         .iter()
-        .filter(is_new)
-        .find(|name| !in_office.contains(*name))
-        .or_else(|| fitting.iter().find(is_new))
-        .or_else(|| fitting.first())?
+        .cycle()
+        .skip(drawn % fitting.len().max(1))
+        .take(fitting.len())
+        .find(|name| !in_office.contains(*name) && !given.contains(*name))?
         .clone();
     given.insert(name.clone());
 
@@ -37,18 +38,19 @@ mod tests {
     use crate::floor_plan::gender::Gender;
 
     #[test]
-    fn prefers_a_name_nobody_has_and_repeats_one_only_at_the_end() {
+    fn gives_a_name_nobody_has_from_the_drawn_place_on_and_none_twice() {
         let names = PersonNames {
-            female: vec!["Laila".to_owned(), "Zohra".to_owned()],
+            female: vec!["Laila".to_owned(), "Zohra".to_owned(), "Zarghona".to_owned()],
             male: vec!["Najib".to_owned()],
         };
         let in_office = HashSet::from(["Laila".to_owned()]);
         let mut given = HashSet::new();
-        let mut pick = |gender| pick_person_name(&names, gender, &in_office, &mut given).unwrap();
+        let mut pick = |gender, drawn| pick_person_name(&names, gender, drawn, &in_office, &mut given);
 
-        assert_eq!(pick(Gender::Male), "Najib");
-        assert_eq!(pick(Gender::Female), "Zohra");
-        assert_eq!(pick(Gender::Female), "Laila");
-        assert_eq!(pick(Gender::Female), "Laila");
+        assert_eq!(pick(Gender::Male, 7).as_deref(), Some("Najib"));
+        assert_eq!(pick(Gender::Male, 7), None);
+        assert_eq!(pick(Gender::Female, 5).as_deref(), Some("Zarghona"));
+        assert_eq!(pick(Gender::Female, 5).as_deref(), Some("Zohra"));
+        assert_eq!(pick(Gender::Female, 5), None);
     }
 }

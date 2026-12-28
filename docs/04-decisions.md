@@ -88,7 +88,7 @@ This page records what was decided on 2026-12-03, when the office was planned as
 
 **`office.yml` goes before the file.** A workspace that names `coordinator.instructions` or `coordinator.person` has described its coordinator already, so setup writes none there. Where both are given, what `office.yml` says wins, field by field.
 
-**A shipped agent's look is generated.** The files name only the person's gender. The look is drawn from the company's name and the agent's file name, so two offices don't have the same people, and one office offers the same person each time. It is written into the agent file when the agent is saved, and is the workspace's own from then on. A look drawn anew by chance each time lost because a template would change its face whenever the list is opened.
+**A shipped agent's person is generated.** The files say nothing about it. The gender, a name that fits it and is common where the company is, and the look are drawn from the company's name and the agent's id, so two offices don't have the same people, no role always has the same gender, and one office offers the same person each time, unless somebody there has the name already. It is written into the agent file when the agent is saved, and is the workspace's own from then on. A look drawn anew by chance each time lost because a template would change its face whenever the list is opened.
 
 ## 2026-12-03: a new agent is hired through a pull request
 

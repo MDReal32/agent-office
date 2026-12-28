@@ -31,7 +31,7 @@ pub mod describe_company;
 pub mod describe_draft_message;
 pub mod describe_office_agent;
 pub mod describe_office_room;
-pub mod draw_template_person;
+pub mod draw_person;
 pub mod exceptions;
 pub mod fill_agent_template;
 pub mod find_rooms_mapping;

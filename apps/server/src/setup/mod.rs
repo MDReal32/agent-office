@@ -42,4 +42,5 @@ pub mod to_package_name;
 pub mod tone;
 pub mod write_config_value;
 pub mod write_json_object;
+pub mod write_starting_agent;
 pub mod write_starting_agents;

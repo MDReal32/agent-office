@@ -4,16 +4,12 @@ use std::path::Path;
 use super::setup_error::SetupError;
 use super::starting_agent::StartingAgent;
 use super::starting_agents::StartingAgents;
+use super::write_starting_agent::write_starting_agent;
 use crate::company::company_facts::CompanyFacts;
-use crate::company::company_variables::company_variables;
-use crate::company::fill_variables::fill_variables;
-use crate::company::pick_person_name::pick_person_name;
-use crate::roster::draw_template_person::draw_template_person;
 
-/// Writes the agents a workspace starts with into its agents folder, their variables filled in for
-/// its company and each with a look of their own and a name people have there, leaving a file of the same name that is already
-/// there as it is: from then on it is the workspace's own. Answers each file with whether it was
-/// written.
+/// Writes the agents a workspace starts with into its agents folder, each as its company would write
+/// it, leaving a file of the same name that is already there as it is: from then on it is the
+/// workspace's own. Answers each file with whether it was written.
 pub fn write_starting_agents(
     agents_directory: &Path,
     company: &CompanyFacts,
@@ -33,17 +29,11 @@ pub fn write_starting_agents(
                 file: file.clone(),
                 problem: error.to_string(),
             };
-            let template = StartingAgents::get(agent.template)
+            let file_text = StartingAgents::get(agent.template)
                 .map(|template| template.data)
                 .unwrap_or_default();
-            let seed = format!("{} {name}", company.company);
-            let (drawn, gender) =
-                draw_template_person(&String::from_utf8_lossy(&template), &seed).map_err(SetupError::StartingAgents)?;
-            let person_name = pick_person_name(&company.names, gender, &HashSet::new(), &mut given)
-                .ok_or_else(|| SetupError::StartingAgents("the office has no name to give".to_owned()))?;
-            let mut variables = company_variables(company, &person_name).to_vec();
-            variables.push(("agent", &agent.id));
-            let text = fill_variables(&drawn, &variables).map_err(SetupError::StartingAgents)?;
+            let text = write_starting_agent(&String::from_utf8_lossy(&file_text), &agent.id, company, &mut given)
+                .map_err(SetupError::StartingAgents)?;
             std::fs::create_dir_all(agents_directory).map_err(failed)?;
             std::fs::write(&file, text).map_err(failed)?;
 
@@ -119,18 +109,47 @@ mod tests {
     }
 
     #[test]
-    fn names_everyone_as_people_are_named_where_the_company_is() {
-        let workspace = tempfile::tempdir().unwrap();
+    fn draws_everyone_a_person_of_the_companys_own_that_stays_the_same() {
+        let names = |place: &str| {
+            let config: OfficeConfig = serde_norway::from_str("coordinator: {agent: pm}").unwrap();
+            read_company_facts(&config, Path::new("/work/example-shop"), Some(place))
+                .unwrap()
+                .names
+        };
+        let people = |company: &str| {
+            let workspace = tempfile::tempdir().unwrap();
+            let config = format!("{{company: {{name: {company}}}, coordinator: {{agent: pm}}}}");
+            write_for(&config, "Asia/Kabul", workspace.path());
 
-        write_for("coordinator: {agent: pm}", "Asia/Kabul", workspace.path());
+            ["pm", "hr"].map(|id| {
+                let agent = read_agent(workspace.path(), id);
+                let person = agent.person.unwrap();
+                assert!(
+                    agent
+                        .instructions
+                        .starts_with(&format!("You are {}, the ", person.name))
+                );
+                assert!(agent.instructions.contains(company));
+                person
+            })
+        };
+        let afghan = names("Asia/Kabul");
+        let companies: Vec<_> = (0..20).map(|number| people(&format!("Example {number}"))).collect();
 
-        let hr = read_agent(workspace.path(), "hr");
-        assert_eq!(hr.person.unwrap().name, "Zarghona");
-        assert!(
-            hr.instructions
-                .starts_with("You are Zarghona, the HR of example-shop's agent office")
-        );
-        assert!(hr.instructions.contains("Afghanistan"));
-        assert_eq!(read_agent(workspace.path(), "pm").person.unwrap().gender, Gender::Male);
+        for [coordinator, hr] in &companies {
+            assert_ne!(coordinator.name, hr.name);
+            for person in [coordinator, hr] {
+                let fitting = match person.gender {
+                    Gender::Female => &afghan.female,
+                    Gender::Male => &afghan.male,
+                };
+                assert!(fitting.contains(&person.name));
+            }
+        }
+        for role in 0..2 {
+            assert!(companies.iter().any(|people| people[role].gender == Gender::Female));
+            assert!(companies.iter().any(|people| people[role].gender == Gender::Male));
+        }
+        assert_eq!(people("Example 0"), companies[0]);
     }
 }

@@ -3,7 +3,6 @@ mod support;
 use std::path::Path;
 
 use agent_office::events::office_event::OfficeEvent;
-use agent_office::roster::draw_template_person::draw_template_person;
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use support::agents::{agent_edit, leyla, researcher, with, without_id};
@@ -483,8 +482,7 @@ async fn removes_an_agent_file_and_its_desk() {
 async fn keeps_hr_which_is_built_in_and_can_be_changed_but_not_removed() {
     let office = RosterOffice::start().await;
     let starting_hr = Path::new(env!("CARGO_MANIFEST_DIR")).join("starting-agents/hr.md");
-    let (hr, _) = draw_template_person(&std::fs::read_to_string(starting_hr).unwrap(), "hr").unwrap();
-    office.write_file(".claude/agents/hr.md", &hr);
+    office.write_file(".claude/agents/hr.md", &std::fs::read_to_string(starting_hr).unwrap());
 
     let (status, _) = office.send(Method::DELETE, "/roster/agents/hr", None).await;
 
