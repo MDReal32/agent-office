@@ -41,6 +41,7 @@ pub async fn play_good_agent(turn: ScriptedTurn) -> Option<Value> {
             "summary": "It does what the task says.",
             "checks": "ran",
             "checks_not_run": "Nothing was blocked.",
+            "still_unchecked": ["Nobody tried a slow phone."],
         })),
         "test" => {
             assert!(
@@ -79,6 +80,6 @@ pub fn build_report(prompt: &str) -> Value {
         "rule_checks": checks,
         "decisions": [],
         "red_flags": [],
-        "not_verified": [],
+        "not_verified": ["The preview server still runs.", "A slow phone."],
     })
 }

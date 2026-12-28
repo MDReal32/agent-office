@@ -1,7 +1,6 @@
 use super::add_new::add_new;
 use super::change_brain::change_brain;
 use super::constants::NOTHING_CHANGED;
-use super::find_red_flags::find_red_flags;
 use super::open_internal_pull_request::open_internal_pull_request;
 use super::step_error::StepError;
 use super::step_scope::StepScope;
@@ -55,21 +54,12 @@ pub async fn settle_build(step: &StepScope<'_>) -> Result<(), StepError> {
                 feature.decisions.push(decision.clone());
             }
         }
-        add_new(
-            &mut feature.red_flags,
-            report.red_flags.iter().cloned().chain(find_red_flags(&files)),
-        );
-        add_new(
-            &mut feature.risks,
-            report
-                .not_verified
-                .iter()
-                .map(|unchecked| format!("The builder left this to the tests: {unchecked}")),
-        );
+        add_new(&mut feature.red_flags, report.red_flags.iter().map(ToString::to_string));
     })?;
     step.tools.change_running(task.id, |task| {
         task.pull_request_url.clone_from(&pull_request_url);
         task.commit = Some(commit);
+        task.unchecked.clone_from(&report.not_verified);
         task.enter(TaskPhase::Review);
         task.feedback.clear();
     })?;

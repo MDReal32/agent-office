@@ -93,6 +93,10 @@ fn review_parts(brief: &StepBrief<'_>) -> Vec<String> {
         brief.task.description.clone(),
     ];
     parts.extend(list("Done means", &brief.task.acceptance));
+    parts.extend(list(
+        "The builder couldn't check these. Check what you can, and answer the rest in `still_unchecked`",
+        &brief.task.unchecked,
+    ));
     parts.push(section("The feature it is part of", &brief.feature.description));
     if brief.config.app.is_some() {
         parts.push(describe_ports(brief.first_port));
@@ -232,6 +236,7 @@ mod tests {
         let task = WorkTask {
             phase,
             description: "Use the drawer component.".to_owned(),
+            unchecked: vec!["The build wasn't run.".to_owned()],
             feedback: vec!["The list is empty after a reload.".to_owned()],
             ..WorkTask::new(1, "shop", TaskKind::Build, "Show the list")
         };
@@ -270,6 +275,12 @@ mod tests {
         ));
         assert!(!prompt.contains("drawer"));
         assert!(!prompt.contains("R1"));
+    }
+
+    #[test]
+    fn hands_the_reviewer_what_the_builder_could_not_check() {
+        assert!(write(TaskPhase::Review).contains("in `still_unchecked`\n\n- The build wasn't run."));
+        assert!(!write(TaskPhase::TestLocally).contains("The build wasn't run."));
     }
 
     #[test]

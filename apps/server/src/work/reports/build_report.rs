@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::decisions_schema::decisions_schema;
+use super::red_flag::RedFlag;
 use super::rule_check::RuleCheck;
 use super::texts_schema::texts_schema;
 use crate::work::brain::brain_rule::BrainRule;
@@ -13,7 +14,7 @@ pub struct BuildReport {
     pub summary: String,
     pub rule_checks: Vec<RuleCheck>,
     pub decisions: Vec<Decision>,
-    pub red_flags: Vec<String>,
+    pub red_flags: Vec<RedFlag>,
     pub not_verified: Vec<String>,
 }
 
@@ -39,7 +40,7 @@ impl BuildReport {
                     }
                 },
                 "decisions": decisions_schema(),
-                "red_flags": texts_schema("What touches signing in, payments, stored data or permissions."),
+                "red_flags": RedFlag::list_schema(),
                 "not_verified": texts_schema("What you couldn't run or check, and why.")
             }
         })

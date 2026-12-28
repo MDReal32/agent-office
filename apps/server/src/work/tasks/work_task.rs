@@ -48,6 +48,9 @@ pub struct WorkTask {
     /// How often in a row its step was handed on because a run's time was up.
     #[serde(default)]
     pub long_runs: u32,
+    /// What its builder couldn't run or check, for the reviewer.
+    #[serde(default)]
+    pub unchecked: Vec<String>,
     /// What the last review, check or failure said to put right.
     pub feedback: Vec<String>,
     /// What the agent answered, until the office has done its own part with it.
@@ -90,6 +93,7 @@ impl WorkTask {
             clone: None,
             session_id: None,
             long_runs: 0,
+            unchecked: Vec::new(),
             feedback: Vec::new(),
             report: None,
             deployed_at: None,

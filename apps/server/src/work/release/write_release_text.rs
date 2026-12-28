@@ -3,6 +3,7 @@ use super::list_last_passes::list_last_passes;
 use super::release_facts::ReleaseFacts;
 use crate::work::flow::add_new::add_new;
 use crate::work::flow::find_red_flags::find_red_flags;
+use crate::work::reports::red_flag_subject::RedFlagSubject;
 use crate::work::repository::constants::EVIDENCE_BRANCH;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::task_kind::TaskKind;
@@ -146,7 +147,9 @@ fn describe_tests(features: &[Feature]) -> String {
 }
 
 fn describe_rollback(red_flags: &[String]) -> String {
-    let touches_data = red_flags.iter().any(|flag| flag.contains("stored data"));
+    let touches_data = red_flags
+        .iter()
+        .any(|flag| flag.starts_with(RedFlagSubject::StoredData.heading()));
     let steps = "Open this pull request after merging it, press **Revert**, and merge the pull request that opens. The app is then as it was before.";
     if !touches_data {
         return steps.to_owned();
@@ -296,5 +299,28 @@ mod tests {
         ] {
             assert!(text.contains(expected), "{expected} is missing in:\n{text}");
         }
+    }
+
+    #[test]
+    fn asks_for_a_backup_only_when_stored_data_is_touched() {
+        let write = |flag: &str| {
+            let feature = Feature {
+                red_flags: vec![flag.to_owned()],
+                ..Feature::new("shop", "add a wish list")
+            };
+            write_release_text(&ReleaseFacts {
+                features: &[feature],
+                parked: &[],
+                cancelled: &[],
+                tasks: &[],
+                files: &["docs/handoffs/2026-12-27-session-faq.md".to_owned()],
+                pictures: &[],
+                page: None,
+            })
+        };
+
+        assert!(write("Touches stored data: Wishes move to a table.").contains("Take a backup"));
+        let harmless = write("Touches signing in: The form keeps no stored data.");
+        assert!(!harmless.contains("Take a backup") && !harmless.contains("session-faq"));
     }
 }

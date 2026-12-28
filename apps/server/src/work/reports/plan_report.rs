@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 
 use super::decisions_schema::decisions_schema;
 use super::planned_task::PlannedTask;
+use super::red_flag::RedFlag;
 use super::texts_schema::texts_schema;
 use crate::work::tasks::decision::Decision;
 
@@ -16,7 +17,7 @@ pub struct PlanReport {
     pub feature_description: String,
     pub tasks: Vec<PlannedTask>,
     pub decisions: Vec<Decision>,
-    pub red_flags: Vec<String>,
+    pub red_flags: Vec<RedFlag>,
 }
 
 impl PlanReport {
@@ -47,7 +48,7 @@ impl PlanReport {
                     }
                 },
                 "decisions": decisions_schema(),
-                "red_flags": texts_schema("What touches signing in, payments, stored data or permissions.")
+                "red_flags": RedFlag::list_schema()
             }
         });
         if !roles.is_empty() {

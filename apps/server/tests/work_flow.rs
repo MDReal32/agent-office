@@ -53,6 +53,7 @@ async fn takes_a_line_to_a_tested_feature_and_never_touches_the_base_branch() {
     assert_eq!(
         feature.risks,
         [
+            "Nobody tried a slow phone.",
             "A list of a thousand wishes.",
             "It was tested on the office's machine only: the project has no alpha.",
         ]

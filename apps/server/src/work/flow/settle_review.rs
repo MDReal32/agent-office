@@ -22,7 +22,7 @@ use crate::work::text::shorten::shorten;
 /// back for as rules.
 pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
     let report: ReviewReport = step.read_report()?;
-    step.change_feature(|feature| add_new(&mut feature.red_flags, report.red_flags.iter().cloned()))?;
+    step.change_feature(|feature| add_new(&mut feature.red_flags, report.red_flags.iter().map(ToString::to_string)))?;
     if report.verdict == ReviewVerdict::Reject {
         if report.reasons.is_empty() {
             return Err(StepError::Agent(vec![format!(
@@ -73,6 +73,7 @@ pub async fn settle_review(step: &StepScope<'_>) -> Result<(), StepError> {
         task.enter(TaskPhase::Review);
         task.state = TaskState::Done;
     })?;
+    step.change_feature(|feature| add_new(&mut feature.risks, report.still_unchecked.iter().cloned()))?;
     step.report_to_thread(&format!(
         "“{}” is approved and merged. {}",
         step.task.title,

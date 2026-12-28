@@ -1,6 +1,11 @@
-const FLAGS: [(&str, &[&str]); 4] = [
+use crate::work::reports::red_flag_subject::RedFlagSubject;
+
+/// Notes for people, in which such a word is only talked about.
+const NOTES_ENDING: &str = ".md";
+
+const FLAGS: [(RedFlagSubject, &[&str]); 4] = [
     (
-        "signing in",
+        RedFlagSubject::SigningIn,
         &[
             "auth",
             "login",
@@ -15,7 +20,7 @@ const FLAGS: [(&str, &[&str]); 4] = [
         ],
     ),
     (
-        "payments",
+        RedFlagSubject::Payments,
         &[
             "payment",
             "billing",
@@ -26,9 +31,12 @@ const FLAGS: [(&str, &[&str]); 4] = [
             "refund",
         ],
     ),
-    ("stored data", &["migration", "migrations", "schema", "prisma", "sql"]),
     (
-        "permissions",
+        RedFlagSubject::StoredData,
+        &["migration", "migrations", "schema", "prisma", "sql"],
+    ),
+    (
+        RedFlagSubject::Permissions,
         &["permission", "role", "roles", "policy", "acl", "access", "guard"],
     ),
 ];
@@ -41,6 +49,7 @@ pub fn find_red_flags(files: &[String]) -> Vec<String> {
         .filter_map(|(subject, words)| {
             let touched: Vec<&str> = files
                 .iter()
+                .filter(|file| !file.ends_with(NOTES_ENDING))
                 .filter(|file| split_words(file).iter().any(|word| is_one_of(word, words)))
                 .map(String::as_str)
                 .collect();
@@ -50,7 +59,7 @@ pub fn find_red_flags(files: &[String]) -> Vec<String> {
                 1 => " and 1 more file".to_owned(),
                 count => format!(" and {count} more files"),
             };
-            Some(format!("Touches {subject}: `{first}`{others}"))
+            Some(format!("{}: `{first}`{others}", subject.heading()))
         })
         .collect()
 }
@@ -93,6 +102,7 @@ mod tests {
             "db/schema.sql",
             "src/author.ts",
             "src/enrolment.ts",
+            "docs/handoffs/2026-12-27-session-faq.md",
         ]
         .map(str::to_owned);
 

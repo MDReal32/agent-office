@@ -69,7 +69,7 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
             feature.plan_line.clone_from(&plan_line);
             feature.description.clone_from(&plan.feature_description);
             feature.decisions.extend(plan.decisions.iter().cloned());
-            add_new(&mut feature.red_flags, plan.red_flags.iter().cloned());
+            add_new(&mut feature.red_flags, plan.red_flags.iter().map(ToString::to_string));
         })?;
     if !was_added {
         return Ok(());
