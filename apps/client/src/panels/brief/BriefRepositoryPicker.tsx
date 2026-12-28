@@ -3,6 +3,7 @@ import type { BriefRepository, BriefStudyScope } from "@agent-office/api";
 import { BUTTON_CLASS, FIELD_CLASS, LABEL_CLASS } from "../form/const";
 import { useFormSubmit } from "../form/use-form-submit";
 import { describeRepository } from "./describe-repository";
+import { isUnderWay } from "./is-under-way";
 
 interface BriefRepositoryPickerProps {
   repositories: BriefRepository[];
@@ -23,9 +24,8 @@ export const BriefRepositoryPicker = ({
   onPick,
   onStudyMany
 }: BriefRepositoryPickerProps) => {
-  const missing = repositories.filter(({ written }) => !written).length;
-  const someWritten = missing < repositories.length;
-  const allUnderWay = repositories.every(({ study }) => study.status === "running" || study.status === "waiting");
+  const missing = repositories.filter(({ written }) => !written);
+  const someWritten = missing.length < repositories.length;
   const all = useFormSubmit(async () => {
     const question = `Study all ${repositories.length} repositories again? They go one after another, and each one takes a while.`;
     if (!someWritten || window.confirm(question)) {
@@ -50,15 +50,15 @@ export const BriefRepositoryPicker = ({
         </label>
         {superadmin && (
           <form onSubmit={all.submit}>
-            <button type="submit" disabled={all.saving || allUnderWay} className={BUTTON_CLASS}>
+            <button type="submit" disabled={all.saving || repositories.every(isUnderWay)} className={BUTTON_CLASS}>
               {someWritten ? "Rescan all" : "Scan all"}
             </button>
           </form>
         )}
-        {superadmin && someWritten && missing > 0 && (
+        {superadmin && someWritten && missing.length > 0 && (
           <form onSubmit={withoutBrief.submit}>
-            <button type="submit" disabled={withoutBrief.saving || allUnderWay} className={BUTTON_CLASS}>
-              Scan missing ({missing})
+            <button type="submit" disabled={withoutBrief.saving || missing.every(isUnderWay)} className={BUTTON_CLASS}>
+              Scan missing ({missing.length})
             </button>
           </form>
         )}
