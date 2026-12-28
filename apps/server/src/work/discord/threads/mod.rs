@@ -6,6 +6,7 @@ pub mod constants;
 pub mod find_lost_word;
 pub mod find_place_of_word;
 pub mod find_thread;
+pub mod has_unheard_words;
 pub mod hear_word;
 pub mod hear_words;
 pub mod name_speaker;

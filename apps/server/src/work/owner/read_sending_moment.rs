@@ -1,6 +1,7 @@
 use super::constants::{ANSWER_PATIENCE, LAST_NEWS};
 use super::is_quiet_time::is_quiet_time;
 use super::sending_moment::SendingMoment;
+use crate::work::discord::threads::has_unheard_words::has_unheard_words;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::text::parse_time_of_day::parse_time_of_day;
 
@@ -19,7 +20,8 @@ pub fn read_sending_moment(tools: &WorkTools) -> rusqlite::Result<SendingMoment>
     Ok(SendingMoment {
         now,
         is_quiet_time,
-        is_talking: !presence.is_quiet(now, config.wait_for_more_seconds)
+        is_talking: has_unheard_words(&tools.store)?
+            || !presence.is_quiet(now, config.wait_for_more_seconds)
             || (is_answering && presence.wrote_within(now, ANSWER_PATIENCE)),
         last_news: tools.store.value(LAST_NEWS)?,
         news_wait: config.news_every_minutes * 60,

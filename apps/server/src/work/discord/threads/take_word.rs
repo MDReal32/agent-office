@@ -6,8 +6,9 @@ use crate::work::discord::note_seen::note_seen;
 use crate::work::discord::server::read_places::read_places;
 use crate::work::flow::work_tools::WorkTools;
 
-/// Keeps what the owner wrote in one of the office's channels, in a task's thread or under an idea until the office has gone by it. What anybody else
-/// writes there, the agents through their webhook included, is ignored. Answers whether it kept it.
+/// Keeps what the owner wrote in one of the office's channels, in a task's thread or under an idea until
+/// the office has gone by it. What anybody else writes there, the agents through their webhook included,
+/// is ignored. Answers whether it kept it.
 pub fn take_word(tools: &WorkTools, settings: &DiscordSettings, message: &DiscordMessage) -> rusqlite::Result<bool> {
     if message.guild_id.as_ref().is_some_and(|id| *id != settings.server_id) || !message.is_from_owner(settings) {
         return Ok(false);
