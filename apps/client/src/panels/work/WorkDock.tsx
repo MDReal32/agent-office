@@ -24,6 +24,7 @@ export const WorkDock = memo(({ keeper, open, onOpenDock }: WorkDockProps) => {
 
   return (
     <PanelDock
+      dock="work"
       name="Work"
       icon={<WorkIcon />}
       open={open}

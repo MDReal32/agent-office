@@ -22,6 +22,7 @@ export const RosterDock = memo(({ open, onOpenDock, ...panel }: RosterDockProps)
 
   return (
     <PanelDock
+      dock="roster"
       name="Rooms and agents"
       icon={<RosterIcon />}
       open={open}

@@ -10,8 +10,10 @@ import {
   DOCK_SIZE_TRANSITION_CLASS,
   DOCK_WIDE_WIDTH_CLASS
 } from "./const";
+import type { OfficeDock } from "./types/office-dock";
 
 interface PanelDockProps {
+  dock: OfficeDock;
   name: string;
   icon: ReactNode;
   open: boolean;
@@ -24,7 +26,7 @@ interface PanelDockProps {
  * An icon that grows into a card with a panel, or on a phone shows it in the status bar's card. Closing it
  * only hides the panel, which keeps what was typed in it.
  */
-export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: PanelDockProps) => {
+export const PanelDock = ({ dock, name, icon, open, wide, onOpenChange, children }: PanelDockProps) => {
   const openWidth = wide ? DOCK_WIDE_WIDTH_CLASS : DOCK_OPEN_WIDTH_CLASS;
 
   return (
@@ -42,6 +44,7 @@ export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: Pa
         {icon}
       </button>
       <div
+        data-dock-panel={dock}
         className={`${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_PHONE_PANEL_CLASS} grid transition-[grid-template-rows] ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr] phone:invisible"}`}
       >
         <div

@@ -1,5 +1,5 @@
 import type { MessageImage } from "@agent-office/api";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { postOfficeMessage } from "../connection/post-office-message";
 import { useOfficeConnection } from "../connection/use-office-connection";
@@ -28,6 +28,7 @@ import { OfficeCanvas } from "../scene/OfficeCanvas";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
 import { buildDockStyle } from "./build-dock-style";
 import { NO_PROPOSALS } from "./const";
+import { useDockSwipe } from "./use-dock-swipe";
 import { useDockView } from "./use-dock-view";
 
 interface OfficePageProps {
@@ -43,6 +44,8 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { view, openDock } = useDockView();
+  const docks = useRef<HTMLDivElement>(null);
+  useDockSwipe(docks, view, openDock);
   const { waiting, finish } = useWaitingProposals(office ? listOpenProposals(office, keeper.superadmin) : NO_PROPOSALS);
   const proposal = waiting[0] ?? null;
   const proposer = proposal ? office?.desks.get(proposal.proposedBy)?.occupant : undefined;
@@ -92,7 +95,7 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
         {office && <DeskPicker office={office} selectedId={selectedId} onSelect={select} />}
         <div className={`${STATUS_CARD_CLASS} ${view.open ? STATUS_CARD_OPEN_CLASS : STATUS_CARD_CLOSED_CLASS}`}>
           <StatusBar status={status} office={office} limits={limits} />
-          <div className={DOCK_GROUP_CLASS} style={buildDockStyle(view)}>
+          <div ref={docks} className={DOCK_GROUP_CLASS} style={buildDockStyle(view)}>
             <RosterDock
               keeper={keeper}
               open={view.open === "roster"}

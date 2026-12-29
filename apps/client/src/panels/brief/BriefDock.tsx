@@ -15,6 +15,7 @@ interface BriefDockProps {
 
 export const BriefDock = memo(({ keeper, open, change, onOpenDock }: BriefDockProps) => (
   <PanelDock
+    dock="brief"
     name="Company brief"
     icon={<BriefIcon />}
     open={open}

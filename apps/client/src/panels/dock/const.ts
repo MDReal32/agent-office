@@ -28,9 +28,12 @@ export const STATUS_CARD_OPEN_CLASS = "min-h-[60cqh]";
 /** Just under the status bar's own height, so the card starts to move at once. */
 export const STATUS_CARD_CLOSED_CLASS = "min-h-22";
 
-/** On a phone the panels stand side by side below the status bar, in the room the card has left. */
+/**
+ * On a phone the panels stand side by side below the status bar, in the room the card has left, and
+ * `--dock-swipes` says that a finger may swipe between them.
+ */
 export const DOCK_GROUP_CLASS =
-  "min-h-0 beside:pointer-events-none beside:flex beside:shrink-0 beside:flex-col beside:items-end beside:gap-3 phone:flex phone:grow phone:basis-0";
+  "min-h-0 beside:pointer-events-none beside:flex beside:shrink-0 beside:flex-col beside:items-end beside:gap-3 phone:flex phone:grow phone:basis-0 phone:[--dock-swipes:1]";
 
 /** The icons' places in the status bar on a phone, counted from its right end. */
 export const DOCK_ICON_PLACE_CLASS =
@@ -40,10 +43,11 @@ export const DOCK_ICON_PLACE_CLASS =
  * Every panel moves by as many widths as there are panels before the shown one, so they swipe past. One
  * that isn't shown takes no clicks or focus, but stays to be seen until it has left. Each has its full
  * height from the start, the open card's less the status bar's, so nothing in it is laid out again while
- * the card grows.
+ * the card grows. A finger moves them by `transform`, at once and with all of them to be seen, and from
+ * where it lets go they go on to their places.
  */
 export const DOCK_PHONE_PANEL_CLASS =
-  "phone:h-[calc(60cqh-5.625rem)] phone:w-full phone:shrink-0 phone:contain-strict phone:grid-rows-[minmax(0,1fr)] phone:border-white/10 phone:border-t phone:[transition:translate_var(--dock-swipe)_ease-out,visibility_300ms] phone:[translate:calc(-100%*var(--dock-shown))] phone:motion-reduce:[transition:none]";
+  "phone:h-[calc(60cqh-5.625rem)] phone:w-full phone:shrink-0 phone:contain-strict phone:grid-rows-[minmax(0,1fr)] phone:border-white/10 phone:border-t phone:[transition:translate_var(--dock-swipe)_ease-out,transform_300ms_ease-out,visibility_300ms] phone:in-data-swiping:visible phone:in-data-swiping:[transition:none] phone:[translate:calc(-100%*var(--dock-shown))] phone:motion-reduce:[transition:none]";
 
 /**
  * Beside the status bar a panel ends above the chat's field, with room for the other docks' icons where
