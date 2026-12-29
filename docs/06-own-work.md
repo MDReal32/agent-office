@@ -144,7 +144,8 @@ The office uses one bot, an application at [discord.com/developers](https://disc
 - **What the owner writes in a project's channel is for that project**, `pause` and `status` included. A reply to a task's message is about that task. In `general` the coordinator works out the project and says which one it took.
 - **Only three things make a sound**, in a new message that tags the owner: a release that is ready, a question only they can answer, and production being down.
 - **A direct message to the bot is answered there.** The office also writes there when a channel is missing, so nothing is lost.
-- **A project that leaves the office has its channel moved** to the category `archive`, with everything in it, and back when the project returns. The office deletes no channel. One the owner deletes is made again at the next start; until then its messages go to `general`.
+- **A project that leaves the office has its channel moved** to the category `archive`, with everything in it, and back when the project returns. The office deletes no channel by itself. One the owner deletes is made again at the next start; until then its messages go to `general`.
+- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights of colleagues who left, and moves every other channel the office doesn't use into `archive` with its messages.
 - **The owner may rename and move everything.** A channel that is there already under the right name is taken as it is, and what was written in it before isn't read.
 
 1. Make the application. On its *Bot* page, turn off *Public Bot*, so nobody else can add it.
