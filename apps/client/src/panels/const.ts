@@ -18,11 +18,10 @@ export const PHASE_DOT_CLASS: Record<ConnectionPhase, string> = {
 };
 
 /**
- * The look every panel floating over the office shares, so the scene shows through around them. A phone
- * goes without the blur, which it would work out again for every frame of an animation.
+ * The look every panel floating over the office shares, so the scene shows through around them.
  */
 export const FLOATING_CARD_CLASS =
-  "pointer-events-auto rounded-2xl border border-white/10 bg-neutral-900/90 shadow-2xl shadow-black/40 phone:bg-neutral-900/95 beside:backdrop-blur";
+  "pointer-events-auto rounded-2xl border border-white/10 bg-neutral-900/90 shadow-2xl shadow-black/40 backdrop-blur";
 
 /**
  * The chat's two sizes. Both are limits on the card, never a change of position, so it grows between

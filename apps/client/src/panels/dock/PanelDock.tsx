@@ -45,7 +45,7 @@ export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: Pa
         className={`${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_PHONE_PANEL_CLASS} grid transition-[grid-template-rows] ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr] phone:invisible"}`}
       >
         <div
-          className={`${openWidth} min-h-0 phone:w-full beside:transition-[opacity,visibility] ${open ? DOCK_CONTENT_SHOWN_CLASS : DOCK_CONTENT_HIDDEN_CLASS}`}
+          className={`${openWidth} min-h-0 beside:transition-[opacity,visibility] ${open ? DOCK_CONTENT_SHOWN_CLASS : DOCK_CONTENT_HIDDEN_CLASS}`}
         >
           {children}
         </div>
