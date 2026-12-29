@@ -6,10 +6,7 @@ import {
   DOCK_CONTENT_SHOWN_CLASS,
   DOCK_ICON_PLACE_CLASS,
   DOCK_OPEN_WIDTH_CLASS,
-  DOCK_PHONE_CARD_CLASS,
-  DOCK_PHONE_CARD_HIDDEN_CLASS,
-  DOCK_PHONE_CARD_SHOWN_CLASS,
-  DOCK_PHONE_CLASS,
+  DOCK_PHONE_PANEL_CLASS,
   DOCK_SIZE_TRANSITION_CLASS,
   DOCK_WIDE_WIDTH_CLASS
 } from "./const";
@@ -24,7 +21,7 @@ interface PanelDockProps {
 }
 
 /**
- * An icon that grows into a card with a panel, or on a phone opens it below the status bar. Closing it
+ * An icon that grows into a card with a panel, or on a phone shows it in the status bar's card. Closing it
  * only hides the panel, which keeps what was typed in it.
  */
 export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: PanelDockProps) => {
@@ -32,7 +29,7 @@ export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: Pa
 
   return (
     <section
-      className={`${FLOATING_CARD_CLASS} ${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_PHONE_CLASS} ${DOCK_ICON_PLACE_CLASS} relative min-h-10 shrink-0 overflow-hidden rounded-xl transition-[width] ${open ? openWidth : "w-10"}`}
+      className={`${FLOATING_CARD_CLASS} ${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_ICON_PLACE_CLASS} phone:contents relative min-h-10 shrink-0 overflow-hidden rounded-xl transition-[width] ${open ? openWidth : "w-10"}`}
     >
       <button
         type="button"
@@ -45,10 +42,10 @@ export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: Pa
         {icon}
       </button>
       <div
-        className={`${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_PHONE_CARD_CLASS} grid transition-[grid-template-rows] ${open ? `grid-rows-[1fr] ${DOCK_PHONE_CARD_SHOWN_CLASS}` : `grid-rows-[0fr] ${DOCK_PHONE_CARD_HIDDEN_CLASS}`}`}
+        className={`${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_PHONE_PANEL_CLASS} grid transition-[grid-template-rows] ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr] phone:invisible"}`}
       >
         <div
-          className={`${openWidth} min-h-0 beside:transition-[opacity,visibility] ${open ? DOCK_CONTENT_SHOWN_CLASS : DOCK_CONTENT_HIDDEN_CLASS}`}
+          className={`${openWidth} min-h-0 phone:w-full beside:transition-[opacity,visibility] ${open ? DOCK_CONTENT_SHOWN_CLASS : DOCK_CONTENT_HIDDEN_CLASS}`}
         >
           {children}
         </div>

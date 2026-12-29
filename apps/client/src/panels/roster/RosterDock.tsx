@@ -1,8 +1,9 @@
 import type { AgentProposal, Room } from "@agent-office/api";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { PanelDock } from "../dock/PanelDock";
+import type { OfficeDock } from "../dock/types/office-dock";
 import { RosterIcon } from "./RosterIcon";
 import { RosterPanel } from "./RosterPanel";
 
@@ -13,15 +14,21 @@ interface RosterDockProps {
   proposal: AgentProposal | null;
   proposerName: string | null;
   onProposalFinished: (proposalId: string) => void;
-  onOpenChange: (open: boolean) => void;
+  onOpenDock: (dock: OfficeDock | null) => void;
 }
 
-export const RosterDock = ({ open, onOpenChange, ...panel }: RosterDockProps) => {
+export const RosterDock = memo(({ open, onOpenDock, ...panel }: RosterDockProps) => {
   const [wide, setWide] = useState(false);
 
   return (
-    <PanelDock name="Rooms and agents" icon={<RosterIcon />} open={open} wide={wide} onOpenChange={onOpenChange}>
+    <PanelDock
+      name="Rooms and agents"
+      icon={<RosterIcon />}
+      open={open}
+      wide={wide}
+      onOpenChange={next => onOpenDock(next ? "roster" : null)}
+    >
       <RosterPanel {...panel} open={open} onWideChange={setWide} />
     </PanelDock>
   );
-};
+});

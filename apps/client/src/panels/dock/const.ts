@@ -1,3 +1,5 @@
+import { FLOATING_CARD_CLASS } from "../const";
+
 export const DOCK_OPEN_WIDTH_CLASS = "w-[min(26rem,calc(100vw-2rem))]";
 
 /**
@@ -16,33 +18,41 @@ export const DOCK_CONTENT_SHOWN_CLASS = "beside:visible beside:opacity-100 besid
 export const DOCK_CONTENT_HIDDEN_CLASS = "beside:invisible beside:opacity-0 beside:duration-100";
 
 /**
- * On a phone the dock itself is no card: its icon stays in the status bar and its panel is a card of its
- * own below it. Nothing in it may be positioned or filtered, so that both find their place in the office
- * page.
+ * On a phone the status bar is a card that grows to 60 % of the page and shows the open panel below the
+ * limits. Elsewhere it is no box at all: the status bar and the docks stand in the page's corners.
  */
-export const DOCK_PHONE_CLASS =
-  "phone:static phone:min-h-0 phone:w-auto phone:overflow-visible phone:border-0 phone:bg-transparent phone:shadow-none phone:backdrop-filter-none phone:transition-none";
+export const STATUS_CARD_CLASS = `${FLOATING_CARD_CLASS} relative flex w-full flex-col overflow-clip rounded-xl transition-[min-height] duration-300 ease-out motion-reduce:transition-none beside:contents`;
+
+export const STATUS_CARD_OPEN_CLASS = "min-h-[60cqh]";
+
+/** Just under the status bar's own height, so the card starts to move at once. */
+export const STATUS_CARD_CLOSED_CLASS = "min-h-22";
+
+/** On a phone the panels stand side by side below the status bar, in the room the card has left. */
+export const DOCK_GROUP_CLASS =
+  "min-h-0 beside:pointer-events-none beside:flex beside:shrink-0 beside:flex-col beside:items-end beside:gap-3 phone:flex phone:grow phone:basis-0";
 
 /** The icons' places in the status bar on a phone, counted from its right end. */
 export const DOCK_ICON_PLACE_CLASS =
   "[--dock-icon-place:0rem] nth-last-2:[--dock-icon-place:2.5rem] nth-last-3:[--dock-icon-place:5rem]";
 
-/** The panel's card on a phone. All of them share one place, so one fades out where the next fades in. */
-export const DOCK_PHONE_CARD_CLASS =
-  "phone:absolute phone:inset-x-0 phone:grid-rows-[1fr] phone:overflow-hidden phone:rounded-xl phone:border phone:border-white/10 phone:bg-neutral-900/95 phone:shadow-2xl phone:shadow-black/40 phone:backdrop-blur phone:transition-[opacity,translate,visibility]";
-
-export const DOCK_PHONE_CARD_SHOWN_CLASS = "phone:visible phone:translate-y-0 phone:opacity-100 phone:duration-200";
-
-export const DOCK_PHONE_CARD_HIDDEN_CLASS =
-  "phone:pointer-events-none phone:invisible phone:-translate-y-2 phone:opacity-0 phone:duration-100";
+/**
+ * Every panel moves by as many widths as there are panels before the shown one, so they swipe past. One
+ * that isn't shown takes no clicks or focus, but stays to be seen until it has left. Each has its full
+ * height from the start, the open card's less the status bar's, so nothing in it is laid out again while
+ * the card grows.
+ */
+export const DOCK_PHONE_PANEL_CLASS =
+  "phone:h-[calc(60cqh-5.625rem)] phone:w-full phone:shrink-0 phone:contain-strict phone:grid-rows-[minmax(0,1fr)] phone:border-white/10 phone:border-t phone:[transition:translate_var(--dock-swipe)_ease-out,visibility_300ms] phone:[translate:calc(-100%*var(--dock-shown))] phone:motion-reduce:[transition:none]";
 
 /**
- * A panel ends above the chat's field, with room for the status bar on a phone and elsewhere for the
- * other docks' icons where they stand below each other. Its height is a share of the office page, which
- * is shorter than the screen while a notice stands above it.
+ * Beside the status bar a panel ends above the chat's field, with room for the other docks' icons where
+ * they stand below each other. Its height is a share of the office page, which is shorter than the
+ * screen while a notice stands above it.
  */
 export const DOCK_SCROLL_CLASS =
-  "flex max-h-[calc(100cqh-13.75rem)] flex-col gap-4 overflow-y-auto p-4 beside:max-h-[min(80cqh,calc(100cqh-13.25rem))]";
+  "flex flex-col gap-4 overflow-y-auto overscroll-contain p-4 phone:h-full beside:max-h-[min(80cqh,calc(100cqh-13.25rem))]";
 
+/** On a phone the form and its chat scroll as one, since the card has no room for two that scroll. */
 export const DOCK_FORM_HEIGHT_CLASS =
-  "h-[min(calc(100cqh-13.75rem),46rem)] beside:h-[min(80cqh,calc(100cqh-13.25rem),46rem)]";
+  "phone:h-full phone:overflow-y-auto phone:overscroll-contain beside:h-[min(80cqh,calc(100cqh-13.25rem),46rem)]";

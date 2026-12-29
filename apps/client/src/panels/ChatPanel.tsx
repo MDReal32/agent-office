@@ -1,5 +1,5 @@
 import type { MessageImage, SendMessageResponse } from "@agent-office/api";
-import { type KeyboardEvent, useCallback, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useCallback, useRef, useState } from "react";
 
 import { listConversations } from "../office-state/list-conversations";
 import type { OfficeState } from "../office-state/types/office-state";
@@ -28,7 +28,7 @@ interface ChatPanelProps {
  * with the office's coordinator until somebody else is picked. What is written to the coordinator of one
  * of a home's repositories goes to the master, whose chat opens with it.
  */
-export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
+export const ChatPanel = memo(({ office, onSend }: ChatPanelProps) => {
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -95,4 +95,4 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
       </div>
     </section>
   );
-};
+});

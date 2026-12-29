@@ -93,7 +93,7 @@ export const AgentForm = ({
         error={chat.error}
         onAsk={text => chat.ask(text, current)}
       />
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <form onSubmit={submit} className="flex flex-col gap-3 p-4 beside:min-h-0 beside:flex-1 beside:overflow-y-auto">
         {header}
         <h3 className="text-sm font-medium text-neutral-100">{existing ? `Edit @${existing.id}` : "New agent"}</h3>
         <label className={LABEL_CLASS}>

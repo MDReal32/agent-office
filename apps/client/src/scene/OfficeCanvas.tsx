@@ -1,6 +1,6 @@
 import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
 import type { OfficeState } from "../office-state/types/office-state";
 import { AnimationTicker } from "./AnimationTicker";
@@ -26,9 +26,10 @@ interface OfficeCanvasProps {
  * Draws the office from its state alone and reports clicks, so the renderer can be replaced without
  * touching the connection or the panels. Desk labels and room signs are drawn inside the scene, so
  * they shrink with distance, hide behind walls and never spill over the side panel. The canvas draws
- * only when something changes, so an idle office costs the GPU nothing.
+ * only when something changes, so an idle office costs the GPU nothing. It takes no part in what the panels
+ * do, since each of its renders draws the whole scene and its shadows again.
  */
-export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps) => {
+export const OfficeCanvas = memo(({ office, selectedId, onSelect }: OfficeCanvasProps) => {
   const occupants = useMemo(() => [...office.desks.values()].map(({ occupant }) => occupant), [office.desks]);
   const floor = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
   const anyoneWorking = useMemo(
@@ -96,4 +97,4 @@ export const OfficeCanvas = ({ office, selectedId, onSelect }: OfficeCanvasProps
       </Canvas>
     </div>
   );
-};
+});

@@ -13,7 +13,7 @@ interface StatusBarProps {
 
 export const StatusBar = ({ status, office, limits }: StatusBarProps) => (
   <header
-    className={`${FLOATING_CARD_CLASS} flex max-w-full flex-col gap-1 rounded-xl px-3 py-2 phone:w-full phone:pt-0`}
+    className={`${FLOATING_CARD_CLASS} flex max-w-full flex-col gap-1 rounded-xl px-3 py-2 phone:shrink-0 phone:rounded-none phone:border-0 phone:bg-transparent phone:pt-0 phone:shadow-none beside:absolute beside:top-0 beside:left-0`}
   >
     <div className="flex items-center gap-3 text-sm phone:h-10 phone:pr-28">
       <h1 className="shrink-0 font-semibold text-neutral-100">Agent office</h1>
