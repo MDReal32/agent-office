@@ -12,6 +12,7 @@ pub mod decision_input;
 pub mod describe_feature_tasks;
 pub mod describe_open_question;
 pub mod describe_talk;
+pub mod draw_talk;
 pub mod find_reading_place;
 pub mod gap;
 pub mod is_silence_counted;

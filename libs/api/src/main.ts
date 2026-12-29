@@ -22,7 +22,7 @@ export type { BriefStudyRequest } from "./brief/types/brief-study-request";
 export type { BriefStudyScope } from "./brief/types/brief-study-scope";
 export type { BriefStudyStep } from "./brief/types/brief-study-step";
 export type { CompanyBrief } from "./brief/types/company-brief";
-export { OFFICE_EVENT, PLAN_ITEM_STATUS } from "./events/const";
+export { OFFICE_EVENT, OFFICE_WORK_PREFIX, PLAN_ITEM_STATUS } from "./events/const";
 export type { AgentProposedEvent } from "./events/types/agent-proposed-event";
 export type { BriefChangedEvent } from "./events/types/brief-changed-event";
 export type { ChatDeltaEvent } from "./events/types/chat-delta-event";

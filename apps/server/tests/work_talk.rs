@@ -127,6 +127,17 @@ async fn asks_a_colleague_and_closes_with_a_decision_the_brain_keeps() {
         "the release names it"
     );
     assert!(office.told().is_empty(), "the owner hears nothing of it");
+    let talk = |event: &Value| {
+        event["taskId"].as_str().is_some_and(|id| id.starts_with("work-talk-")) && event["actorId"] == "reviewer"
+    };
+    let drawn: Vec<Value> = office.events().into_iter().filter(talk).collect();
+    let kinds: Vec<&str> = drawn.iter().filter_map(|event| event["type"].as_str()).collect();
+    assert_eq!(
+        kinds,
+        ["work.started", "work.finished"],
+        "they are at work while they write"
+    );
+    assert_eq!(drawn[0]["taskId"], drawn[1]["taskId"]);
     let test = office.claude.turns().pop().unwrap();
     assert!(
         !test.prompt.contains(QUESTION),

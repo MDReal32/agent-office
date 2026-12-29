@@ -1,42 +1,41 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use indexmap::IndexSet;
+use indexmap::IndexMap;
 use tokio::sync::watch;
 
 use super::office_event::OfficeEvent;
+use super::open_work::OpenWork;
 
 /// Keeps who is working in the office: an actor starts when its work starts or it uses a tool, and is
-/// idle again once its work or its turn finishes. It counts every actor the office hears of, sessions
+/// idle again once all of its work and its turn finished. It counts every actor the office hears of, sessions
 /// outside the office included.
 #[derive(Debug, Default)]
 pub struct OfficeWorkTracker {
-    working: Mutex<IndexSet<String>>,
+    working: Mutex<IndexMap<String, OpenWork>>,
     changes: watch::Sender<u64>,
 }
 
 impl OfficeWorkTracker {
     pub fn note(&self, event: &OfficeEvent) {
         match event {
-            OfficeEvent::WorkStarted { actor_id, .. } | OfficeEvent::WorkTool { actor_id, .. } => {
-                self.set_working(actor_id, true);
-            }
-            OfficeEvent::WorkFinished { actor_id, .. }
-            | OfficeEvent::TurnFinished { actor_id, .. }
-            | OfficeEvent::SessionEnded { actor_id } => {
-                self.set_working(actor_id, false);
+            OfficeEvent::WorkStarted { actor_id, task_id, .. } => self.change(actor_id, |work| work.start(task_id)),
+            OfficeEvent::WorkTool { actor_id, .. } => self.change(actor_id, OpenWork::note_tool),
+            OfficeEvent::WorkFinished { actor_id, task_id, .. } => self.change(actor_id, |work| work.finish(task_id)),
+            OfficeEvent::TurnFinished { actor_id, .. } | OfficeEvent::SessionEnded { actor_id } => {
+                self.change(actor_id, OpenWork::finish_turn);
             }
             _ => {}
         }
     }
 
     pub fn is_working(&self, actor_id: &str) -> bool {
-        self.lock().contains(actor_id)
+        self.lock().contains_key(actor_id)
     }
 
     /// Everyone working but `except_actor_id`, in the order they started.
     pub fn busy_actors(&self, except_actor_id: &str) -> Vec<String> {
         self.lock()
-            .iter()
+            .keys()
             .filter(|actor_id| *actor_id != except_actor_id)
             .cloned()
             .collect()
@@ -47,18 +46,22 @@ impl OfficeWorkTracker {
         self.changes.subscribe()
     }
 
-    fn set_working(&self, actor_id: &str, working: bool) {
-        let changed = if working {
-            self.lock().insert(actor_id.to_owned())
-        } else {
-            self.lock().shift_remove(actor_id)
-        };
-        if changed {
+    fn change(&self, actor_id: &str, change: impl FnOnce(&mut OpenWork)) {
+        let mut working = self.lock();
+        let was_working = working.contains_key(actor_id);
+        let work = working.entry(actor_id.to_owned()).or_default();
+        change(work);
+        let is_working = !work.is_empty();
+        if !is_working {
+            working.shift_remove(actor_id);
+        }
+        drop(working);
+        if is_working != was_working {
             self.changes.send_modify(|count| *count += 1);
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, IndexSet<String>> {
+    fn lock(&self) -> MutexGuard<'_, IndexMap<String, OpenWork>> {
         self.working.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -122,6 +125,39 @@ mod tests {
         });
 
         assert!(tracker.busy_actors("hr").is_empty());
+    }
+
+    #[test]
+    fn keeps_an_actor_working_while_the_office_s_own_work_goes_on() {
+        let tracker = OfficeWorkTracker::default();
+        let office_work = |task_id: &str| OfficeEvent::WorkStarted {
+            actor_id: "coordinator".to_owned(),
+            task_id: task_id.to_owned(),
+            assignment: "Plan it".to_owned(),
+        };
+        let finished = |task_id: &str| OfficeEvent::WorkFinished {
+            actor_id: "coordinator".to_owned(),
+            task_id: task_id.to_owned(),
+            status: WorkFinishedStatus::Completed,
+            summary: String::new(),
+            usage: None,
+            session_id: None,
+        };
+        tracker.note(&work_started("coordinator"));
+        tracker.note(&office_work("work-1"));
+        tracker.note(&work_tool("coordinator"));
+
+        tracker.note(&turn_finished("coordinator"));
+        assert!(tracker.is_working("coordinator"));
+
+        tracker.note(&work_tool("coordinator"));
+        tracker.note(&finished("work-1"));
+        assert!(!tracker.is_working("coordinator"));
+
+        tracker.note(&office_work("work-2"));
+        tracker.note(&work_started("coordinator"));
+        tracker.note(&finished("work-2"));
+        assert!(tracker.is_working("coordinator"));
     }
 
     #[test]

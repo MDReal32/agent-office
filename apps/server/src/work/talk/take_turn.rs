@@ -2,6 +2,7 @@ use super::ask_reader::ask_reader;
 use super::build_reply_instructions::build_reply_instructions;
 use super::build_reply_prompt::build_reply_prompt;
 use super::constants::{REPLY_TOOLS, TURN_TRIES};
+use super::draw_talk::draw_talk;
 use super::find_reading_place::find_reading_place;
 use super::gap::Gap;
 use super::reading_task::ReadingTask;
@@ -36,6 +37,7 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
         .get(&turn.feature.project)
         .ok_or("the feature's project is gone")?;
     let agent = choose_step_agent(tools, &turn.feature.project, turn.speaker, None);
+    let desk = agent.desk.clone();
     let place = find_reading_place(tools, repository, turn)
         .await
         .map_err(|error| error.to_string())?;
@@ -48,7 +50,7 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
         folder: place.folder,
         agent,
     };
-    let answer = ask_reader(tools, repository, task).await?;
+    let answer = draw_talk(tools, turn, &desk, ask_reader(tools, repository, task)).await?;
 
     serde_json::from_value(answer).map_err(|error| error.to_string())
 }

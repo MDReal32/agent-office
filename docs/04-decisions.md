@@ -196,6 +196,8 @@ The owner's specification for a self-running office and their later messages on 
 
 **The owner is told of an outage by the office itself.** It looks at a page the project names. That works only while the office runs, so it is a help and no replacement for a monitor elsewhere.
 
+**The coordinator decides instead of asking back.** “Happy to, but I need your OK” bored the owner, who then had to ask twice (2026-12-29). So a reply opens with what happens, and where a wish could go two ways the coordinator takes the one that can be undone, such as archiving instead of deleting, and says which. What only the owner may do stays theirs.
+
 ## 2026-12-26: Discord is the office's second screen
 
 **Discord only, without a layer for other messengers.** The owner dropped Telegram, and an interface with one implementation would only be in the way.
@@ -365,6 +367,12 @@ The owner's specification for a self-running office and their later messages on 
 **A repository's coordinator can be written to, and the master answers.** The owner talks with the master alone, so the message goes there, marked with its repository. Letting each coordinator take the owner's tasks itself lost, because two of them could promise things that contradict each other. A field that refuses to write lost too: nobody reads why.
 
 **The only repository's coordinator is never drawn as the master.** A home with one repository has no master, yet the page showed the home's described master at that desk, while the session behind it knew nothing of them.
+
+**Whoever writes or works is shown working.** The coordinator plans and answers at one desk, and the end of an answer used to clear the planning too. So a desk keeps the office's own work by its id and is idle only when nothing is left. A turn of a coordinator counts from its first word, and so does a colleague's word in a feature's thread. The row of names in the chat has a dot beside whoever is at work.
+
+## 2026-12-29: A model out of credits doesn't stop the office
+
+**A refusal for missing usage credits counts for its model alone.** Some models are paid for with credits beside the plan. Claude Code reports that one of them is refused until the credits start anew, which can be weeks away, in the same event as a plan's limit. The office took it for the plan's and stopped everything, although the step had already gone on with its backup model. The plan's own windows, or a refusal of the backup model too, still pause the office.
 
 ## 2026-12-29: An office marks its Discord server
 

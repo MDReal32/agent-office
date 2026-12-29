@@ -7,7 +7,7 @@ import type { DeskState } from "./desk-state";
 /**
  * `coordinator` is the id of the agent the chat talks to when it addresses no one. `costUsd` is the
  * session's running estimate from the coordinator's last finished turn, null before the first.
- * `turnInProgress` is true from a person's chat message until the coordinator's turn ends. `plans` holds each task list
+ * `turnInProgress` is true from a person's chat message until the coordinator answers; while they go on, their desk is working. `plans` holds each task list
  * that is showing, by the id of whoever keeps it. `agentProposals` are the agents the office's agents
  * proposed, in the order they came, for the editor on the page to open one at a time. `briefChange` is another object
  * each time the company brief may stand differently, so whoever shows the brief reads it again. Desks and plans

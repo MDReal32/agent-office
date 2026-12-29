@@ -144,6 +144,56 @@ describe("reduceOfficeEvent", () => {
     expect(office.costUsd).toBeCloseTo(0.65, 2);
   });
 
+  it("keeps the coordinator working on a plan while they answer in the chat", () => {
+    const { coordinator } = CAPTURED_FLOOR_PLAN;
+    const plan = { actorId: coordinator, taskId: "work-1-1766978000" };
+    const answering = [
+      { type: OFFICE_EVENT.workStarted, actorId: coordinator, taskId: "turn", assignment: "Answers a message" },
+      { type: OFFICE_EVENT.workStarted, ...plan, assignment: "shop: Plan it" },
+      { type: OFFICE_EVENT.chatMessage, actorId: coordinator, text: "On it.", conversationId: null }
+    ] as const;
+    const said = answering.reduce(reduceOfficeEvent, replay(1));
+    expect(said.turnInProgress).toBe(false);
+    expect(said.desks.get(coordinator)?.status).toBe("working");
+
+    const answered = reduceOfficeEvent(said, {
+      type: OFFICE_EVENT.turnFinished,
+      actorId: coordinator,
+      costUsd: 0.1,
+      isError: false
+    });
+    expect(answered.desks.get(coordinator)).toMatchObject({ status: "working", assignment: "shop: Plan it" });
+
+    const planned = reduceOfficeEvent(answered, {
+      type: OFFICE_EVENT.workFinished,
+      ...plan,
+      status: "completed",
+      summary: "Planned.",
+      usage: null,
+      sessionId: null
+    });
+    expect(planned.desks.get(coordinator)?.status).toBe("done");
+  });
+
+  it("ends the work whose start came too long ago to be known", () => {
+    const using = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
+      type: OFFICE_EVENT.workTool,
+      actorId: "general-purpose",
+      tool: "Bash"
+    });
+    const finished = reduceOfficeEvent(using, {
+      type: OFFICE_EVENT.workFinished,
+      actorId: "general-purpose",
+      taskId: "work-1-1766978000",
+      status: "completed",
+      summary: "Built it.",
+      usage: null,
+      sessionId: null
+    });
+
+    expect(finished.desks.get("general-purpose")?.status).toBe("done");
+  });
+
   it("posts an agent's report to the chat under its own name", () => {
     const office = replay(indexAfter(OFFICE_EVENT.workFinished));
 

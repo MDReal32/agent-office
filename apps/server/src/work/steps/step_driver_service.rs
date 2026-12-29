@@ -6,6 +6,7 @@ use tokio::time::Instant;
 
 use super::close_session::close_session;
 use super::constants::{CLOSE_QUESTION_PROMPT, SAVE_PROMPT, STEP_SILENCE_LIMIT};
+use super::draw_work_started::draw_work_started;
 use super::note_app_use::note_app_use;
 use super::read_step_answer::read_step_answer;
 use super::step_ending::StepEnding;
@@ -54,17 +55,13 @@ impl StepDriverService {
         orders: watch::Receiver<StepOrder>,
         mut on_session_id: impl FnMut(&str) + Send,
     ) -> StepResult {
-        let seating = self.floor_plan.seat(&run.actor_id);
-        if seating.arrived {
-            self.events.publish(OfficeEvent::OccupantArrived {
-                occupant: seating.occupant,
-            });
-        }
-        self.events.publish(OfficeEvent::WorkStarted {
-            actor_id: run.actor_id.clone(),
-            task_id: run.work_id.clone(),
-            assignment: run.assignment.clone(),
-        });
+        draw_work_started(
+            &self.events,
+            &self.floor_plan,
+            &run.actor_id,
+            &run.work_id,
+            &run.assignment,
+        );
         let host = run.host.clone();
         let (actor_id, work_id) = (run.actor_id.clone(), run.work_id.clone());
         let (mut has_begun, mut cost_usd) = (false, 0.0);
