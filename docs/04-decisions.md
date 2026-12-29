@@ -366,7 +366,9 @@ The owner's specification for a self-running office and their later messages on 
 
 **A repository's coordinator can be written to, and the master answers.** The owner talks with the master alone, so the message goes there, marked with its repository. Letting each coordinator take the owner's tasks itself lost, because two of them could promise things that contradict each other. A field that refuses to write lost too: nobody reads why.
 
-**The only repository's coordinator is never drawn as the master.** A home with one repository has no master, yet the page showed the home's described master at that desk, while the session behind it knew nothing of them.
+**One person talks with the owner, however many repositories there are.** With one repository the home's coordinator does both jobs: the repository's, by that repository's own instructions, and the master's. A second repository takes the first job away and leaves the second, and each repository then has a coordinator of its own. So the owner never meets a stranger because a repository was added. Drawing the only repository's own coordinator lost at the owner's word (2026-12-29): the person they knew would have shrunk to one repository's coordinator, with somebody new above them. A home that describes nobody borrows the person of its only repository.
+
+**Who talks with the owner may read the whole home, but not its secrets.** The only repository's coordinator works in the repository, so Claude Code asked a person before every look at the home's `office.yml`, and the office answers such questions with no. Now the home is open to them as it is to a master. `.state`, which holds the office's tokens, and `.env` files are closed to both, which a master could read until then.
 
 **Whoever writes or works is shown working.** The coordinator plans and answers at one desk, and the end of an answer used to clear the planning too. So a desk keeps the office's own work by its id and is idle only when nothing is left. A turn of a coordinator counts from its first word, and so does a colleague's word in a feature's thread. The row of names in the chat has a dot beside whoever is at work.
 

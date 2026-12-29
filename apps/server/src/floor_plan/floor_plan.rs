@@ -15,3 +15,14 @@ pub struct FloorPlan {
     pub assistant: Option<Person>,
     pub present: Vec<String>,
 }
+
+impl FloorPlan {
+    /// The name the owner knows the coordinator by, when they are described.
+    pub fn coordinator_name(&self) -> Option<String> {
+        self.occupants
+            .iter()
+            .find(|seated| seated.id == self.coordinator)
+            .and_then(|seated| seated.person.as_ref())
+            .map(|person| person.name.clone())
+    }
+}

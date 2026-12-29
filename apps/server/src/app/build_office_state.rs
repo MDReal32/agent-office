@@ -40,7 +40,9 @@ use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::agent_conversations_service::AgentConversationsService;
 use crate::session::build_agent_environment::build_agent_environment;
 use crate::session::build_coordinator_role::build_coordinator_role;
+use crate::session::build_home_access::build_home_access;
 use crate::session::coordinator_turns::CoordinatorTurns;
+use crate::session::describe_only_repository::describe_only_repository;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::session::running_sessions::RunningSessions;
 use crate::session::session_lead::SessionLead;
@@ -214,6 +216,16 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             build_coordinator_role(&workspace_root, &sources.config)?,
         ),
     };
+    let is_home = sources.config.office.is_some() || !sources.config.repos.is_empty();
+    coordinator_role.settings = is_home.then(|| build_home_access(&office_root));
+    if only_office.is_some() {
+        let name = floor_plan.current().coordinator_name();
+        coordinator_role.instructions = format!(
+            "{}\n\n{}",
+            coordinator_role.instructions,
+            describe_only_repository(&office_root, name.as_deref())
+        );
+    }
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
     let projects = &sources.config.work.projects;
     if !projects.is_empty() {
