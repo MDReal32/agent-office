@@ -1,0 +1,97 @@
+# Project brain
+
+What the agent office knows of this project. The coordinator reads it before every plan, and a builder checks its work against every rule, `R1` and on, before each pull request. The office adds to it; anything here can be corrected by hand. A line marked *(guess)* was read from the repository and nobody confirmed it.
+
+## Vision
+
+- The agent office is a web page where people watch Claude Code agents work in a repository, the workspace, and talk to them in a 3D office of rooms and desks.
+- The office is workspace-agnostic: each workspace describes itself in `.claude/office/office.yml`, and the office's code reads the workspace only through that contract.
+- The office can work by itself: the owner writes one line, in the office's chat or on Discord, and gets a release pull request that agents planned, built, reviewed and tested.
+- It is an app people install in their workspace with `npm create agent-office` and start with `npx agent-office start` or `yarn agent-office`.
+- An office home is a folder holding several repositories in `repos/<name>`, with a master coordinator who talks to the owner and passes each instruction to that repository's coordinator.
+- What comes next is a Tauri desktop app (`agent-office --desktop`), the first npm release, and later running on a server behind a VPN with one GitHub App per agent.
+- `docs/05-product.md` describes where the product is going: company roles (CEO, C-level, members), each person paying with their own Claude credential, approvals and department heads; little of it is built.
+- The owner is a single developer working on their own machine; there is no other environment and no alpha for this project.
+- The user is the owner, who reads replies in simple English and talks to the office in English, Russian or Azerbaijani. *(guess)*
+
+## Taste
+
+- Docs, commits and UI text are written in short, plain English sentences, often describing what changes for a person rather than the code (for example `fix(client): keep the scrollbar off the names in the chat`).
+- Everything in the repository is in English: code, comments, commits, branch names, pull requests and docs.
+- Commits follow Conventional Commits `<type>(<scope>): <description>` with scopes like `server` or `client`, a body that says what changes for people, and no `Co-Authored-By` or other attribution trailer.
+- Branches are named `<type>/<scope>/<description>`.
+- Code style: one entity per file, one purpose per function, descriptive names instead of `utils` or `helpers`, guard clauses with braces, no empty `catch`, no `console.log` in application code.
+- No comments, except a rare JSDoc (or Rust `//!`/`///` doc) for a hidden constraint, or a single-line `// TODO:`.
+- The Rust server follows one-entity-per-file too: each module is a folder of snake_case files named after the one function or type they hold (for example `workspace/find_workspace_root.rs`), with a `//!` doc at the top of `mod.rs`. *(guess)*
+- The server's Rust code forbids `unsafe`, keeps Clippy warnings as errors, uses rustfmt with `max_width = 120`, and is checked with `cargo fmt --check` before Clippy.
+- TypeScript is strict: no `any`, named exports only, `import type` for types, `interface` for object shapes, `const` arrow functions, and no explicit return types where TypeScript can infer them.
+- In the client, React components are PascalCase `.tsx` files and other modules are kebab-case `.ts` files, with their Vitest `*.spec.ts` beside them. *(guess)*
+- A library's public surface is its `src/main.ts`, not `src/index.ts`, and barrel files that re-export everything are not used.
+- Biome formats with 2 spaces, 120 columns, double quotes, semicolons and no trailing commas; Markdown is not formatted by Biome.
+- Markdown tables are kept aligned, with every column padded so its pipes line up.
+- The page is React 19 with three.js through @react-three/fiber and drei, styled with Tailwind 4.
+- The office speaks to the owner in one calm voice: a queue in code decides when anything is sent, news is bundled hourly, and only a ready release, a question only the owner can answer, or production being down makes a sound.
+
+## Architecture
+
+- The repository is an Nx 23 workspace on Yarn 4 with Node 26; run tasks as `yarn nx run <project>:<target>` or `yarn nx run-many -t typecheck lint test build`.
+- `apps/server` is the Rust crate `agent-office` (axum, tokio, rusqlite, ratatui, clap), which Nx runs through `@monodon/rust`, with Cargo's output in `dist/target`.
+- `apps/client` is `@agent-office/client`, the React and three.js page built with Vite and tested with Vitest; its dev server runs on port 3000 with `yarn nx run @agent-office/client:start:dev` and proxies the API to `AGENT_OFFICE_URL`.
+- `libs/api` is `@agent-office/api`, the HTTP contract shared by the page and the server, which stays internal and is never published.
+- `plugin/` is the Claude Code plugin whose shell hook (`plugin/hooks/report-activity.sh`) reports every workspace session to the open office through `agent-office hook`.
+- The built office is one native executable that serves the page and the API on one port, `http://localhost:3500` by default, and holds the page, the starting agents and the hook inside it.
+- The server has one module per concern (workspace, floor_plan, session, claude, mcp, work, roster, hiring, brief, auth, github, access, database, settings, setup, launch, multirepo, hook and more), laid out as close to NestJS as Rust allows.
+- The office drives Claude Code through its own Rust client, which speaks the stream-json protocol, and downloads a pinned Claude Code version, checked against the release manifest's SHA-256, into `~/.agent-office`.
+- Everything the office keeps is in one SQLite database, `agent-office.db` at the workspace's root (or `.state/` in an office home), which git ignores.
+- Settings are saved in the database by `agent-office setup`; for a server deployment only `AGENT_OFFICE_`-prefixed environment variables override them, and no workspace `.env` is read.
+- The office's own work (features, tasks, threads, ideas, handoffs) is a loop in the Rust service over rows in SQLite, so a restart goes on where it stopped.
+- Agents work in clones without a remote under `~/.agent-office`, inside Claude Code's sandbox; only the office pushes, and only branches that start with `agent-office/`, the integration branch and the alpha branch.
+- The server's tests are Rust unit tests plus integration tests in `apps/server/tests` that send requests to the axum router, with stand-ins for GitHub and Discord.
+- `yarn pack:office` builds the npm packages (`@agent-office/cli`, one `@agent-office/cli-<platform>` per platform, `@agent-office/plugin`, `create-agent-office`) into `dist/npm`, and `yarn release` publishes them; all share the version in `apps/server/Cargo.toml`.
+- `apps/server/starting-agents` holds HR, the coordinator and the master coordinator that setup writes into a workspace, and `apps/server/agent-templates/roles` holds the role templates, with variables such as `{{country}}`.
+- This repository is its own office's workspace: its `office.yml` names the project `agent-office`, `worktrees: off` (one copy, since a build needs about 3 GB), the npm and crates.io registries as its domains, and `release-without-alpha: true`.
+- Agents here run Nx with `NX_DAEMON=false` and `NX_ISOLATE_PLUGINS=false`, because Nx's socket paths are too long in a clone and the sandbox refuses the sockets.
+- The tester's end-to-end tests belong in `e2e`, which doesn't exist yet in the repository.
+- There is no CI in the repository; checks run locally through Nx. *(guess)*
+- `yarn setup:browser` prepares a Firefox profile for the Playwright MCP server that `.mcp.json` registers, so Claude Code can drive the office page in a browser.
+
+## Decisions
+
+- `docs/04-decisions.md` is settled and append-only: a later decision gets a new dated section instead of an edit to the old one, and only the questions listed as open there may be asked about.
+- Until development is finished, all work goes to the base branch `feat/office/edit-agents-and-rooms`, and only the owner merges it to `master`.
+- There is a single long-lived branch, `master` (not `main` and no `develop`), and changes land on it through pull requests from short branches.
+- The repository has no git remote yet, so the release pull request's text is kept in `docs/release-self-running-office.md`, and `docs/blocked.md` lists what waits for the owner.
+- The server was rewritten from NestJS to Rust so the office runs as one small native executable without Node; it answers the same API, so the page and `@agent-office/api` didn't change.
+- The office ships through npm as `@agent-office/cli` with one per-platform executable package, the way esbuild and Nx do; the unscoped `agent-office` npm name belongs to another project.
+- GitHub is the only sign-in; a workspace lets in one GitHub organization, and an office home lets in only its owner, who signs in during setup.
+- The hook ships as a Claude Code plugin, released at the office's version, and its marketplace is written out in the workspace's settings, because Claude Code fails to load an `npm` marketplace.
+- An idle office is one small process: each Claude Code process ends after two minutes without work and is resumed by the next message.
+- Rights are enforced outside the agents, by Claude Code's sandbox and the office's file tools, never by a prompt alone.
+- A command Claude Code can't check stays refused, and the agent is told how to say it plainly; the office never loosens a check for comfort.
+- Nothing is merged on reading alone: a review whose checks couldn't run counts for nothing.
+- Each repository has its own company brief in `.claude/office/company-brief.md`, which git sees; the office never commits a brief itself.
+- The office can be opened on the local network or Tailscale with `--host` or a private-network address, but never on `0.0.0.0` or a public address, and it stays plain HTTP.
+- Discord is the office's second screen with one bot; the office's chat holds the conversation, Discord mirrors it, and its settings are saved by setup, never read from `.env`.
+- The owner's decisions in the thread and on Discord are settled; replies to the owner are in simple English whatever language they write in.
+- The migration plan's early steps name `apps/service` and `apps/page`, `node:sqlite` and NestJS, which later decisions replaced; the code is in `apps/server` and `apps/client` and uses rusqlite.
+- The NestJS, Drizzle, React Native and Zod rules in `.claude/rules/code-style` were carried over from the source monorepo and no longer fit the Rust server and the Vite page. *(guess)*
+
+## Never do this
+
+- R1: Never name a particular workspace or its organization anywhere in this repository: not in code, config, docs, examples, package names, environment variables or markers; use `example-org` in examples.
+- R2: Never push to `master`, never force-push, and never merge a pull request yourself.
+- R3: Never add a `Co-Authored-By` or any other attribution trailer to a commit, and never name the tool that wrote it.
+- R4: Never code against a remembered library API; check the installed version's types or docs first, above all for the Claude Agent SDK, Claude Code's stream-json protocol and its plugin format.
+- R5: Never read the office's settings from a workspace's `.env`, and never use a workspace's `DISCORD_BOT_TOKEN` or a leftover `CLAUDE_CODE_OAUTH_TOKEN`.
+- R6: Never touch the test workspace's `.env` or secrets without asking, never print their values, and change that workspace only on a branch of its own.
+- R7: Never give the office a command or tool to merge to the base branch, release to production, delete data, spend money or grant permissions; those are the owner's alone.
+- R8: Never weaken a sandbox or permission check to make agent work easier; give the agent what it needs another way instead.
+- R9: Never commit `agent-office.db`, `.claude/office/run` or a company brief on the office's behalf.
+- R10: Never let a session that can read private workspace files also fetch from the web.
+- R11: Never make the office listen on every address (`0.0.0.0`) or on a public address.
+- R12: Never edit an old section of `docs/04-decisions.md` to change a decision; add a new dated section that replaces it.
+- R13: Never create a `project.json` that only repeats `package.json` scripts, and never configure Nx in a `package.json`'s `nx` property.
+- R14: Never have a builder change the tester's `e2e` tests, the project brain, `.github` or Claude Code's setup.
+- R15: Never leave a server or other program running when a run ends. *(guess)*
+
+## Lessons from rejections
