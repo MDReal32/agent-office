@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::constants::SERVER_PLACES;
+use super::constants::{NO_PERMISSIONS, SERVER_PLACES};
 use super::name_roles::name_roles;
 use super::server_places::ServerPlaces;
 use crate::work::discord::discord_client::DiscordClient;
@@ -29,7 +29,7 @@ pub async fn prepare_roles(
         let role = match roles.iter().find(is_kept).or_else(|| roles.iter().find(is_named)) {
             Some(role) => read_text(role, "id")?,
             None => {
-                let body = json!({ "name": name, "permissions": "0", "mentionable": true });
+                let body = json!({ "name": name, "permissions": NO_PERMISSIONS, "mentionable": true });
                 let role = client.post(&path, &body).await?;
                 tracing::info!(role = name, "made a role in the Discord server");
 

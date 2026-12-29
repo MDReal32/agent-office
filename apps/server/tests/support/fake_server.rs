@@ -1,7 +1,7 @@
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
@@ -24,6 +24,13 @@ pub struct FakeServer {
     pub refuses_roles: bool,
     /// Whether it refuses to move a channel into a category, as when the bot lacks the permission.
     pub refuses_moves: bool,
+    /// Whether it refuses to delete a channel or a role, as when the bot lacks the permission.
+    pub refuses_deletes: bool,
+    /// Whether it slows the bot down when it moves a channel, as when the bot asks too much at once.
+    pub slows_moves: bool,
+    /// The community channels Discord names in its answer about the server.
+    pub rules_channel: Option<String>,
+    pub updates_channel: Option<String>,
     /// Whether the bot was left out.
     pub lacks_bot: bool,
 }
@@ -76,9 +83,13 @@ pub fn server_routes() -> Router<FakeDiscord> {
         .route("/guilds/{id}", get(tell_server))
         .route("/guilds/{id}/channels", get(list_channels).post(make_channel))
         .route("/guilds/{id}/roles", get(list_roles).post(make_role))
+        .route("/guilds/{id}/roles/{role}", delete(delete_role))
         .route("/guilds/{id}/threads/active", get(list_threads))
         .route("/channels/{id}/threads", post(make_thread))
-        .route("/channels/{id}", get(tell_channel).patch(change_channel))
+        .route(
+            "/channels/{id}",
+            get(tell_channel).patch(change_channel).delete(delete_channel),
+        )
         .route("/channels/{id}/webhooks", get(list_webhooks).post(make_webhook))
 }
 
@@ -92,6 +103,16 @@ fn answer(discord: &FakeDiscord, headers: &HeaderMap, work: impl FnOnce(&mut Fak
 
 fn forbid() -> Response {
     (StatusCode::FORBIDDEN, Json(json!({ "message": "Missing Access" }))).into_response()
+}
+
+fn refuse_change() -> Response {
+    (StatusCode::FORBIDDEN, Json(json!({ "message": "Missing Permissions" }))).into_response()
+}
+
+fn slow_down() -> Response {
+    let answer = json!({ "message": "You are being rate limited.", "retry_after": 0.1, "global": false });
+
+    (StatusCode::TOO_MANY_REQUESTS, Json(answer)).into_response()
 }
 
 async fn tell_bot(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
@@ -109,14 +130,26 @@ async fn tell_server(State(discord): State<FakeDiscord>, Path(id): Path<String>,
         if id != SERVER || server.lacks_bot {
             return forbid();
         }
-        Json(json!({ "id": id, "name": SERVER_NAME })).into_response()
+        Json(json!({
+            "id": id,
+            "name": SERVER_NAME,
+            "rules_channel_id": server.rules_channel,
+            "public_updates_channel_id": server.updates_channel
+        }))
+        .into_response()
     })
 }
 
+/// The channels, each with its newest message as Discord names it.
 async fn list_channels(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
-    answer(&discord, &headers, |server| {
-        Json(server.channels.clone()).into_response()
-    })
+    let mut channels = discord.server().channels.clone();
+    for channel in &mut channels {
+        if let Some(last) = discord.messages_in(channel["id"].as_str().unwrap()).pop() {
+            channel["last_message_id"] = last["id"].clone();
+        }
+    }
+
+    answer(&discord, &headers, |_| Json(channels).into_response())
 }
 
 async fn list_roles(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
@@ -233,8 +266,12 @@ async fn change_channel(
     Json(body): Json<Value>,
 ) -> Response {
     answer(&discord, &headers, |server| {
-        if server.refuses_moves && body.get("parent_id").is_some() {
-            return (StatusCode::FORBIDDEN, Json(json!({ "message": "Missing Permissions" }))).into_response();
+        let is_move = body.get("parent_id").is_some();
+        if server.refuses_moves && is_move {
+            return refuse_change();
+        }
+        if server.slows_moves && is_move {
+            return slow_down();
         }
         server.changes += 1;
         let Some(place) = server.place(&id) else {
@@ -253,5 +290,45 @@ async fn change_channel(
             }
         }
         Json(place.clone()).into_response()
+    })
+}
+
+/// Deletes a channel or a category, whose channels are in none then, and answers what it was.
+async fn delete_channel(State(discord): State<FakeDiscord>, Path(id): Path<String>, headers: HeaderMap) -> Response {
+    answer(&discord, &headers, |server| {
+        if server.refuses_deletes {
+            return refuse_change();
+        }
+        let Some(index) = server.channels.iter().position(|channel| channel["id"] == id) else {
+            return unknown_channel();
+        };
+        server.changes += 1;
+        let deleted = server.channels.remove(index);
+        for channel in &mut server.channels {
+            if channel["parent_id"] == id {
+                channel["parent_id"] = Value::Null;
+            }
+        }
+        Json(deleted).into_response()
+    })
+}
+
+/// Deletes a role, which Discord answers with nothing.
+async fn delete_role(
+    State(discord): State<FakeDiscord>,
+    Path((_, role)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    answer(&discord, &headers, |server| {
+        if server.refuses_deletes {
+            return refuse_change();
+        }
+        let Some(index) = server.roles.iter().position(|known| known["id"] == role) else {
+            let answer = json!({ "code": 10011, "message": "Unknown Role" });
+            return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+        };
+        server.changes += 1;
+        server.roles.remove(index);
+        StatusCode::NO_CONTENT.into_response()
     })
 }

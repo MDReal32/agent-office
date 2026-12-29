@@ -1,0 +1,72 @@
+use super::clean_refusal::CleanRefusal;
+use crate::work::discord::send_error::SendError;
+
+/// What a clean of the server changed, by name, and what Discord refused.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CleanReport {
+    pub deleted_channels: Vec<String>,
+    pub deleted_categories: Vec<String>,
+    /// The channels that moved into the archive.
+    pub moved_channels: Vec<String>,
+    pub deleted_roles: Vec<String>,
+    pub refused: Vec<CleanRefusal>,
+}
+
+impl CleanReport {
+    /// Puts a change Discord refused into the report, so the clean goes on with the rest. Any other
+    /// error comes back, and the clean is tried again.
+    pub fn note_refusal(&mut self, name: &str, error: SendError) -> Result<(), SendError> {
+        let (SendError::Forbidden(reason) | SendError::Refused(reason)) = error else {
+            return Err(error);
+        };
+        tracing::warn!(item = name, %reason, "Discord refused a change in the clean of the server");
+        self.refused.push(CleanRefusal {
+            name: name.to_owned(),
+            reason,
+        });
+
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::CleanReport;
+    use crate::work::discord::send_error::SendError;
+    use crate::work::discord::server::clean_refusal::CleanRefusal;
+
+    #[test]
+    fn notes_a_refusal_and_gives_back_what_is_tried_again() {
+        let mut report = CleanReport::default();
+
+        report
+            .note_refusal("tasks", SendError::Forbidden("Missing Permissions".to_owned()))
+            .unwrap();
+        report
+            .note_refusal("plans", SendError::Refused("Maximum number of channels".to_owned()))
+            .unwrap();
+        let slowed = SendError::NotBefore {
+            wait: Duration::from_secs(1),
+            reason: "rate limited".to_owned(),
+        };
+        let unreachable = SendError::Unreachable("down".to_owned());
+
+        assert_eq!(report.note_refusal("lobby", slowed.clone()), Err(slowed));
+        assert_eq!(report.note_refusal("lobby", unreachable.clone()), Err(unreachable));
+        assert_eq!(
+            report.refused,
+            [
+                CleanRefusal {
+                    name: "tasks".to_owned(),
+                    reason: "Missing Permissions".to_owned(),
+                },
+                CleanRefusal {
+                    name: "plans".to_owned(),
+                    reason: "Maximum number of channels".to_owned(),
+                },
+            ]
+        );
+    }
+}

@@ -5,7 +5,11 @@ use std::time::Duration;
 
 use agent_office::work::chat::post_due_notes::post_due_notes;
 use agent_office::work::discord::discord_client::DiscordClient;
-use agent_office::work::discord::server::constants::{GENERAL_TOPIC, IDEAS_TOPIC};
+use agent_office::work::discord::send_error::SendError;
+use agent_office::work::discord::server::clean_refusal::CleanRefusal;
+use agent_office::work::discord::server::clean_report::CleanReport;
+use agent_office::work::discord::server::clean_server::clean_server;
+use agent_office::work::discord::server::constants::{GENERAL_TOPIC, IDEAS_TOPIC, SERVER_PLACES};
 use agent_office::work::discord::server::held_server::HeldServer;
 use agent_office::work::discord::server::office_mark::OfficeMark;
 use agent_office::work::discord::server::prepare_server::prepare_server;
@@ -130,6 +134,129 @@ async fn prepare(office: &WorkOffice, discord: &FakeDiscord) -> Option<ServerPla
     prepare_server(&office.state.work.tools, &client(discord), SERVER)
         .await
         .ok()
+}
+
+async fn clean(office: &WorkOffice, discord: &FakeDiscord) -> Result<CleanReport, SendError> {
+    clean_server(&office.state.work.tools, &client(discord), SERVER).await
+}
+
+/// Changes what the office knows of the server, as an earlier start could have left it.
+fn change_places(office: &WorkOffice, change: impl FnOnce(&mut ServerPlaces)) {
+    let store = &office.state.work.tools.store;
+    let mut places = read_places(store, SERVER).unwrap();
+    change(&mut places);
+    store.set_value(SERVER_PLACES, &places).unwrap();
+}
+
+/// What was asked of the server since `asked` requests, apart from reading it.
+fn changes_since(discord: &FakeDiscord, asked: usize) -> Vec<String> {
+    let requests = discord.requests();
+
+    requests[asked..]
+        .iter()
+        .filter(|request| !request.starts_with("GET "))
+        .cloned()
+        .collect()
+}
+
+/// What was asked of a channel since `asked` requests, apart from reading it.
+fn changes_on(discord: &FakeDiscord, asked: usize, id: &str) -> Vec<String> {
+    let channel = format!("/channels/{id}");
+
+    changes_since(discord, asked)
+        .into_iter()
+        .filter(|request| request.split(' ').nth(1) == Some(channel.as_str()))
+        .collect()
+}
+
+fn refusal(name: &str) -> CleanRefusal {
+    CleanRefusal {
+        name: name.to_owned(),
+        reason: "Discord answered 403 Forbidden: Missing Permissions".to_owned(),
+    }
+}
+
+fn texts(names: &[&str]) -> Vec<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+/// A server the office prepared, with what Discord, the owner and another office left in it besides, by
+/// id: Discord's “Text Channels” (10) around the office's `general`, its “Voice Channels” (11) with a
+/// voice channel (12), an empty `chat` (13), the old `tasks` (14) with a message, a `plans` forum (15)
+/// with a post, a put-away project's channel (16) in the archive (17), another office's channel (18)
+/// moved into its category (19), and the community's rules (20) and updates (21) channels.
+async fn cluttered_server(office: &WorkOffice) -> FakeDiscord {
+    let discord = FakeDiscord::start().await;
+    prepare(office, &discord).await.unwrap();
+    {
+        let mut server = discord.server();
+        server.channels[0]["parent_id"] = json!("10");
+        server.channels.extend([
+            json!({ "id": "10", "name": "Text Channels", "type": 4 }),
+            json!({ "id": "11", "name": "Voice Channels", "type": 4 }),
+            json!({ "id": "12", "name": "General", "type": 2, "parent_id": "11" }),
+            json!({ "id": "13", "name": "chat", "type": 0, "parent_id": "10" }),
+            json!({ "id": "14", "name": "tasks", "type": 0 }),
+            json!({ "id": "15", "name": "plans", "type": 15 }),
+            json!({ "id": "16", "name": "blog", "type": 0, "parent_id": "17" }),
+            json!({ "id": "17", "name": "archive", "type": 4 }),
+            json!({ "id": "18", "name": "news", "type": 0, "parent_id": "19" }),
+            json!({ "id": "19", "name": "Blog office", "type": 4 }),
+            json!({ "id": "20", "name": "rules", "type": 0 }),
+            json!({ "id": "21", "name": "moderators", "type": 0 }),
+        ]);
+        let post = json!({ "id": "30", "name": "A plan", "type": 11, "parent_id": "15" });
+        server.threads.push(post);
+        server.rules_channel = Some("20".to_owned());
+        server.updates_channel = Some("21".to_owned());
+    }
+    discord.write_in("tasks", "An old task.", json!({}));
+    change_places(office, |places| {
+        places.project_channels.insert("blog".to_owned(), "16".to_owned());
+        places.put_away.push("blog".to_owned());
+        places.archive = Some("17".to_owned());
+        places.moved_channels.push("18".to_owned());
+    });
+
+    discord
+}
+
+/// Each channel's name with the category it is in.
+fn layout(discord: &FakeDiscord) -> Vec<(String, Value)> {
+    let server = discord.server();
+
+    server
+        .channels
+        .iter()
+        .map(|channel| {
+            (
+                channel["name"].as_str().unwrap().to_owned(),
+                channel["parent_id"].clone(),
+            )
+        })
+        .collect()
+}
+
+/// What a clean leaves of the cluttered server.
+fn assert_cleaned(discord: &FakeDiscord) {
+    let in_category = |name: &str, category: Value| (name.to_owned(), category);
+    assert_eq!(
+        layout(discord),
+        [
+            in_category("general", json!("10")),
+            in_category("shop", Value::Null),
+            in_category("ideas", Value::Null),
+            in_category("Text Channels", Value::Null),
+            in_category("tasks", json!("17")),
+            in_category("plans", json!("17")),
+            in_category("blog", json!("17")),
+            in_category("archive", Value::Null),
+            in_category("news", json!("19")),
+            in_category("Blog office", Value::Null),
+            in_category("rules", Value::Null),
+            in_category("moderators", Value::Null),
+        ]
+    );
 }
 
 async fn read_user(office: &WorkOffice, discord: &FakeDiscord) -> ServerUser {
@@ -628,4 +755,234 @@ async fn waits_for_discord_before_it_starts_anything() {
     })
     .await;
     bot.abort();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deletes_empty_leftovers_and_moves_the_rest_into_the_archive() {
+    let office = office();
+    let discord = cluttered_server(&office).await;
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            deleted_channels: texts(&["General", "chat"]),
+            deleted_categories: texts(&["Voice Channels"]),
+            moved_channels: texts(&["tasks", "plans"]),
+            ..CleanReport::default()
+        }
+    );
+    assert_cleaned(&discord);
+    assert_eq!(changes_on(&discord, asked, "12"), ["DELETE /channels/12"]);
+    assert_eq!(changes_on(&discord, asked, "13"), ["DELETE /channels/13"]);
+    assert_eq!(
+        changes_on(&discord, asked, "14"),
+        ["PATCH /channels/14"],
+        "tasks only moves"
+    );
+    assert_eq!(
+        channel_by_id(&discord, "14"),
+        json!({ "id": "14", "name": "tasks", "type": 0, "parent_id": "17" }),
+        "the move sends nothing but the category"
+    );
+    assert_eq!(
+        discord.words_in("14"),
+        [("the owner".to_owned(), "An old task.".to_owned())]
+    );
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    let own = [
+        places.general_channel.clone().unwrap(),
+        places.project_channels["shop"].clone(),
+        places.ideas_channel.clone().unwrap(),
+    ];
+    let others = ["10", "16", "17", "18", "19", "20", "21", "30"].map(str::to_owned);
+    for id in own.iter().chain(&others) {
+        assert!(changes_on(&discord, asked, id).is_empty(), "{id} stays as it is");
+    }
+    assert_eq!(places.archive.as_deref(), Some("17"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_nothing_when_it_cleans_again() {
+    let office = office();
+    let discord = cluttered_server(&office).await;
+    clean(&office, &discord).await.unwrap();
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report, CleanReport::default());
+    assert_cleaned(&discord);
+    let changes = changes_since(&discord, asked);
+    assert!(changes.is_empty(), "{changes:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn ends_the_same_after_discord_is_gone_or_slows_it_down() {
+    let office = office();
+    let discord = cluttered_server(&office).await;
+    discord.go_down();
+    let gone = clean(&office, &discord).await;
+    assert!(matches!(gone, Err(SendError::Unreachable(_))), "{gone:?}");
+
+    discord.come_back();
+    discord.server().slows_moves = true;
+    let slowed = clean(&office, &discord).await;
+    assert!(matches!(slowed, Err(SendError::NotBefore { .. })), "{slowed:?}");
+    assert!(!discord.server().has_place("12"), "it got as far as the moves");
+
+    discord.server().slows_moves = false;
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert!(report.deleted_channels.is_empty(), "{report:?}");
+    assert_eq!(report.moved_channels, ["tasks", "plans"]);
+    assert_eq!(report.deleted_categories, ["Voice Channels"]);
+    assert_cleaned(&discord);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_what_discord_refused_and_goes_on_with_the_rest() {
+    let office = office();
+    let discord = cluttered_server(&office).await;
+    discord.server().refuses_moves = true;
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.refused, [refusal("tasks"), refusal("plans")]);
+    assert_eq!(report.deleted_channels, ["General", "chat"]);
+    assert_eq!(report.deleted_categories, ["Voice Channels"]);
+    assert_eq!(channel_by_id(&discord, "14")["parent_id"], Value::Null);
+
+    {
+        let mut server = discord.server();
+        server.refuses_moves = false;
+        server.refuses_deletes = true;
+        let stage = json!({ "id": "22", "name": "stage", "type": 13, "parent_id": "10" });
+        server.channels.push(stage);
+    }
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.refused, [refusal("stage")]);
+    assert_eq!(report.moved_channels, ["tasks", "plans"]);
+    assert!(discord.server().has_place("22"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deletes_an_archive_left_without_channels_and_forgets_it() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    discord.server().channels.extend([
+        json!({ "id": "17", "name": "archive", "type": 4 }),
+        json!({ "id": "18", "name": "old-shop", "type": 0, "parent_id": "17" }),
+    ]);
+    change_places(&office, |places| places.archive = Some("17".to_owned()));
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.deleted_channels, ["old-shop"]);
+    assert_eq!(report.deleted_categories, ["archive"]);
+    assert!(!discord.server().has_place("17"));
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    assert_eq!(places.archive, None);
+
+    let tasks = json!({ "id": "19", "name": "tasks", "type": 0 });
+    discord.server().channels.push(tasks);
+    discord.write_in("tasks", "An old task.", json!({}));
+    discord.server().refuses_moves = true;
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.refused, [refusal("tasks")]);
+    assert!(
+        report.deleted_categories.is_empty(),
+        "an archive it made itself isn't told of"
+    );
+    assert!(discord.server().channels.iter().all(|channel| channel["type"] != 4));
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    assert_eq!(places.archive, None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deletes_only_the_bare_roles_of_colleagues_who_left_and_forgets_them() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    discord.server().roles.extend([
+        json!({ "id": "30", "name": "Sam (Designer)", "permissions": "0", "managed": false }),
+        json!({ "id": "31", "name": "Kim (Writer)", "permissions": "8" }),
+        json!({ "id": "32", "name": "Moderators", "permissions": "0" }),
+        json!({ "id": "33", "name": "A helper", "permissions": "0", "managed": true }),
+    ]);
+    let left = [
+        ("designer", "30"),
+        ("writer", "31"),
+        ("helper", "33"),
+        ("translator", "34"),
+    ];
+    change_places(&office, |places| {
+        for (speaker, role) in left {
+            places.roles.insert(speaker.to_owned(), role.to_owned());
+        }
+    });
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            deleted_roles: texts(&["Sam (Designer)"]),
+            ..CleanReport::default()
+        }
+    );
+    assert_eq!(
+        changes_since(&discord, asked),
+        [format!("DELETE /guilds/{SERVER}/roles/30")]
+    );
+    assert_eq!(
+        names(&discord.server().roles),
+        [
+            "Coordinator",
+            "Builder",
+            "Reviewer",
+            "QA",
+            "Kim (Writer)",
+            "Moderators",
+            "A helper"
+        ]
+    );
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    let speakers: Vec<&str> = places.roles.keys().map(String::as_str).collect();
+    assert_eq!(speakers, ["coordinator", "builder", "reviewer", "tester"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn leaves_the_roles_alone_while_a_repository_cant_be_read() {
+    let mut office = WorkOffice::start_home(Arc::new(|turn| play_good_agent(turn).boxed()));
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    let role = json!({ "id": "30", "name": "Sam (Designer)", "permissions": "0" });
+    discord.server().roles.push(role);
+    change_places(&office, |places| {
+        places.roles.insert("designer".to_owned(), "30".to_owned());
+    });
+    let home = office.root().canonicalize().unwrap().join("home");
+    std::fs::write(home.join("repos/blog").join(OFFICE_CONFIG_FILE), "work: [").unwrap();
+    office.restart().await;
+    assert!(!office.state.work.tools.knows_all_projects);
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report, CleanReport::default());
+    let requests = discord.requests();
+    assert!(
+        requests[asked..].iter().all(|request| !request.contains("/roles")),
+        "{requests:?}"
+    );
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    assert_eq!(places.roles["designer"], "30");
+    assert_eq!(discord.server().roles.len(), 5);
 }

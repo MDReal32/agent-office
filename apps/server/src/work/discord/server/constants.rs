@@ -4,8 +4,29 @@ use std::time::Duration;
 pub const SERVER_PLACES: &str = "discord-server";
 
 pub const TEXT_CHANNEL: u64 = 0;
+pub const VOICE_CHANNEL: u64 = 2;
 pub const CATEGORY: u64 = 4;
+pub const ANNOUNCEMENT_CHANNEL: u64 = 5;
+pub const STAGE_CHANNEL: u64 = 13;
 pub const FORUM_CHANNEL: u64 = 15;
+pub const MEDIA_CHANNEL: u64 = 16;
+
+/// The kinds of channels that hold messages, and those that hold only posts, which are threads.
+pub const MESSAGE_KINDS: [u64; 4] = [TEXT_CHANNEL, VOICE_CHANNEL, ANNOUNCEMENT_CHANNEL, STAGE_CHANNEL];
+pub const POST_KINDS: [u64; 2] = [FORUM_CHANNEL, MEDIA_CHANNEL];
+
+/// What reads a channel's newest message, after its path.
+pub const NEWEST_MESSAGE: &str = "messages?limit=1";
+
+/// Where Discord's answer about a server names the channels a community server needs, which stay.
+pub const COMMUNITY_CHANNELS: [&str; 3] = [
+    "rules_channel_id",
+    "public_updates_channel_id",
+    "safety_alerts_channel_id",
+];
+
+/// The rights of a role that has none.
+pub const NO_PERMISSIONS: &str = "0";
 
 pub const GENERAL_CHANNEL: &str = "general";
 pub const GENERAL_TOPIC: &str = "You and the coordinator, about the office itself or several projects.";
