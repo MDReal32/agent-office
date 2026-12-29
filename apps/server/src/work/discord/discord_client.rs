@@ -81,7 +81,8 @@ impl DiscordClient {
         self.ask(self.request(Method::PATCH, path).json(body)).await
     }
 
-    /// Deletes what the path names. Discord often answers with no body, which reads as null.
+    /// Deletes what the path names. Discord answers a channel's delete with the channel, and a role's with
+    /// no body, which reads as null.
     pub async fn delete(&self, path: &str) -> Result<Value, SendError> {
         self.ask(self.request(Method::DELETE, path)).await
     }
