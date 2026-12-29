@@ -29,7 +29,7 @@ export const ConversationTabs = ({ office, conversations, conversationId, onOpen
   };
 
   return (
-    <nav aria-label="Conversations" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+    <nav aria-label="Conversations" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
       {conversations.coordinators.map(tab)}
       {conversations.agents.length > 0 && <span className="mx-1 h-6 w-px shrink-0 bg-white/15" />}
       {conversations.agents.map(tab)}
