@@ -1,11 +1,12 @@
 import type { BriefAnswer } from "@agent-office/api";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { OfficeSessionKeeper } from "../../session/session-keeper";
 import { DOCK_SCROLL_CLASS } from "../dock/const";
 import { PanelHeader } from "../dock/PanelHeader";
 import { useUnsavedWarning } from "../form/use-unsaved-warning";
 import { ChatMarkdown } from "../markdown/ChatMarkdown";
+import { LongMarkdown } from "../markdown/LongMarkdown";
 import { BriefRepositoryPicker } from "./BriefRepositoryPicker";
 import { BriefStudyForm } from "./BriefStudyForm";
 import { BriefStudyStatus } from "./BriefStudyStatus";
@@ -31,6 +32,7 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
     open,
     change
   );
+  const scroller = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const [typedByRepository, setTypedByRepository] = useState<ReadonlyMap<string, ReadonlyMap<string, string>>>(
     new Map()
@@ -52,7 +54,7 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
   };
 
   return (
-    <div className={DOCK_SCROLL_CLASS}>
+    <div ref={scroller} className={DOCK_SCROLL_CLASS}>
       <PanelHeader
         key={`${editing} ${running}`}
         title="Company brief"
@@ -100,7 +102,7 @@ export const BriefPanel = ({ keeper, open, change }: BriefPanelProps) => {
           )}
           {brief && (
             <div className="wrap-anywhere text-neutral-200 text-sm">
-              <ChatMarkdown text={brief.text} />
+              <LongMarkdown text={brief.text} scroller={scroller} />
             </div>
           )}
         </>
