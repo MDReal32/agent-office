@@ -6,7 +6,7 @@ import { BUTTON_CLASS, FIELD_CLASS, LABEL_CLASS, PRIMARY_BUTTON_CLASS } from "..
 import { useFormSubmit } from "../panels/form/use-form-submit";
 import { useUnsavedWarning } from "../panels/form/use-unsaved-warning";
 import { HOLD_LABEL, STOP_STEP } from "./const";
-import { toSliderStop } from "./to-slider-stop";
+import { toAllowedStop } from "./to-allowed-stop";
 
 interface LimitStopFormProps {
   stop: LimitStop;
@@ -14,17 +14,17 @@ interface LimitStopFormProps {
 }
 
 export const LimitStopForm = ({ stop, onChoose }: LimitStopFormProps) => {
-  const [stopAt, setStopAt] = useState(toSliderStop(stop.stopAt));
+  const [stopAt, setStopAt] = useState(toAllowedStop(stop.stopAt));
   const [hold, setHold] = useState<StopChoice["hold"]>(stop.isChosen && !stop.until ? "always" : "week");
   const slider = useId();
   const chosen = useFormSubmit(() => onChoose({ stopAt, hold }));
   const usual = useFormSubmit(async () => {
     await onChoose(null);
-    setStopAt(toSliderStop(stop.usualStopAt));
+    setStopAt(toAllowedStop(stop.usualStopAt));
   });
   const saving = chosen.saving || usual.saving;
   const error = chosen.error ?? usual.error;
-  useUnsavedWarning(stopAt !== toSliderStop(stop.stopAt));
+  useUnsavedWarning(stopAt !== toAllowedStop(stop.stopAt));
 
   return (
     <form onSubmit={chosen.submit} onReset={usual.submit} className="flex flex-col gap-4">
@@ -40,15 +40,18 @@ export const LimitStopForm = ({ stop, onChoose }: LimitStopFormProps) => {
         <input
           id={slider}
           type="range"
-          min={LOWEST_STOP}
+          min={0}
           max={HIGHEST_STOP}
           step={STOP_STEP}
           value={stopAt}
-          onChange={event => setStopAt(event.target.valueAsNumber)}
+          onChange={event => setStopAt(toAllowedStop(event.target.valueAsNumber))}
           className="h-6 w-full accent-sky-500"
         />
-        <div aria-hidden="true" className="flex justify-between text-neutral-500 text-xs tabular-nums">
-          <span>{formatPercent(LOWEST_STOP)}</span>
+        <div aria-hidden="true" className="relative flex justify-between text-neutral-500 text-xs tabular-nums">
+          <span>{formatPercent(0)}</span>
+          <span className="absolute -translate-x-1/2" style={{ left: `${LOWEST_STOP}%` }}>
+            {formatPercent(LOWEST_STOP)}
+          </span>
           <span>{formatPercent(HIGHEST_STOP)}</span>
         </div>
       </div>
