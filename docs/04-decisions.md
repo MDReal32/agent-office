@@ -378,11 +378,13 @@ The owner's specification for a self-running office and their later messages on 
 
 ## 2026-12-29: The owner sets how much of the plan the office may use
 
-**Settings have a page of their own.** It opens over the whole screen at `/settings`, from the status bar, and the office closes meanwhile. A panel beside the office lost at the owner's word: settings will grow, and a phone has no room for both.
+**Settings have a page of their own.** It opens over the whole screen at `/settings`, from its icon in the corner, and the office closes meanwhile. A panel beside the office lost at the owner's word: settings will grow, and a phone has no room for both.
 
 **Each of the plan's windows has its own stop, for a while or for good.** The owner wanted 90 % “for a week or for a month in both 5h and 1w separately”. A chosen stop holds for a day, a week, 30 days or until it is changed, and then the one from `office.yml` counts again without anybody thinking of it. The smaller team before the stop and the pause after it keep their distance, so there is one number to choose. Changing `office.yml` instead lost: it needs a restart, and a stop meant for a week would stay.
 
 **A chosen stop ends at 95 %, and the pause after it at 98 %.** Agents need room to save their work, and an account may be set to pay for what goes beyond the plan. Only the superadmin chooses, since it is their plan; everyone signed in sees it.
+
+**On a phone the status bar spans the screen and holds the panels' icons.** The owner called the short bar with a column of icons below it ugly and full of empty space. An open panel takes the bar's place, so it also gets the height the icons used to take. Settings and signing out are icons in the corner at the bottom left on every screen, beside the chat or above it.
 
 ## 2026-12-29: An office marks its Discord server
 

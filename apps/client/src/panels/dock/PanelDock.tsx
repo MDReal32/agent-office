@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { FLOATING_CARD_CLASS } from "../const";
 import {
+  DOCK_CLOSED_CLASS,
   DOCK_CONTENT_HIDDEN_CLASS,
   DOCK_CONTENT_SHOWN_CLASS,
   DOCK_OPEN_WIDTH_CLASS,
@@ -27,7 +28,8 @@ export const PanelDock = ({ name, icon, open, wide, onOpenChange, children }: Pa
 
   return (
     <section
-      className={`${FLOATING_CARD_CLASS} ${DOCK_SIZE_TRANSITION_CLASS} relative min-h-10 shrink-0 overflow-hidden rounded-xl transition-[width] ${open ? openWidth : "w-10"}`}
+      data-open={open || undefined}
+      className={`${FLOATING_CARD_CLASS} ${DOCK_SIZE_TRANSITION_CLASS} relative min-h-10 shrink-0 overflow-hidden rounded-xl transition-[width] ${open ? openWidth : `w-10 ${DOCK_CLOSED_CLASS}`}`}
     >
       <button
         type="button"
