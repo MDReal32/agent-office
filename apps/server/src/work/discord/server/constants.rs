@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use super::history_list::HistoryList;
+
 /// What the office made in the server.
 pub const SERVER_PLACES: &str = "discord-server";
 
@@ -11,12 +13,31 @@ pub const STAGE_CHANNEL: u64 = 13;
 pub const FORUM_CHANNEL: u64 = 15;
 pub const MEDIA_CHANNEL: u64 = 16;
 
-/// The kinds of channels that hold messages, and those that hold only posts, which are threads.
+/// The kinds of channels that hold messages, those that hold public threads, a forum's posts among them,
+/// and those that hold private ones.
 pub const MESSAGE_KINDS: [u64; 4] = [TEXT_CHANNEL, VOICE_CHANNEL, ANNOUNCEMENT_CHANNEL, STAGE_CHANNEL];
-pub const POST_KINDS: [u64; 2] = [FORUM_CHANNEL, MEDIA_CHANNEL];
+pub const PUBLIC_THREAD_KINDS: [u64; 4] = [TEXT_CHANNEL, ANNOUNCEMENT_CHANNEL, FORUM_CHANNEL, MEDIA_CHANNEL];
+pub const PRIVATE_THREAD_KINDS: [u64; 1] = [TEXT_CHANNEL];
 
-/// What reads a channel's newest message, after its path.
-pub const NEWEST_MESSAGE: &str = "messages?limit=1";
+/// What has to be empty before the clean deletes a channel: its newest message, and its newest public
+/// and private thread that was put away. The active threads are read for the whole server at once.
+pub const HISTORY_LISTS: [HistoryList; 3] = [
+    HistoryList {
+        kinds: &MESSAGE_KINDS,
+        path: "messages?limit=1",
+        list: "",
+    },
+    HistoryList {
+        kinds: &PUBLIC_THREAD_KINDS,
+        path: "threads/archived/public?limit=1",
+        list: "/threads",
+    },
+    HistoryList {
+        kinds: &PRIVATE_THREAD_KINDS,
+        path: "threads/archived/private?limit=1",
+        list: "/threads",
+    },
+];
 
 /// Where Discord's answer about a server names the channels a community server needs, which stay.
 pub const COMMUNITY_CHANNELS: [&str; 3] = [

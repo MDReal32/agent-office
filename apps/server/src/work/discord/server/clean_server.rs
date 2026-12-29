@@ -2,10 +2,10 @@ use serde_json::{Value, json};
 
 use super::channel_wish::ChannelWish;
 use super::clean_report::CleanReport;
-use super::constants::{ARCHIVE_CATEGORY, CATEGORY, MESSAGE_KINDS, NEWEST_MESSAGE, SERVER_PLACES};
+use super::constants::{ARCHIVE_CATEGORY, CATEGORY, HISTORY_LISTS, SERVER_PLACES};
 use super::find_kept_channels::find_kept_channels;
 use super::forget_left_roles::forget_left_roles;
-use super::is_empty_channel::is_empty_channel;
+use super::may_be_empty::may_be_empty;
 use super::prepare_channel::prepare_channel;
 use super::read_places::read_places;
 use super::server_places::ServerPlaces;
@@ -79,21 +79,25 @@ fn name_of(place: &Value) -> String {
         .to_owned()
 }
 
-/// Whether the channel never had a message or a post. Its newest message is read only when Discord
-/// names no last one, and a channel the bot may not read counts as having some.
+/// Whether the channel never had a message or a post. Its history is read only when the list of channels
+/// leaves it looking empty, and a list the bot may not read counts as holding something.
 async fn read_is_empty(client: &DiscordClient, channel: &Value, threads: &[Value]) -> Result<bool, SendError> {
-    let holds_messages = MESSAGE_KINDS.iter().any(|kind| channel["type"] == *kind);
-    if !holds_messages || !channel["last_message_id"].is_null() {
-        return Ok(is_empty_channel(channel, threads, None));
+    if !may_be_empty(channel, threads) {
+        return Ok(false);
     }
     let id = read_text(channel, "id")?;
-    let newest = match client.get(&format!("/channels/{id}/{NEWEST_MESSAGE}")).await {
-        Ok(newest) => Some(newest),
-        Err(SendError::Forbidden(_) | SendError::Refused(_)) => None,
-        Err(error) => return Err(error),
-    };
+    for list in HISTORY_LISTS.iter().filter(|list| list.is_for(channel)) {
+        let answer = match client.get(&format!("/channels/{id}/{}", list.path)).await {
+            Ok(answer) => Some(answer),
+            Err(SendError::Forbidden(_) | SendError::Refused(_)) => None,
+            Err(error) => return Err(error),
+        };
+        if !list.holds_nothing(answer.as_ref()) {
+            return Ok(false);
+        }
+    }
 
-    Ok(is_empty_channel(channel, threads, newest.as_ref()))
+    Ok(true)
 }
 
 /// Deletes a channel or a category, and answers whether it went now. One that was gone already needs

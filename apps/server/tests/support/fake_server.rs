@@ -1,8 +1,9 @@
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
+use indexmap::IndexMap;
 use serde_json::{Value, json};
 
 use super::fake_discord::{FakeDiscord, unknown_channel};
@@ -10,6 +11,7 @@ use super::fake_discord::{FakeDiscord, unknown_channel};
 pub const SERVER: &str = "7";
 pub const SERVER_NAME: &str = "Example server";
 pub const BOT_ID: &str = "101";
+pub const PRIVATE_THREAD: u64 = 12;
 
 /// The owner's Discord server, with what is in it.
 #[derive(Debug, Default)]
@@ -28,6 +30,8 @@ pub struct FakeServer {
     pub refuses_deletes: bool,
     /// Whether it slows the bot down when it moves a channel, as when the bot asks too much at once.
     pub slows_moves: bool,
+    /// Whether it refuses to list the private threads put away, as when the bot lacks the permission.
+    pub hides_private_threads: bool,
     /// The community channels Discord names in its answer about the server.
     pub rules_channel: Option<String>,
     pub updates_channel: Option<String>,
@@ -86,6 +90,7 @@ pub fn server_routes() -> Router<FakeDiscord> {
         .route("/guilds/{id}/roles/{role}", delete(delete_role))
         .route("/guilds/{id}/threads/active", get(list_threads))
         .route("/channels/{id}/threads", post(make_thread))
+        .route("/channels/{id}/threads/archived/{kind}", get(list_archived_threads))
         .route(
             "/channels/{id}",
             get(tell_channel).patch(change_channel).delete(delete_channel),
@@ -174,6 +179,33 @@ async fn list_threads(State(discord): State<FakeDiscord>, headers: HeaderMap) ->
 
     answer(&discord, &headers, |_| {
         Json(json!({ "threads": threads, "members": [] })).into_response()
+    })
+}
+
+/// The newest threads put away in a channel, the private ones or the public ones as `kind` says.
+async fn list_archived_threads(
+    State(discord): State<FakeDiscord>,
+    Path((id, kind)): Path<(String, String)>,
+    Query(query): Query<IndexMap<String, usize>>,
+    headers: HeaderMap,
+) -> Response {
+    answer(&discord, &headers, |server| {
+        let is_private = kind == "private";
+        if is_private && server.hides_private_threads {
+            return forbid();
+        }
+        let mut threads: Vec<Value> = server
+            .threads
+            .iter()
+            .filter(|thread| thread["parent_id"] == id && thread["thread_metadata"]["archived"] == true)
+            .filter(|thread| (thread["type"] == PRIVATE_THREAD) == is_private)
+            .cloned()
+            .collect();
+        threads.reverse();
+        let limit = query["limit"];
+        let has_more = threads.len() > limit;
+        threads.truncate(limit);
+        Json(json!({ "threads": threads, "members": [], "has_more": has_more })).into_response()
     })
 }
 

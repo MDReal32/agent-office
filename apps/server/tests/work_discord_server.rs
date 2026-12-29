@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use support::connect_bot::connect_bot;
 use support::constants::OFFICE_CONFIG_FILE;
 use support::fake_discord::{BOT_TOKEN, FakeDiscord};
-use support::fake_server::{SERVER, SERVER_NAME};
+use support::fake_server::{PRIVATE_THREAD, SERVER, SERVER_NAME};
 use support::play_good_agent::play_good_agent;
 use support::scripted_turn::ScriptedTurn;
 use support::until::until;
@@ -775,8 +775,19 @@ async fn deletes_empty_leftovers_and_moves_the_rest_into_the_archive() {
         }
     );
     assert_cleaned(&discord);
-    assert_eq!(changes_on(&discord, asked, "12"), ["DELETE /channels/12"]);
-    assert_eq!(changes_on(&discord, asked, "13"), ["DELETE /channels/13"]);
+    assert_eq!(
+        requests_on(&discord, "12"),
+        ["GET /channels/12/messages", "DELETE /channels/12"]
+    );
+    assert_eq!(
+        requests_on(&discord, "13"),
+        [
+            "GET /channels/13/messages",
+            "GET /channels/13/threads/archived/public",
+            "GET /channels/13/threads/archived/private",
+            "DELETE /channels/13"
+        ]
+    );
     assert_eq!(
         changes_on(&discord, asked, "14"),
         ["PATCH /channels/14"],
@@ -802,6 +813,69 @@ async fn deletes_empty_leftovers_and_moves_the_rest_into_the_archive() {
         assert!(changes_on(&discord, asked, id).is_empty(), "{id} stays as it is");
     }
     assert_eq!(places.archive.as_deref(), Some("17"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn moves_a_channel_whose_threads_were_put_away_or_cant_be_read() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    {
+        let mut server = discord.server();
+        server.channels.extend([
+            json!({ "id": "13", "name": "plans", "type": 15 }),
+            json!({ "id": "14", "name": "chat", "type": 0 }),
+            json!({ "id": "15", "name": "staff", "type": 0 }),
+        ]);
+        server.threads.extend([
+            json!({ "id": "30", "name": "A plan", "type": 11, "parent_id": "13" }),
+            json!({ "id": "31", "name": "A talk", "type": 11, "parent_id": "14" }),
+            json!({ "id": "32", "name": "Pay", "type": PRIVATE_THREAD, "parent_id": "15" }),
+        ]);
+        for thread in ["30", "31", "32"] {
+            server.archive_thread(thread, "2026-12-01T00:00:00.000000+00:00");
+        }
+    }
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            moved_channels: texts(&["plans", "chat", "staff"]),
+            ..CleanReport::default()
+        }
+    );
+    let changes = changes_since(&discord, asked);
+    assert!(
+        changes.iter().all(|change| !change.starts_with("DELETE ")),
+        "{changes:?}"
+    );
+    let read = |id: &str, list: &str| requests_on(&discord, id).contains(&format!("GET /channels/{id}/{list}"));
+    assert!(read("13", "threads/archived/public"), "the forum's posts put away");
+    assert!(!read("13", "messages"), "a forum holds no messages");
+    assert!(read("15", "threads/archived/private"));
+    for thread in ["30", "31", "32"] {
+        assert!(discord.server().has_place(thread), "{thread} stays");
+    }
+
+    discord
+        .server()
+        .channels
+        .push(json!({ "id": "16", "name": "notes", "type": 0 }));
+    discord.server().hides_private_threads = true;
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            moved_channels: texts(&["notes"]),
+            ..CleanReport::default()
+        },
+        "its private threads couldn't be read"
+    );
+    assert!(discord.server().has_place("16"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
