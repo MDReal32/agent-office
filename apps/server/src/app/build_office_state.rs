@@ -50,6 +50,7 @@ use crate::work::coordinator::describe_home::describe_home;
 use crate::work::coordinator::work_server::WorkServer;
 use crate::work::service::build_work_service::build_work_service;
 use crate::work::service::work_sources::WorkSources;
+use crate::workspace::name_office::name_office;
 use crate::workspace::read_home_offices::read_home_offices;
 
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
@@ -157,6 +158,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             knows_all_projects: home.broken.is_empty(),
             offices: home.by_project.clone(),
             company: company.clone(),
+            office_name: name_office(&sources.config, &office_root),
             coordinator: sources.config.coordinator.agent.clone(),
             office_root: office_root.clone(),
             workspace_root: workspace_root.clone(),

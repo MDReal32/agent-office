@@ -5,6 +5,7 @@ use super::constants::{GENERAL_CHANNEL, GENERAL_TOPIC, SERVER_PLACES, TEXT_CHANN
 use super::name_channel::name_channel;
 use super::prepare_channel::prepare_channel;
 use super::server_places::ServerPlaces;
+use super::write_project_topic::write_project_topic;
 use crate::work::discord::constants::SEEN_MESSAGE;
 use crate::work::discord::discord_client::DiscordClient;
 use crate::work::discord::send_error::SendError;
@@ -35,9 +36,7 @@ pub async fn prepare_channels(
         let wish = ChannelWish {
             kind: TEXT_CHANNEL,
             name: &name_channel(project),
-            topic: &format!(
-                "You and the coordinator, only about {project}. Each task has a message, and the agents talk in its thread."
-            ),
+            topic: &write_project_topic(project),
             known_id: places.project_channels.get(project).map(String::as_str),
             taken: &places.taken_channels(),
         };

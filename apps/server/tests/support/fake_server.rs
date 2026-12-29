@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::fake_discord::{FakeDiscord, unknown_channel};
 
 pub const SERVER: &str = "7";
+pub const SERVER_NAME: &str = "Example server";
 pub const BOT_ID: &str = "101";
 
 /// The owner's Discord server, with what is in it.
@@ -106,7 +107,7 @@ async fn tell_server(State(discord): State<FakeDiscord>, Path(id): Path<String>,
         if id != SERVER || server.lacks_bot {
             return forbid();
         }
-        Json(json!({ "id": id })).into_response()
+        Json(json!({ "id": id, "name": SERVER_NAME })).into_response()
     })
 }
 

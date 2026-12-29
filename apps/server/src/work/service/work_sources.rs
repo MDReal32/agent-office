@@ -28,6 +28,8 @@ pub struct WorkSources {
     /// The office of the repository each project belongs to, in an office home.
     pub offices: IndexMap<String, Arc<RepositoryOffice>>,
     pub company: Arc<CompanyFacts>,
+    /// What the office is called where it leaves its mark.
+    pub office_name: String,
     pub coordinator: String,
     pub workspace_root: Arc<PathBuf>,
     /// The folder whose office this is: the workspace itself, or the home it is in.

@@ -48,6 +48,11 @@ impl OwnerChat {
         self.is_on_discord.store(true, Ordering::Relaxed);
     }
 
+    /// Has notes for the owner be shown in the chat alone, since Discord won't send them.
+    pub fn leave_discord(&self) {
+        self.is_on_discord.store(false, Ordering::Relaxed);
+    }
+
     pub fn is_on_discord(&self) -> bool {
         self.is_on_discord.load(Ordering::Relaxed)
     }
