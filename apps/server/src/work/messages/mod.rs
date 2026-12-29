@@ -1,5 +1,6 @@
 //! What the owner tells the office and hears from it, whatever carries the messages.
 
+pub mod answer_about_server;
 pub mod answer_message;
 pub mod answer_messages;
 pub mod answer_plain_messages;
@@ -33,6 +34,7 @@ pub mod queue_place;
 pub mod queued_feature;
 pub mod read_command;
 pub mod read_message;
+pub mod read_server_choice;
 pub mod read_status;
 pub mod read_words;
 pub mod resume_project;

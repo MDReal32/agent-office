@@ -6,29 +6,120 @@ use std::time::Duration;
 use agent_office::work::chat::post_due_notes::post_due_notes;
 use agent_office::work::discord::discord_client::DiscordClient;
 use agent_office::work::discord::server::constants::{GENERAL_TOPIC, IDEAS_TOPIC};
+use agent_office::work::discord::server::held_server::HeldServer;
 use agent_office::work::discord::server::office_mark::OfficeMark;
 use agent_office::work::discord::server::prepare_server::prepare_server;
 use agent_office::work::discord::server::read_own_mark::read_own_mark;
+use agent_office::work::discord::server::read_places::read_places;
+use agent_office::work::discord::server::read_server_answer::read_server_answer;
 use agent_office::work::discord::server::read_server_user::read_server_user;
+use agent_office::work::discord::server::server_answer::ServerAnswer;
+use agent_office::work::discord::server::server_choice::ServerChoice;
 use agent_office::work::discord::server::server_places::ServerPlaces;
 use agent_office::work::discord::server::server_user::ServerUser;
+use agent_office::work::discord::server::write_project_topic::write_project_topic;
 use agent_office::work::owner::owner_note::OwnerNote;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
-use tokio::task::JoinHandle;
 
 use support::connect_bot::connect_bot;
 use support::constants::OFFICE_CONFIG_FILE;
 use support::fake_discord::{BOT_TOKEN, FakeDiscord};
 use support::fake_server::{SERVER, SERVER_NAME};
 use support::play_good_agent::play_good_agent;
+use support::scripted_turn::ScriptedTurn;
 use support::until::until;
 use support::work_office::WorkOffice;
 
 const OTHER_MARK: &str = "Used by the office “Blog office” (other-id).";
+const THIRD_MARK: &str = "Used by the office “Photo office” (third-id).";
+const INVITATION: &str = "https://discord.com/oauth2/authorize?client_id=101&scope=bot&permissions=";
 
 fn office() -> WorkOffice {
     WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()))
+}
+
+fn blog_office() -> OfficeMark {
+    OfficeMark {
+        name: "Blog office".to_owned(),
+        id: "other-id".to_owned(),
+    }
+}
+
+/// A server whose only channel is another office's `general`, with its mark.
+async fn server_of_another_office() -> FakeDiscord {
+    let discord = FakeDiscord::start().await;
+    let topic = format!("{GENERAL_TOPIC}\n{OTHER_MARK}");
+    discord.server().channels = vec![json!({ "id": "1", "name": "general", "type": 0, "topic": topic })];
+
+    discord
+}
+
+/// Keeps the bot off the server as if it had found the blog's office there.
+fn hold_for_the_blog(office: &WorkOffice) {
+    office.state.work.tools.server_hold.hold(HeldServer {
+        server_id: SERVER.to_owned(),
+        office: blog_office(),
+        invitation: format!("{INVITATION}0"),
+    });
+}
+
+async fn until_held(office: &WorkOffice) {
+    until("the bot keeps off the server", || {
+        office.state.work.tools.server_hold.held().is_some()
+    })
+    .await;
+}
+
+async fn until_asked(office: &WorkOffice) {
+    until("the owner is asked about the server", || {
+        let notes = office.state.work.tools.store.notes().unwrap();
+
+        notes.iter().any(|note| note.text.contains("The Discord server"))
+    })
+    .await;
+}
+
+fn saved_answer(office: &WorkOffice) -> Option<ServerAnswer> {
+    read_server_answer(&office.state.work.tools.store, SERVER).unwrap()
+}
+
+fn saved_choice(office: &WorkOffice) -> Option<ServerChoice> {
+    saved_answer(office).map(|answer| answer.choice)
+}
+
+/// Whether the bot only read the server, and never connected.
+fn only_looked(discord: &FakeDiscord) -> bool {
+    let requests = discord.requests();
+
+    requests.iter().all(|request| request.starts_with("GET ")) && discord.introductions().is_empty()
+}
+
+fn channel_by_id(discord: &FakeDiscord, id: &str) -> Value {
+    let server = discord.server();
+
+    server
+        .channels
+        .iter()
+        .find(|channel| channel["id"] == id)
+        .unwrap()
+        .clone()
+}
+
+/// Every request about a channel, or about what is in it.
+fn requests_on(discord: &FakeDiscord, id: &str) -> Vec<String> {
+    let channel = format!("/channels/{id}");
+    let inside = format!("{channel}/");
+
+    discord
+        .requests()
+        .into_iter()
+        .filter(|request| {
+            let path = request.split(' ').nth(1).unwrap_or_default();
+
+            path == channel || path.starts_with(&inside)
+        })
+        .collect()
 }
 
 fn client(discord: &FakeDiscord) -> DiscordClient {
@@ -73,14 +164,6 @@ fn questions_in_chat(office: &WorkOffice) -> Vec<String> {
     let chat = office.chat().into_iter().map(|(_, text)| text);
 
     chat.filter(|text| text.contains("The Discord server")).collect()
-}
-
-/// Waits until the bot ended by itself, as it does when it holds back.
-async fn until_it_ends(bot: JoinHandle<()>) {
-    tokio::time::timeout(Duration::from_secs(10), bot)
-        .await
-        .expect("the bot holds back and ends")
-        .unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -258,11 +341,12 @@ async fn sees_another_offices_mark_beside_its_own() {
 #[tokio::test(flavor = "multi_thread")]
 async fn stays_off_a_server_another_office_marked_and_asks_once() {
     let mut office = office();
-    let discord = FakeDiscord::start().await;
+    let discord = server_of_another_office().await;
     let topic = format!("{GENERAL_TOPIC}\n{OTHER_MARK}");
-    discord.server().channels = vec![json!({ "id": "1", "name": "general", "type": 0, "topic": topic })];
 
-    until_it_ends(connect_bot(&office, &discord)).await;
+    let bot = connect_bot(&office, &discord);
+    until_asked(&office).await;
+    bot.abort();
     post_due_notes(&office.state.work.tools).unwrap();
 
     let questions = questions_in_chat(&office);
@@ -285,20 +369,241 @@ async fn stays_off_a_server_another_office_marked_and_asks_once() {
     );
 
     office.restart().await;
-    until_it_ends(connect_bot(&office, &discord)).await;
+    let bot = connect_bot(&office, &discord);
+    until_held(&office).await;
+    bot.abort();
     assert!(
         office.state.work.tools.store.notes().unwrap().is_empty(),
         "it isn't asked again"
     );
 
-    let requests = discord.requests();
-    assert!(
-        requests.iter().all(|request| request.starts_with("GET ")),
-        "{requests:?}"
-    );
-    assert!(discord.introductions().is_empty(), "the bot never connects");
+    assert!(only_looked(&discord), "{:?}", discord.requests());
     assert_eq!(discord.server().channels.len(), 1);
     assert_eq!(topic_of_general(&discord), topic);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn understands_the_answers_only_while_a_server_is_held_back() {
+    let office = WorkOffice::start(Arc::new(|turn: ScriptedTurn| {
+        async move { turn.is_for_the_coordinator().then(|| json!("Here with what?")) }.boxed()
+    }));
+
+    let said = office.say("Continue here.").await;
+    assert!(said.contains("Here with what?"), "the coordinator answers it: {said}");
+    assert_eq!(saved_answer(&office), None);
+    assert_eq!(office.say("continue").await, "We're back on it.");
+
+    hold_for_the_blog(&office);
+    for (text, choice) in [
+        ("CONTINUE HERE!", ServerChoice::ContinueHere),
+        ("New server?", ServerChoice::NewServer),
+        ("use this server.", ServerChoice::ContinueHere),
+        ("Не этот сервер", ServerChoice::NotThisServer),
+        ("Продолжить здесь", ServerChoice::ContinueHere),
+        ("новый сервер!", ServerChoice::NewServer),
+        ("Burada davam et.", ServerChoice::ContinueHere),
+        ("YENI SERVER", ServerChoice::NewServer),
+        ("bu server yox!", ServerChoice::NotThisServer),
+    ] {
+        office.say(text).await;
+        let answer = saved_answer(&office);
+        assert_eq!(answer.as_ref().map(|answer| answer.choice), Some(choice), "{text}");
+        assert_eq!(answer.unwrap().office, blog_office(), "{text}");
+    }
+    assert_eq!(office.say("continue").await, "We're back on it.", "still resume");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gives_a_new_servers_steps_and_stays_off_for_good_after_not_this_server() {
+    let mut office = office();
+    let discord = server_of_another_office().await;
+    let bot = connect_bot(&office, &discord);
+    until_asked(&office).await;
+    office.told();
+
+    let said = office.say("New server!").await;
+    for words in [
+        INVITATION,
+        "new server",
+        "`agent-office setup`",
+        "new server's id",
+        "Start the office again",
+    ] {
+        assert!(said.contains(words), "{words} in {said}");
+    }
+    bot.abort();
+    office.restart().await;
+    assert_eq!(saved_choice(&office), Some(ServerChoice::NewServer), "it is kept");
+
+    let bot = connect_bot(&office, &discord);
+    until_held(&office).await;
+    assert!(office.told().is_empty(), "it isn't asked again");
+    let said = office.say("Bu server yox.").await;
+    assert!(said.contains("won't ask about it again"), "{said}");
+    assert!(said.contains("run `agent-office setup` with another server"), "{said}");
+    assert_eq!(
+        saved_choice(&office),
+        Some(ServerChoice::NotThisServer),
+        "it takes the place of the first"
+    );
+    bot.abort();
+
+    let third = format!("{GENERAL_TOPIC}\n{THIRD_MARK}");
+    discord.server().channels[0]["topic"] = json!(third);
+    office.restart().await;
+    let bot = connect_bot(&office, &discord);
+    until_held(&office).await;
+    bot.abort();
+    assert!(office.told().is_empty(), "it isn't asked about any office");
+    assert_eq!(saved_choice(&office), Some(ServerChoice::NotThisServer));
+
+    assert!(only_looked(&discord), "{:?}", discord.requests());
+    assert_eq!(discord.server().changes, 0);
+    assert_eq!(discord.server().channels.len(), 1);
+    assert_eq!(topic_of_general(&discord), third);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn takes_the_server_over_and_moves_the_other_offices_channels_out_of_the_way() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    let marked = format!("Their corner.\n{GENERAL_TOPIC}\n{OTHER_MARK}");
+    discord.server().channels = vec![
+        json!({ "id": "1", "name": "general", "type": 0, "topic": marked }),
+        json!({ "id": "2", "name": "shop", "type": 0, "topic": write_project_topic("shop") }),
+        json!({ "id": "3", "name": "ideas", "type": 15, "topic": IDEAS_TOPIC }),
+        json!({ "id": "4", "name": "random", "type": 0, "topic": "The owner's own." }),
+    ];
+    discord.write_in("general", "An old word.", json!({}));
+    let bot = connect_bot(&office, &discord);
+    until_asked(&office).await;
+    office.told();
+
+    let said = office.say("Continue here.").await;
+    assert!(said.contains("into the category “Blog office”"), "{said}");
+    until("it connects", || !discord.introductions().is_empty()).await;
+    until("its own server is ready", || {
+        let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+
+        places.ideas_channel.is_some() && places.roles.len() == 4
+    })
+    .await;
+    bot.abort();
+
+    let told = format!("{said}\n{}", office.told().join("\n"));
+    assert!(
+        told.contains("The channels of the office “Blog office” are in the category “Blog office” now"),
+        "{told}"
+    );
+    let category = discord.channel_id("Blog office");
+    assert_eq!(discord.server().channel("Blog office")["type"], 4);
+    for id in ["1", "2", "3"] {
+        assert_eq!(channel_by_id(&discord, id)["parent_id"], json!(category), "{id}");
+        assert_eq!(
+            requests_on(&discord, id),
+            [format!("PATCH /channels/{id}")],
+            "{id} only moves"
+        );
+    }
+    assert_eq!(
+        channel_by_id(&discord, "1")["topic"],
+        format!("Their corner.\n{GENERAL_TOPIC}")
+    );
+    assert_eq!(channel_by_id(&discord, "4")["parent_id"], Value::Null);
+    assert_eq!(
+        discord.words_in("1"),
+        [("the owner".to_owned(), "An old word.".to_owned())]
+    );
+    assert!(discord.requests().iter().all(|request| !request.starts_with("DELETE ")));
+
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    assert_eq!(places.moved_channels, ["2", "3", "1"]);
+    let general = places.general_channel.clone().unwrap();
+    let own = [
+        general.clone(),
+        places.project_channels["shop"].clone(),
+        places.ideas_channel.clone().unwrap(),
+    ];
+    assert!(
+        own.iter().all(|id| !["1", "2", "3", "4"].contains(&id.as_str())),
+        "{own:?}"
+    );
+    let mark = read_own_mark(&office.state.work.tools).unwrap();
+    assert_eq!(
+        channel_by_id(&discord, &general)["topic"],
+        format!("{GENERAL_TOPIC}\nUsed by the office “shop” ({}).", mark.id)
+    );
+    assert_eq!(read_user(&office, &discord).await, ServerUser::Ours);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn asks_again_when_a_third_office_marks_the_server() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    let topic = format!("{GENERAL_TOPIC}\n{THIRD_MARK}");
+    discord.server().channels = vec![json!({ "id": "1", "name": "general", "type": 0, "topic": topic })];
+    hold_for_the_blog(&office);
+    office.say("continue here").await;
+    office.state.work.tools.server_hold.release();
+
+    let bot = connect_bot(&office, &discord);
+    until_asked(&office).await;
+    until_held(&office).await;
+    bot.abort();
+
+    let asked = office.told().join("\n");
+    assert!(asked.contains("is used by the office “Photo office”"), "{asked}");
+    assert_eq!(
+        saved_answer(&office).unwrap().office,
+        blog_office(),
+        "the answer stays as it was"
+    );
+    assert!(only_looked(&discord), "{:?}", discord.requests());
+    assert_eq!(discord.server().changes, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_what_discord_refused_once_and_tries_again_by_itself() {
+    let office = office();
+    let discord = server_of_another_office().await;
+    discord.server().refuses_moves = true;
+    let bot = connect_bot(&office, &discord);
+    until_asked(&office).await;
+    office.told();
+
+    office.say("продолжай здесь").await;
+    until("it tells what Discord refused", || {
+        let notes = office.state.work.tools.store.notes().unwrap();
+
+        notes.iter().any(|note| note.text.contains("Missing Permissions"))
+    })
+    .await;
+    let refused = office.told().join("\n");
+    assert!(
+        refused.contains("I couldn't move the channels of the office “Blog office” yet: Discord answered 403 Forbidden: Missing Permissions. I'll keep trying by myself."),
+        "{refused}"
+    );
+    assert!(discord.introductions().is_empty(), "it stays off meanwhile");
+
+    discord.server().refuses_moves = false;
+    until("it moves the channel by itself", || {
+        channel_by_id(&discord, "1")["parent_id"].is_string()
+    })
+    .await;
+    until("it connects", || !discord.introductions().is_empty()).await;
+    bot.abort();
+
+    let later = office.told().join("\n");
+    assert!(later.contains("are in the category “Blog office” now"), "{later}");
+    assert!(!later.contains("Missing Permissions"), "it is told once: {later}");
+    let categories = discord
+        .server()
+        .channels
+        .iter()
+        .filter(|channel| channel["type"] == 4)
+        .count();
+    assert_eq!(categories, 1, "the category is made once");
+    assert_eq!(channel_by_id(&discord, "1")["topic"], GENERAL_TOPIC);
 }
 
 #[tokio::test(flavor = "multi_thread")]

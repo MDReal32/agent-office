@@ -1,5 +1,6 @@
 use super::queue_place::QueuePlace;
 use super::work_target::WorkTarget;
+use crate::work::discord::server::server_choice::ServerChoice;
 
 /// What the owner wants, once a message is understood. A project is None when the message names none,
 /// and an id when it names no feature. Merging to the base branch, releasing to production, deleting
@@ -25,6 +26,8 @@ pub enum OwnerCommand {
         project: Option<String>,
         text: String,
     },
+    /// What to do about the Discord server the bot keeps off.
+    ServerAnswer(ServerChoice),
 }
 
 impl OwnerCommand {

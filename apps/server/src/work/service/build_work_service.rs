@@ -8,6 +8,7 @@ use super::constants::HTTP_TIMEOUT;
 use super::work_service::WorkService;
 use super::work_sources::WorkSources;
 use crate::work::chat::owner_chat::OwnerChat;
+use crate::work::discord::server::server_hold::ServerHold;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_presence::OwnerPresence;
@@ -128,6 +129,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         http,
         hidden,
         ports: PortBook::default(),
+        server_hold: ServerHold::default(),
         presence: OwnerPresence::default(),
         noted: Notify::new(),
         outgoing: Notify::new(),

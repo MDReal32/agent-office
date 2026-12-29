@@ -18,6 +18,7 @@ use crate::work::flow::work_tools::WorkTools;
 /// renamed or moved is found by its id. Each thing is remembered as soon as it is made, so a broken
 /// try makes nothing twice. The `general` channel's topic gets the office's mark. The ideas' forum is
 /// only once it has its tags, since ideas are posted from then on, and is found by its name until then.
+/// What another office left and was moved out of the way is never taken, whatever its name.
 pub async fn prepare_server(
     tools: &WorkTools,
     client: &DiscordClient,
@@ -39,7 +40,7 @@ pub async fn prepare_server(
         name: IDEAS_CHANNEL,
         topic: IDEAS_TOPIC,
         known_id: places.ideas_channel.as_deref(),
-        taken: &[],
+        taken: &places.taken_channels(),
     };
     let ideas = prepare_channel(client, server_id, &channels, ideas).await?;
     prepare_idea_tags(client, &ideas, tools.config.projects.keys()).await?;

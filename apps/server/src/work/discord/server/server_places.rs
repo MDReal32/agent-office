@@ -20,16 +20,25 @@ pub struct ServerPlaces {
     pub ideas_channel: Option<String>,
     /// The role to call each colleague by.
     pub roles: IndexMap<String, String>,
+    /// The channels another office left in the server, which moved out of the way when this one took
+    /// it over and are never this office's.
+    pub moved_channels: Vec<String>,
 }
 
 impl ServerPlaces {
-    /// Whether the office has made or found nothing in this server yet.
+    /// Whether the office has made or found nothing of its own in this server yet.
     pub fn is_empty(&self) -> bool {
         *self
             == Self {
                 server_id: self.server_id.clone(),
+                moved_channels: self.moved_channels.clone(),
                 ..Self::default()
             }
+    }
+
+    /// Whether the channel is one the office uses or moved out of the way.
+    pub fn knows(&self, channel_id: &str) -> bool {
+        self.ideas_channel.as_deref() == Some(channel_id) || self.taken_channels().iter().any(|id| id == channel_id)
     }
 
     pub fn channel_of_project(&self, project: &str) -> Option<&str> {
@@ -81,6 +90,7 @@ impl ServerPlaces {
         self.general_channel
             .iter()
             .chain(self.project_channels.values())
+            .chain(&self.moved_channels)
             .cloned()
             .collect()
     }
@@ -89,6 +99,57 @@ impl ServerPlaces {
         if self.general_channel.as_deref() == Some(channel_id) {
             self.general_channel = None;
         }
+        if self.ideas_channel.as_deref() == Some(channel_id) {
+            self.ideas_channel = None;
+        }
         self.project_channels.retain(|_, id| id != channel_id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use indexmap::IndexMap;
+
+    use super::ServerPlaces;
+
+    fn places() -> ServerPlaces {
+        ServerPlaces {
+            server_id: "7".to_owned(),
+            general_channel: Some("1".to_owned()),
+            project_channels: IndexMap::from([("shop".to_owned(), "2".to_owned())]),
+            ideas_channel: Some("3".to_owned()),
+            moved_channels: vec!["4".to_owned()],
+            ..ServerPlaces::default()
+        }
+    }
+
+    #[test]
+    fn keeps_moved_channels_taken_and_out_of_its_own() {
+        let places = places();
+
+        assert_eq!(places.taken_channels(), ["1", "2", "4"]);
+        assert!(["1", "2", "3", "4"].iter().all(|id| places.knows(id)));
+        assert!(!places.knows("5"));
+
+        let only_moved = ServerPlaces {
+            server_id: "7".to_owned(),
+            moved_channels: vec!["4".to_owned()],
+            ..ServerPlaces::default()
+        };
+        assert!(only_moved.is_empty());
+        assert!(only_moved.knows("4"));
+    }
+
+    #[test]
+    fn forgets_any_channel_of_its_own() {
+        let mut places = places();
+        for id in ["1", "2", "3"] {
+            places.forget(id);
+        }
+
+        assert_eq!(places.general_channel, None);
+        assert!(places.project_channels.is_empty());
+        assert_eq!(places.ideas_channel, None);
+        assert_eq!(places.moved_channels, ["4"]);
     }
 }

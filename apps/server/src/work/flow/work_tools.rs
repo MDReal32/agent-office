@@ -11,6 +11,7 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
 use crate::work::chat::owner_chat::OwnerChat;
 use crate::work::clock::Clock;
+use crate::work::discord::server::server_hold::ServerHold;
 use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_presence::OwnerPresence;
@@ -60,6 +61,8 @@ pub struct WorkTools {
     pub secrets: SecretReaderService,
     pub http: reqwest::Client,
     pub chat: OwnerChat,
+    /// The Discord server the bot keeps off while it isn't this office's.
+    pub server_hold: ServerHold,
     pub presence: OwnerPresence,
     /// Wakes whoever posts to the owner in the chat when there is something to tell.
     pub noted: Notify,

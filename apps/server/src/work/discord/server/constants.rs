@@ -36,6 +36,9 @@ pub const EARLIER_OFFICE: &str = "earlier office";
 /// When the owner was asked about a server another office uses, by the server's id and that office's.
 pub const SERVER_QUESTION: &str = "discord-server-question:";
 
+/// What the owner last answered about a server, by its id.
+pub const SERVER_ANSWER: &str = "discord-server-answer:";
+
 /// The category for the channels of projects the office no longer has.
 pub const ARCHIVE_CATEGORY: &str = "archive";
 

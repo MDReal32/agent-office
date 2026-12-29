@@ -22,6 +22,8 @@ pub struct FakeServer {
     pub changes: usize,
     /// Whether it refuses to make a role, as when something breaks in the middle.
     pub refuses_roles: bool,
+    /// Whether it refuses to move a channel into a category, as when the bot lacks the permission.
+    pub refuses_moves: bool,
     /// Whether the bot was left out.
     pub lacks_bot: bool,
 }
@@ -231,6 +233,9 @@ async fn change_channel(
     Json(body): Json<Value>,
 ) -> Response {
     answer(&discord, &headers, |server| {
+        if server.refuses_moves && body.get("parent_id").is_some() {
+            return (StatusCode::FORBIDDEN, Json(json!({ "message": "Missing Permissions" }))).into_response();
+        }
         server.changes += 1;
         let Some(place) = server.place(&id) else {
             return unknown_channel();

@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use super::command_word::CommandWord;
+use crate::work::discord::server::server_choice::ServerChoice;
 
 /// The phrases the office knows without asking a model, in English, Russian and Azerbaijani, all in
 /// lowercase and without a feature's number.
@@ -138,6 +139,28 @@ pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 8] = [
             "aşağı prioritet",
             "prioritet aşağı",
         ],
+    ),
+];
+
+/// The owner's answers about a Discord server another office uses, in English, Russian and Azerbaijani,
+/// all in lowercase. They are understood only while the bot keeps off such a server, so “continue”
+/// alone still means resume.
+pub const SERVER_PHRASES: [(ServerChoice, &[&str]); 3] = [
+    (
+        ServerChoice::ContinueHere,
+        &[
+            "continue here",
+            "use this server",
+            "продолжай здесь",
+            "продолжить здесь",
+            "burada davam et",
+            "burada davam",
+        ],
+    ),
+    (ServerChoice::NewServer, &["new server", "новый сервер", "yeni server"]),
+    (
+        ServerChoice::NotThisServer,
+        &["not this server", "не этот сервер", "bu server yox"],
     ),
 ];
 
