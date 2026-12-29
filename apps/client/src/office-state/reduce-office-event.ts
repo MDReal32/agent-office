@@ -7,7 +7,9 @@ import { applyFloorPlan } from "./apply-floor-plan";
 import { FINISHED_DESK_STATUS } from "./const";
 import { createDeskState } from "./create-desk-state";
 import { dropChatDrafts } from "./drop-chat-drafts";
+import { finishDeskWork } from "./finish-desk-work";
 import { setPlan } from "./set-plan";
+import { startDeskWork } from "./start-desk-work";
 import { stripRoleSignature } from "./strip-role-signature";
 import type { OfficeState } from "./types/office-state";
 import { updateDesk } from "./update-desk";
@@ -28,13 +30,14 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
     case OFFICE_EVENT.briefChanged:
       return { ...state, briefChange: event };
     case OFFICE_EVENT.presenceChanged:
-      return updateDesk(state, event.actorId, { present: event.present });
+      return updateDesk(state, event.actorId, desk => ({ ...desk, present: event.present }));
     case OFFICE_EVENT.chatMessage: {
       const startsPmTurn = event.conversationId === null && event.actorId.startsWith(FOUNDER_DESK_PREFIX);
+      const isPmAnswer = event.conversationId === null && event.actorId === state.coordinator;
       const withMessage = appendChatEntry(dropChatDrafts(state, event.actorId, event.conversationId), event);
       return {
         ...withMessage,
-        turnInProgress: state.turnInProgress || startsPmTurn,
+        turnInProgress: startsPmTurn || (state.turnInProgress && !isPmAnswer),
         pmStopped: state.pmStopped && !startsPmTurn
       };
     }
@@ -45,31 +48,28 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
     case OFFICE_EVENT.chatRestored:
       return event.messages.reduce(appendChatEntry, state);
     case OFFICE_EVENT.workStarted:
-      return updateDesk(state, event.actorId, {
-        status: "working",
-        assignment: event.assignment,
-        tool: null,
-        progress: null,
-        summary: null,
-        usage: null,
-        refusedTool: null
-      });
+      return updateDesk(state, event.actorId, desk => startDeskWork(desk, event.taskId, event.assignment));
     case OFFICE_EVENT.workTool:
-      return updateDesk(state, event.actorId, { status: "working", tool: event.tool });
+      return updateDesk(state, event.actorId, desk => ({
+        ...desk,
+        status: "working",
+        tool: event.tool,
+        isAtSomethingElse: desk.isAtSomethingElse || desk.officeWork.size === 0
+      }));
     case OFFICE_EVENT.workProgressed:
-      return updateDesk(state, event.actorId, {
-        progress: event.summary ?? state.desks.get(event.actorId)?.progress ?? null,
-        tool: event.tool ?? state.desks.get(event.actorId)?.tool ?? null,
+      return updateDesk(state, event.actorId, desk => ({
+        ...desk,
+        progress: event.summary ?? desk.progress,
+        tool: event.tool ?? desk.tool,
         usage: event.usage
-      });
+      }));
     case OFFICE_EVENT.workFinished: {
       const summary = stripRoleSignature(event.summary);
-      const finished = updateDesk(state, event.actorId, {
-        status: FINISHED_DESK_STATUS[event.status],
-        tool: null,
+      const finished = updateDesk(state, event.actorId, desk => ({
+        ...finishDeskWork(desk, FINISHED_DESK_STATUS[event.status], event.taskId),
         summary,
-        usage: event.usage ?? state.desks.get(event.actorId)?.usage ?? null
-      });
+        usage: event.usage ?? desk.usage
+      }));
       if (!state.desks.get(event.actorId) || !summary.trim() || event.sessionId !== null) {
         return finished;
       }
@@ -77,17 +77,18 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       return appendChatEntry(finished, { actorId: event.actorId, text: summary, conversationId: null });
     }
     case OFFICE_EVENT.permissionDenied:
-      return event.actorId === null ? state : updateDesk(state, event.actorId, { refusedTool: event.tool });
+      return event.actorId === null
+        ? state
+        : updateDesk(state, event.actorId, desk => ({ ...desk, refusedTool: event.tool }));
     case OFFICE_EVENT.turnFinished: {
-      const finished = updateDesk(dropChatDrafts(state, event.actorId), event.actorId, {
-        status: event.isError ? "failed" : "idle",
-        tool: null
-      });
+      const finished = updateDesk(dropChatDrafts(state, event.actorId), event.actorId, desk =>
+        finishDeskWork(desk, event.isError ? "failed" : "idle")
+      );
       return { ...finished, costUsd: event.costUsd, turnInProgress: false, lastTurnFailed: event.isError };
     }
     case OFFICE_EVENT.sessionEnded:
       return {
-        ...updateDesk(dropChatDrafts(state, event.actorId), event.actorId, { status: "failed", tool: null }),
+        ...updateDesk(dropChatDrafts(state, event.actorId), event.actorId, desk => finishDeskWork(desk, "failed")),
         turnInProgress: false,
         pmStopped: true
       };

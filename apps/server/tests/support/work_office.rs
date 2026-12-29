@@ -26,6 +26,7 @@ use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
 use agent_office::workspace::load_office_config::load_office_config;
 use agent_office::workspace::office_layout::OfficeLayout;
+use serde_json::Value;
 use tempfile::TempDir;
 
 use super::constants::{OFFICE_CONFIG_FILE, TEST_WORKSPACE};
@@ -307,6 +308,16 @@ impl WorkOffice {
                 }
                 _ => None,
             })
+            .collect()
+    }
+
+    /// Everything the page was told so far, as it reads it.
+    pub fn events(&self) -> Vec<Value> {
+        let events = self.state.events.subscribe().replay;
+
+        events
+            .iter()
+            .filter_map(|event| serde_json::to_value(event).ok())
             .collect()
     }
 

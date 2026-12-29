@@ -58,6 +58,10 @@ async fn posts_the_founder_message_to_the_chat_hands_it_to_pm_and_relays_pm_repl
             "conversationId": null
         })
     );
+    let started = office
+        .next_event(|event| matches!(event, OfficeEvent::WorkStarted { .. }))
+        .await;
+    assert_eq!(serde_json::to_value(started).unwrap()["actorId"], "pm-coordinator");
     assert_eq!(
         office.chat_message_from("pm-coordinator").await["text"],
         "Heard: How are we doing?"

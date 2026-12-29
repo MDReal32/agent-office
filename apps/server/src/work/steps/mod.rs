@@ -3,6 +3,7 @@
 pub mod build_sandbox_settings;
 pub mod close_session;
 pub mod constants;
+pub mod draw_work_started;
 pub mod find_hidden_paths;
 pub mod find_programs_in;
 pub mod is_host_allowed;

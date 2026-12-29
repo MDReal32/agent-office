@@ -7,6 +7,7 @@ pub mod office_event;
 pub mod office_event_bus;
 pub mod office_event_subscription;
 pub mod office_work_tracker;
+pub mod open_work;
 pub mod plan_item;
 pub mod plan_item_status;
 pub mod serialize_chat_messages;

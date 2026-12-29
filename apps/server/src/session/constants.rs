@@ -119,3 +119,6 @@ pub const AGENT_ENVIRONMENT_PREFIXES: [&str; 2] = ["ANTHROPIC_", "CLAUDE_"];
 
 /// Claude Code signs in with this token when it is set, instead of the machine's own Claude Code login.
 pub const CLAUDE_TOKEN_VARIABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN";
+
+/// What the desk of a coordinator says while they answer, in the chat or for the master coordinator.
+pub const TURN_ASSIGNMENT: &str = "Answers a message";
