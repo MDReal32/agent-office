@@ -10,7 +10,8 @@ describe("OfficeSessionKeeper", () => {
   beforeEach(() => {
     stored.clear();
     onEnded.mockReset();
-    vi.stubGlobal("sessionStorage", {
+    vi.stubGlobal("sessionStorage", { getItem: () => null });
+    vi.stubGlobal("localStorage", {
       getItem: (key: string) => stored.get(key) ?? null,
       setItem: (key: string, value: string) => stored.set(key, value),
       removeItem: (key: string) => stored.delete(key)
@@ -35,5 +36,14 @@ describe("OfficeSessionKeeper", () => {
 
     expect(onEnded).toHaveBeenCalledExactlyOnceWith("Your sign-in has ended. Sign in again.");
     expect(stored.has(SESSION_KEY)).toBe(false);
+  });
+
+  it("leaves a newer session of another tab alone", () => {
+    const newer = JSON.stringify({ accessToken: "access-2" });
+    stored.set(SESSION_KEY, newer);
+
+    new OfficeSessionKeeper({ accessToken: "access-1" }, onEnded).end("Your sign-in has ended. Sign in again.");
+
+    expect(stored.get(SESSION_KEY)).toBe(newer);
   });
 });

@@ -386,6 +386,8 @@ The owner's specification for a self-running office and their later messages on 
 
 **On a phone the status bar spans the screen and holds the panels' icons.** The owner called the short bar with a column of icons below it ugly and full of empty space. An open panel takes the bar's place, so it also gets the height the icons used to take. Settings and signing out are icons in the corner at the bottom left on every screen, beside the chat or above it.
 
+**A sign-in belongs to the browser, not to one tab.** The page kept it for its tab alone, so opening the office in a new tab, or a phone putting the old one away, asked for GitHub again, which looked like a restart signing everyone out. The office itself keeps sign-ins in its database, where a restart leaves them alone. Now every tab shares one, and signing out in one signs out the others. It still ends after 12 hours.
+
 ## 2026-12-29: An office marks its Discord server
 
 **The mark is one line at the end of the `general` channel's topic.** It says “Used by the office “name” (id).”, where the id is a short random code the office makes once and keeps in its database, since two offices can share a name. What the owner wrote in the topic stays. When the whole would be longer than Discord's 1024 characters, the owner's part is cut, never the mark. A pinned message lost, because it needs the pin permission, and so did a role or a channel of its own, which change the server's layout.
