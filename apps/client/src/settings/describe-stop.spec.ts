@@ -12,6 +12,12 @@ describe("describeStop", () => {
     );
   });
 
+  it("says what using the whole limit means", () => {
+    expect(describeStop({ ...chosen, stopAt: 100, pauseAt: 100 }, "en-US")).toMatch(
+      /^The office works until the limit is used up/
+    );
+  });
+
   it("says when a chosen stop ends and what counts then", () => {
     const until = new Date(2027, 0, 5, 18, 0).toISOString();
 

@@ -382,7 +382,7 @@ The owner's specification for a self-running office and their later messages on 
 
 **Each of the plan's windows has its own stop, for a while or for good.** The owner wanted 90 % “for a week or for a month in both 5h and 1w separately”. A chosen stop holds for a day, a week, 30 days or until it is changed, and then the one from `office.yml` counts again without anybody thinking of it. The smaller team before the stop and the pause after it keep their distance, so there is one number to choose. Changing `office.yml` instead lost: it needs a restart, and a stop meant for a week would stay.
 
-**A chosen stop ends at 95 %, and the pause after it at 98 %.** Agents need room to save their work, and an account may be set to pay for what goes beyond the plan. Only the superadmin chooses, since it is their plan; everyone signed in sees it.
+**A stop can be chosen from 75 to 100 %.** The owner set the range, and the slider shows only that part. The pause stays at 98 % at most, since agents need room to save their work, except at 100 %: there the owner has chosen to use the plan up. An agent that Claude refuses then stops with its work kept, and one whose answers begin to be paid for beyond the plan changes to its backup model or stops. Only the superadmin chooses, since it is their plan; everyone signed in sees it.
 
 **On a phone the status bar spans the screen and holds the panels' icons.** The owner called the short bar with a column of icons below it ugly and full of empty space. An open panel takes the bar's place, so it also gets the height the icons used to take. Settings and signing out are icons in the corner at the bottom left on every screen, beside the chat or above it.
 

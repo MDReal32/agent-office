@@ -2,7 +2,8 @@ use super::constants::CHOSEN_PAUSE_LIMIT;
 use crate::workspace::usage_thresholds::UsageThresholds;
 
 /// The `usual` thresholds moved to a chosen stop: the smaller team before it and the pause after it keep
-/// their distance from it. The pause stays under 100, so that saving the work still fits into the plan.
+/// their distance from it. The pause stays under 100, so that saving the work still fits into the plan,
+/// unless the owner chose to use the plan up.
 pub fn apply_chosen_stop(usual: UsageThresholds, stop_at: u8) -> UsageThresholds {
     let before = usual.no_new_tasks_from - usual.few_agents_from;
     let after = usual.pause_from - usual.no_new_tasks_from;
@@ -29,6 +30,7 @@ mod tests {
         assert_eq!(thresholds(80), (70, 80, 85));
         assert_eq!(thresholds(90), (80, 90, 95));
         assert_eq!(thresholds(95), (85, 95, 98));
-        assert_eq!(thresholds(10), (0, 10, 15));
+        assert_eq!(thresholds(75), (65, 75, 80));
+        assert_eq!(thresholds(100), (90, 100, 100));
     }
 }

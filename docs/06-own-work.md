@@ -50,7 +50,7 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 
 Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
 
-The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 10 to 95 %, for a day, a week, 30 days or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
+The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, for a day, a week, 30 days or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
 
 The limits are one for the whole office. What each project took of them is shown as its part of what the office's own work cost in the last seven days, in the amounts Claude Code gives for each run. A run that was cut off before its first answer isn't counted, since Claude Code says nothing of it.
 

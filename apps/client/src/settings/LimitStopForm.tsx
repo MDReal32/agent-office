@@ -6,6 +6,7 @@ import { BUTTON_CLASS, FIELD_CLASS, LABEL_CLASS, PRIMARY_BUTTON_CLASS } from "..
 import { useFormSubmit } from "../panels/form/use-form-submit";
 import { useUnsavedWarning } from "../panels/form/use-unsaved-warning";
 import { HOLD_LABEL, STOP_STEP } from "./const";
+import { toSliderStop } from "./to-slider-stop";
 
 interface LimitStopFormProps {
   stop: LimitStop;
@@ -13,17 +14,17 @@ interface LimitStopFormProps {
 }
 
 export const LimitStopForm = ({ stop, onChoose }: LimitStopFormProps) => {
-  const [stopAt, setStopAt] = useState(stop.stopAt);
+  const [stopAt, setStopAt] = useState(toSliderStop(stop.stopAt));
   const [hold, setHold] = useState<StopChoice["hold"]>(stop.isChosen && !stop.until ? "always" : "week");
   const slider = useId();
   const chosen = useFormSubmit(() => onChoose({ stopAt, hold }));
   const usual = useFormSubmit(async () => {
     await onChoose(null);
-    setStopAt(stop.usualStopAt);
+    setStopAt(toSliderStop(stop.usualStopAt));
   });
   const saving = chosen.saving || usual.saving;
   const error = chosen.error ?? usual.error;
-  useUnsavedWarning(stopAt !== stop.stopAt);
+  useUnsavedWarning(stopAt !== toSliderStop(stop.stopAt));
 
   return (
     <form onSubmit={chosen.submit} onReset={usual.submit} className="flex flex-col gap-4">
@@ -46,6 +47,10 @@ export const LimitStopForm = ({ stop, onChoose }: LimitStopFormProps) => {
           onChange={event => setStopAt(event.target.valueAsNumber)}
           className="h-6 w-full accent-sky-500"
         />
+        <div aria-hidden="true" className="flex justify-between text-neutral-500 text-xs tabular-nums">
+          <span>{formatPercent(LOWEST_STOP)}</span>
+          <span>{formatPercent(HIGHEST_STOP)}</span>
+        </div>
       </div>
       <label className={LABEL_CLASS}>
         How long
