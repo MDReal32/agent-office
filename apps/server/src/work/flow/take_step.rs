@@ -55,12 +55,13 @@ pub async fn take_step(
     let Some(feature) = tools.store.feature(task.feature_id)? else {
         return Ok(());
     };
-    let Some(repository) = tools.repositories.get(&task.project) else {
+    let Some(repository) = tools.repository_of(&task.project) else {
         return Err(StepError::Blocked(format!(
             "office.yml doesn't name the project {} any more",
             task.project
         )));
     };
+    let repository = repository.as_ref();
     let conflicts = repository.refresh().await?;
     if let Some(report) = task.report.clone()
         && has_folder(repository, &task).await

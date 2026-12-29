@@ -64,7 +64,16 @@ impl CoordinatorBot {
     async fn tend_server(&self, tools: &WorkTools) {
         let server_id = &self.api.settings.server_id;
         keep_server(tools, &self.api.client, server_id, &self.link).await;
+        let follow_projects = async {
+            loop {
+                tools.server_outdated.notified().await;
+                keep_server(tools, &self.api.client, server_id, &self.link).await;
+            }
+        };
 
-        show_threads(tools, &self.api.client, server_id).await;
+        tokio::select! {
+            () = show_threads(tools, &self.api.client, server_id) => {}
+            () = follow_projects => {}
+        }
     }
 }

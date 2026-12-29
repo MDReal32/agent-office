@@ -35,10 +35,7 @@ pub async fn answer_comment(tools: &WorkTools, idea: &Idea) -> Result<(), String
 }
 
 async fn ask_coordinator(tools: &WorkTools, idea: &Idea) -> Result<IdeaReply, String> {
-    let repository = tools
-        .repositories
-        .get(&idea.project)
-        .ok_or("the idea's project is gone")?;
+    let repository = tools.repository_of(&idea.project).ok_or("the idea's project is gone")?;
     repository.refresh().await.map_err(|error| error.to_string())?;
     let agent = choose_step_agent(tools, &idea.project, Speaker::Coordinator, None);
     let task = ReadingTask {
@@ -46,9 +43,9 @@ async fn ask_coordinator(tools: &WorkTools, idea: &Idea) -> Result<IdeaReply, St
         allowed: &REPLY_TOOLS,
         instructions: build_idea_instructions(agent.instructions.as_deref()),
         schema: IdeaReply::schema(),
-        prompt: build_idea_prompt(repository, idea),
+        prompt: build_idea_prompt(&repository, idea),
         agent,
     };
 
-    serde_json::from_value(ask_reader(tools, repository, task).await?).map_err(|error| error.to_string())
+    serde_json::from_value(ask_reader(tools, &repository, task).await?).map_err(|error| error.to_string())
 }

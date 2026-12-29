@@ -91,6 +91,9 @@ pub enum OfficeEvent {
     /// The company brief or the study for it stands differently now, so an open page reads it again.
     #[serde(rename = "brief.changed")]
     BriefChanged,
+    /// The repository the owner is asked about came further or is settled, so an open page reads it again.
+    #[serde(rename = "connection.changed")]
+    ConnectionChanged,
 }
 
 #[cfg(test)]

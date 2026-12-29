@@ -16,7 +16,7 @@ pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
     state.brief.resume_studies()?;
     tokio::spawn(check_hires(state.hiring.clone()));
     tokio::spawn(end_silent_sessions(state.activity.clone()));
-    if !state.config.work.projects.is_empty() {
+    if !state.work.tools.projects().configs.is_empty() {
         if state.settings.discord.is_some() {
             state.work.tools.chat.join_discord();
         }

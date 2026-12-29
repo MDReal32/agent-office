@@ -11,6 +11,7 @@ pub mod checkout;
 pub mod claude;
 pub mod cli;
 pub mod company;
+pub mod connect;
 pub mod constants;
 pub mod database;
 pub mod events;

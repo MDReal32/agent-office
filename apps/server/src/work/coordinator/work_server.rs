@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
-use indexmap::IndexMap;
 use serde_json::Value;
 
 use super::answer_input::AnswerInput;
@@ -14,6 +13,7 @@ use super::constants::{
 use super::idea_verdict::IdeaVerdict;
 use super::list_work_tools::list_work_tools;
 use super::question_input::QuestionInput;
+use super::repository_coordinators::RepositoryCoordinators;
 use super::task_input::TaskInput;
 use super::verdict_input::VerdictInput;
 use super::work_change::WorkChange;
@@ -21,7 +21,6 @@ use crate::mcp::mcp_server::McpServer;
 use crate::mcp::mcp_tool::McpTool;
 use crate::mcp::mcp_tool_result::McpToolResult;
 use crate::session::coordinator_turns::CoordinatorTurns;
-use crate::session::office_session_service::OfficeSessionService;
 use crate::validation::read_checked::read_checked;
 use crate::work::ideas::describe_ideas::describe_ideas;
 use crate::work::ideas::idea_input::IdeaInput;
@@ -50,8 +49,7 @@ use crate::work::talk::talk_message::TalkMessage;
 pub struct WorkServer {
     pub work: Arc<WorkService>,
     pub turns: Arc<CoordinatorTurns>,
-    /// The coordinators of a home's repositories, by the repository's name.
-    pub coordinators: IndexMap<String, Arc<OfficeSessionService>>,
+    pub coordinators: Arc<RepositoryCoordinators>,
 }
 
 impl WorkServer {
@@ -94,8 +92,9 @@ impl WorkServer {
     }
 
     async fn ask_coordinator(&self, question: QuestionInput) -> Result<String, String> {
-        let Some(coordinator) = self.coordinators.get(&question.repository) else {
-            let known: Vec<&str> = self.coordinators.keys().map(String::as_str).collect();
+        let coordinators = self.coordinators.current();
+        let Some(coordinator) = coordinators.get(&question.repository) else {
+            let known: Vec<&str> = coordinators.keys().map(String::as_str).collect();
             return Err(format!(
                 "There is no coordinator for {}. There are ones for: {}.",
                 question.repository,
@@ -211,7 +210,8 @@ impl WorkServer {
     }
 
     fn check_project(&self, named: Option<&str>) -> Result<(), String> {
-        let projects = &self.work.tools.config.projects;
+        let known = self.work.tools.projects();
+        let projects = &known.configs;
         let Some(named) = named.filter(|named| !projects.contains_key(*named)) else {
             return Ok(());
         };
@@ -231,8 +231,8 @@ impl McpServer for WorkServer {
 
     fn tools(&self) -> Vec<McpTool> {
         list_work_tools(
-            &self.work.tools.config.projects.keys().collect::<Vec<_>>(),
-            &self.coordinators.keys().collect::<Vec<_>>(),
+            &self.work.tools.projects().configs.keys().collect::<Vec<_>>(),
+            &self.coordinators.current().keys().collect::<Vec<_>>(),
         )
     }
 

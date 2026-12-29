@@ -73,7 +73,7 @@ impl ScriptedTurn {
         self.use_tool("thread", name, arguments).await
     }
 
-    async fn use_tool(&self, server: &str, name: &str, arguments: Value) -> String {
+    pub async fn use_tool(&self, server: &str, name: &str, arguments: Value) -> String {
         let message = json!({
             "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments }
         });

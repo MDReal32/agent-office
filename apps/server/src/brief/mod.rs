@@ -11,6 +11,7 @@ pub mod brief_draft_schema;
 pub mod brief_edit;
 pub mod brief_overview;
 pub mod brief_place;
+pub mod brief_places;
 pub mod brief_query;
 pub mod brief_question;
 pub mod brief_repository;

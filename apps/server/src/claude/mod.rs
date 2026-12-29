@@ -20,6 +20,7 @@ pub mod claude_session_exists;
 pub mod claude_session_options;
 pub mod claude_starter;
 pub mod constants;
+pub mod copy_session;
 pub mod effort_level;
 pub mod ensure_claude_code;
 pub mod find_claude_config_directory;

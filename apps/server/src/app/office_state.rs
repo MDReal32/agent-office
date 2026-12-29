@@ -8,6 +8,7 @@ use crate::auth::auth_service::AuthService;
 use crate::auth::superadmin_service::SuperadminService;
 use crate::brief::company_brief_service::CompanyBriefService;
 use crate::company::company_facts::CompanyFacts;
+use crate::connect::repository_connector_service::RepositoryConnectorService;
 use crate::database::office_database::OfficeDatabase;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
@@ -42,6 +43,8 @@ pub struct OfficeState {
     pub auth: Arc<AuthService>,
     pub brief: Arc<CompanyBriefService>,
     pub chat: Arc<ChatService>,
+    /// Connects further repositories, in an office home alone.
+    pub connector: Option<Arc<RepositoryConnectorService>>,
     pub events: Arc<OfficeEventBus>,
     pub floor_plan: Arc<FloorPlanService>,
     pub founder_desks: Arc<FounderDesksService>,

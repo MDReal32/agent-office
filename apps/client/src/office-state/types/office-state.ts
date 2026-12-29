@@ -10,7 +10,8 @@ import type { DeskState } from "./desk-state";
  * `turnInProgress` is true from a person's chat message until the coordinator answers; while they go on, their desk is working. `plans` holds each task list
  * that is showing, by the id of whoever keeps it. `agentProposals` are the agents the office's agents
  * proposed, in the order they came, for the editor on the page to open one at a time. `briefChange` is another object
- * each time the company brief may stand differently, so whoever shows the brief reads it again. Desks and plans
+ * each time the company brief may stand differently, so whoever shows the brief reads it again, and so is
+ * `connectionChange` for the repository the owner is asked about. Desks and plans
  * are maps because an agent may have any name, and a plain object already has a `constructor`.
  */
 export interface OfficeState {
@@ -26,4 +27,5 @@ export interface OfficeState {
   pmStopped: boolean;
   agentProposals: AgentProposal[];
   briefChange: object;
+  connectionChange: object;
 }

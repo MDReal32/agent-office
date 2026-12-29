@@ -11,7 +11,8 @@ use crate::workspace::repository_office::RepositoryOffice;
 /// alone. In an office home the project's repository says who does what, and its coordinator may have
 /// picked the task's `builder`.
 pub fn choose_step_agent(tools: &WorkTools, project: &str, speaker: Speaker, builder: Option<&str>) -> StepAgent {
-    let office = tools.offices.get(project);
+    let office = tools.office_of(project);
+    let office = office.as_deref();
     let work = office.map_or(&tools.config, |office| &office.config.work);
     let agents = &work.agents;
     let coordinator = office.map_or_else(|| tools.coordinator.clone(), |office| office.coordinator_desk.clone());
@@ -63,7 +64,7 @@ fn be_coordinator_of(office: &RepositoryOffice, unnamed: StepAgent) -> StepAgent
     }
 }
 
-fn find_agent(tools: &WorkTools, office: Option<&std::sync::Arc<RepositoryOffice>>, name: &str) -> Option<RosterAgent> {
+fn find_agent(tools: &WorkTools, office: Option<&RepositoryOffice>, name: &str) -> Option<RosterAgent> {
     let Some(office) = office else {
         let agents = tools.agent_files.list().unwrap_or_else(|error| {
             tracing::warn!(reason = error.message, "the agents' files can't be read");
