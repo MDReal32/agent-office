@@ -365,3 +365,13 @@ The owner's specification for a self-running office and their later messages on 
 **A repository's coordinator can be written to, and the master answers.** The owner talks with the master alone, so the message goes there, marked with its repository. Letting each coordinator take the owner's tasks itself lost, because two of them could promise things that contradict each other. A field that refuses to write lost too: nobody reads why.
 
 **The only repository's coordinator is never drawn as the master.** A home with one repository has no master, yet the page showed the home's described master at that desk, while the session behind it knew nothing of them.
+
+## 2026-12-29: An office marks its Discord server
+
+**The mark is one line at the end of the `general` channel's topic.** It says “Used by the office “name” (id).”, where the id is a short random code the office makes once and keeps in its database, since two offices can share a name. What the owner wrote in the topic stays. When the whole would be longer than Discord's 1024 characters, the owner's part is cut, never the mark. A pinned message lost, because it needs the pin permission, and so did a role or a channel of its own, which change the server's layout.
+
+**An office is called by its home's name.** That is the name in the home's `office.yml`. An office in a workspace of its own goes by its only project's name, or by its folder's name when it has several projects.
+
+**The bot reads who uses the server before it does anything else.** It only reads the server and its channels, and tries again while Discord can't be reached or the bot isn't in the server. A server with this office's mark goes on as before. A server with no mark counts as free when this office has a record of it, or when no channel has a topic an office writes; the office then marks it. Another office's mark, or office channels without a mark that this office never recorded, mean another office uses it. The second is called “earlier office”.
+
+**On another office's server, the bot doesn't connect at all.** It makes, changes and posts nothing there and sends no direct messages, and notes for the owner are no longer kept for Discord, so nothing piles up for later. The office's chat asks the owner once for each server and other office, also across restarts, and lists the three answers: “continue here”, “new server” and “not this server”.
