@@ -1,6 +1,7 @@
 //! Talking with the owner over a Discord bot, through its gateway, so the machine needs no public
 //! address.
 
+pub mod bot_token;
 pub mod catch_up;
 pub mod connection_end;
 pub mod constants;
