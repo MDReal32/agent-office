@@ -6,7 +6,13 @@ const at = (x: number, time: number) => ({ x, y: 0, time });
 
 describe("measureSwipeSpeed", () => {
   it("counts the last moves only", () => {
-    expect(measureSwipeSpeed([at(0, 0), at(200, 400), at(190, 450), at(150, 500)], 510)).toBe(-0.5);
+    expect(measureSwipeSpeed([at(0, 0), at(200, 400), at(190, 450), at(150, 500)], 510)).toBe(-0.8);
+  });
+
+  it("follows a finger that turned back at the end", () => {
+    expect(measureSwipeSpeed([at(0, 0), at(-200, 60), at(-150, 80), at(-90, 100), at(-40, 120)], 125)).toBeGreaterThan(
+      1
+    );
   });
 
   it("still knows a flick from two moves far apart", () => {

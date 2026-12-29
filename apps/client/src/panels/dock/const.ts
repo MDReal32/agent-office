@@ -39,15 +39,18 @@ export const DOCK_GROUP_CLASS =
 export const DOCK_ICON_PLACE_CLASS =
   "[--dock-icon-place:0rem] nth-last-2:[--dock-icon-place:2.5rem] nth-last-3:[--dock-icon-place:5rem]";
 
+/** The panels' places in a phone's card, counted from its left. */
+export const DOCK_INDEX_CLASS = "[--dock-index:0] nth-2:[--dock-index:1] nth-3:[--dock-index:2]";
+
 /**
- * Every panel moves by as many widths as there are panels before the shown one, so they swipe past. One
- * that isn't shown takes no clicks or focus, but stays to be seen until it has left. Each has its full
+ * Every panel but the shown one waits right beside it, so any other comes in as a neighbour does and none
+ * passes in between. One that isn't shown takes no clicks or focus, but stays to be seen until it has left. Each has its full
  * height from the start, the open card's less the status bar's, so nothing in it is laid out again while
- * the card grows. A finger moves them by `transform`, at once and with all of them to be seen, and from
+ * the card grows. A finger moves them by `transform`, at once and with its neighbours to be seen, and from
  * where it lets go they go on to their places.
  */
 export const DOCK_PHONE_PANEL_CLASS =
-  "phone:h-[calc(60cqh-5.625rem)] phone:w-full phone:shrink-0 phone:contain-strict phone:grid-rows-[minmax(0,1fr)] phone:border-white/10 phone:border-t phone:[transition:translate_var(--dock-swipe)_ease-out,transform_300ms_ease-out,visibility_300ms] phone:in-data-swiping:visible phone:in-data-swiping:[transition:none] phone:[translate:calc(-100%*var(--dock-shown))] phone:motion-reduce:[transition:none]";
+  "phone:h-[calc(60cqh-5.625rem)] phone:w-full phone:shrink-0 phone:contain-strict phone:grid-rows-[minmax(0,1fr)] phone:border-white/10 phone:border-t phone:[transition:translate_var(--dock-swipe)_ease-out,transform_300ms_ease-out,visibility_300ms] phone:data-swiping:visible phone:data-swiping:[transition:none] phone:[translate:calc(100%*(clamp(-1,var(--dock-index)-var(--dock-shown),1)-var(--dock-index)))] phone:motion-reduce:[transition:none]";
 
 /**
  * Beside the status bar a panel ends above the chat's field, with room for the other docks' icons where

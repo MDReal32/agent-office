@@ -25,11 +25,7 @@ export const useDockSwipe = (
     }
     const listPanels = () => [...box.querySelectorAll<HTMLElement>("[data-dock-panel]")];
     let docks: OfficeDock[] = [];
-    const place = (transform: string) => {
-      for (const panel of listPanels()) {
-        panel.style.transform = transform;
-      }
-    };
+    const listMoving = () => listPanels().filter((_, index) => Math.abs(index - docks.indexOf(open)) <= 1);
 
     return watchSidewaysSwipes(box, {
       canStart: () => {
@@ -41,12 +37,16 @@ export const useDockSwipe = (
         const hasNeighbour = docks[docks.indexOf(open) - Math.sign(moved)] !== undefined;
         const width = box.clientWidth;
         const followed = hasNeighbour ? Math.max(-width, Math.min(width, moved)) : moved * EDGE_GIVE;
-        box.dataset.swiping = "";
-        place(`translateX(${followed}px)`);
+        for (const panel of listMoving()) {
+          panel.dataset.swiping = "";
+          panel.style.transform = `translateX(${followed}px)`;
+        }
       },
       onEnd: (moved, speed) => {
-        delete box.dataset.swiping;
-        place("");
+        for (const panel of listPanels()) {
+          delete panel.dataset.swiping;
+          panel.style.transform = "";
+        }
         const next = chooseSwipedDock(docks, open, { moved, speed, width: box.clientWidth });
         if (next !== open) {
           openDock(next);

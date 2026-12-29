@@ -5,6 +5,7 @@ import {
   DOCK_CONTENT_HIDDEN_CLASS,
   DOCK_CONTENT_SHOWN_CLASS,
   DOCK_ICON_PLACE_CLASS,
+  DOCK_INDEX_CLASS,
   DOCK_OPEN_WIDTH_CLASS,
   DOCK_PHONE_PANEL_CLASS,
   DOCK_SIZE_TRANSITION_CLASS,
@@ -31,7 +32,7 @@ export const PanelDock = ({ dock, name, icon, open, wide, onOpenChange, children
 
   return (
     <section
-      className={`${FLOATING_CARD_CLASS} ${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_ICON_PLACE_CLASS} phone:contents relative min-h-10 shrink-0 overflow-hidden rounded-xl transition-[width] ${open ? openWidth : "w-10"}`}
+      className={`${FLOATING_CARD_CLASS} ${DOCK_SIZE_TRANSITION_CLASS} ${DOCK_ICON_PLACE_CLASS} ${DOCK_INDEX_CLASS} phone:contents relative min-h-10 shrink-0 overflow-hidden rounded-xl transition-[width] ${open ? openWidth : "w-10"}`}
     >
       <button
         type="button"
