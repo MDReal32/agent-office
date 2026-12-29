@@ -72,12 +72,12 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
         )}
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-3">
-        <div className={`relative max-w-full phone:w-full ${openDock ? "phone:invisible" : ""}`}>
+        <div className="relative max-w-full phone:w-full">
           <StatusBar status={status} office={office} limits={limits} />
           {office && <DeskPicker office={office} selectedId={selectedId} onSelect={select} />}
         </div>
-        <div className="flex max-h-[calc(100cqh-2rem)] min-h-0 flex-col items-end gap-3 self-end phone:w-full beside:absolute beside:top-0 beside:right-0">
-          <div className="group/docks flex min-h-0 shrink-0 justify-end phone:absolute phone:top-0 phone:right-0 beside:flex-col beside:items-end beside:gap-3">
+        <div className="flex max-h-[calc(100cqh-2rem)] min-h-0 flex-col items-end gap-3 self-end phone:w-full phone:gap-0 beside:absolute beside:top-0 beside:right-0">
+          <div className="min-h-0 shrink-0 beside:flex beside:flex-col beside:items-end beside:gap-3">
             <RosterDock
               keeper={keeper}
               open={openDock === "roster"}

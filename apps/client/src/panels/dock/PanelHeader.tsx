@@ -12,7 +12,7 @@ export const PanelHeader = ({ title, note }: PanelHeaderProps) => {
   useFocusWhenLost(heading);
 
   return (
-    <div className="pr-8">
+    <div className="beside:pr-8">
       <h2 ref={heading} tabIndex={-1} className="font-semibold text-neutral-100">
         {title}
       </h2>
