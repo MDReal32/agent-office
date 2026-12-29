@@ -59,7 +59,7 @@ yarn pack:office             # builds the npm packages into dist/npm
 yarn release                 # packs them and publishes them to npm
 ```
 
-The server is a Rust crate in `apps/server` and the page a React app in `apps/client`; it needs Node 26 and Rust. In development the page has its own Vite dev server on port 3000.
+The server is a Rust crate in `apps/server` and the page a React app in `apps/client`; it needs Node 26 and Rust. In development the page has its own Vite dev server on port 3000. `yarn try:office --port 3700` opens an office in a throwaway folder, with a stand-in for Claude Code, and prints how to sign in: it needs no account and touches none of your own offices.
 
 ## Watching the office in a browser
 

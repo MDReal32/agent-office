@@ -13,6 +13,7 @@ use crate::office::office_controller::office_controller;
 use crate::page::page_source::PageSource;
 use crate::page::serve_page::serve_page;
 use crate::roster::roster_controller::roster_controller;
+use crate::work::controller::limit_stops_controller::limit_stops_controller;
 use crate::work::controller::work_controller::work_controller;
 
 /// The largest request body the office reads, room for a message's images as base64.
@@ -28,7 +29,8 @@ pub fn build_office_router(state: OfficeState, page: Option<PageSource>) -> Rout
         .merge(activity_controller())
         .merge(roster_controller())
         .merge(brief_controller())
-        .merge(work_controller());
+        .merge(work_controller())
+        .merge(limit_stops_controller());
 
     let settings = state.settings.clone();
 

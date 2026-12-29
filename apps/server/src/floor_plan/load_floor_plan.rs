@@ -38,12 +38,9 @@ pub fn load_floor_plan(layout: &OfficeLayout, hires: Vec<Hire>) -> Result<FloorP
             .department
             .clone()
             .or_else(|| described.and_then(|agent| agent.department.clone())),
-        person: if config.repos.len() == 1 {
-            read_only_coordinator_person(home, &config)
-        } else {
-            read_person_at(config.coordinator.person.as_ref())?
-                .or_else(|| described.and_then(|agent| agent.person.clone()))
-        },
+        person: read_person_at(config.coordinator.person.as_ref())?
+            .or_else(|| described.and_then(|agent| agent.person.clone()))
+            .or_else(|| read_only_coordinator_person(home, &config)),
     };
     let assistant = read_person_at(config.assistant.person.as_ref())?;
     let mut layout = FloorPlanLayout {

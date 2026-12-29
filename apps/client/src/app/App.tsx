@@ -8,7 +8,7 @@ import { saveOfficeSession } from "../session/save-office-session";
 import { OfficeSessionKeeper } from "../session/session-keeper";
 import type { StoredSession } from "../session/types/stored-session";
 import { useGithubCallback } from "../session/use-github-callback";
-import { OfficePage } from "./OfficePage";
+import { SignedInPage } from "./SignedInPage";
 
 /**
  * The keeper is made once per sign-in, so nothing that happens to the page later remounts the office. A
@@ -53,7 +53,7 @@ export const App = () => {
   return (
     <div className="flex h-full flex-col">
       {endedReason && <SignInNotice reason={endedReason} onLeave={() => end(null)} />}
-      <OfficePage keeper={keeper} />
+      <SignedInPage keeper={keeper} />
     </div>
   );
 };
