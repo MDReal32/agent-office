@@ -1,3 +1,4 @@
+use super::answer_about_server::answer_about_server;
 use super::cancel_feature::cancel_feature;
 use super::keep_rule::keep_rule;
 use super::owner_command::OwnerCommand;
@@ -29,6 +30,7 @@ pub async fn obey_command(
         OwnerCommand::Cancel(id) => cancel_feature(work, id)?,
         OwnerCommand::Place { target, place } => place_work(work, target, place)?,
         OwnerCommand::Rule { project, text } => keep_rule(&work.tools, project.as_deref(), &text).await?,
+        OwnerCommand::ServerAnswer(choice) => answer_about_server(&work.tools, choice)?,
     };
 
     Ok(OwnerNote::reply(text))

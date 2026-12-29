@@ -1,14 +1,13 @@
 use super::constants::{MARK_END, MARK_MIDDLE, MARK_START, TOPIC_LIMIT};
 use super::office_mark::OfficeMark;
-use super::read_mark::read_mark;
+use super::take_marks_out::take_marks_out;
 
 /// The topic with the office's mark as its last line, in place of any mark it had. What the owner wrote
 /// stays, cut short when the whole would be longer than Discord lets a topic be; the mark never is.
 pub fn write_mark(topic: &str, mark: &OfficeMark) -> String {
     let line = format!("{MARK_START}{}{MARK_MIDDLE}{}{MARK_END}", mark.name, mark.id);
-    let owners_lines: Vec<&str> = topic.lines().filter(|line| read_mark(line).is_none()).collect();
     let room = TOPIC_LIMIT.saturating_sub(line.chars().count() + 1);
-    let owners: String = owners_lines.join("\n").trim_end().chars().take(room).collect();
+    let owners: String = take_marks_out(topic).chars().take(room).collect();
     let owners = owners.trim_end();
     if owners.is_empty() {
         return line;

@@ -7,10 +7,8 @@ use super::discord_link::DiscordLink;
 use super::ideas::idea_board::IdeaBoard;
 use super::repeat_sending::repeat_sending;
 use super::send_notes::send_notes;
-use super::server::find_server_user::find_server_user;
-use super::server::hold_back::hold_back;
 use super::server::keep_server::keep_server;
-use super::server::server_user::ServerUser;
+use super::server::wait_for_server::wait_for_server;
 use super::show_typing::show_typing;
 use super::stay_connected::stay_connected;
 use super::threads::hear_words::hear_words;
@@ -41,14 +39,9 @@ impl CoordinatorBot {
     }
 
     /// Carries messages both ways for as long as the office runs, beside its work, which never waits
-    /// for it. On a server another office uses, it starts nothing and only asks the owner.
+    /// for it. On a server another office uses, it starts nothing until the owner said to take it over.
     pub async fn run(&self, work: &WorkService) {
-        let server_id = &self.api.settings.server_id;
-        let user = find_server_user(&work.tools, &self.api.client, server_id).await;
-        if let ServerUser::Other { server_name, office } = user {
-            hold_back(&work.tools, server_id, &server_name, &office);
-            return;
-        }
+        wait_for_server(&work.tools, &self.api.client, &self.api.settings.server_id).await;
         let listener = CoordinatorListener {
             work,
             api: &self.api,
