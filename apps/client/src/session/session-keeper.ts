@@ -2,7 +2,7 @@ import { clearOfficeSession } from "./clear-office-session";
 import type { StoredSession } from "./types/stored-session";
 
 /**
- * Holds the tab's office session. The office keeps no refresh token, so a session that the office
+ * Holds the browser's office session. The office keeps no refresh token, so a session that the office
  * refuses is over and the keeper only ends it.
  */
 export class OfficeSessionKeeper {
@@ -20,7 +20,7 @@ export class OfficeSessionKeeper {
   }
 
   end(reason: string | null) {
-    clearOfficeSession();
+    clearOfficeSession(this.session.accessToken);
     this.onEnded(reason);
   }
 }

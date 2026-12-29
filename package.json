@@ -16,8 +16,8 @@
     "format:check": "biome format .",
     "pack:office": "nx run @agent-office/client:build && node tools/package/pack.js",
     "release": "nx run @agent-office/client:build && node tools/package/release.js",
-    "try:office": "nx run @agent-office/client:build && node tools/try-office/start-try-office.js",
-    "setup:browser": "node tools/browser/setup-browser.js"
+    "setup:browser": "node tools/browser/setup-browser.js",
+    "try:office": "nx run @agent-office/client:build && node tools/try-office/start-try-office.js"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

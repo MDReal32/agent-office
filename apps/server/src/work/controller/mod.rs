@@ -3,6 +3,9 @@
 pub mod constants;
 pub mod feature_overview;
 pub mod idea_overview;
+pub mod limit_stop;
+pub mod limit_stops;
+pub mod limit_stops_controller;
 pub mod list_projects;
 pub mod project_overview;
 pub mod task_overview;

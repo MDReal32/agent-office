@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -11,9 +11,10 @@ interface ChatMarkdownProps {
 /**
  * A message written in markdown, as Claude and the agents write, drawn with GitHub's extensions such
  * as tables and task lists. Raw HTML in the text is shown as text, never as markup. Each message's
- * footnotes get ids of their own, so a link to one never jumps to another message's.
+ * footnotes get ids of their own, so a link to one never jumps to another message's. The text is worked out
+ * again only when it changes, since that is the slowest part of drawing a page full of them.
  */
-export const ChatMarkdown = ({ text }: ChatMarkdownProps) => {
+export const ChatMarkdown = memo(({ text }: ChatMarkdownProps) => {
   const messageId = useId();
 
   return (
@@ -27,4 +28,4 @@ export const ChatMarkdown = ({ text }: ChatMarkdownProps) => {
       </Markdown>
     </div>
   );
-};
+});

@@ -1,43 +1,45 @@
 use super::allowance::Allowance;
 use super::constants::READING_MAX_AGE;
 use super::usage_state::UsageState;
+use super::window_thresholds::WindowThresholds;
 use crate::workspace::usage_thresholds::UsageThresholds;
 
-/// The fuller of the two windows decides. One that isn't known counts as neither empty nor full:
-/// nothing starts, unless the other alone already stops the work.
-pub fn decide_allowance(usage: &UsageState, now: i64, thresholds: UsageThresholds) -> Allowance {
+/// Each window counts by its own thresholds, and the stricter answer decides. One that isn't known counts
+/// as neither empty nor full: nothing starts, unless the other alone already stops the work.
+pub fn decide_allowance(usage: &UsageState, now: i64, thresholds: WindowThresholds) -> Allowance {
     if usage.limited_until.is_some_and(|until| now < until) {
         return Allowance::Pause;
     }
-    let current = |window: Option<super::window_level::WindowLevel>| {
-        window.filter(|window| window.is_current(now, READING_MAX_AGE))
+    let windows = [
+        (usage.five_hour, thresholds.five_hour),
+        (usage.weekly, thresholds.weekly),
+    ]
+    .map(|(window, thresholds)| {
+        let current = window.filter(|window| window.is_current(now, READING_MAX_AGE));
+        (current, thresholds)
+    });
+    let reaches = |threshold: fn(&UsageThresholds) -> u8| {
+        windows
+            .iter()
+            .any(|(window, thresholds)| window.is_some_and(|window| window.used >= f64::from(threshold(thresholds))))
     };
-    let windows = [current(usage.five_hour), current(usage.weekly)];
-    let highest = windows
-        .iter()
-        .flatten()
-        .map(|window| window.used)
-        .fold(None, |highest, used| {
-            Some(highest.map_or(used, |highest: f64| highest.max(used)))
-        });
-    let reaches = |threshold: u8| highest.is_some_and(|used| used >= f64::from(threshold));
-    if reaches(thresholds.pause_from) {
+    if reaches(|thresholds| thresholds.pause_from) {
         return Allowance::Pause;
     }
-    if reaches(thresholds.no_new_tasks_from) {
+    if reaches(|thresholds| thresholds.no_new_tasks_from) {
         return Allowance::NoNewTasks;
     }
-    if highest.is_none()
+    if windows.iter().all(|(window, _)| window.is_none())
         && usage
             .no_windows_read_at
             .is_some_and(|read_at| now - read_at <= READING_MAX_AGE)
     {
         return Allowance::Normal;
     }
-    if windows.iter().any(Option::is_none) {
+    if windows.iter().any(|(window, _)| window.is_none()) {
         return Allowance::Unknown;
     }
-    if reaches(thresholds.few_agents_from) {
+    if reaches(|thresholds| thresholds.few_agents_from) {
         return Allowance::FewAgents;
     }
 
@@ -48,9 +50,12 @@ pub fn decide_allowance(usage: &UsageState, now: i64, thresholds: UsageThreshold
 mod tests {
     use super::decide_allowance;
     use crate::work::usage::allowance::Allowance;
+    use crate::work::usage::chosen_stop::ChosenStop;
+    use crate::work::usage::chosen_stops::ChosenStops;
     use crate::work::usage::constants::READING_MAX_AGE;
     use crate::work::usage::usage_state::UsageState;
     use crate::work::usage::window_level::WindowLevel;
+    use crate::work::usage::window_thresholds::WindowThresholds;
     use crate::workspace::usage_thresholds::UsageThresholds;
 
     const NOW: i64 = 1_798_000_000;
@@ -64,7 +69,40 @@ mod tests {
     }
 
     fn decide(usage: &UsageState, now: i64) -> Allowance {
-        decide_allowance(usage, now, UsageThresholds::default())
+        decide_with(usage, now, &ChosenStops::default())
+    }
+
+    fn decide_with(usage: &UsageState, now: i64, chosen: &ChosenStops) -> Allowance {
+        decide_allowance(
+            usage,
+            now,
+            WindowThresholds::at(now, UsageThresholds::default(), chosen),
+        )
+    }
+
+    #[test]
+    fn holds_each_window_to_its_own_stop() {
+        let chosen = ChosenStops {
+            five_hour: None,
+            weekly: Some(ChosenStop {
+                stop_at: 90,
+                until: None,
+            }),
+        };
+        for (five_hour, weekly, expected) in [
+            (0.0, 79.9, Allowance::Normal),
+            (0.0, 89.9, Allowance::FewAgents),
+            (80.0, 50.0, Allowance::NoNewTasks),
+            (0.0, 90.0, Allowance::NoNewTasks),
+            (0.0, 95.0, Allowance::Pause),
+        ] {
+            let usage = UsageState {
+                five_hour: level(five_hour),
+                weekly: level(weekly),
+                ..UsageState::default()
+            };
+            assert_eq!(decide_with(&usage, NOW, &chosen), expected, "{five_hour} and {weekly}");
+        }
     }
 
     #[test]

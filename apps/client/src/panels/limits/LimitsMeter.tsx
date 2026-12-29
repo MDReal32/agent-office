@@ -1,3 +1,4 @@
+import { LIMIT_ROWS_CLASS } from "./const";
 import { LimitRow } from "./LimitRow";
 import type { PlanLimitsReading } from "./types/plan-limits-reading";
 
@@ -13,10 +14,10 @@ export const LimitsMeter = ({ limits, failed }: PlanLimitsReading) => {
   }
 
   return (
-    <section aria-label="Plan limits" className="flex flex-col gap-1">
+    <section aria-label="Plan limits" className={`${LIMIT_ROWS_CLASS} beside:grid-cols-[auto_7rem_auto_auto]`}>
       <LimitRow label="5h" name="5-hour" window={limits.fiveHour} />
       <LimitRow label="7d" name="Weekly" window={limits.weekly} />
-      {failed && <p className="text-xs text-amber-300">Last reading; the newest can't be read</p>}
+      {failed && <p className="col-span-full text-amber-300 text-xs">Last reading; the newest can't be read</p>}
     </section>
   );
 };

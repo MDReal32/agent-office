@@ -1,0 +1,119 @@
+mod support;
+
+use std::sync::Arc;
+
+use agent_office::work::tasks::task_state::TaskState;
+use agent_office::work::usage::limit_window::LimitWindow;
+use agent_office::work::usage::stop_choice::StopChoice;
+use agent_office::work::usage::stop_hold::StopHold;
+use axum::http::{Method, StatusCode};
+use futures_util::FutureExt;
+use serde_json::{Value, json};
+
+use support::constants::API;
+use support::play_good_agent::play_good_agent;
+use support::roster_office::RosterOffice;
+use support::work_office::WorkOffice;
+
+const WEEK: i64 = 7 * 24 * 60 * 60;
+
+fn stop(answer: &Value, window: &str) -> (Value, Value, Value) {
+    let stop = &answer[window];
+
+    (
+        stop["stopAt"].clone(),
+        stop["pauseAt"].clone(),
+        stop["isChosen"].clone(),
+    )
+}
+
+#[tokio::test]
+async fn sets_each_window_apart_and_takes_it_back_to_the_usual() {
+    let office = RosterOffice::start().await;
+
+    let (status, usual) = office.send(Method::GET, "/limits/stops", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(stop(&usual, "fiveHour"), (json!(80), json!(85), json!(false)));
+
+    let choice = json!({ "stopAt": 90, "hold": "week" });
+    let (status, chosen) = office.send(Method::PUT, "/limits/stops/weekly", Some(&choice)).await;
+    assert_eq!(status, StatusCode::OK, "{chosen}");
+    assert_eq!(stop(&chosen, "weekly"), (json!(90), json!(95), json!(true)));
+    assert!(chosen["weekly"]["until"].is_string());
+    assert_eq!(stop(&chosen, "fiveHour"), (json!(80), json!(85), json!(false)));
+
+    let choice = json!({ "stopAt": 75, "hold": "always" });
+    let (_, both) = office.send(Method::PUT, "/limits/stops/five-hour", Some(&choice)).await;
+    assert_eq!(stop(&both, "fiveHour"), (json!(75), json!(80), json!(true)));
+    assert_eq!(both["fiveHour"]["until"], Value::Null);
+    assert_eq!(stop(&both, "weekly"), (json!(90), json!(95), json!(true)));
+
+    let (_, back) = office.send(Method::DELETE, "/limits/stops/weekly", None).await;
+    assert_eq!(stop(&back, "weekly"), (json!(80), json!(85), json!(false)));
+    assert_eq!(stop(&back, "fiveHour"), (json!(75), json!(80), json!(true)));
+}
+
+#[tokio::test]
+async fn only_the_superadmin_sets_a_stop_and_only_a_sensible_one() {
+    let office = RosterOffice::start().await;
+    let path = format!("{API}/limits/stops/weekly");
+    let choice = json!({ "stopAt": 90, "hold": "week" });
+
+    for method in [Method::PUT, Method::DELETE] {
+        let refused = office
+            .office
+            .request(method, &path, &office.member, Some(&choice))
+            .await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    }
+    let seen = office
+        .office
+        .request(Method::GET, &format!("{API}/limits/stops"), &office.member, None)
+        .await;
+    assert_eq!(seen.body["weekly"]["stopAt"], 80);
+    let unknown = office.office.get(&format!("{API}/limits/stops"), None).await;
+    assert_eq!(unknown.status, StatusCode::UNAUTHORIZED);
+
+    for wrong in [
+        json!({ "stopAt": 101, "hold": "week" }),
+        json!({ "stopAt": 74, "hold": "week" }),
+        json!({ "stopAt": 90, "hold": "year" }),
+        json!({ "stopAt": 90 }),
+    ] {
+        let (status, _) = office.send(Method::PUT, "/limits/stops/weekly", Some(&wrong)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn goes_on_past_the_usual_stop_until_the_chosen_one_ends() {
+    let mut office = WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()));
+    office.claude.set_usage(0.0, 82.0);
+    let choice = StopChoice {
+        stop_at: 90,
+        hold: StopHold::Week,
+    };
+
+    let first = office.ask_for("add a wish list");
+    office.tick().await;
+    assert_eq!(office.tasks()[0].state, TaskState::Waiting);
+
+    let usage = &office.state.work.tools.usage;
+    usage.choose_stop(LimitWindow::Weekly, Some(choice)).unwrap();
+    office.work_until(|office| office.has_passed(first)).await;
+
+    office.restart().await;
+    let stop_after = |office: &WorkOffice| {
+        office
+            .state
+            .work
+            .tools
+            .usage
+            .window_thresholds()
+            .weekly
+            .no_new_tasks_from
+    };
+    assert_eq!(stop_after(&office), 90);
+    office.pass_time(WEEK);
+    assert_eq!(stop_after(&office), 80);
+}

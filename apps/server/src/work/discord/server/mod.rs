@@ -1,18 +1,27 @@
 //! What the bot does without a word: the channels, roles and webhook the office needs in the owner's
 //! server, the mark that keeps another office off it, and what the owner answered about one that does.
+//! On the owner's word, it also cleans out of the server what the office doesn't use.
 
 pub mod ask_about_server;
 pub mod channel_wish;
 pub mod check_permissions;
+pub mod clean_refusal;
+pub mod clean_report;
+pub mod clean_server;
 pub mod constants;
+pub mod delete_stray_roles;
+pub mod find_kept_channels;
 pub mod find_other_channels;
 pub mod find_way_in;
 pub mod forget_channel;
 pub mod held_server;
+pub mod history_list;
 pub mod hold_back;
 pub mod is_office_topic;
+pub mod is_stray_role;
 pub mod keep_server;
 pub mod mark_general;
+pub mod may_be_empty;
 pub mod name_channel;
 pub mod name_project_tag;
 pub mod name_roles;

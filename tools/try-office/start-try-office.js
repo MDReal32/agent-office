@@ -35,7 +35,7 @@ const session = JSON.stringify({ accessToken, superadmin: true });
 process.stdout.write(`
 The office to try is open at ${url}, in ${workspace}.
 To sign in as its owner, open it, run this in the page and reload it:
-  sessionStorage.setItem("agent-office.session", ${JSON.stringify(session)})
+  localStorage.setItem("agent-office.session", ${JSON.stringify(session)})
 For its API, send this header:
   Authorization: Bearer ${accessToken}
 Its Claude Code is a stand-in that gives every message the same kind of answer, and it has no Discord.

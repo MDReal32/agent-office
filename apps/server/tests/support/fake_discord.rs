@@ -502,14 +502,19 @@ async fn list_messages(
         return refusal;
     }
     let state = discord.lock();
+    let after = query.get("after").copied();
+    let limit = usize::try_from(query["limit"]).unwrap();
     let mut page: Vec<Value> = state
         .history
         .iter()
         .filter(|message| message["channel_id"] == *channel)
-        .filter(|message| message["id"].as_str().unwrap().parse::<u64>().unwrap() > query["after"])
-        .take(usize::try_from(query["limit"]).unwrap())
+        .filter(|message| after.is_none_or(|after| message["id"].as_str().unwrap().parse::<u64>().unwrap() > after))
         .cloned()
         .collect();
+    if after.is_none() {
+        page.drain(..page.len().saturating_sub(limit));
+    }
+    page.truncate(limit);
     page.reverse();
 
     Json(page).into_response()

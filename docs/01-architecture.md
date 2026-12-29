@@ -79,7 +79,7 @@ A content policy lets the page load from and send to the office alone, so nothin
 
 ### An office home
 
-An office home is a folder that holds repositories next to the office's own files, instead of the office's files inside a repository. The home's coordinator is the master: it talks with the owner and passes each instruction to the coordinator of the repository it is for, which decides who there does what. How each repository is worked on is in [its own `office.yml`](02-workspace-contract.md):
+An office home is a folder that holds repositories next to the office's own files, instead of the office's files inside a repository. The home's coordinator is the master: it talks with the owner and passes each instruction to the coordinator of the repository it is for, which decides who there does what. While there is only one repository, that coordinator does both jobs. How each repository is worked on is in [its own `office.yml`](02-workspace-contract.md):
 
 ```text
 <home>/

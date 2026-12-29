@@ -1,14 +1,16 @@
+use super::constants::ROLE_TITLES;
 use crate::floor_plan::floor_plan::FloorPlan;
 use crate::work::talk::speaker::Speaker;
 use crate::workspace::work_agents::WorkAgents;
 
 /// Every colleague with what to call it: the agent's own name, or else its part of the work.
 pub fn name_roles(agents: &WorkAgents, floor_plan: &FloorPlan) -> [(Speaker, String); 4] {
+    let [coordinator, builder, reviewer, tester] = ROLE_TITLES;
     [
-        (Speaker::Coordinator, "Coordinator", &agents.planner),
-        (Speaker::Builder, "Builder", &agents.builder),
-        (Speaker::Reviewer, "Reviewer", &agents.reviewer),
-        (Speaker::Tester, "QA", &agents.tester),
+        (Speaker::Coordinator, coordinator, &agents.planner),
+        (Speaker::Builder, builder, &agents.builder),
+        (Speaker::Reviewer, reviewer, &agents.reviewer),
+        (Speaker::Tester, tester, &agents.tester),
     ]
     .map(|(speaker, title, agent)| {
         let person = agent.as_deref().and_then(|agent| {

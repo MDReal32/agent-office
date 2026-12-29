@@ -38,7 +38,7 @@ export const CHAT_COMPACT_CLASS = "min-h-0 max-h-[60cqh] max-w-xl";
 export const CHAT_CONVERSATION_COMPACT_CLASS = "max-h-[calc(60cqh-4rem)]";
 
 export const CHAT_FULLSCREEN_CLASS =
-  "relative z-20 min-h-[calc(100cqh-2rem)] max-h-[calc(100cqh-2rem)] max-w-[calc(100vw-2rem)]";
+  "relative z-20 min-h-[calc(100cqh-2rem)] bg-neutral-900! max-h-[calc(100cqh-2rem)] max-w-[calc(100vw-2rem)]";
 
 /**
  * How close to its end the conversation must be scrolled to keep following new text; scrolled up

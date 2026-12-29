@@ -18,3 +18,13 @@ pub const WARNED: &str = "allowed_warning";
 
 /// How Claude Code marks the refusal of a model that is only paid for with usage credits.
 pub const CREDITS_REQUIRED: &str = "credits_required";
+
+/// The lowest and the highest percentage the owner can have the office stop at.
+pub const LOWEST_STOP: u8 = 75;
+pub const HIGHEST_STOP: u8 = 100;
+
+/// The highest percentage running work goes on to after a stop the owner chose below it.
+pub const CHOSEN_PAUSE_LIMIT: u8 = 98;
+
+/// Where the store keeps the stops the owner chose.
+pub const CHOSEN_STOPS: &str = "chosen-stops";

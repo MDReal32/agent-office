@@ -25,15 +25,19 @@ use crate::work::store::idea_store_service::IdeaStoreService;
 use crate::work::store::talk_store_service::TalkStoreService;
 use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::talk::talk_service::TalkService;
+use crate::work::usage::read_chosen_stops::read_chosen_stops;
 use crate::work::usage::usage_state::UsageState;
 use crate::work::usage::usage_watch_service::UsageWatchService;
 use crate::workspace::find_project_directory::find_project_directory;
 
 /// Wires the office's own work together, with a repository of its own for each project.
 pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::Error> {
+    let store = WorkStoreService::new(sources.database.clone());
     let http = reqwest::Client::builder().timeout(HTTP_TIMEOUT).build()?;
     let usage = Arc::new(UsageWatchService {
         thresholds: sources.config.usage,
+        chosen: Mutex::new(read_chosen_stops(&store)),
+        store,
         clock: sources.clock.clone(),
         limits: sources.limits,
         claude: sources.claude.clone(),

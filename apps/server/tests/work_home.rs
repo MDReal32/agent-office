@@ -164,7 +164,8 @@ async fn the_coordinator_of_a_homes_only_repository_talks_with_the_owner_itself(
     assert_eq!(coordinator.options.model.as_deref(), Some("haiku"));
     let instructions = &coordinator.options.append_system_prompt;
     assert!(instructions.contains("The blog comes first."));
-    assert!(!instructions.contains("master coordinator"));
+    assert!(instructions.contains("its master coordinator's job is yours too"));
+    assert!(!instructions.contains("You are the master coordinator"));
     assert!(
         !coordinator
             .options
