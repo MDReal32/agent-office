@@ -21,3 +21,8 @@ export const LIMIT_PERCENT_CLASS: Record<LimitLevel, string> = {
   warning: "text-amber-300",
   danger: "text-red-400"
 };
+
+/**
+ * The rows share their columns, so their bars are of one length whatever stands beside them.
+ */
+export const LIMIT_ROWS_CLASS = "grid grid-cols-[auto_minmax(1rem,1fr)_auto_auto] gap-x-2 gap-y-1";
