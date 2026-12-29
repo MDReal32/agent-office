@@ -5,6 +5,7 @@ use crate::activity::end_silent_sessions::end_silent_sessions;
 use crate::database::database_error::DatabaseError;
 use crate::hiring::check_hires::check_hires;
 use crate::history::start_chat_recorder::start_chat_recorder;
+use crate::work::discord::bot_token::forget_taken_bot::forget_taken_bot;
 use crate::work::discord::constants::DISCORD_API;
 use crate::work::discord::start_discord::start_discord;
 use crate::work::messages::attend_messages::attend_messages;
@@ -24,6 +25,7 @@ pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), Databa
         if state.settings.discord.is_some() {
             state.work.tools.chat.join_discord();
         }
+        forget_taken_bot(&state.work.tools)?;
         tokio::spawn(state.work.clone().run());
         tokio::spawn(attend_messages(state.work.clone(), state.pm.clone()));
         tokio::spawn(watch_production(state.work.clone()));
