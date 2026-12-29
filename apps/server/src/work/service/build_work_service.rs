@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -15,9 +14,9 @@ use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::constants::CLICKUP_API;
 use crate::work::platform::task_platform_service::TaskPlatformService;
 use crate::work::ports::port_book::PortBook;
-use crate::work::repository::project_repository::ProjectRepository;
+use crate::work::projects::live_projects::LiveProjects;
+use crate::work::projects::project_places::ProjectPlaces;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
-use crate::work::steps::find_hidden_paths::find_hidden_paths;
 use crate::work::steps::step_driver_service::StepDriverService;
 use crate::work::store::cost_store_service::CostStoreService;
 use crate::work::store::handoff_store_service::HandoffStoreService;
@@ -28,10 +27,9 @@ use crate::work::talk::talk_service::TalkService;
 use crate::work::usage::read_chosen_stops::read_chosen_stops;
 use crate::work::usage::usage_state::UsageState;
 use crate::work::usage::usage_watch_service::UsageWatchService;
-use crate::workspace::find_project_directory::find_project_directory;
 
 /// Wires the office's own work together, with a repository of its own for each project.
-pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::Error> {
+pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwest::Error> {
     let store = WorkStoreService::new(sources.database.clone());
     let http = reqwest::Client::builder().timeout(HTTP_TIMEOUT).build()?;
     let usage = Arc::new(UsageWatchService {
@@ -46,40 +44,22 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         state: Mutex::new(UsageState::default()),
         last_failure: Mutex::default(),
     });
-    let repositories = sources
-        .config
-        .projects
-        .iter()
-        .map(|(name, config)| {
-            let repository = ProjectRepository {
-                name: name.clone(),
-                config: config.clone(),
-                project_directory: find_project_directory(
-                    &sources.office_root,
-                    &sources.workspace_root,
-                    name,
-                    config.directory.as_deref(),
-                ),
-                folder: sources.work_directory.join(name),
-                programs: sources.programs.clone(),
-                hub_lock: tokio::sync::Mutex::default(),
-                worktrees: config.worktrees.unwrap_or(sources.config.worktrees),
-                shared_folder: Arc::default(),
-            };
-            (name.clone(), Arc::new(repository))
-        })
-        .collect::<indexmap::IndexMap<_, _>>();
-    let checkouts: Vec<&Path> = [sources.office_root.as_path(), sources.workspace_root.as_path()]
-        .into_iter()
-        .chain(
-            repositories
-                .values()
-                .map(|repository| repository.project_directory.as_path()),
-        )
-        .collect();
-    let hidden = find_hidden_paths(&sources.environment, &checkouts);
+    let environment = Arc::new(sources.environment);
+    let projects = LiveProjects::open(
+        ProjectPlaces {
+            office_root: sources.office_root.clone(),
+            workspace_root: sources.workspace_root.clone(),
+            work_directory: sources.work_directory,
+            programs: sources.programs.clone(),
+            environment: environment.clone(),
+            worktrees: sources.config.worktrees,
+        },
+        std::mem::take(&mut sources.config.projects),
+        sources.offices,
+        sources.knows_all_projects,
+    );
     let secrets = SecretReaderService {
-        environment: Arc::new(sources.environment),
+        environment,
         workspace_root: sources.workspace_root.clone(),
         programs: sources.programs,
     };
@@ -87,7 +67,6 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
     let talk = TalkService::new(TalkStoreService::new(sources.database.clone()), sources.clock.clone());
 
     Ok(WorkService::new(Arc::new(WorkTools {
-        knows_all_projects: sources.knows_all_projects,
         company: sources.company,
         office_name: sources.office_name,
         chat: OwnerChat::new(
@@ -111,8 +90,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         store: WorkStoreService::new(sources.database),
         usage: usage.clone(),
         clock: sources.clock,
-        repositories,
-        offices: sources.offices,
+        projects,
         driver: StepDriverService {
             claude: sources.claude.clone(),
             running: sources.running,
@@ -132,12 +110,12 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         },
         secrets,
         http,
-        hidden,
         ports: PortBook::default(),
         server_hold: ServerHold::default(),
         presence: OwnerPresence::default(),
         noted: Notify::new(),
         outgoing: Notify::new(),
+        server_outdated: Notify::new(),
         config: sources.config,
     })))
 }

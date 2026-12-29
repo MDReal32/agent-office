@@ -14,6 +14,7 @@ pub mod find_browser_command;
 pub mod find_hook_target;
 pub mod find_local_url;
 pub mod find_network_urls;
+pub mod find_office_to_start;
 pub mod find_own_executable;
 pub mod find_stop_command;
 pub mod find_tailnet_address;

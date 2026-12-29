@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 
+use super::office_config::OfficeConfig;
 use super::project_config::ProjectConfig;
 use super::repository_office::RepositoryOffice;
 
@@ -18,6 +19,11 @@ pub struct HomeOffices {
 }
 
 impl HomeOffices {
+    /// Whether a master coordinator talks with the owner here, above the repositories' own coordinators.
+    pub fn has_master(&self, config: &OfficeConfig) -> bool {
+        self.only_office().is_none() && !config.repos.is_empty()
+    }
+
     /// The office of the home's only repository, whose coordinator talks with the owner itself.
     pub fn only_office(&self) -> Option<&Arc<RepositoryOffice>> {
         match self.offices.as_slice() {

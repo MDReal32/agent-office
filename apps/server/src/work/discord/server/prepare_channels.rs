@@ -32,7 +32,7 @@ pub async fn prepare_channels(
     places.general_channel = Some(general);
     tools.store.set_value(SERVER_PLACES, places)?;
 
-    for project in tools.config.projects.keys() {
+    for project in tools.projects().configs.keys() {
         let wish = ChannelWish {
             kind: TEXT_CHANNEL,
             name: &name_channel(project),

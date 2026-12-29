@@ -18,7 +18,7 @@ pub async fn delete_stray_roles(
     places: &ServerPlaces,
     report: &mut CleanReport,
 ) -> Result<(), SendError> {
-    if !tools.knows_all_projects {
+    if !tools.projects().are_all {
         return Ok(());
     }
     let names = name_roles(&tools.config.agents, &tools.floor_plan.current()).map(|(_, name)| name);

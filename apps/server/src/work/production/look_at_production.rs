@@ -6,7 +6,8 @@ use crate::work::flow::work_tools::WorkTools;
 
 /// Looks once at every project's product.
 pub async fn look_at_production(tools: &WorkTools, line_check_url: &str) {
-    let looks = tools.config.projects.iter().filter_map(|(name, project)| {
+    let known = tools.projects();
+    let looks = known.configs.iter().filter_map(|(name, project)| {
         let production = project.production.as_ref()?;
 
         Some(async move {

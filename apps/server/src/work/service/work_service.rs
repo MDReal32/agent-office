@@ -52,6 +52,8 @@ pub struct WorkService {
     pub releases: ReleaseService,
     pub rounds: TalkRoundService,
     pub ideas: IdeaRoundService,
+    /// The projects that came while agents were at work, each with the tasks that were under way then.
+    newcomers: Mutex<HashMap<String, Vec<i64>>>,
     /// Tells whoever answers the owner that a message came.
     pub inbox: watch::Sender<()>,
 }
@@ -65,6 +67,7 @@ impl WorkService {
             wake: tools.talk.moved.clone(),
             tools,
             running: Mutex::default(),
+            newcomers: Mutex::default(),
             inbox: watch::Sender::new(()),
         }
     }
@@ -94,7 +97,7 @@ impl WorkService {
             if let Some(clone) = &task.clone {
                 stop_leftover_programs(clone).await;
             }
-            let outcome = match self.tools.repositories.get(&task.project) {
+            let outcome = match self.tools.repository_of(&task.project) {
                 Some(repository) => {
                     let interruption = Interruption {
                         clone: repository.find_step_folder(&name_step_folder(task.id, task.phase)),
@@ -103,7 +106,7 @@ impl WorkService {
                         has_begun: task.session_id.is_some(),
                         waits_for_question: None,
                     };
-                    interrupt_step(&self.tools, repository, task, interruption).await
+                    interrupt_step(&self.tools, &repository, task, interruption).await
                 }
                 None => Err(StepError::Unavailable("its project is gone".to_owned())),
             };
@@ -182,7 +185,7 @@ impl WorkService {
             if !source_id.starts_with(OFFICE_SOURCE) {
                 tools.presence.note_sign(tools.clock.now());
             }
-            if let Some(project) = find_mentioned_project(text, &tools.config.projects).or(place.project()) {
+            if let Some(project) = find_mentioned_project(text, &tools.projects().configs).or(place.project()) {
                 note_messaged(&tools.store, project)?;
             }
             tools.chat.say_as_owner(text, image_ids);
@@ -268,6 +271,7 @@ impl WorkService {
         let queues = self.project_queues()?;
         for project in self
             .tools
+            .projects()
             .repositories
             .keys()
             .filter(|project| !queues.is_paused(project))
@@ -308,6 +312,30 @@ impl WorkService {
         Ok(())
     }
 
+    /// Keeps agents out of new projects until those at work now are done: what an agent may not read is
+    /// settled as it starts, and theirs doesn't name these.
+    pub fn expect_newcomers(&self, projects: Vec<String>) {
+        let running: Vec<i64> = self.lock().keys().copied().collect();
+        self.newcomers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .extend(projects.into_iter().map(|project| (project, running.clone())));
+    }
+
+    /// Whether a new project still waits for the agents that were at work when it came.
+    fn is_awaited(&self, project: &str) -> bool {
+        let mut newcomers = self.newcomers.lock().unwrap_or_else(PoisonError::into_inner);
+        let running = self.lock();
+        let is_awaited = newcomers
+            .get(project)
+            .is_some_and(|earlier| earlier.iter().any(|task_id| running.contains_key(task_id)));
+        if !is_awaited {
+            newcomers.remove(project);
+        }
+
+        is_awaited
+    }
+
     fn active_features(&self) -> rusqlite::Result<Vec<Feature>> {
         let mut features = self.tools.store.features()?;
         features.retain(|feature| feature.state == FeatureState::Active);
@@ -322,7 +350,7 @@ impl WorkService {
             &self.tools.store.features()?,
             self.tools.clock.now(),
         );
-        startable.retain(|task| !queues.is_paused(&task.project));
+        startable.retain(|task| !queues.is_paused(&task.project) && !self.is_awaited(&task.project));
 
         Ok(startable)
     }
@@ -339,6 +367,7 @@ impl WorkService {
         }
         let one_by_one: Vec<String> = self
             .tools
+            .projects()
             .repositories
             .values()
             .filter(|repository| repository.worktrees == WorktreeMode::Off)

@@ -13,6 +13,7 @@ pub fn list_projects(work: &WorkService, tasks: &[WorkTask]) -> rusqlite::Result
     let total: f64 = costs.values().sum();
 
     Ok(tools
+        .projects()
         .repositories
         .keys()
         .map(|name| {

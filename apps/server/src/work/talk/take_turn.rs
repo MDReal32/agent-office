@@ -33,12 +33,11 @@ pub async fn take_turn(tools: &WorkTools, turn: &Turn) -> Result<(), String> {
 
 async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> {
     let repository = tools
-        .repositories
-        .get(&turn.feature.project)
+        .repository_of(&turn.feature.project)
         .ok_or("the feature's project is gone")?;
     let agent = choose_step_agent(tools, &turn.feature.project, turn.speaker, None);
     let desk = agent.desk.clone();
-    let place = find_reading_place(tools, repository, turn)
+    let place = find_reading_place(tools, &repository, turn)
         .await
         .map_err(|error| error.to_string())?;
     let is_tester = turn.speaker == Speaker::Tester;
@@ -46,11 +45,11 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
         allowed: if is_tester { &[] } else { &REPLY_TOOLS },
         instructions: build_reply_instructions(turn.speaker, agent.instructions.as_deref()),
         schema: Reply::schema(turn.speaker),
-        prompt: build_reply_prompt(tools, repository, turn, &place).map_err(|error| error.to_string())?,
+        prompt: build_reply_prompt(tools, &repository, turn, &place).map_err(|error| error.to_string())?,
         folder: place.folder,
         agent,
     };
-    let answer = draw_talk(tools, turn, &desk, ask_reader(tools, repository, task)).await?;
+    let answer = draw_talk(tools, turn, &desk, ask_reader(tools, &repository, task)).await?;
 
     serde_json::from_value(answer).map_err(|error| error.to_string())
 }
@@ -58,14 +57,13 @@ async fn ask_colleague(tools: &WorkTools, turn: &Turn) -> Result<Reply, String> 
 /// Agreeing that something is missing changes nothing by itself: those who talk may only read.
 async fn hand_out(tools: &WorkTools, turn: &Turn, gaps: Vec<Gap>) -> Result<(), String> {
     let Some(repository) = tools
-        .repositories
-        .get(&turn.feature.project)
+        .repository_of(&turn.feature.project)
         .filter(|_| turn.speaker == Speaker::Coordinator && !gaps.is_empty())
     else {
         return Ok(());
     };
 
-    add_gap_tasks(tools, repository, turn.feature.id, gaps)
+    add_gap_tasks(tools, &repository, turn.feature.id, gaps)
         .await
         .map_err(|error| format!("what is missing couldn't be handed to a builder: {error:?}"))
 }

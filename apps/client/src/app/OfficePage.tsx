@@ -6,6 +6,8 @@ import { useOfficeConnection } from "../connection/use-office-connection";
 import { BriefDock } from "../panels/brief/BriefDock";
 import { ChatPanel } from "../panels/ChatPanel";
 import { CornerButtons } from "../panels/CornerButtons";
+import { ConnectionDialog } from "../panels/connection/ConnectionDialog";
+import { useRepositoryConnection } from "../panels/connection/use-repository-connection";
 import { DeskPanel } from "../panels/DeskPanel";
 import { DeskPicker } from "../panels/DeskPicker";
 import {
@@ -58,6 +60,7 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
   }, [newestProposalId, openDock]);
   const selectedDesk = selectedId ? office?.desks.get(selectedId) : undefined;
   const limits = usePlanLimits(keeper);
+  const { connection, error, accept, turnDown } = useRepositoryConnection(keeper, office?.connectionChange ?? null);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
   const select = useCallback(
@@ -126,6 +129,15 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
           </ChatImageLoaderContext>
         )}
       </div>
+      {connection && (
+        <ConnectionDialog
+          key={connection.id}
+          connection={connection}
+          error={error}
+          onAccept={accept}
+          onTurnDown={turnDown}
+        />
+      )}
     </div>
   );
 };

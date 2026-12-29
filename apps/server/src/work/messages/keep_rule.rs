@@ -10,11 +10,11 @@ pub async fn keep_rule(tools: &WorkTools, project: Option<&str>, text: &str) -> 
     let Some((project, is_guess)) = choose_project(tools, project, text)? else {
         return Ok(HELP.to_owned());
     };
-    let Some(repository) = tools.repositories.get(&project) else {
+    let Some(repository) = tools.repository_of(&project) else {
         return Ok(HELP.to_owned());
     };
     repository.refresh().await?;
-    change_brain(repository, "docs: keep a rule of the owner's", |brain| {
+    change_brain(&repository, "docs: keep a rule of the owner's", |brain| {
         brain.add_owner_rule(text);
     })
     .await?;

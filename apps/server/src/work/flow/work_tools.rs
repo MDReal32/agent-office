@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use indexmap::IndexMap;
 use tokio::sync::Notify;
 
 use crate::claude::claude_starter::ClaudeStarter;
@@ -17,6 +16,8 @@ use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_presence::OwnerPresence;
 use crate::work::platform::task_platform_service::TaskPlatformService;
 use crate::work::ports::port_book::PortBook;
+use crate::work::projects::known_projects::KnownProjects;
+use crate::work::projects::live_projects::LiveProjects;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::secrets::secret_reader_service::SecretReaderService;
 use crate::work::steps::step_driver_service::StepDriverService;
@@ -34,9 +35,9 @@ use crate::workspace::work_config::WorkConfig;
 /// What every step of the office's own work needs.
 #[derive(Debug)]
 pub struct WorkTools {
+    /// The office's own settings. Which projects it has is in `projects`.
     pub config: WorkConfig,
-    /// Whether every repository of the home could be read, so a project that isn't in the config is gone.
-    pub knows_all_projects: bool,
+    pub projects: LiveProjects,
     pub company: Arc<CompanyFacts>,
     /// What the office is called where it leaves its mark.
     pub office_name: String,
@@ -52,9 +53,6 @@ pub struct WorkTools {
     pub ideas: IdeaService,
     pub usage: Arc<UsageWatchService>,
     pub clock: Clock,
-    pub repositories: IndexMap<String, Arc<ProjectRepository>>,
-    /// The office of the repository each project belongs to, in an office home.
-    pub offices: IndexMap<String, Arc<RepositoryOffice>>,
     pub driver: StepDriverService,
     pub claude: ClaudeStarter,
     pub agent_files: Arc<AgentFilesService>,
@@ -70,12 +68,26 @@ pub struct WorkTools {
     pub noted: Notify,
     /// Wakes whoever writes to the owner in Discord when the chat has something new.
     pub outgoing: Notify,
-    /// What no agent's command may read.
-    pub hidden: Vec<PathBuf>,
+    /// Tells whoever keeps the Discord server that the projects changed.
+    pub server_outdated: Notify,
     pub ports: PortBook,
 }
 
 impl WorkTools {
+    /// The projects as they are now.
+    pub fn projects(&self) -> Arc<KnownProjects> {
+        self.projects.current()
+    }
+
+    pub fn repository_of(&self, project: &str) -> Option<Arc<ProjectRepository>> {
+        self.projects().repositories.get(project).cloned()
+    }
+
+    /// The office of the repository a project belongs to, in an office home.
+    pub fn office_of(&self, project: &str) -> Option<Arc<RepositoryOffice>> {
+        self.projects().offices.get(project).cloned()
+    }
+
     /// Changes a task whose step is under way, unless the owner cancelled it meanwhile, and answers
     /// whether it still was.
     pub fn change_running(&self, task_id: i64, change: impl FnOnce(&mut WorkTask)) -> rusqlite::Result<bool> {

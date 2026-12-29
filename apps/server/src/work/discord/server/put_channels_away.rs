@@ -17,7 +17,8 @@ pub async fn put_channels_away(
     channels: &Value,
     places: &mut ServerPlaces,
 ) -> Result<(), SendError> {
-    let is_known = |project: &String| tools.config.projects.contains_key(project);
+    let known = tools.projects();
+    let is_known = |project: &String| known.configs.contains_key(project);
     let back: Vec<String> = places
         .put_away
         .iter()
@@ -29,7 +30,7 @@ pub async fn put_channels_away(
         places.put_away.retain(|other| *other != project);
         tools.store.set_value(SERVER_PLACES, places)?;
     }
-    if !tools.knows_all_projects {
+    if !known.are_all {
         return Ok(());
     }
 

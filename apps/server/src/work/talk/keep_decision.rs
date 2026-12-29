@@ -10,9 +10,9 @@ pub async fn keep_decision(
     feature_id: i64,
     decision: &Decision,
 ) -> Result<(), StepError> {
-    if let Some(repository) = tools.repositories.get(project) {
+    if let Some(repository) = tools.repository_of(project) {
         let today = tools.today();
-        change_brain(repository, "docs: note what a discussion came to", |brain| {
+        change_brain(&repository, "docs: note what a discussion came to", |brain| {
             brain.add_decision(&today, decision);
         })
         .await?;

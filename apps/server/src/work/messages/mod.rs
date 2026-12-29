@@ -19,6 +19,7 @@ pub mod describe_wait;
 pub mod find_mentioned_project;
 pub mod give_up_after_some_tries;
 pub mod group_by_place;
+pub mod is_connect_command;
 pub mod keep_rule;
 pub mod may_ask_a_model;
 pub mod name_message;

@@ -1092,7 +1092,7 @@ async fn leaves_the_roles_alone_while_a_repository_cant_be_read() {
     let home = office.root().canonicalize().unwrap().join("home");
     std::fs::write(home.join("repos/blog").join(OFFICE_CONFIG_FILE), "work: [").unwrap();
     office.restart().await;
-    assert!(!office.state.work.tools.knows_all_projects);
+    assert!(!office.state.work.tools.projects().are_all);
     let asked = discord.requests().len();
 
     let report = clean(&office, &discord).await.unwrap();

@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 use super::build_agent_role::build_agent_role;
+use super::lead_seat::LeadSeat;
 use super::run_session_on_demand::run_session_on_demand;
 use super::session_host::SessionHost;
 use super::session_lead::SessionLead;
@@ -48,5 +49,8 @@ pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, promp
         servers: vec![Arc::new(tools.office_tools_for(&agent_id))],
     };
 
-    run_session_on_demand(tools, role, host, stage, prompts).await;
+    let seat = LeadSeat::new(tools.workspace_root.clone(), role);
+    let (_seat_giver, seats) = watch::channel(Arc::new(seat));
+
+    run_session_on_demand(tools, seats, host, stage, prompts).await;
 }

@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 use super::coordinator_turns::CoordinatorTurns;
+use super::lead_seat::LeadSeat;
 use super::run_session_on_demand::run_session_on_demand;
 use super::session_host::SessionHost;
 use super::session_lead::SessionLead;
-use super::session_role::SessionRole;
 use super::session_stage::SessionStage;
 use super::session_tools::SessionTools;
 use super::task_registry::TaskRegistry;
@@ -19,7 +19,7 @@ use crate::mcp::mcp_server::McpServer;
 /// of those: they are for the home's own agents.
 pub async fn run_pm_session(
     tools: SessionTools,
-    role: SessionRole,
+    seats: watch::Receiver<Arc<LeadSeat>>,
     lead: SessionLead,
     own_tools: Vec<Arc<dyn McpServer>>,
     turns: Arc<CoordinatorTurns>,
@@ -43,5 +43,5 @@ pub async fn run_pm_session(
         turns: Some(turns),
     };
 
-    run_session_on_demand(tools, role, SessionHost { approval, servers }, stage, prompts).await;
+    run_session_on_demand(tools, seats, SessionHost { approval, servers }, stage, prompts).await;
 }

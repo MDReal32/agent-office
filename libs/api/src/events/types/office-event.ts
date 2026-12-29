@@ -3,6 +3,7 @@ import type { BriefChangedEvent } from "./brief-changed-event";
 import type { ChatDeltaEvent } from "./chat-delta-event";
 import type { ChatMessageEvent } from "./chat-message-event";
 import type { ChatRestoredEvent } from "./chat-restored-event";
+import type { ConnectionChangedEvent } from "./connection-changed-event";
 import type { FloorPlanChangedEvent } from "./floor-plan-changed-event";
 import type { OccupantArrivedEvent } from "./occupant-arrived-event";
 import type { OccupantLeftEvent } from "./occupant-left-event";
@@ -26,6 +27,7 @@ export type OfficeEvent =
   | FloorPlanChangedEvent
   | AgentProposedEvent
   | BriefChangedEvent
+  | ConnectionChangedEvent
   | ChatMessageEvent
   | ChatRestoredEvent
   | ChatDeltaEvent
