@@ -23,13 +23,14 @@ import type { OfficeDock } from "./types/office-dock";
 
 interface OfficePageProps {
   keeper: OfficeSessionKeeper;
+  onOpenSettings: () => void;
 }
 
 /**
  * The office with its panels. A picked desk's panel and an open dock take turns, since on a small
  * screen only one of them fits above the chat; a closed dock keeps what was typed in it.
  */
-export const OfficePage = ({ keeper }: OfficePageProps) => {
+export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openDock, setOpenDock] = useState<OfficeDock | null>(null);
@@ -71,7 +72,7 @@ export const OfficePage = ({ keeper }: OfficePageProps) => {
       </main>
       <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col items-start gap-3">
         <div className="relative max-w-full">
-          <StatusBar status={status} office={office} limits={limits} onLeave={leave} />
+          <StatusBar status={status} office={office} limits={limits} onOpenSettings={onOpenSettings} onLeave={leave} />
           {office && <DeskPicker office={office} selectedId={selectedId} onSelect={select} />}
         </div>
         <div className="flex max-h-[calc(100cqh-2rem)] min-h-0 flex-col items-end gap-3 self-end beside:absolute beside:top-0 beside:right-0">

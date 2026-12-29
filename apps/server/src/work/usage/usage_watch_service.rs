@@ -4,27 +4,36 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde_json::Value;
 
 use super::allowance::Allowance;
+use super::chosen_stop::ChosenStop;
+use super::chosen_stops::ChosenStops;
 use super::constants::{
-    FAILED_READING_PAUSE, PAUSED_RECHECK_AGE, READING_MAX_AGE, READING_REFRESH_AGE, UNKNOWN_LIMIT_PAUSE,
+    CHOSEN_STOPS, FAILED_READING_PAUSE, PAUSED_RECHECK_AGE, READING_MAX_AGE, READING_REFRESH_AGE, UNKNOWN_LIMIT_PAUSE,
 };
 use super::decide_allowance::decide_allowance;
 use super::find_resume_time::find_resume_time;
+use super::limit_window::LimitWindow;
 use super::note_plan_limits::note_plan_limits;
 use super::note_rate_limit_event::note_rate_limit_event;
+use super::stop_choice::StopChoice;
 use super::usage_state::UsageState;
+use super::window_thresholds::WindowThresholds;
 use crate::claude::claude_starter::ClaudeStarter;
 use crate::limits::ask_for_one_word::ask_for_one_word;
 use crate::limits::constants::LIMITS_TIMEOUT;
 use crate::limits::limits_service::LimitsService;
 use crate::settings::environment::Environment;
 use crate::work::clock::Clock;
+use crate::work::store::work_store_service::WorkStoreService;
 use crate::workspace::usage_thresholds::UsageThresholds;
 
 /// Watches the plan's usage for the work the office does by itself: from what every session says as
 /// it works, and by asking when that is too old.
 #[derive(Debug)]
 pub struct UsageWatchService {
+    /// What counts for a window the owner chose no stop for.
     pub thresholds: UsageThresholds,
+    pub store: WorkStoreService,
+    pub chosen: Mutex<ChosenStops>,
     pub clock: Clock,
     pub limits: Arc<LimitsService>,
     pub claude: ClaudeStarter,
@@ -47,11 +56,41 @@ impl UsageWatchService {
     }
 
     pub fn allowance(&self) -> Allowance {
-        decide_allowance(&self.lock(), self.clock.now(), self.thresholds)
+        decide_allowance(&self.lock(), self.clock.now(), self.window_thresholds())
     }
 
     pub fn resume_time(&self) -> Option<i64> {
-        find_resume_time(&self.lock(), self.clock.now(), self.thresholds)
+        find_resume_time(&self.lock(), self.clock.now(), self.window_thresholds())
+    }
+
+    pub fn window_thresholds(&self) -> WindowThresholds {
+        WindowThresholds::at(self.clock.now(), self.thresholds, &self.chosen_stops())
+    }
+
+    /// The stops the owner chose that still hold.
+    pub fn chosen_stops(&self) -> ChosenStops {
+        let now = self.clock.now();
+        let chosen = *self.chosen.lock().unwrap_or_else(PoisonError::into_inner);
+
+        ChosenStops {
+            five_hour: chosen.five_hour.filter(|stop| stop.holds(now)),
+            weekly: chosen.weekly.filter(|stop| stop.holds(now)),
+        }
+    }
+
+    /// Has the office stop where the owner says in `window`, or where it usually does without a choice.
+    pub fn choose_stop(&self, window: LimitWindow, choice: Option<StopChoice>) -> rusqlite::Result<()> {
+        let stop = choice.map(|choice| ChosenStop {
+            stop_at: choice.stop_at,
+            until: choice.hold.ends_at(self.clock.now()),
+        });
+        let mut chosen = self.chosen.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut changed = *chosen;
+        changed.set(window, stop);
+        self.store.set_value(CHOSEN_STOPS, &changed)?;
+        *chosen = changed;
+
+        Ok(())
     }
 
     pub fn usage(&self) -> UsageState {

@@ -375,3 +375,11 @@ The owner's specification for a self-running office and their later messages on 
 ## 2026-12-29: A model out of credits doesn't stop the office
 
 **A refusal for missing usage credits counts for its model alone.** Some models are paid for with credits beside the plan. Claude Code reports that one of them is refused until the credits start anew, which can be weeks away, in the same event as a plan's limit. The office took it for the plan's and stopped everything, although the step had already gone on with its backup model. The plan's own windows, or a refusal of the backup model too, still pause the office.
+
+## 2026-12-29: The owner sets how much of the plan the office may use
+
+**Settings have a page of their own.** It opens over the whole screen at `/settings`, from the status bar, and the office closes meanwhile. A panel beside the office lost at the owner's word: settings will grow, and a phone has no room for both.
+
+**Each of the plan's windows has its own stop, for a while or for good.** The owner wanted 90 % “for a week or for a month in both 5h and 1w separately”. A chosen stop holds for a day, a week, 30 days or until it is changed, and then the one from `office.yml` counts again without anybody thinking of it. The smaller team before the stop and the pause after it keep their distance, so there is one number to choose. Changing `office.yml` instead lost: it needs a restart, and a stop meant for a week would stay.
+
+**A chosen stop ends at 95 %, and the pause after it at 98 %.** Agents need room to save their work, and an account may be set to pay for what goes beyond the plan. Only the superadmin chooses, since it is their plan; everyone signed in sees it.
