@@ -22,6 +22,7 @@ export const ConversationTabs = ({ office, conversations, conversationId, onOpen
       <ConversationTab
         key={actorId}
         author={formatChatAuthor(actorId, findChatAuthor(office, actorId))}
+        working={office.desks.get(actorId)?.status === "working"}
         open={id === conversationId}
         onOpen={() => onOpen(id)}
       />

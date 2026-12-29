@@ -2,7 +2,7 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
 
-use super::constants::SESSION_IDLE_LIMIT;
+use super::constants::{SESSION_IDLE_LIMIT, TURN_ASSIGNMENT};
 use super::describe_turn_end::describe_turn_end;
 use super::mappers::mapping_context::MappingContext;
 use super::mappers::to_office_events::to_office_events;
@@ -13,6 +13,7 @@ use crate::claude::backup_model::BackupModel;
 use crate::claude::claude_error::ClaudeError;
 use crate::claude::messages::claude_message::ClaudeMessage;
 use crate::claude::session_connection::SessionConnection;
+use crate::events::office_event::OfficeEvent;
 
 /// Hands the session its first prompt and each later one, and draws everything it reports, passing on
 /// each session id it gives so the caller can resume it. A turn its model's limit ends goes on with
@@ -38,6 +39,7 @@ pub async fn drive_session(
     activity.note_prompt();
     session.send_prompt(first_prompt)?;
     let mut last_heard = Instant::now();
+    let mut is_turn_drawn = false;
     loop {
         tokio::select! {
             prompt = prompts.recv() => {
@@ -55,6 +57,14 @@ pub async fn drive_session(
                 activity.note_message(&received.message);
                 if let Some(turns) = stage.turns.as_ref().filter(|_| activity.is_in_turn()) {
                     turns.note_going_on();
+                    if !is_turn_drawn {
+                        is_turn_drawn = true;
+                        stage.events.publish(OfficeEvent::WorkStarted {
+                            actor_id: stage.lead.actor_id.clone(),
+                            task_id: format!("turn-{}", stage.lead.actor_id),
+                            assignment: TURN_ASSIGNMENT.to_owned(),
+                        });
+                    }
                 }
                 if let Some(session_id) = &received.session_id {
                     on_session_id(session_id);
@@ -72,6 +82,7 @@ pub async fn drive_session(
                 }
                 if let (Some(turns), ClaudeMessage::Result(result)) = (&stage.turns, &received.message) {
                     turns.end(describe_turn_end(result));
+                    is_turn_drawn = false;
                 }
             }
             () = tokio::time::sleep_until(last_heard + SESSION_IDLE_LIMIT), if activity.is_idle() => {

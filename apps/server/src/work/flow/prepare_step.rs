@@ -13,6 +13,7 @@ use super::work_tools::WorkTools;
 use super::write_yarn_settings::write_yarn_settings;
 use crate::brief::read_company_brief::read_company_brief;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
+use crate::events::constants::OFFICE_WORK_PREFIX;
 use crate::work::handoffs::describe_history::describe_history;
 use crate::work::handoffs::handoff_writer::HandoffWriter;
 use crate::work::handoffs::read_history::read_history;
@@ -130,7 +131,7 @@ pub fn prepare_step(
         )),
         prompt,
         actor_id: agent.desk,
-        work_id: format!("work-{}-{}", task.id, tools.clock.now()),
+        work_id: format!("{OFFICE_WORK_PREFIX}{}-{}", task.id, tools.clock.now()),
         assignment: format!("{}: {}", repository.name, task.title),
     })
 }

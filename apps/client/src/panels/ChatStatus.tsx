@@ -9,13 +9,14 @@ interface ChatStatusProps {
 }
 
 /**
- * What the conversation's other side is doing now: the coordinator working or its session stopped, or the assistant
- * at work in a Claude Code session.
+ * What the conversation's other side is doing now: the coordinator working or its session stopped, or another
+ * agent at work.
  */
 export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
+  const desk = office.desks.get(conversationId ?? office.coordinator);
+  const isWorking = desk?.status === "working";
   if (conversationId !== null) {
-    const desk = office.desks.get(conversationId);
-    return desk?.status === "working" ? <WorkingNote>{formatPersonName(desk.occupant)} is working…</WorkingNote> : null;
+    return desk && isWorking ? <WorkingNote>{formatPersonName(desk.occupant)} is working…</WorkingNote> : null;
   }
 
   const coordinator = findCoordinatorName(office);
@@ -23,5 +24,5 @@ export const ChatStatus = ({ office, conversationId }: ChatStatusProps) => {
     return <p className="text-xs text-red-400">{coordinator}'s session stopped. Your next message starts it again.</p>;
   }
 
-  return office.turnInProgress ? <WorkingNote>{coordinator} is working…</WorkingNote> : null;
+  return office.turnInProgress || isWorking ? <WorkingNote>{coordinator} is working…</WorkingNote> : null;
 };

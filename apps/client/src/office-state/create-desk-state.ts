@@ -15,5 +15,7 @@ export const createDeskState = (occupant: Occupant, present = occupant.kind === 
   progress: null,
   summary: null,
   usage: null,
-  refusedTool: null
+  refusedTool: null,
+  officeWork: new Map(),
+  isAtSomethingElse: false
 });
