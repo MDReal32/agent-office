@@ -84,6 +84,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
     Ok(WorkService::new(Arc::new(WorkTools {
         knows_all_projects: sources.knows_all_projects,
         company: sources.company,
+        office_name: sources.office_name,
         chat: OwnerChat::new(
             sources.events.clone(),
             sources.images,

@@ -10,6 +10,32 @@ pub const FORUM_CHANNEL: u64 = 15;
 pub const GENERAL_CHANNEL: &str = "general";
 pub const GENERAL_TOPIC: &str = "You and the coordinator, about the office itself or several projects.";
 
+/// A project channel's topic is these around the project's name.
+pub const PROJECT_TOPIC_START: &str = "You and the coordinator, only about ";
+pub const PROJECT_TOPIC_END: &str = ". Each task has a message, and the agents talk in its thread.";
+
+/// The office's own id, made once, which its mark in a server carries.
+pub const OFFICE_ID: &str = "office-id";
+pub const OFFICE_ID_BYTES: usize = 6;
+
+/// The line at the end of the `general` channel's topic that says which office uses the server, around
+/// the office's name and id.
+pub const MARK_START: &str = "Used by the office “";
+pub const MARK_MIDDLE: &str = "” (";
+pub const MARK_END: &str = ").";
+
+/// How long an office's name may be in its mark, as long as Discord lets a server's name be.
+pub const MARK_NAME_LIMIT: usize = 100;
+
+/// How many characters Discord lets a text channel's topic have.
+pub const TOPIC_LIMIT: usize = 1024;
+
+/// What the office calls one that used the server before offices left marks.
+pub const EARLIER_OFFICE: &str = "earlier office";
+
+/// When the owner was asked about a server another office uses, by the server's id and that office's.
+pub const SERVER_QUESTION: &str = "discord-server-question:";
+
 /// The category for the channels of projects the office no longer has.
 pub const ARCHIVE_CATEGORY: &str = "archive";
 

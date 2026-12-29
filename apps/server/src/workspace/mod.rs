@@ -21,6 +21,7 @@ pub mod is_workspace_path;
 pub mod load_office_config;
 pub mod mobile_config;
 pub mod multirepo_config;
+pub mod name_office;
 pub mod office_config;
 pub mod office_info;
 pub mod office_layout;

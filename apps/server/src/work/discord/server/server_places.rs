@@ -23,6 +23,15 @@ pub struct ServerPlaces {
 }
 
 impl ServerPlaces {
+    /// Whether the office has made or found nothing in this server yet.
+    pub fn is_empty(&self) -> bool {
+        *self
+            == Self {
+                server_id: self.server_id.clone(),
+                ..Self::default()
+            }
+    }
+
     pub fn channel_of_project(&self, project: &str) -> Option<&str> {
         if self.put_away.iter().any(|gone| gone == project) {
             return None;

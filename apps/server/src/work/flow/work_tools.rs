@@ -37,6 +37,8 @@ pub struct WorkTools {
     /// Whether every repository of the home could be read, so a project that isn't in the config is gone.
     pub knows_all_projects: bool,
     pub company: Arc<CompanyFacts>,
+    /// What the office is called where it leaves its mark.
+    pub office_name: String,
     pub coordinator: String,
     pub floor_plan: Arc<FloorPlanService>,
     pub workspace_root: Arc<PathBuf>,
