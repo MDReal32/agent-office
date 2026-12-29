@@ -124,7 +124,7 @@ fn edit(text: &str) -> BriefEdit {
 }
 
 #[tokio::test]
-async fn studies_only_the_picked_repository_and_saves_its_brief_there_unseen_by_git() {
+async fn studies_only_the_picked_repository_and_saves_its_brief_there_for_git_to_see() {
     let home = Home::start().await;
     home.office.claude.set_next_answers(answers_about("We write a blog."));
 
@@ -145,7 +145,7 @@ async fn studies_only_the_picked_repository_and_saves_its_brief_there_unseen_by_
         assert_eq!(session.cwd, blog, "a study reads no other repository");
     }
     let seen = git(&blog, &["status", "--porcelain", "--untracked-files=all"]);
-    assert!(!seen.contains("company-brief"), "{seen}");
+    assert!(seen.contains("?? .claude/office/company-brief.md"), "{seen}");
 }
 
 #[tokio::test]

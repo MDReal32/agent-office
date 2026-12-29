@@ -24,7 +24,6 @@ pub fn list_brief_places(
             name: company.company.clone(),
             root: workspace_root.to_path_buf(),
             company: company.clone(),
-            is_kept_out_of_git: false,
         }]);
     }
 
@@ -41,7 +40,6 @@ pub fn list_brief_places(
                 name: office.name.clone(),
                 root: office.root.clone(),
                 company: Arc::new(read_company_facts(&own, &office.root, time_zone)?),
-                is_kept_out_of_git: true,
             })
         })
         .collect()

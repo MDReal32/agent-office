@@ -354,6 +354,6 @@ The owner's specification for a self-running office and their later messages on 
 
 **A home's brief moved into its repositories.** One text for all of them told a second product's planner about the first one's customers, prices and plans. A repository without a brief is planned with none, because nothing misleads less than another product's. The three sessions of a study read that one repository and its history.
 
-**The office keeps a home's briefs out of git.** A brief names plans, risks and legal doubts, and a home's repository may be public. The office puts the file into `.git/info/exclude`, which stays on the machine and changes nothing in the repository. The owner can still commit it on purpose. A single repository's office does as before, because its team shares the brief through git.
+**Git sees a brief, in a home as in a single repository.** It belongs to its repository, and a team or another computer gets it only through git. The office first hid a home's briefs in `.git/info/exclude`, because a repository may be public; the owner decided against that on 2026-12-29. The office doesn't commit a brief by itself: that stays the owner's step.
 
 **Studies queue up, one at a time.** Several at once would use up the plan for the agents' work. Studying many waits while the usage is over the limit for new work, as tasks do. A single study starts at once, since a person just asked for it and is waiting.

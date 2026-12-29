@@ -16,7 +16,6 @@ use super::exceptions::brief_question_gone::brief_question_gone;
 use super::exceptions::brief_repository_not_found::brief_repository_not_found;
 use super::exceptions::brief_study_under_way::brief_study_under_way;
 use super::format_company_brief::format_company_brief;
-use super::keep_out_of_git::keep_out_of_git;
 use super::next_study::NextStudy;
 use super::read_company_brief::read_company_brief;
 use super::study_queue::StudyQueue;
@@ -287,9 +286,6 @@ fn save_answers(place: &BriefPlace, answers: BriefAnswers) -> Result<(), HttpExc
 
 fn write(place: &BriefPlace, brief: &CompanyBrief) -> Result<(), HttpException> {
     let markdown = format_company_brief(brief).map_err(internal_server_error)?;
-    if place.is_kept_out_of_git {
-        keep_out_of_git(&place.root, COMPANY_BRIEF_FILE).map_err(internal_server_error)?;
-    }
 
     write_with_folder(&place.root.join(COMPANY_BRIEF_FILE), &markdown).map_err(internal_server_error)
 }

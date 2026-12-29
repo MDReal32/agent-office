@@ -27,7 +27,6 @@ pub mod drafted_question;
 pub mod exceptions;
 pub mod fill_company_config;
 pub mod format_company_brief;
-pub mod keep_out_of_git;
 pub mod list_brief_places;
 pub mod next_study;
 pub mod parse_company_brief;

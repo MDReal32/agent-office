@@ -9,7 +9,4 @@ pub struct BriefPlace {
     pub name: String,
     pub root: PathBuf,
     pub company: Arc<CompanyFacts>,
-    /// Whether git must not see the brief. A home's repositories may be public, and their owner hasn't
-    /// said that the company's plans and risks may be too.
-    pub is_kept_out_of_git: bool,
 }
