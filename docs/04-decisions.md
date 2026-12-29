@@ -196,6 +196,8 @@ The owner's specification for a self-running office and their later messages on 
 
 **The owner is told of an outage by the office itself.** It looks at a page the project names. That works only while the office runs, so it is a help and no replacement for a monitor elsewhere.
 
+**The coordinator decides instead of asking back.** “Happy to, but I need your OK” bored the owner, who then had to ask twice (2026-12-29). So a reply opens with what happens, and where a wish could go two ways the coordinator takes the one that can be undone, such as archiving instead of deleting, and says which. What only the owner may do stays theirs.
+
 ## 2026-12-26: Discord is the office's second screen
 
 **Discord only, without a layer for other messengers.** The owner dropped Telegram, and an interface with one implementation would only be in the way.
