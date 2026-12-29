@@ -3,8 +3,8 @@ use serde_json::{Value, json};
 use super::channel_wish::ChannelWish;
 use super::clean_report::CleanReport;
 use super::constants::{ARCHIVE_CATEGORY, CATEGORY, HISTORY_LISTS, SERVER_PLACES};
+use super::delete_stray_roles::delete_stray_roles;
 use super::find_kept_channels::find_kept_channels;
-use super::forget_left_roles::forget_left_roles;
 use super::may_be_empty::may_be_empty;
 use super::prepare_channel::prepare_channel;
 use super::read_places::read_places;
@@ -16,10 +16,11 @@ use crate::work::flow::work_tools::WorkTools;
 
 /// Takes out of the owner's server what the office doesn't use. A channel that never had a message or a
 /// post is deleted, and any other one moves into the archive with its messages and its own permissions.
-/// Then each category left empty is deleted, the archive too, and so are the roles of colleagues who
-/// left. Threads, messages and what the office uses stay as they are. What Discord refuses goes into the
-/// report, and the rest goes on. When Discord can't be reached or slows the bot down, the error comes
-/// back, and the next try ends the same, since what moved sits in the archive by then.
+/// Then each category left empty is deleted, the archive too, and so are the bare roles named for
+/// colleagues that the office has no record of. Threads, messages and what the office uses stay as they
+/// are. What Discord refuses goes into the report, and the rest goes on. When Discord can't be reached
+/// or slows the bot down, the error comes back, and the next try ends the same, since what moved sits in
+/// the archive by then.
 pub async fn clean_server(
     tools: &WorkTools,
     client: &DiscordClient,
@@ -62,7 +63,7 @@ pub async fn clean_server(
         }
     }
     delete_empty_archive(tools, client, &channels, &cleaned, &mut places, &mut report).await?;
-    forget_left_roles(tools, client, &mut places, &mut report).await?;
+    delete_stray_roles(tools, client, &places, &mut report).await?;
 
     Ok(report)
 }

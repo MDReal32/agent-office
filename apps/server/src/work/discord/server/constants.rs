@@ -49,6 +49,10 @@ pub const COMMUNITY_CHANNELS: [&str; 3] = [
 /// The rights of a role that has none.
 pub const NO_PERMISSIONS: &str = "0";
 
+/// What the roles of the coordinator, the builder, the reviewer and the tester are called, alone or
+/// after the colleague's own name.
+pub const ROLE_TITLES: [&str; 4] = ["Coordinator", "Builder", "Reviewer", "QA"];
+
 pub const GENERAL_CHANNEL: &str = "general";
 pub const GENERAL_TOPIC: &str = "You and the coordinator, about the office itself or several projects.";
 

@@ -33,8 +33,10 @@ use support::fake_server::{PRIVATE_THREAD, SERVER, SERVER_NAME};
 use support::play_good_agent::play_good_agent;
 use support::scripted_turn::ScriptedTurn;
 use support::until::until;
-use support::work_office::WorkOffice;
+use support::work_office::{SHOP, WorkOffice};
 
+/// What makes the test workspace's Nigar the shop's builder.
+const NIGAR_BUILDS: &str = "  agents: {builder: ba-assistant}\n";
 const OTHER_MARK: &str = "Used by the office “Blog office” (other-id).";
 const THIRD_MARK: &str = "Used by the office “Photo office” (third-id).";
 const INVITATION: &str = "https://discord.com/oauth2/authorize?client_id=101&scope=bot&permissions=";
@@ -174,6 +176,19 @@ fn refusal(name: &str) -> CleanRefusal {
         name: name.to_owned(),
         reason: "Discord answered 403 Forbidden: Missing Permissions".to_owned(),
     }
+}
+
+/// A role shaped like one the office makes for a colleague.
+fn stray_role(id: &str, name: &str) -> Value {
+    json!({
+        "id": id,
+        "name": name,
+        "permissions": "0",
+        "mentionable": true,
+        "managed": false,
+        "color": 0,
+        "hoist": false
+    })
 }
 
 fn texts(names: &[&str]) -> Vec<String> {
@@ -979,27 +994,45 @@ async fn deletes_an_archive_left_without_channels_and_forgets_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn deletes_only_the_bare_roles_of_colleagues_who_left_and_forgets_them() {
-    let office = office();
+async fn deletes_the_bare_roles_named_for_colleagues_it_has_no_record_of() {
+    let mut office = WorkOffice::start_with(
+        &SHOP.replace("work:\n", &format!("work:\n{NIGAR_BUILDS}")),
+        Arc::new(|turn| play_good_agent(turn).boxed()),
+    );
     let discord = FakeDiscord::start().await;
     prepare(&office, &discord).await.unwrap();
-    discord.server().roles.extend([
-        json!({ "id": "30", "name": "Sam (Designer)", "permissions": "0", "managed": false }),
-        json!({ "id": "31", "name": "Kim (Writer)", "permissions": "8" }),
-        json!({ "id": "32", "name": "Moderators", "permissions": "0" }),
-        json!({ "id": "33", "name": "A helper", "permissions": "0", "managed": true }),
-    ]);
-    let left = [
-        ("designer", "30"),
-        ("writer", "31"),
-        ("helper", "33"),
-        ("translator", "34"),
-    ];
-    change_places(&office, |places| {
-        for (speaker, role) in left {
-            places.roles.insert(speaker.to_owned(), role.to_owned());
-        }
-    });
+    let nigar = discord.server().roles[1].clone();
+    assert_eq!(nigar["name"], "Nigar (Builder)");
+
+    change_places(&office, |places| places.roles.clear());
+    let config = office.workspace().join(OFFICE_CONFIG_FILE);
+    let without_nigar = std::fs::read_to_string(&config).unwrap().replace(NIGAR_BUILDS, "");
+    std::fs::write(&config, without_nigar).unwrap();
+    office.restart().await;
+    prepare(&office, &discord).await.unwrap();
+    let like_nigar = |id: &str, field: &str, value: Value| {
+        let mut role = nigar.clone();
+        role["id"] = json!(id);
+        role[field] = value;
+
+        role
+    };
+    {
+        let mut server = discord.server();
+        server.roles.extend([
+            like_nigar("40", "color", json!(3_447_003)),
+            like_nigar("41", "hoist", json!(true)),
+            like_nigar("42", "mentionable", json!(false)),
+            like_nigar("43", "permissions", json!("1024")),
+            like_nigar("44", "managed", json!(true)),
+            like_nigar("45", "name", json!("Moderators")),
+            like_nigar("46", "name", json!("Builder")),
+        ]);
+        server.roles[0]["name"] = json!("Kim (Coordinator)");
+    }
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    let mut kept = discord.server().roles.clone();
+    kept.remove(1);
     let asked = discord.requests().len();
 
     let report = clean(&office, &discord).await.unwrap();
@@ -1007,29 +1040,46 @@ async fn deletes_only_the_bare_roles_of_colleagues_who_left_and_forgets_them() {
     assert_eq!(
         report,
         CleanReport {
-            deleted_roles: texts(&["Sam (Designer)"]),
+            deleted_roles: texts(&["Nigar (Builder)"]),
             ..CleanReport::default()
         }
     );
+    let nigar = nigar["id"].as_str().unwrap();
     assert_eq!(
         changes_since(&discord, asked),
-        [format!("DELETE /guilds/{SERVER}/roles/30")]
+        [format!("DELETE /guilds/{SERVER}/roles/{nigar}")]
     );
+    assert_eq!(discord.server().roles, kept);
+    assert_eq!(read_places(&office.state.work.tools.store, SERVER).unwrap(), places);
+    assert_eq!(clean(&office, &discord).await.unwrap(), CleanReport::default());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_of_a_role_discord_refuses_to_delete_and_deletes_it_next_time() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    {
+        let mut server = discord.server();
+        server.roles.push(stray_role("30", "Sam (Builder)"));
+        server.refuses_deletes = true;
+    }
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.refused, [refusal("Sam (Builder)")]);
+    assert!(report.deleted_roles.is_empty(), "{report:?}");
+    assert_eq!(discord.server().roles.len(), 5);
+
+    discord.server().refuses_deletes = false;
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.deleted_roles, ["Sam (Builder)"]);
+    assert!(report.refused.is_empty(), "{report:?}");
     assert_eq!(
         names(&discord.server().roles),
-        [
-            "Coordinator",
-            "Builder",
-            "Reviewer",
-            "QA",
-            "Kim (Writer)",
-            "Moderators",
-            "A helper"
-        ]
+        ["Coordinator", "Builder", "Reviewer", "QA"]
     );
-    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
-    let speakers: Vec<&str> = places.roles.keys().map(String::as_str).collect();
-    assert_eq!(speakers, ["coordinator", "builder", "reviewer", "tester"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1037,11 +1087,8 @@ async fn leaves_the_roles_alone_while_a_repository_cant_be_read() {
     let mut office = WorkOffice::start_home(Arc::new(|turn| play_good_agent(turn).boxed()));
     let discord = FakeDiscord::start().await;
     prepare(&office, &discord).await.unwrap();
-    let role = json!({ "id": "30", "name": "Sam (Designer)", "permissions": "0" });
-    discord.server().roles.push(role);
-    change_places(&office, |places| {
-        places.roles.insert("designer".to_owned(), "30".to_owned());
-    });
+    discord.server().roles.push(stray_role("30", "Sam (Builder)"));
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
     let home = office.root().canonicalize().unwrap().join("home");
     std::fs::write(home.join("repos/blog").join(OFFICE_CONFIG_FILE), "work: [").unwrap();
     office.restart().await;
@@ -1056,7 +1103,6 @@ async fn leaves_the_roles_alone_while_a_repository_cant_be_read() {
         requests[asked..].iter().all(|request| !request.contains("/roles")),
         "{requests:?}"
     );
-    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
-    assert_eq!(places.roles["designer"], "30");
+    assert_eq!(read_places(&office.state.work.tools.store, SERVER).unwrap(), places);
     assert_eq!(discord.server().roles.len(), 5);
 }

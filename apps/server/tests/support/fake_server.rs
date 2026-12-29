@@ -250,12 +250,23 @@ async fn make_channel(State(discord): State<FakeDiscord>, headers: HeaderMap, Js
     })
 }
 
+/// Makes a role with what Discord gives one that the request leaves out.
 async fn make_role(State(discord): State<FakeDiscord>, headers: HeaderMap, Json(mut body): Json<Value>) -> Response {
     answer(&discord, &headers, |server| {
         if server.refuses_roles {
             return StatusCode::BAD_GATEWAY.into_response();
         }
         server.changes += 1;
+        let role = body.as_object_mut().unwrap();
+        let defaults = [
+            ("color", json!(0)),
+            ("hoist", json!(false)),
+            ("mentionable", json!(false)),
+            ("managed", json!(false)),
+        ];
+        for (field, value) in defaults {
+            role.entry(field).or_insert(value);
+        }
         body["id"] = json!(format!("80{}", server.changes));
         server.roles.push(body.clone());
         Json(body).into_response()
