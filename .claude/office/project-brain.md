@@ -126,3 +126,5 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R15: Never leave a server or other program running when a run ends. *(guess)*
 
 ## Lessons from rejections
+
+- R16: When a note for the owner describes a state that can end, also across a restart, take it back with forget_note once that state ends.
