@@ -23,5 +23,9 @@ work:
         # Builds without debug information are half the size
         CARGO_INCREMENTAL: "0"
         CARGO_PROFILE_DEV_DEBUG: "0"
+      # An office in a throwaway folder, with a stand-in for Claude Code
+      app:
+        start: Run `yarn install --immutable && yarn try:office --port {port}`. It prints how to sign in
+        url: http://localhost:{port}
       # There is nowhere to try it but the test on this machine
       release-without-alpha: true
