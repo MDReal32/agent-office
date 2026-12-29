@@ -1,0 +1,12 @@
+{
+  "type": "rate_limit_event",
+  "rate_limit_info": {
+    "status": "rejected",
+    "resetsAt": 1798761600,
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "errorCode": "credits_required",
+    "canUserPurchaseCredits": true,
+    "hasChargeableSavedPaymentMethod": true
+  }
+}

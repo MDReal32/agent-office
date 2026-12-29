@@ -1,13 +1,17 @@
 use serde_json::Value;
 
-use super::constants::{UNKNOWN_LIMIT_PAUSE, WARNED};
+use super::constants::{CREDITS_REQUIRED, UNKNOWN_LIMIT_PAUSE, WARNED};
 use super::usage_state::UsageState;
 use super::window_level::WindowLevel;
 use crate::limits::constants::REJECTED;
 
 /// Takes over what a `rate_limit_event` says. A window it doesn't name stays as it was read before.
-/// The event of a plan without windows only counts once Claude warns or refuses.
+/// The event of a plan without windows only counts once Claude warns or refuses. A model that needs
+/// credits refuses for itself alone: the plan still pays for the others, such as its backup model.
 pub fn note_rate_limit_event(usage: &mut UsageState, info: &Value, now: i64) {
+    if info["errorCode"] == CREDITS_REQUIRED {
+        return;
+    }
     let read = |name: &str| read_window(&info["unifiedWindows"][name], now);
     let (five_hour, weekly) = (read("five_hour"), read("seven_day"));
     if five_hour.is_none() && weekly.is_none() {
@@ -73,6 +77,16 @@ mod tests {
                 ..UsageState::default()
             }
         );
+    }
+
+    #[test]
+    fn lets_the_office_go_on_when_one_model_alone_is_out_of_credits() {
+        let event: Value = serde_json::from_str(include_str!("../../testing/credits_required_event.json")).unwrap();
+        let mut usage = UsageState::default();
+
+        note_rate_limit_event(&mut usage, &event["rate_limit_info"], NOW);
+
+        assert_eq!(usage, UsageState::default());
     }
 
     #[test]

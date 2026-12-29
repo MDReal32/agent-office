@@ -15,3 +15,6 @@ pub const PAUSED_RECHECK_AGE: i64 = 30 * 60;
 
 /// What Claude Code says of a window or a plan that is almost full.
 pub const WARNED: &str = "allowed_warning";
+
+/// How Claude Code marks the refusal of a model that is only paid for with usage credits.
+pub const CREDITS_REQUIRED: &str = "credits_required";
