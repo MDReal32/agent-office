@@ -42,15 +42,15 @@ async fn sets_each_window_apart_and_takes_it_back_to_the_usual() {
     assert!(chosen["weekly"]["until"].is_string());
     assert_eq!(stop(&chosen, "fiveHour"), (json!(80), json!(85), json!(false)));
 
-    let choice = json!({ "stopAt": 60, "hold": "always" });
+    let choice = json!({ "stopAt": 75, "hold": "always" });
     let (_, both) = office.send(Method::PUT, "/limits/stops/five-hour", Some(&choice)).await;
-    assert_eq!(stop(&both, "fiveHour"), (json!(60), json!(65), json!(true)));
+    assert_eq!(stop(&both, "fiveHour"), (json!(75), json!(80), json!(true)));
     assert_eq!(both["fiveHour"]["until"], Value::Null);
     assert_eq!(stop(&both, "weekly"), (json!(90), json!(95), json!(true)));
 
     let (_, back) = office.send(Method::DELETE, "/limits/stops/weekly", None).await;
     assert_eq!(stop(&back, "weekly"), (json!(80), json!(85), json!(false)));
-    assert_eq!(stop(&back, "fiveHour"), (json!(60), json!(65), json!(true)));
+    assert_eq!(stop(&back, "fiveHour"), (json!(75), json!(80), json!(true)));
 }
 
 #[tokio::test]
@@ -75,8 +75,8 @@ async fn only_the_superadmin_sets_a_stop_and_only_a_sensible_one() {
     assert_eq!(unknown.status, StatusCode::UNAUTHORIZED);
 
     for wrong in [
-        json!({ "stopAt": 96, "hold": "week" }),
-        json!({ "stopAt": 9, "hold": "week" }),
+        json!({ "stopAt": 101, "hold": "week" }),
+        json!({ "stopAt": 74, "hold": "week" }),
         json!({ "stopAt": 90, "hold": "year" }),
         json!({ "stopAt": 90 }),
     ] {
