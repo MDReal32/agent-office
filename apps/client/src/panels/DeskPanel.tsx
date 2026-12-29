@@ -20,7 +20,7 @@ export const DeskPanel = ({ desk, onClose }: DeskPanelProps) => (
         <h2 className="font-semibold text-neutral-100">{formatPersonName(desk.occupant)}</h2>
         <p className="text-xs text-neutral-400">
           {desk.occupant.person && `${formatOccupantName(desk.occupant)}, `}
-          {formatRoomName(desk.occupant.roomId)}, {desk.occupant.kind}, {STATUS_LABEL[desk.status]}
+          {formatRoomName(desk.occupant.roomId)}, {STATUS_LABEL[desk.status]}
         </p>
         {desk.occupant.hiring && (
           <a

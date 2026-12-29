@@ -40,6 +40,7 @@ impl TestDesks {
                 department: None,
                 person: None,
                 hiring: None,
+                coordination: None,
             },
             arrived,
             made_room: None,

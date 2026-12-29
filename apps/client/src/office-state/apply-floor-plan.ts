@@ -11,7 +11,6 @@ export const applyFloorPlan = (state: OfficeState, floorPlan: FloorPlan) => ({
   ...state,
   rooms: floorPlan.rooms,
   coordinator: floorPlan.coordinator,
-  assistant: floorPlan.assistant,
   desks: new Map(
     floorPlan.occupants.map(occupant => {
       const desk = state.desks.get(occupant.id);

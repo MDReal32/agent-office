@@ -20,5 +20,6 @@ pub fn place_agent(layout: &FloorPlanLayout, agent: WorkspaceAgent) -> Occupant 
         department: agent.department,
         person: agent.person,
         hiring: None,
+        coordination: None,
     }
 }

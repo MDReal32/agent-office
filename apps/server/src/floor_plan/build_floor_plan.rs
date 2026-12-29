@@ -125,6 +125,7 @@ mod tests {
             department: department.map(str::to_owned),
             person: None,
             hiring: None,
+            coordination: None,
         }
     }
 

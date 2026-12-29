@@ -65,6 +65,7 @@ impl FloorPlanService {
             department: None,
             person: None,
             hiring: None,
+            coordination: None,
         })
     }
 
@@ -82,6 +83,7 @@ impl FloorPlanService {
             department: None,
             person: plan.assistant.clone(),
             hiring: None,
+            coordination: None,
         })
     }
 
@@ -95,6 +97,7 @@ impl FloorPlanService {
             department: None,
             person: None,
             hiring: None,
+            coordination: None,
         })
     }
 
@@ -221,6 +224,7 @@ mod tests {
             department: department.map(str::to_owned),
             person: None,
             hiring: None,
+            coordination: None,
         }
     }
 

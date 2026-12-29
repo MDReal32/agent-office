@@ -6,6 +6,7 @@ pub mod chat_service;
 pub mod constants;
 pub mod exceptions;
 pub mod find_addressee;
+pub mod find_coordinated_repository;
 pub mod founder_attendance;
 pub mod founder_desks_service;
 pub mod founder_desks_state;

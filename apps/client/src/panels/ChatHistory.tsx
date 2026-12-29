@@ -46,7 +46,7 @@ export const ChatHistory = ({ office, conversationId }: ChatHistoryProps) => {
         <p className="text-sm text-neutral-500">
           {conversationId === null
             ? `Write to ${findCoordinatorName(office)} to start the day, or type @ to ask an agent directly.`
-            : "Nothing said in this session yet."}
+            : "Nothing said here yet."}
         </p>
       )}
       <ul className="flex flex-col gap-3">

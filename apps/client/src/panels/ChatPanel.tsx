@@ -1,7 +1,6 @@
-import { type MessageImage, SESSION_DESK_PREFIX, type SendMessageResponse } from "@agent-office/api";
+import type { MessageImage, SendMessageResponse } from "@agent-office/api";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 
-import { latestConversationId } from "../office-state/latest-conversation-id";
 import { listConversations } from "../office-state/list-conversations";
 import type { OfficeState } from "../office-state/types/office-state";
 import { ChatComposer } from "./ChatComposer";
@@ -16,7 +15,6 @@ import {
 import { findChatAuthor } from "./find-chat-author";
 import { findCoordinatorName } from "./find-coordinator-name";
 import { formatChatAuthor } from "./format-chat-author";
-import { SessionNote } from "./SessionNote";
 import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
@@ -26,30 +24,26 @@ interface ChatPanelProps {
 
 /**
  * The chat with the coordinator and the agents: only its field until it is clicked, then the
- * conversation grows up above it, which a click elsewhere or Escape closes again, or full screen. A
- * Claude Code session outside the office can be read here and is written to in Claude Code, so it has a
- * note in place of the field, until the chat closes or another conversation is picked.
+ * conversation grows up above it, which a click elsewhere or Escape closes again, or full screen. It opens
+ * with the office's coordinator until somebody else is picked. What is written to the coordinator of one
+ * of a home's repositories goes to the master, whose chat opens with it.
  */
 export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const [pickedConversation, setPickedConversation] = useState<string | null | undefined>(undefined);
+  const [pickedConversation, setPickedConversation] = useState<string | null>(null);
   const conversations = listConversations(office);
-  const conversationId =
-    pickedConversation !== undefined && conversations.includes(pickedConversation)
-      ? pickedConversation
-      : latestConversationId(office.chat);
+  const known = [...conversations.coordinators, ...conversations.agents];
+  const conversationId = known.includes(pickedConversation) ? pickedConversation : null;
   const occupants = [...office.desks.values()].map(({ occupant }) => occupant);
-  const isSession = conversationId?.startsWith(SESSION_DESK_PREFIX) ?? false;
-  const addressee =
-    conversationId === null ? null : formatChatAuthor(conversationId, findChatAuthor(office, conversationId)).name;
+  const partner = conversationId === null ? undefined : findChatAuthor(office, conversationId);
+  const addressee = conversationId === null ? null : formatChatAuthor(conversationId, partner).name;
   const coordinatorName = findCoordinatorName(office);
 
   const close = useCallback(() => {
     setOpen(false);
     setFullscreen(false);
-    setPickedConversation(picked => (picked?.startsWith(SESSION_DESK_PREFIX) ? undefined : picked));
   }, []);
   useOutsidePointerDown(panel, open && !fullscreen, close);
 
@@ -89,23 +83,15 @@ export const ChatPanel = ({ office, onSend }: ChatPanelProps) => {
         </div>
       </div>
       <div className={open ? "border-t border-white/10" : ""}>
-        {isSession && addressee !== null && (
-          <SessionNote
-            assistant={addressee}
-            coordinator={coordinatorName}
-            onLeave={() => setPickedConversation(null)}
-          />
-        )}
-        <div hidden={isSession}>
-          <ChatComposer
-            occupants={occupants}
-            coordinator={office.coordinator}
-            addressee={addressee}
-            coordinatorName={coordinatorName}
-            onSend={send}
-            onFocus={() => setOpen(true)}
-          />
-        </div>
+        <ChatComposer
+          occupants={occupants}
+          coordinator={office.coordinator}
+          addressee={addressee}
+          repository={partner?.coordination?.repository ?? null}
+          coordinatorName={coordinatorName}
+          onSend={send}
+          onFocus={() => setOpen(true)}
+        />
       </div>
     </section>
   );

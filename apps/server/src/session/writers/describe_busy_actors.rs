@@ -36,6 +36,7 @@ mod tests {
             department: None,
             person,
             hiring: None,
+            coordination: None,
         }
     }
 

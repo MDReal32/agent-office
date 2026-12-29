@@ -7,7 +7,6 @@ export const createOfficeState = (floorPlan: FloorPlan) =>
   ({
     rooms: floorPlan.rooms,
     coordinator: floorPlan.coordinator,
-    assistant: floorPlan.assistant,
     desks: new Map(
       floorPlan.occupants.map(occupant => [
         occupant.id,

@@ -1,13 +1,12 @@
+import type { Conversations } from "../office-state/types/conversations";
 import type { OfficeState } from "../office-state/types/office-state";
+import { ConversationTabs } from "./ConversationTabs";
 import { ExpandIcon } from "./ExpandIcon";
-import { findChatAuthor } from "./find-chat-author";
-import { findCoordinatorName } from "./find-coordinator-name";
-import { formatConversationName } from "./format-conversation-name";
 import { MinimizeIcon } from "./MinimizeIcon";
 import { ShrinkIcon } from "./ShrinkIcon";
 
 interface ChatHeaderProps {
-  conversations: (string | null)[];
+  conversations: Conversations;
   office: OfficeState;
   conversationId: string | null;
   fullscreen: boolean;
@@ -25,23 +24,8 @@ export const ChatHeader = ({
   onToggleFullscreen,
   onClose
 }: ChatHeaderProps) => (
-  <header className="flex items-center gap-1 border-b border-white/10 py-2 pr-2 pl-4">
-    <select
-      aria-label="Conversation"
-      value={conversationId ?? ""}
-      onChange={event => onPick(event.target.value || null)}
-      className="min-w-0 flex-1 cursor-pointer truncate bg-transparent text-sm font-medium text-neutral-100 outline-none"
-    >
-      {conversations.map(id => (
-        <option key={id ?? ""} value={id ?? ""}>
-          {formatConversationName(
-            id,
-            id === null ? undefined : findChatAuthor(office, id),
-            findCoordinatorName(office)
-          )}
-        </option>
-      ))}
-    </select>
+  <header className="flex items-center gap-1 border-b border-white/10 p-2">
+    <ConversationTabs office={office} conversations={conversations} conversationId={conversationId} onOpen={onPick} />
     <button
       type="button"
       aria-label={fullscreen ? "Leave full screen" : "Full screen"}

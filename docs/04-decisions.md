@@ -357,3 +357,11 @@ The owner's specification for a self-running office and their later messages on 
 **Git sees a brief, in a home as in a single repository.** It belongs to its repository, and a team or another computer gets it only through git. The office first hid a home's briefs in `.git/info/exclude`, because a repository may be public; the owner decided against that on 2026-12-29. The office doesn't commit a brief by itself: that stays the owner's step.
 
 **Studies queue up, one at a time.** Several at once would use up the plan for the agents' work. Studying many waits while the usage is over the limit for new work, as tasks do. A single study starts at once, since a person just asked for it and is waiting.
+
+## 2026-12-29: The chat is for the coordinators
+
+**The chat lists people, coordinators first.** It listed conversations, so an agent nobody had written to was missing, and the Claude Code sessions outside the office, which nobody can write to there, filled it. Now every coordinator and agent has a place from the start, and sessions are seen at their desks alone.
+
+**A repository's coordinator can be written to, and the master answers.** The owner talks with the master alone, so the message goes there, marked with its repository. Letting each coordinator take the owner's tasks itself lost, because two of them could promise things that contradict each other. A field that refuses to write lost too: nobody reads why.
+
+**The only repository's coordinator is never drawn as the master.** A home with one repository has no master, yet the page showed the home's described master at that desk, while the session behind it knew nothing of them.

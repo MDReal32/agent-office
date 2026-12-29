@@ -1,10 +1,23 @@
+import type { Coordination, Occupant } from "@agent-office/api";
 import { describe, expect, it } from "vitest";
 
-import { CAPTURED_FLOOR_PLAN } from "../testing/captured-floor-plan";
 import { createOfficeState } from "./create-office-state";
-import { latestConversationId } from "./latest-conversation-id";
 import { listConversations } from "./list-conversations";
 import type { ChatEntry } from "./types/chat-entry";
+
+const agent = (id: string, coordination?: Coordination): Occupant => ({
+  id,
+  kind: "agent",
+  roomId: "lobby",
+  department: null,
+  person: null,
+  coordination
+});
+
+const office = (occupants: Occupant[], chat: ChatEntry[] = []) => ({
+  ...createOfficeState({ rooms: [], occupants, coordinator: "coordinator", assistant: null, present: [] }),
+  chat
+});
 
 const entry = (id: number, conversationId: string | null): ChatEntry => ({
   id,
@@ -14,25 +27,21 @@ const entry = (id: number, conversationId: string | null): ChatEntry => ({
 });
 
 describe("listConversations", () => {
-  it("lists PM's conversation alone before anything is said", () => {
-    expect(listConversations({ chat: [], desks: new Map() })).toEqual([null]);
-    expect(latestConversationId([])).toBeNull();
+  it("lists every coordinator and agent before anything is said", () => {
+    const occupants = [
+      agent("coordinator", { repository: null, isMaster: true }),
+      agent("shop-coordinator", { repository: "shop", isMaster: false }),
+      agent("hr"),
+      { ...agent("founder-octocat"), kind: "person" as const }
+    ];
+
+    expect(listConversations(office(occupants))).toEqual({ coordinators: [null, "shop-coordinator"], agents: ["hr"] });
   });
 
-  it("lists every session once, in the order it first spoke, after PM's", () => {
-    const chat = [entry(0, "session-b"), entry(1, null), entry(2, "session-a"), entry(3, "session-b")];
+  it("leaves Claude Code sessions out, and keeps an agent whose desk is gone", () => {
+    const occupants = [agent("coordinator"), agent("session-464ad7ab"), agent("hr")];
+    const chat = [entry(0, "session-464ad7ab"), entry(1, "session-0f3e9a12"), entry(2, "designer"), entry(3, "hr")];
 
-    expect(listConversations({ chat, desks: new Map() })).toEqual([null, "session-b", "session-a"]);
-    expect(latestConversationId(chat)).toBeNull();
-  });
-
-  it("lists a session at a desk that has said nothing yet, after those that have", () => {
-    const desk = createOfficeState(CAPTURED_FLOOR_PLAN).desks.get("pm-coordinator");
-    if (!desk) {
-      throw new Error("no PM desk in the captured floor plan");
-    }
-    const desks = new Map([["session-c", { ...desk, occupant: { ...desk.occupant, id: "session-c" } }]]);
-
-    expect(listConversations({ chat: [entry(0, "session-a")], desks })).toEqual([null, "session-a", "session-c"]);
+    expect(listConversations(office(occupants, chat))).toEqual({ coordinators: [null], agents: ["hr", "designer"] });
   });
 });

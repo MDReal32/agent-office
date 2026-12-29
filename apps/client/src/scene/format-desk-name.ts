@@ -2,15 +2,21 @@ import { FOUNDER_DESK_PREFIX, type Occupant, SESSION_DESK_PREFIX } from "@agent-
 
 import { addTarget } from "./add-target";
 import { ASSISTANT_ROLE } from "./const";
+import { formatCoordination } from "./format-coordination";
 import { splitAgentTarget } from "./split-agent-target";
 
 /**
  * A department agent's desk shows only its role, since the room sign or the desk's department caption
- * already names the department, with a target in brackets (`assistant (store)`). A session's desk
+ * already names the department, with a target in brackets (`assistant (store)`). A home's
+ * coordinator shows what they coordinate, a session's desk
  * shows the assistant's role, and a founder's desk the name they signed in as. Anyone else shows
  * their id.
  */
-export const formatDeskName = ({ id, department }: Occupant) => {
+export const formatDeskName = ({ id, department, coordination }: Occupant) => {
+  const coordinates = formatCoordination(coordination);
+  if (coordinates) {
+    return coordinates;
+  }
   if (id.startsWith(SESSION_DESK_PREFIX)) {
     return ASSISTANT_ROLE;
   }

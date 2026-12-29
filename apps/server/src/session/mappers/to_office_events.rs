@@ -49,6 +49,7 @@ mod tests {
                 department: Some("ba".to_owned()),
                 person: None,
                 hiring: None,
+                coordination: None,
             },
             arrived: agent_name == "explorer",
             made_room: None,
