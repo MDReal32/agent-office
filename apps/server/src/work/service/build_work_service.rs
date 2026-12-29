@@ -94,6 +94,7 @@ pub fn build_work_service(sources: WorkSources) -> Result<WorkService, reqwest::
         ),
         coordinator: sources.coordinator,
         floor_plan: sources.floor_plan.clone(),
+        office_root: sources.office_root,
         workspace_root: sources.workspace_root,
         ideas: IdeaService::new(
             IdeaStoreService::new(sources.database.clone()),

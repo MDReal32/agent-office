@@ -1,8 +1,11 @@
+use std::path::Path;
+
 use super::office_state::OfficeState;
 use crate::activity::end_silent_sessions::end_silent_sessions;
 use crate::database::database_error::DatabaseError;
 use crate::hiring::check_hires::check_hires;
 use crate::history::start_chat_recorder::start_chat_recorder;
+use crate::work::discord::constants::DISCORD_API;
 use crate::work::discord::start_discord::start_discord;
 use crate::work::messages::attend_messages::attend_messages;
 use crate::work::production::watch_production::watch_production;
@@ -10,7 +13,8 @@ use crate::work::production::watch_production::watch_production;
 /// Starts what runs beside the routes for as long as the office does: the chat's recorder, which
 /// first brings the chat back, PM's session, the check on the agents being hired, the one on
 /// sessions outside the office that went silent, the company briefs' unfinished studies, and the office's own work, when it has a project.
-pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
+/// `home` is the person's home folder.
+pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), DatabaseError> {
     start_chat_recorder(state.history.clone(), state.events.clone())?;
     state.pm.start();
     state.brief.resume_studies()?;
@@ -23,7 +27,12 @@ pub fn start_office_tasks(state: &OfficeState) -> Result<(), DatabaseError> {
         tokio::spawn(state.work.clone().run());
         tokio::spawn(attend_messages(state.work.clone(), state.pm.clone()));
         tokio::spawn(watch_production(state.work.clone()));
-        tokio::spawn(start_discord(state.work.clone(), state.settings.discord.clone()));
+        tokio::spawn(start_discord(
+            state.work.clone(),
+            state.settings.discord.clone(),
+            DISCORD_API,
+            home.to_path_buf(),
+        ));
     }
 
     Ok(())

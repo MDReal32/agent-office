@@ -36,7 +36,7 @@ pub async fn open_office(
     let addresses = describe_addresses(&office_url, &state.settings.network_urls, options);
     let listener = listen_at_urls(state.settings.urls().chain([local_url.as_str()])).await?;
     once_ready()?;
-    start_office_tasks(&state)?;
+    start_office_tasks(&state, &home)?;
 
     lock.announce(&local_url, &state.hook_key)
         .map_err(LaunchError::RunDirectory)?;

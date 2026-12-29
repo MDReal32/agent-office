@@ -42,6 +42,8 @@ pub struct WorkTools {
     pub office_name: String,
     pub coordinator: String,
     pub floor_plan: Arc<FloorPlanService>,
+    /// The folder whose office this is: the workspace itself, or the home it is in.
+    pub office_root: PathBuf,
     pub workspace_root: Arc<PathBuf>,
     pub store: WorkStoreService,
     pub handoffs: HandoffStoreService,
