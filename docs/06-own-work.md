@@ -111,7 +111,7 @@ Ten handoffs become one summary, written by a fresh run that has no tools at all
 The owner writes in the office's main chat or to the coordinator in [Discord](#discord). It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.
 
 - **`shop: add a wish list`** starts a feature in the project `shop`.
-- **`status`**, **`pause`**, **`resume`**, **`cancel #3`**, **`first #3`**, **`last #3`**, **`details`** and **`clean the server`** are answered from the office's own state, without a model, so they work at the limit too. A number names one feature.
+- **`status`**, **`pause`**, **`resume`**, **`cancel #3`**, **`first #3`**, **`last #3`**, **`details`** and **`clean the server`** are answered from the office's own state, without a model, so they work at the limit too. A number names one feature. `clean the server` is about the office's Discord server alone, so it is read only in a message that names no project.
 - **`rule: never …`** or a message that starts with "never" or "always" becomes a rule in the project's brain.
 - Anything else goes to the coordinator, which answers and may do the same things for the owner.
 
@@ -160,7 +160,7 @@ The office uses one bot, an application at [discord.com/developers](https://disc
 - **Only three things make a sound**, in a new message that tags the owner: a release that is ready, a question only they can answer, and production being down.
 - **A direct message to the bot is answered there.** The office also writes there when a channel is missing, so nothing is lost.
 - **A project that leaves the office has its channel moved** to the category `archive`, with everything in it, and back when the project returns. The office deletes no channel by itself. One the owner deletes is made again at the next start; until then its messages go to `general`.
-- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights that are named like a colleague's but belong to nobody in the office now, and moves every other channel the office doesn't use into `archive` with its messages. Then it answers where the phrase was written with what it deleted and moved, by name, and what Discord refused.
+- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights that are named like a colleague's but belong to nobody in the office now, and moves every other channel the office doesn't use into `archive` with its messages. Then it answers where the phrase was written with what it deleted and moved, by name, and what Discord refused. It cleans only the server the phrase was written for: when the office is on another one by then, or another office turns out to use this one, it cleans nothing and says so.
 - **The owner may rename and move everything.** A channel that is there already under the right name is taken as it is, and what was written in it before isn't read.
 
 1. Make the application. On its *Bot* page, turn off *Public Bot*, so nobody else can add it.
