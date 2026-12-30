@@ -3,13 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { postOfficeMessage } from "../connection/post-office-message";
 import { useOfficeConnection } from "../connection/use-office-connection";
+import { isWritable } from "../office-state/is-writable";
 import { BriefDock } from "../panels/brief/BriefDock";
 import { ChatPanel } from "../panels/ChatPanel";
 import { CornerButtons } from "../panels/CornerButtons";
 import { ConnectionDialog } from "../panels/connection/ConnectionDialog";
 import { useRepositoryConnection } from "../panels/connection/use-repository-connection";
-import { DeskPanel } from "../panels/DeskPanel";
 import { DeskPicker } from "../panels/DeskPicker";
+import { DeskPanel } from "../panels/desk/DeskPanel";
 import {
   DOCK_GROUP_CLASS,
   STATUS_CARD_CLASS,
@@ -24,6 +25,7 @@ import { listOpenProposals } from "../panels/roster/proposals/list-open-proposal
 import { useWaitingProposals } from "../panels/roster/proposals/use-waiting-proposals";
 import { RosterDock } from "../panels/roster/RosterDock";
 import { StatusBar } from "../panels/StatusBar";
+import type { ChatRequest } from "../panels/types/chat-request";
 import { WorkDock } from "../panels/work/WorkDock";
 import { formatPersonName } from "../scene/format-person-name";
 import { OfficeCanvas } from "../scene/OfficeCanvas";
@@ -45,6 +47,7 @@ interface OfficePageProps {
 export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
   const { office, status } = useOfficeConnection(keeper);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [chatRequest, setChatRequest] = useState<ChatRequest | null>(null);
   const { view, openDock } = useDockView();
   const docks = useRef<HTMLDivElement>(null);
   useDockSwipe(docks, view, openDock);
@@ -72,6 +75,11 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
     },
     [openDock]
   );
+
+  const write = (occupantId: string) => {
+    setSelectedId(null);
+    setChatRequest({ conversationId: occupantId === office?.coordinator ? null : occupantId });
+  };
 
   const send = useCallback(
     (text: string, images: MessageImage[], conversationId: string | null) =>
@@ -117,7 +125,16 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
             <WorkDock keeper={keeper} open={view.open === "work"} onOpenDock={openDock} />
           </div>
         </div>
-        {selectedDesk && view.open === null && <DeskPanel desk={selectedDesk} onClose={() => setSelectedId(null)} />}
+        {selectedDesk && view.open === null && (
+          <DeskPanel
+            key={selectedDesk.occupant.id}
+            desk={selectedDesk}
+            chat={office?.chat ?? []}
+            keeper={keeper}
+            onWrite={isWritable(selectedDesk.occupant) ? () => write(selectedDesk.occupant.id) : null}
+            onClose={() => setSelectedId(null)}
+          />
+        )}
       </div>
       <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col items-center gap-4">
         <div className="self-start min-[50rem]:absolute min-[50rem]:bottom-0 min-[50rem]:left-0">
@@ -125,7 +142,7 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
         </div>
         {office && (
           <ChatImageLoaderContext value={loadChatImage}>
-            <ChatPanel office={office} onSend={send} />
+            <ChatPanel office={office} request={chatRequest} onSend={send} />
           </ChatImageLoaderContext>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatUsage } from "../panels/format-usage";
+import { formatUsage } from "../panels/desk/format-usage";
 import { formatCost } from "./format-cost";
 import { formatPercent } from "./format-percent";
 

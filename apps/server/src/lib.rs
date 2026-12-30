@@ -14,6 +14,7 @@ pub mod company;
 pub mod connect;
 pub mod constants;
 pub mod database;
+pub mod desk;
 pub mod events;
 pub mod exceptions;
 pub mod floor_plan;

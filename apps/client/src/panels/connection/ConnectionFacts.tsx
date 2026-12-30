@@ -1,6 +1,6 @@
 import type { RepositoryConnection } from "@agent-office/api";
 
-import { DetailRow } from "../DetailRow";
+import { DetailRow } from "../desk/DetailRow";
 import { formatPushDate } from "./format-push-date";
 
 interface ConnectionFactsProps {

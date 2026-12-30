@@ -1,5 +1,5 @@
 import type { MessageImage, SendMessageResponse } from "@agent-office/api";
-import { type KeyboardEvent, memo, useCallback, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useCallback, useEffect, useRef, useState } from "react";
 
 import { listConversations } from "../office-state/list-conversations";
 import type { OfficeState } from "../office-state/types/office-state";
@@ -15,10 +15,12 @@ import {
 import { findChatAuthor } from "./find-chat-author";
 import { findCoordinatorName } from "./find-coordinator-name";
 import { formatChatAuthor } from "./format-chat-author";
+import type { ChatRequest } from "./types/chat-request";
 import { useOutsidePointerDown } from "./use-outside-pointer-down";
 
 interface ChatPanelProps {
   office: OfficeState;
+  request: ChatRequest | null;
   onSend: (text: string, images: MessageImage[], conversationId: string | null) => Promise<SendMessageResponse>;
 }
 
@@ -26,9 +28,10 @@ interface ChatPanelProps {
  * The chat with the coordinator and the agents: only its field until it is clicked, then the
  * conversation grows up above it, which a click elsewhere or Escape closes again, or full screen. It opens
  * with the office's coordinator until somebody else is picked. What is written to the coordinator of one
- * of a home's repositories goes to the master, whose chat opens with it.
+ * of a home's repositories goes to the master, whose chat opens with it. A new `request` opens it from elsewhere
+ * on the page.
  */
-export const ChatPanel = memo(({ office, onSend }: ChatPanelProps) => {
+export const ChatPanel = memo(({ office, request, onSend }: ChatPanelProps) => {
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -46,6 +49,13 @@ export const ChatPanel = memo(({ office, onSend }: ChatPanelProps) => {
     setFullscreen(false);
   }, []);
   useOutsidePointerDown(panel, open && !fullscreen, close);
+
+  useEffect(() => {
+    if (request) {
+      setPickedConversation(request.conversationId);
+      setOpen(true);
+    }
+  }, [request]);
 
   const send = async (text: string, images: MessageImage[]) => {
     const sent = await onSend(text, images, conversationId);

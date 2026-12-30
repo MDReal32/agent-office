@@ -1,10 +1,14 @@
 mod support;
 
 use agent_office::database::open_office_database::open_office_database;
+use agent_office::desk::desk_details::DeskDetails;
+use agent_office::desk::read_desk_details::read_desk_details;
 use agent_office::events::office_event::OfficeEvent;
 use agent_office::floor_plan::occupant::Occupant;
 use agent_office::office::send_message::SendMessage;
 use agent_office::work::owner::owner_place::OwnerPlace;
+use agent_office::work::tasks::feature::Feature;
+use agent_office::work::tasks::feature_state::FeatureState;
 use support::fake_github::FakeGithub;
 use support::test_office::TestOffice;
 use support::until::until;
@@ -273,4 +277,43 @@ async fn draws_who_an_agent_of_a_repository_starts_at_the_desk_there() {
     ] {
         assert_eq!(floor_plan.seat_beside(lead, agent).occupant.id, desk);
     }
+}
+
+#[tokio::test]
+async fn tells_who_sits_at_a_desk_and_what_a_coordinator_has_open() {
+    let home = home_with_reviewers().await;
+    let state = &home.office.state;
+    let store = &state.work.tools.store;
+    store.add_feature(Feature::new("shop", "add a wish list")).unwrap();
+    let over = Feature {
+        state: FeatureState::Shipped,
+        ..Feature::new("shop", "add a cart")
+    };
+    store.add_feature(over).unwrap();
+    store.add_feature(Feature::new("blog", "add a search")).unwrap();
+    let details = |id: &str| {
+        let plan = state.floor_plan.current();
+        let desk = plan.occupants.iter().find(|desk| desk.id == id).unwrap();
+        read_desk_details(state, desk).unwrap()
+    };
+    let open = |details: &DeskDetails| -> Vec<String> {
+        let features = details.features.as_ref().unwrap();
+        features.iter().map(|feature| feature.title.clone()).collect()
+    };
+
+    let reviewer = details("shop:reviewer");
+    assert_eq!(reviewer.about.as_deref(), Some("Reviews."));
+    assert_eq!(reviewer.backup_model.as_deref(), Some("haiku"));
+    assert_eq!((reviewer.features, reviewer.since), (None, None));
+    let master = details("coordinator");
+    assert!(master.about.unwrap().contains("passes what you ask for"));
+    assert_eq!(open(&details("coordinator")), ["add a wish list", "add a search"]);
+    assert_eq!(open(&details("shop-coordinator")), ["add a wish list"]);
+
+    state.events.publish(OfficeEvent::WorkStarted {
+        actor_id: "shop:reviewer".to_owned(),
+        task_id: "one".to_owned(),
+        assignment: "Looks".to_owned(),
+    });
+    assert!(details("shop:reviewer").since.is_some());
 }
