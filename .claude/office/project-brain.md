@@ -148,3 +148,6 @@ What the agent office knows of this project. The coordinator reads it before eve
 ## Lessons from rejections
 
 - R16: When a note for the owner describes a state that can end, also across a restart, take it back with forget_note once that state ends.
+- R17: When work that changes things is retried, what the earlier tries already changed must still reach the report, and a test must fail the work partway to show it.
+- R18: A wish that is kept across restarts names what it is about, and is dropped instead of carried out when the office no longer has that thing.
+- R19: A command that isn't about a project is read only when the message names no project, and a new phrase is tested with a project's name in front of it and inside it.
