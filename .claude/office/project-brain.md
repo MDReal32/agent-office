@@ -136,6 +136,7 @@ What the agent office knows of this project. The coordinator reads it before eve
 - 2026-12-31: The bot looks for a wish only while no new one is being kept, under the same lock as the hold. Why: Without it a wish left over could be answered twice, and its put-away could wipe a wish the owner had just written. Rejected: Leaving the small window open, which the reviewer would have accepted for now.
 - 2026-12-31: `office/base` was merged up to its newest commit c19cd71 with a plain merge. Why: The branch should hold everything the owner's branch has; the four files the task names were already settled in earlier merges and didn't conflict this time.
 - 2026-12-31: The server's checks were run with cargo directly, not through Nx. Why: Nx names the crate `server` in this sandbox, so its Rust targets can't find the package. Rejected: Writing Nx settings into a root `.env` to get around that.
+- 2026-12-31: A clean renames an on-record role only when its present name carries that role's own title, alone or as “Name (Title)”; any other name, such as “The planner” or “Sam (Reviewer)” on the builder's role, is the owner's and stays. Why: docs/06 lets the owner rename everything and every start already keeps such a name, and the office itself only ever names a role by its own title.
 
 ## Never do this
 
