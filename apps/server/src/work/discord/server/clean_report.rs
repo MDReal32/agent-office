@@ -12,6 +12,10 @@ pub struct CleanReport {
     /// The channels that moved into the archive.
     pub moved_channels: Vec<String>,
     pub deleted_roles: Vec<String>,
+    /// Whether the clean made the archive itself, so its going again is no change to tell of.
+    pub made_archive: bool,
+    /// Never kept with the owner's wish, since the next try asks Discord for all of it again.
+    #[serde(skip)]
     pub refused: Vec<CleanRefusal>,
 }
 
@@ -71,5 +75,22 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn keeps_what_changed_and_not_what_discord_refused() {
+        let mut report = CleanReport {
+            deleted_channels: vec!["General".to_owned()],
+            made_archive: true,
+            ..CleanReport::default()
+        };
+        report
+            .note_refusal("tasks", SendError::Forbidden("Missing Permissions".to_owned()))
+            .unwrap();
+
+        let kept: CleanReport = serde_json::from_str(&serde_json::to_string(&report).unwrap()).unwrap();
+
+        report.refused.clear();
+        assert_eq!(kept, report);
     }
 }

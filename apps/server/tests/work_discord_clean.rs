@@ -7,6 +7,7 @@ use agent_office::work::discord::discord_client::DiscordClient;
 use agent_office::work::discord::server::clean_report::CleanReport;
 use agent_office::work::discord::server::clean_request::CleanRequest;
 use agent_office::work::discord::server::constants::GENERAL_TOPIC;
+use agent_office::work::discord::server::keep_clean_request::keep_clean_request;
 use agent_office::work::discord::server::prepare_server::prepare_server;
 use agent_office::work::discord::server::read_clean_request::read_clean_request;
 use agent_office::work::discord::server::read_places::read_places;
@@ -108,12 +109,23 @@ async fn server_that_slows_the_clean_down(office: &WorkOffice) -> FakeDiscord {
     discord
 }
 
-/// Waits until a try of the clean ended early, with what it changed kept beside the wish.
-async fn until_slowed_down(office: &WorkOffice) {
+/// Waits until a try of the clean got as far as the move of `tasks`, which ends it early.
+async fn until_slowed_down(discord: &FakeDiscord) {
     until("a try of the clean ended early", || {
-        request(office).is_some_and(|request| request.changed.deleted_channels == ["General"])
+        discord.requests().iter().any(|request| request == "PATCH /channels/13")
     })
     .await;
+}
+
+/// Has another office mark the server's `general`, as it does when it starts to use the server.
+fn mark_for_another_office(discord: &FakeDiscord) {
+    let mut server = discord.server();
+    let general = server
+        .channels
+        .iter_mut()
+        .find(|channel| channel["name"] == "general")
+        .unwrap();
+    general["topic"] = json!(format!("{GENERAL_TOPIC}\n{OTHER_MARK}"));
 }
 
 /// A server whose `general` (1) carries another office's mark, with an empty channel of the owner's (4).
@@ -318,6 +330,38 @@ async fn doesnt_clean_another_server_than_the_one_the_owner_meant() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn tells_what_a_clean_changed_in_the_server_the_office_was_on_before() {
+    let office = office();
+    let discord = server_with_voice_leftovers(&office).await;
+    let begun = CleanRequest {
+        asked_at: NOON,
+        place: shop(),
+        server_id: "an-earlier-server".to_owned(),
+        changed: CleanReport {
+            deleted_channels: vec!["lobby".to_owned()],
+            ..CleanReport::default()
+        },
+    };
+    keep_clean_request(&office.state.work.tools.store, begun).unwrap();
+
+    let bot = connect_bot(&office, &discord);
+    let told = until_reported(&office).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    bot.abort();
+
+    assert_eq!(
+        said(&told),
+        [(
+            shop(),
+            "I didn't finish cleaning the Discord server, because the office is on another one now. Write “clean the server” to clean this one.\n\
+            Deleted as empty: “lobby”."
+        )]
+    );
+    assert!(take_notes(&office).is_empty(), "it is told once");
+    assert!(discord.server().has_place("12"), "nothing is cleaned");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn takes_a_new_wish_in_place_of_one_for_another_server() {
     let office = office();
     let chat = &office.state.work.tools.chat;
@@ -419,12 +463,17 @@ async fn tells_what_every_try_changed_also_those_before_a_restart() {
 
     let replies = write(&office, &shop(), "clean the server").await;
     let bot = connect_bot(&office, &discord);
-    until_slowed_down(&office).await;
+    until_slowed_down(&discord).await;
     bot.abort();
     assert!(bot.await.unwrap_err().is_cancelled());
     office.restart().await;
 
     assert_eq!(said(&replies), [(shop(), CLEANING)]);
+    assert_eq!(
+        request(&office).map(|request| request.changed.deleted_channels),
+        Some(vec!["General".to_owned()]),
+        "what the first try changed is kept with the wish"
+    );
     assert!(
         take_notes(&office).is_empty(),
         "nothing is told before the clean is done"
@@ -457,7 +506,7 @@ async fn tells_what_changed_before_discord_kept_it_from_finishing() {
 
     let replies = write(&office, &shop(), "clean the server").await;
     let bot = connect_bot(&office, &discord);
-    until_slowed_down(&office).await;
+    until_slowed_down(&discord).await;
     discord.server().lacks_bot = true;
     let report = until_reported(&office).await;
     bot.abort();
@@ -471,6 +520,44 @@ async fn tells_what_changed_before_discord_kept_it_from_finishing() {
             Deleted as empty: “General”."
         )]
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_what_a_clean_changed_before_another_office_took_the_server() {
+    let mut office = office();
+    let discord = server_that_slows_the_clean_down(&office).await;
+    office.state.work.tools.chat.join_discord(SERVER);
+
+    write(&office, &shop(), "clean the server").await;
+    let bot = connect_bot(&office, &discord);
+    until_slowed_down(&discord).await;
+    bot.abort();
+    assert!(bot.await.unwrap_err().is_cancelled());
+    mark_for_another_office(&discord);
+    office.restart().await;
+    let asked = discord.requests().len();
+    let bot = connect_bot(&office, &discord);
+    until_held_and_asked(&office).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    bot.abort();
+
+    assert_eq!(request(&office), None, "the wish is put away");
+    let (questions, told): (Vec<_>, Vec<_>) = take_notes(&office).into_iter().partition(is_question);
+    assert_eq!(questions.len(), 1, "{questions:?}");
+    assert_eq!(
+        said(&told),
+        [(
+            shop(),
+            "I keep off this Discord server until you answer about it, so I didn't finish cleaning it.\n\
+            Deleted as empty: “General”."
+        )]
+    );
+    let changes: Vec<String> = discord.requests()[asked..]
+        .iter()
+        .filter(|request| !request.starts_with("GET "))
+        .cloned()
+        .collect();
+    assert!(changes.is_empty(), "the clean doesn't go on: {changes:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

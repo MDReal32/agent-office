@@ -1,12 +1,12 @@
+use super::clean_ending::CleanEnding;
 use super::clean_report::CleanReport;
 use super::constants::ARCHIVE_CATEGORY;
 use crate::company::join_words::join_words;
-use crate::work::discord::send_error::SendError;
 
-/// What the owner hears after a clean of the server: a line for each kind of change with the names,
-/// one for what Discord refused with its reasons, and where the moved channels are. A clean that broke
-/// off says why first, and still names what it changed until then.
-pub fn describe_clean(report: &CleanReport, failure: Option<&SendError>) -> String {
+/// What the owner hears about a clean of the server: a line for each kind of change with the names, one
+/// for what Discord refused with its reasons, and where the moved channels are. A clean that didn't get
+/// to its end says why first, and still names what it changed until then.
+pub fn describe_clean(report: &CleanReport, ending: CleanEnding) -> String {
     let quote = |names: Vec<&String>| names.into_iter().map(|name| format!("“{name}”")).collect::<Vec<_>>();
     let refused = report
         .refused
@@ -29,14 +29,8 @@ pub fn describe_clean(report: &CleanReport, failure: Option<&SendError>) -> Stri
         .filter(|(_, names)| !names.is_empty())
         .map(|(start, names)| format!("{start}: {}.", join_words(names)))
         .collect();
-    if let Some(error) = failure {
-        let start = if lines.is_empty() {
-            "I couldn't clean"
-        } else {
-            "I couldn't finish cleaning"
-        };
-        let ending = "Write “clean the server” to try again.";
-        lines.insert(0, format!("{start} the Discord server: {error}. {ending}"));
+    if let Some(reason) = ending.describe(!lines.is_empty()) {
+        lines.insert(0, reason);
     }
     if lines.is_empty() {
         return "The Discord server holds only what the office uses; nothing changed.".to_owned();
@@ -54,6 +48,7 @@ pub fn describe_clean(report: &CleanReport, failure: Option<&SendError>) -> Stri
 mod tests {
     use super::describe_clean;
     use crate::work::discord::send_error::SendError;
+    use crate::work::discord::server::clean_ending::CleanEnding;
     use crate::work::discord::server::clean_refusal::CleanRefusal;
     use crate::work::discord::server::clean_report::CleanReport;
 
@@ -68,6 +63,15 @@ mod tests {
         }
     }
 
+    /// A clean that deleted a channel and moved one before it ended early.
+    fn begun() -> CleanReport {
+        CleanReport {
+            deleted_channels: names(&["General"]),
+            moved_channels: names(&["tasks"]),
+            ..CleanReport::default()
+        }
+    }
+
     #[test]
     fn names_everything_that_changed_and_what_discord_refused() {
         let report = CleanReport {
@@ -75,6 +79,7 @@ mod tests {
             deleted_categories: names(&["Voice Channels"]),
             moved_channels: names(&["tasks", "plans"]),
             deleted_roles: names(&["Sam (Builder)"]),
+            made_archive: true,
             refused: vec![
                 refusal("staff", "Discord answered 403 Forbidden: Missing Permissions"),
                 refusal("news", "Discord answered 400 Bad Request: The category is full."),
@@ -82,7 +87,7 @@ mod tests {
         };
 
         assert_eq!(
-            describe_clean(&report, None),
+            describe_clean(&report, CleanEnding::Done),
             "Deleted as empty: “General”, “chat” and “Voice Channels”.\n\
             Moved into “archive” with all messages: “tasks” and “plans”.\n\
             Deleted roles nobody in the office has: “Sam (Builder)”.\n\
@@ -106,13 +111,16 @@ mod tests {
             ..CleanReport::default()
         };
 
-        assert_eq!(describe_clean(&deleted, None), "Deleted as empty: “Voice Channels”.");
         assert_eq!(
-            describe_clean(&refused, None),
+            describe_clean(&deleted, CleanEnding::Done),
+            "Deleted as empty: “Voice Channels”."
+        );
+        assert_eq!(
+            describe_clean(&refused, CleanEnding::Done),
             "Discord refused: “tasks” (Discord answered 403 Forbidden: Missing Permissions)."
         );
         assert_eq!(
-            describe_clean(&moved, None),
+            describe_clean(&moved, CleanEnding::Done),
             "Moved into “archive” with all messages: “tasks”.\n\
             Nothing with messages was deleted; you can delete “archive” yourself."
         );
@@ -120,28 +128,56 @@ mod tests {
 
     #[test]
     fn says_when_nothing_changed() {
-        assert_eq!(
-            describe_clean(&CleanReport::default(), None),
-            "The Discord server holds only what the office uses; nothing changed."
-        );
+        let made_and_deleted_the_archive = CleanReport {
+            made_archive: true,
+            ..CleanReport::default()
+        };
+
+        for report in [CleanReport::default(), made_and_deleted_the_archive] {
+            assert_eq!(
+                describe_clean(&report, CleanEnding::Done),
+                "The Discord server holds only what the office uses; nothing changed."
+            );
+        }
     }
 
     #[test]
     fn says_why_a_clean_broke_off_and_what_it_changed_until_then() {
         let failure = SendError::Forbidden("Discord answered 403 Forbidden: Missing Access".to_owned());
-        let begun = CleanReport {
-            deleted_channels: names(&["General"]),
-            moved_channels: names(&["tasks"]),
-            ..CleanReport::default()
-        };
 
         assert_eq!(
-            describe_clean(&CleanReport::default(), Some(&failure)),
+            describe_clean(&CleanReport::default(), CleanEnding::Broken(&failure)),
             "I couldn't clean the Discord server: Discord answered 403 Forbidden: Missing Access. Write “clean the server” to try again."
         );
         assert_eq!(
-            describe_clean(&begun, Some(&failure)),
+            describe_clean(&begun(), CleanEnding::Broken(&failure)),
             "I couldn't finish cleaning the Discord server: Discord answered 403 Forbidden: Missing Access. Write “clean the server” to try again.\n\
+            Deleted as empty: “General”.\n\
+            Moved into “archive” with all messages: “tasks”.\n\
+            Nothing with messages was deleted; you can delete “archive” yourself."
+        );
+    }
+
+    #[test]
+    fn says_why_a_wish_was_put_away_and_what_the_clean_changed_before() {
+        assert_eq!(
+            describe_clean(&CleanReport::default(), CleanEnding::OtherServer),
+            "I didn't clean the Discord server, because the office is on another one now. Write “clean the server” to clean this one."
+        );
+        assert_eq!(
+            describe_clean(&begun(), CleanEnding::OtherServer),
+            "I didn't finish cleaning the Discord server, because the office is on another one now. Write “clean the server” to clean this one.\n\
+            Deleted as empty: “General”.\n\
+            Moved into “archive” with all messages: “tasks”.\n\
+            Nothing with messages was deleted; you can delete “archive” yourself."
+        );
+        assert_eq!(
+            describe_clean(&CleanReport::default(), CleanEnding::Held),
+            "I keep off this Discord server until you answer about it, so I don't clean it."
+        );
+        assert_eq!(
+            describe_clean(&begun(), CleanEnding::Held),
+            "I keep off this Discord server until you answer about it, so I didn't finish cleaning it.\n\
             Deleted as empty: “General”.\n\
             Moved into “archive” with all messages: “tasks”.\n\
             Nothing with messages was deleted; you can delete “archive” yourself."

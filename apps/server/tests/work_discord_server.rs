@@ -8,11 +8,14 @@ use agent_office::work::discord::discord_client::DiscordClient;
 use agent_office::work::discord::send_error::SendError;
 use agent_office::work::discord::server::clean_refusal::CleanRefusal;
 use agent_office::work::discord::server::clean_report::CleanReport;
+use agent_office::work::discord::server::clean_request::CleanRequest;
 use agent_office::work::discord::server::clean_server::clean_server;
 use agent_office::work::discord::server::constants::{GENERAL_TOPIC, IDEAS_TOPIC, SERVER_PLACES};
 use agent_office::work::discord::server::held_server::HeldServer;
+use agent_office::work::discord::server::keep_clean_request::keep_clean_request;
 use agent_office::work::discord::server::office_mark::OfficeMark;
 use agent_office::work::discord::server::prepare_server::prepare_server;
+use agent_office::work::discord::server::read_clean_request::read_clean_request;
 use agent_office::work::discord::server::read_own_mark::read_own_mark;
 use agent_office::work::discord::server::read_places::read_places;
 use agent_office::work::discord::server::read_server_answer::read_server_answer;
@@ -23,6 +26,7 @@ use agent_office::work::discord::server::server_places::ServerPlaces;
 use agent_office::work::discord::server::server_user::ServerUser;
 use agent_office::work::discord::server::write_project_topic::write_project_topic;
 use agent_office::work::owner::owner_note::OwnerNote;
+use agent_office::work::owner::owner_place::OwnerPlace;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
 
@@ -33,7 +37,7 @@ use support::fake_server::{PRIVATE_THREAD, SERVER, SERVER_NAME};
 use support::play_good_agent::play_good_agent;
 use support::scripted_turn::ScriptedTurn;
 use support::until::until;
-use support::work_office::{SHOP, WorkOffice};
+use support::work_office::{NOON, SHOP, WorkOffice};
 
 /// What makes the test workspace's Nigar the shop's builder.
 const NIGAR_BUILDS: &str = "  agents: {builder: ba-assistant}\n";
@@ -867,6 +871,7 @@ async fn moves_a_channel_whose_threads_were_put_away_or_cant_be_read() {
         report,
         CleanReport {
             moved_channels: texts(&["plans", "chat", "staff"]),
+            made_archive: true,
             ..CleanReport::default()
         }
     );
@@ -983,6 +988,86 @@ async fn names_only_what_discord_refused_in_the_last_try() {
         },
         "nothing is refused any more"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn keeps_each_change_with_the_owners_wish_before_the_try_ends() {
+    let office = office();
+    let discord = cluttered_server(&office).await;
+    let store = &office.state.work.tools.store;
+    let wish = CleanRequest {
+        asked_at: NOON,
+        place: OwnerPlace::General,
+        server_id: SERVER.to_owned(),
+        changed: CleanReport::default(),
+    };
+    keep_clean_request(store, wish.clone()).unwrap();
+    discord.server().slows_moves = true;
+    let mut report = CleanReport::default();
+
+    let slowed = clean_again(&office, &discord, &mut report).await;
+
+    assert!(matches!(slowed, Err(SendError::NotBefore { .. })), "{slowed:?}");
+    let begun = CleanRequest {
+        changed: CleanReport {
+            deleted_channels: texts(&["General", "chat"]),
+            ..CleanReport::default()
+        },
+        ..wish.clone()
+    };
+    assert_eq!(read_clean_request(store).unwrap(), Some(begun));
+
+    let elsewhere = CleanRequest {
+        server_id: "another-server".to_owned(),
+        ..wish
+    };
+    keep_clean_request(store, elsewhere.clone()).unwrap();
+    discord.server().slows_moves = false;
+    clean_again(&office, &discord, &mut report).await.unwrap();
+
+    assert_eq!(report.moved_channels, ["tasks", "plans"]);
+    assert_eq!(
+        read_clean_request(store).unwrap(),
+        Some(elsewhere),
+        "a wish for another server stays as it is"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn doesnt_tell_of_an_archive_that_an_earlier_try_made() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    let tasks = json!({ "id": "19", "name": "tasks", "type": 0 });
+    discord.server().channels.push(tasks);
+    discord.write_in("tasks", "An old task.", json!({}));
+    discord.server().slows_moves = true;
+    let mut report = CleanReport::default();
+    let slowed = clean_again(&office, &discord, &mut report).await;
+    assert!(matches!(slowed, Err(SendError::NotBefore { .. })), "{slowed:?}");
+    assert_eq!(
+        discord.server().channel("archive")["type"],
+        4,
+        "the first try made the archive"
+    );
+
+    {
+        let mut server = discord.server();
+        server.slows_moves = false;
+        server.refuses_moves = true;
+    }
+    clean_again(&office, &discord, &mut report).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            made_archive: true,
+            refused: vec![refusal("tasks")],
+            ..CleanReport::default()
+        },
+        "the archive that went again is no change"
+    );
+    assert!(discord.server().channels.iter().all(|channel| channel["type"] != 4));
 }
 
 #[tokio::test(flavor = "multi_thread")]

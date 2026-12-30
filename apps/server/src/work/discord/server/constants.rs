@@ -91,11 +91,11 @@ pub const ARCHIVE_CATEGORY: &str = "archive";
 /// The owner's wish for a clean of the server that isn't done yet.
 pub const CLEAN_REQUEST: &str = "discord-server-clean";
 
-/// What the owner hears about a clean of a server the bot keeps off.
+/// What the owner hears about a clean of a server the bot keeps off, and about one that changed
+/// something there before the bot knew to keep off.
 pub const NO_CLEAN_WHILE_HELD: &str = "I keep off this Discord server until you answer about it, so I don't clean it.";
-
-/// What the owner hears about a clean they asked for before the office went on to another server.
-pub const NO_CLEAN_OF_OTHER_SERVER: &str = "I didn't clean the Discord server, because the office is on another one now. Write “clean the server” to clean this one.";
+pub const HALF_CLEAN_WHILE_HELD: &str =
+    "I keep off this Discord server until you answer about it, so I didn't finish cleaning it.";
 
 pub const IDEAS_CHANNEL: &str = "ideas";
 pub const IDEAS_TOPIC: &str = "One post per idea. The buttons make it a task or close it, and a comment with something better gets a new version.";
