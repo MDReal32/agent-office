@@ -1,10 +1,13 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use serde_json::Value;
 
-use super::constants::{ASK, DECIDE, NO_OPEN_QUESTION, READ_HANDOFFS, READ_THREAD, SAY, SHARE_IDEA, THREAD_SERVER};
+use super::constants::{
+    ASK, DECIDE, NO_OPEN_QUESTION, READ_BRIEF, READ_HANDOFFS, READ_THREAD, SAY, SHARE_IDEA, THREAD_SERVER,
+};
 use super::decision_input::DecisionInput;
 use super::describe_talk::describe_talk;
 use super::keep_decision::keep_decision;
@@ -12,6 +15,8 @@ use super::list_thread_tools::list_thread_tools;
 use super::question::Question;
 use super::speaker::Speaker;
 use super::talk_message::TalkMessage;
+use super::thread_part::ThreadPart;
+use super::thread_reading::ThreadReading;
 use super::word_input::WordInput;
 use crate::mcp::mcp_server::McpServer;
 use crate::mcp::mcp_tool::McpTool;
@@ -31,6 +36,10 @@ pub struct ThreadServer {
     pub feature_id: i64,
     pub task_id: i64,
     pub speaker: Speaker,
+    /// What its agent was told to begin with.
+    pub brief: String,
+    /// The last message its agent has seen.
+    pub last_seen: AtomicI64,
 }
 
 impl ThreadServer {
@@ -47,7 +56,8 @@ impl ThreadServer {
 
     async fn answer(&self, name: &str, arguments: Value) -> Result<String, String> {
         match name {
-            READ_THREAD => self.read().map_err(|error| error.to_string()),
+            READ_BRIEF => Ok(self.brief.clone()),
+            READ_THREAD => self.read(&read_checked(arguments)?).map_err(|error| error.to_string()),
             READ_HANDOFFS => self.read_handoffs().map_err(|error| error.to_string()),
             SAY => self.say(read_checked(arguments)?),
             ASK => self.ask(read_checked(arguments)?),
@@ -57,15 +67,25 @@ impl ThreadServer {
         }
     }
 
-    fn read(&self) -> rusqlite::Result<String> {
+    fn read(&self, reading: &ThreadReading) -> rusqlite::Result<String> {
         let talk = &self.tools.talk;
         let question = talk.open_question(self.task_id)?;
-        let thread = describe_talk(talk, self.feature_id, self.speaker)?;
+        let part = if reading.older {
+            ThreadPart::Older
+        } else {
+            ThreadPart::After(self.last_seen.load(Ordering::Relaxed))
+        };
+        let thread = describe_talk(talk, self.feature_id, self.speaker, part)?;
         if let Some(question) = question {
             talk.note_seen(&question)?;
         }
 
-        Ok(thread.unwrap_or_else(|| "Nobody has said anything yet.".to_owned()))
+        let Some(thread) = thread else {
+            return Ok("Nobody has said anything new.".to_owned());
+        };
+        self.last_seen.store(thread.last_id, Ordering::Relaxed);
+
+        Ok(thread.text)
     }
 
     fn read_handoffs(&self) -> rusqlite::Result<String> {

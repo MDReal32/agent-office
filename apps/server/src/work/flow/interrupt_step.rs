@@ -2,6 +2,7 @@ use super::interruption::Interruption;
 use super::name_step_folder::name_step_folder;
 use super::step_error::StepError;
 use super::work_tools::WorkTools;
+use crate::work::handoffs::constants::STOPPED_WITHOUT_A_NOTE;
 use crate::work::handoffs::handoff_ending::HandoffEnding;
 use crate::work::handoffs::note_handoff::note_handoff;
 use crate::work::repository::project_repository::ProjectRepository;
@@ -49,7 +50,7 @@ pub async fn interrupt_step(
 
 fn write_note() -> StepNote {
     StepNote {
-        done: "The run was stopped before its agent left a note.".to_owned(),
+        done: STOPPED_WITHOUT_A_NOTE.to_owned(),
         next: "Look at `git log` and at what the last commits changed, and go on from there.".to_owned(),
         failed_attempts: "Not known.".to_owned(),
     }

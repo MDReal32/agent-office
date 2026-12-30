@@ -1,6 +1,9 @@
 /// How many handoffs become one summary.
 pub const HANDOFFS_PER_SUMMARY: usize = 10;
 
+/// What the office notes for a run that was stopped before its agent wrote anything.
+pub const STOPPED_WITHOUT_A_NOTE: &str = "The run was stopped before its agent left a note.";
+
 /// What agents write where nothing failed.
 pub const NO_FAILURE_WORDS: [&str; 10] = [
     "",

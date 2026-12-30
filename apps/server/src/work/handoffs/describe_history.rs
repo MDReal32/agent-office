@@ -1,9 +1,10 @@
 use super::describe_handoff::describe_handoff;
 use super::handoff_summary::HandoffSummary;
+use super::shorten_repeated::shorten_repeated;
 use super::task_history::TaskHistory;
 
-/// What the runs before this one left, for an agent that starts knowing nothing of them.
-pub fn describe_history(history: &TaskHistory) -> Option<String> {
+/// What the runs before this one left, for an agent that starts knowing nothing of them but the feedback it gets now.
+pub fn describe_history(history: &TaskHistory, feedback_now: &[String]) -> Option<String> {
     if history.is_empty() {
         return None;
     }
@@ -18,8 +19,7 @@ pub fn describe_history(history: &TaskHistory) -> Option<String> {
     }
     parts.extend(history.summaries.iter().map(describe_summary));
     parts.extend(
-        history
-            .handoffs
+        shorten_repeated(&history.handoffs, feedback_now)
             .iter()
             .enumerate()
             .map(|(index, handoff)| describe_handoff(history.first_open_run() + index, handoff)),
@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn says_nothing_before_the_first_run_has_ended() {
-        assert_eq!(describe_history(&TaskHistory::default()), None);
+        assert_eq!(describe_history(&TaskHistory::default(), &[]), None);
     }
 
     #[test]
@@ -98,7 +98,7 @@ mod tests {
             }],
         };
 
-        let text = describe_history(&history).unwrap();
+        let text = describe_history(&history, &[]).unwrap();
 
         let summary = text.find("Runs 1 to 10").unwrap();
         let failure = text.find("- Caching it: it went stale").unwrap();

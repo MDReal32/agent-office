@@ -1,33 +1,31 @@
+use super::choose_shown::choose_shown;
 use super::choose_visible::choose_visible;
-use super::constants::SHOWN_MESSAGES;
+use super::describe_message::describe_message;
 use super::speaker::Speaker;
-use super::talk_message::TalkMessage;
 use super::talk_service::TalkService;
+use super::thread_part::ThreadPart;
+use super::thread_view::ThreadView;
 
-/// A feature's thread as `speaker` may read it, one line for each message, or None while it is empty.
-pub fn describe_talk(talk: &TalkService, feature_id: i64, speaker: Speaker) -> rusqlite::Result<Option<String>> {
+/// A part of a feature's thread as `speaker` may read it, one line for each message, or None when nothing is in it.
+pub fn describe_talk(
+    talk: &TalkService,
+    feature_id: i64,
+    speaker: Speaker,
+    part: ThreadPart,
+) -> rusqlite::Result<Option<ThreadView>> {
     let messages = choose_visible(talk.store.messages(feature_id)?, &talk.store.questions()?, speaker);
-    if messages.is_empty() {
+    let shown = choose_shown(&messages, speaker, part);
+    let Some(last) = messages.last().filter(|_| !shown.is_empty()) else {
         return Ok(None);
-    }
-    let first = messages.len().saturating_sub(SHOWN_MESSAGES);
-    let lines: Vec<String> = messages[first..]
-        .iter()
-        .map(|message| describe(message, speaker))
-        .collect();
-
-    Ok(Some(lines.join("\n")))
-}
-
-fn describe(message: &TalkMessage, reader: Speaker) -> String {
-    let name = |speaker: Speaker| {
-        if speaker == reader { "you" } else { speaker.name() }
     };
-    let to = message.to.map(|to| format!(" to {}", name(to))).unwrap_or_default();
+    let left_out = messages.len() - shown.len();
+    let mut lines: Vec<String> = shown.iter().map(|message| describe_message(message, speaker)).collect();
+    if part == ThreadPart::Newest && left_out > 0 {
+        lines.insert(0, format!("({left_out} older messages are left out here.)"));
+    }
 
-    format!(
-        "- {}{to}: {}",
-        name(message.speaker),
-        message.text.replace('\n', "\n  ")
-    )
+    Ok(Some(ThreadView {
+        text: lines.join("\n"),
+        last_id: last.id,
+    }))
 }

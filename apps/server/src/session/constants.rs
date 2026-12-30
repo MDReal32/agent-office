@@ -138,6 +138,15 @@ pub const AGENT_ENVIRONMENT_NAMES: [&str; 26] = [
 
 pub const AGENT_ENVIRONMENT_PREFIXES: [&str; 2] = ["ANTHROPIC_", "CLAUDE_"];
 
+/// Keeps what every request of an agent sends small, unless the office was started with another value. A conversation
+/// is summed up some 30,000 tokens before it fills this window, since all of it is sent again on every turn. The office has rules
+/// of its own for commits, and its agents use none of the skills Claude Code brings along.
+pub const REQUEST_LIMITS: [(&str, &str); 3] = [
+    ("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "150000"),
+    ("CLAUDE_CODE_DISABLE_BUNDLED_SKILLS", "1"),
+    ("CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS", "1"),
+];
+
 /// Claude Code signs in with this token when it is set, instead of the machine's own Claude Code login.
 pub const CLAUDE_TOKEN_VARIABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN";
 
