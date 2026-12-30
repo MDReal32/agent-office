@@ -116,6 +116,7 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
         noted: Notify::new(),
         outgoing: Notify::new(),
         server_outdated: Notify::new(),
+        clean_asked: Notify::new(),
         config: sources.config,
     })))
 }

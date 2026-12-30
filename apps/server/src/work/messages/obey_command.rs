@@ -1,5 +1,6 @@
 use super::answer_about_server::answer_about_server;
 use super::cancel_feature::cancel_feature;
+use super::clean_discord_server::clean_discord_server;
 use super::keep_rule::keep_rule;
 use super::owner_command::OwnerCommand;
 use super::pause_work::pause_work;
@@ -31,6 +32,7 @@ pub async fn obey_command(
         OwnerCommand::Place { target, place } => place_work(work, target, place)?,
         OwnerCommand::Rule { project, text } => keep_rule(&work.tools, project.as_deref(), &text).await?,
         OwnerCommand::ServerAnswer(choice) => answer_about_server(&work.tools, choice)?,
+        OwnerCommand::CleanServer => clean_discord_server(&work.tools, message)?,
     };
 
     Ok(OwnerNote::reply(text))

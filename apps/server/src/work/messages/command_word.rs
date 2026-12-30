@@ -9,4 +9,5 @@ pub enum CommandWord {
     First,
     Usual,
     Last,
+    CleanServer,
 }

@@ -88,6 +88,9 @@ pub const SERVER_ANSWER: &str = "discord-server-answer:";
 /// The category for the channels of projects the office no longer has.
 pub const ARCHIVE_CATEGORY: &str = "archive";
 
+/// The owner's wish for a clean of the server that isn't done yet.
+pub const CLEAN_REQUEST: &str = "discord-server-clean";
+
 pub const IDEAS_CHANNEL: &str = "ideas";
 pub const IDEAS_TOPIC: &str = "One post per idea. The buttons make it a task or close it, and a comment with something better gets a new version.";
 

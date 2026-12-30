@@ -9,6 +9,7 @@ pub mod ask_coordinator;
 pub mod attend_messages;
 pub mod cancel_feature;
 pub mod choose_project;
+pub mod clean_discord_server;
 pub mod command_word;
 pub mod constants;
 pub mod describe_limit;

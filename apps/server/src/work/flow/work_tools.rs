@@ -70,6 +70,8 @@ pub struct WorkTools {
     pub outgoing: Notify,
     /// Tells whoever keeps the Discord server that the projects changed.
     pub server_outdated: Notify,
+    /// Tells whoever keeps the Discord server that the owner asked for a clean of it.
+    pub clean_asked: Notify,
     pub ports: PortBook,
 }
 

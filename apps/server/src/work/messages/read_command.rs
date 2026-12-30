@@ -83,6 +83,7 @@ fn build_command(word: CommandWord, project: Option<String>, id: Option<i64>) ->
         CommandWord::First => place(target, QueuePlace::First),
         CommandWord::Usual => place(target, QueuePlace::Usual),
         CommandWord::Last => place(target, QueuePlace::Last),
+        CommandWord::CleanServer => OwnerCommand::CleanServer,
     }
 }
 
@@ -104,9 +105,12 @@ fn read_rule(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use indexmap::IndexMap;
 
     use super::read_command;
+    use crate::work::messages::constants::{COMMAND_PHRASES, SERVER_PHRASES};
     use crate::work::messages::owner_command::OwnerCommand;
     use crate::work::messages::queue_place::QueuePlace;
     use crate::work::messages::work_target::WorkTarget;
@@ -230,6 +234,68 @@ mod tests {
                 }),
                 "{text}"
             );
+        }
+    }
+
+    #[test]
+    fn knows_the_clean_of_the_server_in_three_languages() {
+        let phrases = [
+            "clean the server",
+            "clean server",
+            "clean up the server",
+            "clean discord",
+            "clean up discord",
+            "clean the discord server",
+            "clean up the discord server",
+            "почисти сервер",
+            "очисти сервер",
+            "почисти дискорд",
+            "очисти дискорд",
+            "serveri təmizlə",
+            "server təmizlə",
+            "discordu təmizlə",
+        ];
+        for phrase in phrases {
+            for text in [
+                phrase.to_owned(),
+                phrase.to_uppercase(),
+                format!("Please {phrase} now!"),
+                format!("“{phrase}”, пожалуйста."),
+                format!("Zəhmət olmasa, {phrase}."),
+                format!("shop: {phrase}"),
+            ] {
+                assert_eq!(read(&text), Some(OwnerCommand::CleanServer), "{text}");
+                assert_eq!(read_in(&text, Some("shop")), Some(OwnerCommand::CleanServer), "{text}");
+            }
+        }
+        assert_eq!(read("SERVERİ TƏMİZLƏ"), Some(OwnerCommand::CleanServer));
+    }
+
+    #[test]
+    fn hears_the_clean_only_in_its_phrases() {
+        assert_eq!(read("continue"), Some(OwnerCommand::Resume(WorkTarget::Office)));
+        for text in [
+            "clean",
+            "clean up",
+            "please clean",
+            "clean the kitchen",
+            "server",
+            "discord",
+            "почисти",
+            "təmizlə",
+        ] {
+            assert_eq!(read(text), None, "{text}");
+            assert_eq!(read_in(text, Some("shop")), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn has_no_phrase_that_stands_for_two_things() {
+        let commands = COMMAND_PHRASES.iter().flat_map(|(_, phrases)| phrases.iter());
+        let answers = SERVER_PHRASES.iter().flat_map(|(_, phrases)| phrases.iter());
+        let mut seen = HashSet::new();
+        for phrase in commands.chain(answers) {
+            assert!(seen.insert(*phrase), "{phrase} is there twice");
         }
     }
 
