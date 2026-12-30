@@ -13,6 +13,7 @@ pub mod connection_answer;
 pub mod connection_controller;
 pub mod connection_state;
 pub mod constants;
+pub mod describe_clone_failure;
 pub mod describe_connected;
 pub mod exceptions;
 pub mod find_repository;

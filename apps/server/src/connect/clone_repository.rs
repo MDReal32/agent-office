@@ -3,6 +3,7 @@ use std::path::Path;
 use super::connect_error::ConnectError;
 use super::connection::Connection;
 use super::constants::GIVE_UP_ON_SILENCE;
+use super::describe_clone_failure::describe_clone_failure;
 use crate::multirepo::run_git::run_git;
 use crate::programs::program_runner::ProgramRunner;
 use crate::workspace::constants::REPOSITORIES_DIRECTORY;
@@ -34,7 +35,10 @@ pub async fn clone_repository(
         &address,
         ".",
     ]);
-    run_git(programs, &clone, &folder).await?;
+    run_git(programs, &clone, &folder).await.map_err(|error| {
+        tracing::warn!(repository = connection.github, %error, "the clone failed");
+        ConnectError::Clone(describe_clone_failure(&error))
+    })?;
 
     run_git(programs, &["rev-parse", "--verify", "HEAD"], &folder)
         .await
