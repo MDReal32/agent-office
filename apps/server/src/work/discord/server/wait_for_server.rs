@@ -56,5 +56,5 @@ pub async fn wait_for_server(tools: &WorkTools, client: &DiscordClient, server_i
         }
     }
     tools.server_hold.release();
-    tools.chat.join_discord();
+    tools.chat.join_discord(server_id);
 }

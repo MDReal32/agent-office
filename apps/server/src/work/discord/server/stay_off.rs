@@ -1,12 +1,16 @@
+use super::answer_clean_request::answer_clean_request;
+use super::constants::NO_CLEAN_WHILE_HELD;
 use super::held_server::HeldServer;
 use super::office_mark::OfficeMark;
+use super::read_clean_request::read_clean_request;
 use super::read_invitation::read_invitation;
 use crate::work::discord::discord_client::DiscordClient;
 use crate::work::discord::send_error::SendError;
 use crate::work::flow::work_tools::WorkTools;
 
 /// Keeps the bot off the server: nothing waits for Discord any more, and the owner's answers about the
-/// server are understood.
+/// server are understood. A clean the owner asked for before the bot knew to keep off isn't done, and
+/// they hear why where they asked.
 pub async fn stay_off(
     tools: &WorkTools,
     client: &DiscordClient,
@@ -20,6 +24,9 @@ pub async fn stay_off(
         office: office.clone(),
         invitation,
     });
+    if let Some(request) = read_clean_request(&tools.store)? {
+        answer_clean_request(tools, request, NO_CLEAN_WHILE_HELD);
+    }
 
     Ok(())
 }

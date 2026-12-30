@@ -2,6 +2,7 @@
 //! server, the mark that keeps another office off it, and what the owner answered about one that does.
 //! On the owner's word, it also cleans out of the server what the office doesn't use.
 
+pub mod answer_clean_request;
 pub mod ask_about_server;
 pub mod channel_wish;
 pub mod check_permissions;
@@ -22,6 +23,7 @@ pub mod history_list;
 pub mod hold_back;
 pub mod is_office_topic;
 pub mod is_stray_role;
+pub mod keep_clean_request;
 pub mod keep_server;
 pub mod mark_general;
 pub mod may_be_empty;

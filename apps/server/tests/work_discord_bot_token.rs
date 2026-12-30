@@ -38,7 +38,7 @@ fn settings(token: &str) -> DiscordSettings {
 /// folder.
 fn start_bot(office: &WorkOffice, discord: &FakeDiscord, home: &Path, token: &str) -> JoinHandle<()> {
     let work = office.state.work.clone();
-    work.tools.chat.join_discord();
+    work.tools.chat.join_discord(SERVER);
     forget_taken_bot(&work.tools).unwrap();
     let (settings, address, home) = (settings(token), discord.address.clone(), home.to_path_buf());
 

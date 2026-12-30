@@ -15,7 +15,7 @@ pub fn connect_bot(office: &WorkOffice, discord: &FakeDiscord) -> JoinHandle<()>
     };
     let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
     let work = office.state.work.clone();
-    work.tools.chat.join_discord();
+    work.tools.chat.join_discord(SERVER);
 
     tokio::spawn(async move { bot.run(&work).await })
 }

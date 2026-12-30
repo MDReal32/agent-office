@@ -24,8 +24,8 @@ pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), Databa
     tokio::spawn(check_hires(state.hiring.clone()));
     tokio::spawn(end_silent_sessions(state.activity.clone()));
     if !state.work.tools.projects().configs.is_empty() {
-        if state.settings.discord.is_some() {
-            state.work.tools.chat.join_discord();
+        if let Some(discord) = &state.settings.discord {
+            state.work.tools.chat.join_discord(&discord.server_id);
         }
         forget_taken_bot(&state.work.tools)?;
         tokio::spawn(state.work.clone().run());

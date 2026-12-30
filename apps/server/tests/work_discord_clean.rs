@@ -25,6 +25,8 @@ use support::work_office::{NOON, WorkOffice};
 
 const CLEANING: &str = "Okay, I'm cleaning the Discord server. Empty channels and categories go, and channels with messages move into “archive”. I'll tell you what changed.";
 const VOICE_LEFTOVERS: &str = "Deleted as empty: “General” and “Voice Channels”.";
+const KEEPS_OFF: &str = "I keep off this Discord server until you answer about it, so I don't clean it.";
+const OTHER_MARK: &str = "Used by the office “Blog office” (other-id).";
 
 fn office() -> WorkOffice {
     WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()))
@@ -91,6 +93,33 @@ async fn server_with_voice_leftovers(office: &WorkOffice) -> FakeDiscord {
     discord
 }
 
+/// A server whose `general` (1) carries another office's mark, with an empty channel of the owner's (4).
+async fn server_of_another_office() -> FakeDiscord {
+    let discord = FakeDiscord::start().await;
+    let topic = format!("{GENERAL_TOPIC}\n{OTHER_MARK}");
+    discord.server().channels = vec![
+        json!({ "id": "1", "name": "general", "type": 0, "topic": topic }),
+        json!({ "id": "4", "name": "random", "type": 0, "topic": "The owner's own." }),
+    ];
+
+    discord
+}
+
+/// Waits until the bot keeps off the server and asked the owner about it.
+async fn until_held_and_asked(office: &WorkOffice) {
+    until("the bot keeps off the server and asks", || {
+        let tools = &office.state.work.tools;
+        let is_asked = tools.store.notes().unwrap().iter().any(is_question);
+
+        tools.server_hold.held().is_some() && is_asked
+    })
+    .await;
+}
+
+fn is_question(note: &OwnerNote) -> bool {
+    note.kind == NoteKind::Question
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn cleans_the_server_on_the_owners_word_and_tells_what_changed_where_they_asked() {
     let office = office();
@@ -114,7 +143,7 @@ async fn cleans_the_server_on_the_owners_word_and_tells_what_changed_where_they_
     }
     discord.write_in("tasks", "An old task.", json!({}));
     discord.write_in("staff", "Pay day.", json!({}));
-    office.state.work.tools.chat.join_discord();
+    office.state.work.tools.chat.join_discord(SERVER);
 
     let replies = write(&office, &shop(), "Please clean up the Discord server now").await;
     let bot = connect_bot(&office, &discord);
@@ -176,33 +205,133 @@ async fn says_there_is_nothing_to_clean_while_discord_isnt_connected() {
 #[tokio::test(flavor = "multi_thread")]
 async fn doesnt_clean_a_server_it_keeps_off() {
     let office = office();
-    let discord = FakeDiscord::start().await;
-    let topic = format!("{GENERAL_TOPIC}\nUsed by the office “Blog office” (other-id).");
-    discord.server().channels = vec![json!({ "id": "1", "name": "general", "type": 0, "topic": topic })];
+    let discord = server_of_another_office().await;
     let bot = connect_bot(&office, &discord);
-    until("the bot keeps off the server and asks", || {
-        let is_held = office.state.work.tools.server_hold.held().is_some();
-
-        is_held && !office.state.work.tools.store.notes().unwrap().is_empty()
-    })
-    .await;
+    until_held_and_asked(&office).await;
     take_notes(&office);
     let asked = discord.requests();
 
     let replies = write(&office, &OwnerPlace::General, "Почисти сервер!").await;
 
-    assert_eq!(
-        said(&replies),
-        [(
-            OwnerPlace::General,
-            "I keep off this Discord server until you answer about it, so I don't clean it."
-        )]
-    );
+    assert_eq!(said(&replies), [(OwnerPlace::General, KEEPS_OFF)]);
     assert_eq!(request(&office), None);
     tokio::time::sleep(Duration::from_millis(500)).await;
     bot.abort();
     assert_eq!(discord.requests(), asked, "nothing is asked of Discord");
-    assert_eq!(discord.server().channels.len(), 1);
+    assert_eq!(discord.server().channels.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn drops_a_wish_from_before_it_knew_to_keep_off_the_server() {
+    let office = office();
+    let discord = server_of_another_office().await;
+    office.state.work.tools.chat.join_discord(SERVER);
+
+    let replies = write(&office, &shop(), "clean the server").await;
+    let bot = connect_bot(&office, &discord);
+    until_held_and_asked(&office).await;
+
+    assert_eq!(said(&replies), [(shop(), CLEANING)]);
+    assert_eq!(request(&office), None, "the wish is put away");
+    let (asked, told): (Vec<_>, Vec<_>) = take_notes(&office).into_iter().partition(is_question);
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert_eq!(said(&told), [(shop(), KEEPS_OFF)]);
+
+    let answers = write(&office, &OwnerPlace::General, "Continue here.").await;
+    until("the server is the office's own", || {
+        let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+
+        places.ideas_channel.is_some() && places.roles.len() == 4
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    bot.abort();
+
+    assert_eq!(answers.len(), 1, "{answers:?}");
+    assert_eq!(
+        said(&take_notes(&office)),
+        [(
+            OwnerPlace::General,
+            "The channels of the office “Blog office” are in the category “Blog office” now, with all their messages. I'm making my own beside them."
+        )],
+        "no clean is told of"
+    );
+    assert!(discord.server().has_place("4"), "the owner's empty channel stays");
+    let deletes = discord
+        .requests()
+        .into_iter()
+        .filter(|request| request.starts_with("DELETE "));
+    assert_eq!(deletes.count(), 0, "nothing is cleaned");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn doesnt_clean_another_server_than_the_one_the_owner_meant() {
+    let mut office = office();
+    let discord = server_with_voice_leftovers(&office).await;
+    office.state.work.tools.chat.join_discord("an-earlier-server");
+
+    let replies = write(&office, &shop(), "clean the server").await;
+    office.restart().await;
+    let bot = connect_bot(&office, &discord);
+    let told = until_reported(&office).await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    bot.abort();
+
+    assert_eq!(said(&replies), [(shop(), CLEANING)]);
+    assert_eq!(
+        said(&told),
+        [(
+            shop(),
+            "I didn't clean the Discord server, because the office is on another one now. Write “clean the server” to clean this one."
+        )]
+    );
+    assert!(take_notes(&office).is_empty(), "it is told once");
+    assert!(discord.server().has_place("12"), "nothing is cleaned");
+    let deletes = discord
+        .requests()
+        .into_iter()
+        .filter(|request| request.starts_with("DELETE "));
+    assert_eq!(deletes.count(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn takes_a_new_wish_in_place_of_one_for_another_server() {
+    let office = office();
+    let chat = &office.state.work.tools.chat;
+    chat.join_discord("an-earlier-server");
+    write(&office, &shop(), "clean the server").await;
+    office.pass_time(60);
+    chat.join_discord(SERVER);
+
+    let replies = write(&office, &OwnerPlace::General, "clean the server").await;
+
+    assert_eq!(said(&replies), [(OwnerPlace::General, CLEANING)]);
+    let kept = CleanRequest {
+        asked_at: NOON + 60,
+        place: OwnerPlace::General,
+        server_id: SERVER.to_owned(),
+    };
+    assert_eq!(request(&office), Some(kept));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn starts_no_clean_for_a_message_that_names_a_project() {
+    let office = office();
+    office.state.work.tools.chat.join_discord(SERVER);
+
+    let about_shop = write(&office, &OwnerPlace::General, "clean the shop server").await;
+    let for_shop = write(&office, &OwnerPlace::General, "shop: clean up the server").await;
+
+    assert!(about_shop.is_empty(), "it is left to the coordinator: {about_shop:?}");
+    assert_eq!(request(&office), None);
+    let features = office.state.work.tools.store.features().unwrap();
+    let asked: Vec<(&str, &str)> = features
+        .iter()
+        .map(|feature| (feature.project.as_str(), feature.request.as_str()))
+        .collect();
+    assert_eq!(asked, [("shop", "clean up the server")], "it is a task for the shop");
+    assert_eq!(for_shop.len(), 1, "{for_shop:?}");
+    assert_ne!(for_shop[0].text, CLEANING);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -221,6 +350,7 @@ async fn waits_for_discord_and_cleans_once_however_often_it_is_asked() {
     let kept = CleanRequest {
         asked_at: NOON,
         place: shop(),
+        server_id: SERVER.to_owned(),
     };
     assert_eq!(request(&office), Some(kept), "the first wish stays as it was");
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -241,7 +371,7 @@ async fn waits_for_discord_and_cleans_once_however_often_it_is_asked() {
 async fn cleans_after_a_restart_what_the_owner_asked_for_before() {
     let mut office = office();
     let discord = server_with_voice_leftovers(&office).await;
-    office.state.work.tools.chat.join_discord();
+    office.state.work.tools.chat.join_discord(SERVER);
 
     let replies = write(&office, &shop(), "Serveri təmizlə").await;
     office.restart().await;

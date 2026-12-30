@@ -26,7 +26,60 @@ impl ServerHold {
         self.lock().clone()
     }
 
+    /// Does the work unless a server is held, and lets none be held before it is done. So whoever
+    /// holds a server next finds what the work kept. The work itself must not ask about the hold.
+    pub fn unless_held<T>(&self, work: impl FnOnce() -> T) -> Option<T> {
+        let held = self.lock();
+
+        held.is_none().then(work)
+    }
+
     fn lock(&self) -> MutexGuard<'_, Option<HeldServer>> {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::thread;
+    use std::time::Duration;
+
+    use super::ServerHold;
+    use crate::work::discord::server::held_server::HeldServer;
+    use crate::work::discord::server::office_mark::OfficeMark;
+
+    fn server() -> HeldServer {
+        HeldServer {
+            server_id: "7".to_owned(),
+            office: OfficeMark::new("Blog office", "other-id".to_owned()),
+            invitation: "https://example.com/invite".to_owned(),
+        }
+    }
+
+    #[test]
+    fn does_the_work_only_while_no_server_is_held() {
+        let hold = ServerHold::default();
+
+        assert_eq!(hold.unless_held(|| "done"), Some("done"));
+        hold.hold(server());
+        assert_eq!(hold.unless_held(|| "done"), None);
+        hold.release();
+        assert_eq!(hold.unless_held(|| "done"), Some("done"));
+    }
+
+    #[test]
+    fn holds_a_server_only_once_the_work_is_done() {
+        let hold = ServerHold::default();
+
+        thread::scope(|scope| {
+            hold.unless_held(|| {
+                let holding = scope.spawn(|| hold.hold(server()));
+                thread::sleep(Duration::from_millis(100));
+
+                assert!(!holding.is_finished(), "the hold waits for the work");
+            });
+        });
+
+        assert_eq!(hold.held(), Some(server()));
     }
 }
