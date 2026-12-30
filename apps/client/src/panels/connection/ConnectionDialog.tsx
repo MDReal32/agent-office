@@ -2,7 +2,7 @@ import type { RepositoryConnection } from "@agent-office/api";
 import { useEffect, useRef, useState } from "react";
 
 import { ConnectionFacts } from "./ConnectionFacts";
-import { CONNECTION_TITLE, DIALOG_BUTTON_CLASS } from "./const";
+import { ACCEPT_LABEL, CONNECTION_TITLE, DECLINE_LABEL, DIALOG_BUTTON_CLASS } from "./const";
 
 interface ConnectionDialogProps {
   connection: RepositoryConnection;
@@ -13,19 +13,20 @@ interface ConnectionDialogProps {
 
 /**
  * Asks whether the repository the coordinator found is the right one. Until the yes nothing is changed,
- * and leaving it any other way is a no. While it is being connected it stays open.
+ * and leaving it any other way is a no. While it is being connected a no calls that off, and the window
+ * stays until everything is as it was.
  */
 export const ConnectionDialog = ({ connection, error, onAccept, onTurnDown }: ConnectionDialogProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const [sending, setSending] = useState(false);
-  const busy = sending || connection.state === "connecting";
+  const connecting = connection.state === "connecting";
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
 
   const answer = async (send: (id: string) => Promise<void>) => {
-    if (busy) {
+    if (sending) {
       return;
     }
     setSending(true);
@@ -72,19 +73,19 @@ export const ConnectionDialog = ({ connection, error, onAccept, onTurnDown }: Co
         <div className="flex gap-2">
           <button
             type="button"
-            disabled={busy}
+            disabled={sending}
             onClick={() => void answer(onTurnDown)}
             className={`${DIALOG_BUTTON_CLASS} bg-white/10 text-neutral-200 hover:bg-white/15`}
           >
-            {connection.state === "failed" ? "Close" : "No"}
+            {DECLINE_LABEL[connection.state]}
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={sending || connecting}
             onClick={() => void answer(onAccept)}
             className={`${DIALOG_BUTTON_CLASS} bg-sky-600 text-white hover:bg-sky-500`}
           >
-            {connection.state === "failed" ? "Try again" : busy ? "Connecting…" : "Yes, connect it"}
+            {ACCEPT_LABEL[connection.state]}
           </button>
         </div>
       </div>

@@ -233,6 +233,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             github_host: sources.settings.github_host.clone(),
             events: events.clone(),
             asked: Mutex::default(),
+            call_off: Mutex::default(),
         })
     });
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();

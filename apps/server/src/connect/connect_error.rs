@@ -9,6 +9,8 @@ use crate::workspace::workspace_error::WorkspaceError;
 pub enum ConnectError {
     #[error("nothing can be done in it: {0}")]
     Unusable(String),
+    #[error("you called it off")]
+    CalledOff,
     #[error("it has no commit yet. Push a first one, then connect it")]
     Empty,
     #[error("the office's folder can't be read: {0}")]

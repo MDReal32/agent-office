@@ -24,7 +24,7 @@ pub enum MultirepoError {
     NoTerminal(PathBuf),
     #[error("{} can't move into an office home: {reason}. Nothing was changed.", .root.display())]
     Unfit { root: PathBuf, reason: String },
-    #[error("a migration is running in {} right now.", .0.display())]
+    #[error("a repository is being moved or connected in {} right now. Try again in a moment.", .0.display())]
     Running(PathBuf),
     #[error("it was cut short")]
     CutShort,

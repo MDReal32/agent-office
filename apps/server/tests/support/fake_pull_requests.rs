@@ -14,7 +14,7 @@ pub struct FakePullRequests {
     state: Arc<Mutex<Option<String>>>,
     is_down: Arc<Mutex<bool>>,
     repositories: Arc<Mutex<Vec<Value>>>,
-    remotes: Arc<Mutex<Option<PathBuf>>>,
+    remotes: Arc<Mutex<Option<String>>>,
     failing_git: Arc<Mutex<Option<String>>>,
 }
 
@@ -66,7 +66,12 @@ impl FakePullRequests {
                 })
             })
             .collect();
-        *self.remotes.lock().unwrap() = Some(remotes.to_path_buf());
+        self.move_remotes(&format!("file://{}/", remotes.display()));
+    }
+
+    /// Has git find the repositories of `example-org` under another address.
+    pub fn move_remotes(&self, address: &str) {
+        *self.remotes.lock().unwrap() = Some(address.to_owned());
     }
 
     /// Fails every git call that has this word, or none.
@@ -89,10 +94,7 @@ impl FakePullRequests {
         }
         let remotes = self.remotes.lock().unwrap().clone();
         let mut all = remotes.map_or_else(Vec::new, |remotes| {
-            let place = format!(
-                "url.file://{}/.insteadOf=https://github.com/example-org/",
-                remotes.display()
-            );
+            let place = format!("url.{remotes}.insteadOf=https://github.com/example-org/");
             vec!["-c".to_owned(), place]
         });
         all.extend(args);
