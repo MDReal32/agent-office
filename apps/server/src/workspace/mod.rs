@@ -40,6 +40,7 @@ pub mod repository_office;
 pub mod require_workspace_path;
 pub mod sign_in_config;
 pub mod task_platform_config;
+pub mod update_config;
 pub mod usage_thresholds;
 pub mod validate_company_config;
 pub mod validate_home_config;

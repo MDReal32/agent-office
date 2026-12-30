@@ -23,13 +23,16 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::settings::office_settings::OfficeSettings;
+use crate::update::update_service::UpdateService;
 use crate::work::service::work_service::WorkService;
 use crate::workspace::office_config::OfficeConfig;
+use crate::workspace::office_layout::OfficeLayout;
 
 /// What the routes share, read once at start: the workspace, its `office.yml`, the settings, the
 /// database and the services over them. Nest's global providers become its fields.
 #[derive(Debug, Clone)]
 pub struct OfficeState {
+    pub layout: Arc<OfficeLayout>,
     pub workspace_root: Arc<PathBuf>,
     pub config: Arc<OfficeConfig>,
     pub company: Arc<CompanyFacts>,
@@ -55,5 +58,7 @@ pub struct OfficeState {
     pub limits: Arc<LimitsService>,
     pub pm: Arc<OfficeSessionService>,
     pub rooms: Arc<OfficeRoomsService>,
+    /// Keeps the office on its own newest version, when its `office.yml` says how.
+    pub updates: Option<Arc<UpdateService>>,
     pub work: Arc<WorkService>,
 }

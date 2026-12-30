@@ -11,13 +11,15 @@ pub enum ConnectError {
     Unusable(String),
     #[error("you called it off")]
     CalledOff,
+    #[error("{0}")]
+    Clone(&'static str),
     #[error("it has no commit yet. Push a first one, then connect it")]
     Empty,
     #[error("the office's folder can't be read: {0}")]
     Unreadable(String),
     #[error("{0}")]
     Files(#[from] std::io::Error),
-    #[error(transparent)]
+    #[error("git couldn't add it. The office's log says why")]
     Program(#[from] ProgramError),
     #[error(transparent)]
     Workspace(#[from] WorkspaceError),

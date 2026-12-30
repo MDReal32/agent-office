@@ -390,6 +390,16 @@ The owner's specification for a self-running office and their later messages on 
 
 **A panel costs a phone little, however much is in it.** A tap on an icon redrew the whole 3D office with its shadows and worked out the company brief and every chat message again, which lagged on a phone. Now the office, the chat and each panel are drawn again only when something of their own changes. The brief, often more than 50 KB, scrolls virtually with `@tanstack/react-virtual`: only the pieces on the screen and next to it are on the page, and it looks exactly as the whole text did. For that it is formatted first and only the result is cut, since cutting the text itself changed its lists and spaces, and every piece is measured out of sight before it is scrolled to. Its cost is that the browser's own search finds only the pieces on the page, and that a change to the spaces in `MARKDOWN_COMPONENTS` belongs in `BLOCK_MARGINS` too.
 
+## 2026-12-30: The office updates itself
+
+**The owner's merge is the yes to an update.** The owner wants the office to develop, ship and upgrade itself. It already builds, tests and hands over a release; until now a person built the merged version and restarted it. Now it does that part too, and only from the branch the owner merges to. Letting the office merge its own release lost: that merge is what keeps an agent from changing the program that holds all agents' limits.
+
+**The home's `office.yml` names the build, not the project's.** The build runs outside the sandbox. Were its command in the project's repository, a change there would decide what runs on the owner's machine before anybody reads the new version.
+
+**The old version is the one that swaps.** An office can't start its successor after it ended, and a new version might not run at all. So the version known to work ends the office, tries the new one and comes back when that fails. Swapping the program's file and restarting lost, because nothing would be left to notice that it doesn't open.
+
+**The database comes back only when its layout changed.** Its copy is seconds old, but what the owner wrote in those seconds would be gone. The version before can read the database as long as its layout is the same.
+
 ## 2026-12-29: An office marks its Discord server
 
 **The mark is one line at the end of the `general` channel's topic.** It says “Used by the office “name” (id).”, where the id is a short random code the office makes once and keeps in its database, since two offices can share a name. What the owner wrote in the topic stays. When the whole would be longer than Discord's 1024 characters, the owner's part is cut, never the mark. A pinned message lost, because it needs the pin permission, and so did a role or a channel of its own, which change the server's layout.

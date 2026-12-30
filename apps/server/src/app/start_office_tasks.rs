@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use super::office_state::OfficeState;
+use super::start_updates::start_updates;
 use crate::activity::end_silent_sessions::end_silent_sessions;
 use crate::database::database_error::DatabaseError;
 use crate::hiring::check_hires::check_hires;
@@ -13,7 +14,8 @@ use crate::work::production::watch_production::watch_production;
 
 /// Starts what runs beside the routes for as long as the office does: the chat's recorder, which
 /// first brings the chat back, PM's session, the check on the agents being hired, the one on
-/// sessions outside the office that went silent, the company briefs' unfinished studies, and the office's own work, when it has a project.
+/// sessions outside the office that went silent, the company briefs' unfinished studies, and the office's own work, when it has a
+/// project, with its updates.
 /// `home` is the person's home folder.
 pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), DatabaseError> {
     start_chat_recorder(state.history.clone(), state.events.clone())?;
@@ -35,6 +37,9 @@ pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), Databa
             DISCORD_API,
             home.to_path_buf(),
         ));
+        if let Some(updates) = &state.updates {
+            start_updates(state, updates);
+        }
     }
 
     Ok(())

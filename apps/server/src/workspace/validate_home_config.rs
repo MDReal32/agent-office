@@ -1,3 +1,4 @@
+use super::is_workspace_path::is_workspace_path;
 use super::office_config::OfficeConfig;
 use crate::github::is_github_login::is_github_login;
 use crate::validation::require_filled::require_filled as check_filled;
@@ -10,6 +11,13 @@ pub fn validate_home_config(config: &OfficeConfig) -> Result<(), String> {
         }
         if office.owner.as_ref().is_some_and(|owner| !is_github_login(owner)) {
             return Err("office.owner: must be a GitHub user's login".to_owned());
+        }
+        if let Some(update) = &office.update {
+            check_filled("office.update.project", &update.project)?;
+            check_filled("office.update.build", &update.build)?;
+            if !is_workspace_path(&update.executable) {
+                return Err("office.update.executable: must be a path inside the project".to_owned());
+            }
         }
         if config.sign_in.github_org.is_some() {
             return Err(
@@ -66,6 +74,14 @@ repos:
         for (config, field) in [
             ("office: {name: \"\"}", "office.name"),
             ("office: {owner: not a login}", "office.owner"),
+            (
+                "office: {update: {project: shop, build: \"\", executable: shop}}",
+                "office.update.build",
+            ),
+            (
+                "office: {update: {project: shop, build: make, executable: ../shop}}",
+                "office.update.executable",
+            ),
             (
                 "office: {owner: octocat}\nsign-in: {github-org: example-org}",
                 "sign-in",

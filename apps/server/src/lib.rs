@@ -34,6 +34,7 @@ pub mod roster;
 pub mod session;
 pub mod settings;
 pub mod setup;
+pub mod update;
 pub mod validation;
 pub mod work;
 pub mod workspace;

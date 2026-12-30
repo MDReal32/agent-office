@@ -104,7 +104,7 @@ impl RepositoryConnectorService {
             let settled = match service.connect(&accepted, called_off).await {
                 Ok(()) | Err(ConnectError::CalledOff) => None,
                 Err(error) => {
-                    tracing::warn!(repository = accepted.github, %error, "a repository can't be connected");
+                    tracing::warn!(repository = accepted.github, ?error, "a repository can't be connected");
                     Some(Connection {
                         state: ConnectionState::Failed {
                             problem: error.to_string(),

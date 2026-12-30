@@ -33,6 +33,19 @@ A task that failed three times gets one last try by a fresh agent that knows not
 
 A restart loses nothing: features, tasks, sessions, threads and notes are in the database, and what an interrupted agent wrote is committed to its branch before the task goes on.
 
+## Its own updates
+
+An office that works on itself becomes what it built, when [its `office.yml` says how](02-workspace-contract.md#what-the-workspace-holds). The owner's merge of the release pull request is the only yes it needs:
+
+1. Every two minutes it asks the remote what the base branch holds. A version that runs already holds that commit does nothing.
+2. It builds the commit in a clone of its own, with low priority, while it goes on working. The new program must say that it is of that commit.
+3. It waits for the coordinator to finish an answer and for a repository that is being connected. An agent at work isn't waited for: it goes on from its branch after any restart.
+4. The version that runs starts itself once more as a helper, which stops the office, copies its database, opens the new version and watches it for ten seconds.
+5. If the new version doesn't open or stay open, the helper opens the one before again. The database's copy comes back only when the new version changed its layout.
+6. The office that is open then tells the owner, with the features the version brings.
+
+A build that fails is tried three times, ten minutes apart, and a version that didn't open isn't tried again; the next merge is a new chance. `agent-office --version` names the commit it was built from, `~/.agent-office/agent-office` links to the newest version that opened, and `update.log` in the run folder holds what the helper did.
+
 ## The project brain
 
 One Markdown file in the project's own repository holds its vision, taste, architecture, decisions, rules and lessons. The coordinator writes the first version from the repository and marks guesses as guesses. Later the office adds to it by itself: every decision made without the owner with its reason, every reason a reviewer sent work back for as a rule, and every correction of the owner's as a rule with their mark. Anyone can correct it by hand.

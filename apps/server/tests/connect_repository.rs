@@ -245,7 +245,7 @@ async fn puts_everything_back_when_a_step_fails_and_can_try_again() {
         let ConnectionState::Failed { problem } = asked(&office).state else {
             panic!("{step} was to fail");
         };
-        assert!(problem.contains("git broke"), "{problem}");
+        assert!(problem.contains("The office's log says why"), "{problem}");
         assert_eq!(changes_since(&before, &office), Vec::<String>::new(), "after {step}");
         assert_eq!(office.state.work.tools.projects().configs.len(), 1);
     }

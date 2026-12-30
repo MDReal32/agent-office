@@ -43,6 +43,21 @@ repos:
     github: octocat/blog
 ```
 
+When one of the repositories is the office itself, `office.update` has the office keep itself up to date:
+
+```yaml
+office:
+  update:
+    # The project that is the office
+    project: agent-office
+    # Run in a clone of its own, with AGENT_OFFICE_COMMIT set to the commit it builds
+    build: yarn install --immutable && yarn nx run @agent-office/client:build && cargo build --release -p agent-office
+    # What the build makes, inside the clone
+    executable: dist/target/release/agent-office
+```
+
+The build runs outside the agents' sandbox and becomes the office, so only the home's own file can name it, and it takes only what is on the branch the owner merges to. [The office's own work](06-own-work.md#its-own-updates) says how an update goes.
+
 A `sign-in` section has no place beside `office`; an organization belongs in its repository's own `.claude/office/office.yml`. The office refuses to start when a repository listed here has no folder in `repos/`.
 
 Each repository has an office of its own, described by its own `.claude/office/office.yml` as if it were alone: its `coordinator`, its `agents`, and under `work` its `projects`, `agents`, `model`, `backup-model`, `effort` and `worktrees`. What it doesn't name of the last four is the home's. Without a file, or without `projects` in it, the repository itself is the project, under its name in the home. A project's `directory` has to be inside its repository, and the home's own file names no `work.projects`. Everything else of a home, such as the limits, the owner's chat and the release time, is said once, in the home's file. A repository whose file is wrong is left out, with the reason in the log and told to the coordinator, and the others go on.
