@@ -1,8 +1,10 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use indexmap::IndexMap;
+use jiff::Timestamp;
 use tokio::sync::watch;
 
+use super::constants::WORK_CHANGES_KEPT;
 use super::office_event::OfficeEvent;
 use super::open_work::OpenWork;
 
@@ -13,6 +15,8 @@ use super::open_work::OpenWork;
 pub struct OfficeWorkTracker {
     working: Mutex<IndexMap<String, OpenWork>>,
     changes: watch::Sender<u64>,
+    /// When each last started or stopped working, the latest at the end.
+    changed_at: Mutex<IndexMap<String, Timestamp>>,
 }
 
 impl OfficeWorkTracker {
@@ -30,6 +34,13 @@ impl OfficeWorkTracker {
 
     pub fn is_working(&self, actor_id: &str) -> bool {
         self.lock().contains_key(actor_id)
+    }
+
+    /// When someone last started or stopped working since the office opened.
+    pub fn changed_at(&self, actor_id: &str) -> Option<Timestamp> {
+        let changed_at = self.changed_at.lock().unwrap_or_else(PoisonError::into_inner);
+
+        changed_at.get(actor_id).copied()
     }
 
     /// Everyone working but `except_actor_id`, in the order they started.
@@ -57,7 +68,17 @@ impl OfficeWorkTracker {
         }
         drop(working);
         if is_working != was_working {
+            self.note_change(actor_id);
             self.changes.send_modify(|count| *count += 1);
+        }
+    }
+
+    fn note_change(&self, actor_id: &str) {
+        let mut changed_at = self.changed_at.lock().unwrap_or_else(PoisonError::into_inner);
+        changed_at.shift_remove(actor_id);
+        changed_at.insert(actor_id.to_owned(), Timestamp::now());
+        if changed_at.len() > WORK_CHANGES_KEPT {
+            changed_at.shift_remove_index(0);
         }
     }
 

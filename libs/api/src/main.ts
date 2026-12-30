@@ -26,6 +26,8 @@ export { CONNECTION_ROUTE } from "./connection/const";
 export type { RepositoryConnection } from "./connection/types/repository-connection";
 export type { RepositoryConnectionAnswer } from "./connection/types/repository-connection-answer";
 export type { RepositoryConnectionState } from "./connection/types/repository-connection-state";
+export { DESKS_ROUTE } from "./desk/const";
+export type { DeskDetails } from "./desk/types/desk-details";
 export { OFFICE_EVENT, OFFICE_WORK_PREFIX, PLAN_ITEM_STATUS } from "./events/const";
 export type { AgentProposedEvent } from "./events/types/agent-proposed-event";
 export type { BriefChangedEvent } from "./events/types/brief-changed-event";

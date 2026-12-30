@@ -12,3 +12,7 @@ pub const OFFICE_WORK_PREFIX: &str = "work-";
 
 /// How many events a connected page may fall behind before it misses some.
 pub const LIVE_EVENT_CAPACITY: usize = 4096;
+
+/// For how many of those who worked the office remembers since when they do or don't. Sessions outside the office may
+/// bring any number of them.
+pub const WORK_CHANGES_KEPT: usize = 500;
