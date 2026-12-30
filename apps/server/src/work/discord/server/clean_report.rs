@@ -1,8 +1,11 @@
+use serde::{Deserialize, Serialize};
+
 use super::clean_refusal::CleanRefusal;
 use crate::work::discord::send_error::SendError;
 
-/// What a clean of the server changed, by name, and what Discord refused.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// What a clean of the server changed, by name, in all its tries, and what Discord refused in the last
+/// one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CleanReport {
     pub deleted_channels: Vec<String>,
     pub deleted_categories: Vec<String>,

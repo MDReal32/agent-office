@@ -20,12 +20,16 @@ use crate::work::flow::work_tools::WorkTools;
 /// colleagues that the office has no record of. Threads, messages and what the office uses stay as they
 /// are. What Discord refuses goes into the report, and the rest goes on. When Discord can't be reached
 /// or slows the bot down, the error comes back, and the next try ends the same, since what moved sits in
-/// the archive by then.
+/// the archive by then. The report is the caller's, so what a try changed before it ended early stays
+/// in it, and the next try adds to it. What Discord refused before is asked for again, so only the
+/// last try's refusals are left.
 pub async fn clean_server(
     tools: &WorkTools,
     client: &DiscordClient,
     server_id: &str,
-) -> Result<CleanReport, SendError> {
+    report: &mut CleanReport,
+) -> Result<(), SendError> {
+    report.refused.clear();
     let mut places = read_places(&tools.store, server_id)?;
     let server = client.get(&format!("/guilds/{server_id}")).await?;
     let channels_path = format!("/guilds/{server_id}/channels");
@@ -34,13 +38,12 @@ pub async fn clean_server(
     let threads = threads["threads"].as_array().map(Vec::as_slice).unwrap_or_default();
     let kept = find_kept_channels(&places, &server, &channels);
     let is_kept = |place: &Value| kept.iter().any(|id| place["id"] == *id);
-    let mut report = CleanReport::default();
 
     let mut full = Vec::new();
     for channel in list(&channels).filter(|place| place["type"] != CATEGORY && !is_kept(place)) {
         match read_is_empty(client, channel, threads).await {
             Ok(true) => {
-                if delete_place(client, channel, &mut report).await? {
+                if delete_place(client, channel, report).await? {
                     report.deleted_channels.push(name_of(channel));
                 }
             }
@@ -49,7 +52,7 @@ pub async fn clean_server(
             Err(error) => return Err(error),
         }
     }
-    move_into_archive(tools, client, &channels, full, &mut places, &mut report).await?;
+    move_into_archive(tools, client, &channels, full, &mut places, report).await?;
 
     let cleaned = client.get(&channels_path).await?;
     let holds_channels = |category: &Value| list(&cleaned).any(|place| place["parent_id"] == category["id"]);
@@ -58,14 +61,13 @@ pub async fn clean_server(
         .filter(|place| place["type"] == CATEGORY && !is_kept(place) && !is_archive(place) && !holds_channels(place))
         .collect();
     for category in empty {
-        if delete_place(client, category, &mut report).await? {
+        if delete_place(client, category, report).await? {
             report.deleted_categories.push(name_of(category));
         }
     }
-    delete_empty_archive(tools, client, &channels, &cleaned, &mut places, &mut report).await?;
-    delete_stray_roles(tools, client, &places, &mut report).await?;
+    delete_empty_archive(tools, client, &channels, &cleaned, &mut places, report).await?;
 
-    Ok(report)
+    delete_stray_roles(tools, client, &places, report).await
 }
 
 fn list(channels: &Value) -> impl Iterator<Item = &Value> {

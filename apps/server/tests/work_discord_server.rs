@@ -138,8 +138,16 @@ async fn prepare(office: &WorkOffice, discord: &FakeDiscord) -> Option<ServerPla
         .ok()
 }
 
+/// One more try of a clean, which adds to what the tries before it changed.
+async fn clean_again(office: &WorkOffice, discord: &FakeDiscord, report: &mut CleanReport) -> Result<(), SendError> {
+    clean_server(&office.state.work.tools, &client(discord), SERVER, report).await
+}
+
+/// A clean in one try.
 async fn clean(office: &WorkOffice, discord: &FakeDiscord) -> Result<CleanReport, SendError> {
-    clean_server(&office.state.work.tools, &client(discord), SERVER).await
+    let mut report = CleanReport::default();
+
+    clean_again(office, discord, &mut report).await.map(|()| report)
 }
 
 /// Changes what the office knows of the server, as an earlier start could have left it.
@@ -912,23 +920,69 @@ async fn changes_nothing_when_it_cleans_again() {
 async fn ends_the_same_after_discord_is_gone_or_slows_it_down() {
     let office = office();
     let discord = cluttered_server(&office).await;
+    let mut report = CleanReport::default();
     discord.go_down();
-    let gone = clean(&office, &discord).await;
+    let gone = clean_again(&office, &discord, &mut report).await;
     assert!(matches!(gone, Err(SendError::Unreachable(_))), "{gone:?}");
+    assert_eq!(report, CleanReport::default());
 
     discord.come_back();
     discord.server().slows_moves = true;
-    let slowed = clean(&office, &discord).await;
+    let slowed = clean_again(&office, &discord, &mut report).await;
     assert!(matches!(slowed, Err(SendError::NotBefore { .. })), "{slowed:?}");
     assert!(!discord.server().has_place("12"), "it got as far as the moves");
+    let begun = CleanReport {
+        deleted_channels: texts(&["General", "chat"]),
+        ..CleanReport::default()
+    };
+    assert_eq!(report, begun, "what the try changed before it was slowed down");
 
     discord.server().slows_moves = false;
-    let report = clean(&office, &discord).await.unwrap();
+    clean_again(&office, &discord, &mut report).await.unwrap();
 
-    assert!(report.deleted_channels.is_empty(), "{report:?}");
-    assert_eq!(report.moved_channels, ["tasks", "plans"]);
-    assert_eq!(report.deleted_categories, ["Voice Channels"]);
+    assert_eq!(
+        report,
+        CleanReport {
+            deleted_categories: texts(&["Voice Channels"]),
+            moved_channels: texts(&["tasks", "plans"]),
+            ..begun
+        },
+        "the last try adds what it changed, and names nothing twice"
+    );
     assert_cleaned(&discord);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn names_only_what_discord_refused_in_the_last_try() {
+    let office = office();
+    let discord = cluttered_server(&office).await;
+    let mut report = CleanReport::default();
+    {
+        let mut server = discord.server();
+        server.locked.push("13".to_owned());
+        server.slows_moves = true;
+    }
+    let slowed = clean_again(&office, &discord, &mut report).await;
+    assert!(matches!(slowed, Err(SendError::NotBefore { .. })), "{slowed:?}");
+    assert_eq!(report.refused, [refusal("chat")]);
+
+    discord.server().slows_moves = false;
+    clean_again(&office, &discord, &mut report).await.unwrap();
+    assert_eq!(report.refused, [refusal("chat")], "it is refused again, and named once");
+
+    discord.server().locked.clear();
+    clean_again(&office, &discord, &mut report).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            deleted_channels: texts(&["General", "chat"]),
+            deleted_categories: texts(&["Voice Channels"]),
+            moved_channels: texts(&["tasks", "plans"]),
+            ..CleanReport::default()
+        },
+        "nothing is refused any more"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

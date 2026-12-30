@@ -1,3 +1,4 @@
+use crate::work::discord::server::clean_report::CleanReport;
 use crate::work::discord::server::clean_request::CleanRequest;
 use crate::work::discord::server::constants::{ARCHIVE_CATEGORY, NO_CLEAN_WHILE_HELD};
 use crate::work::discord::server::keep_clean_request::keep_clean_request;
@@ -17,6 +18,7 @@ pub fn clean_discord_server(tools: &WorkTools, message: &IncomingMessage) -> rus
             asked_at: tools.clock.now(),
             place: message.place.clone(),
             server_id,
+            changed: CleanReport::default(),
         };
 
         keep_clean_request(&tools.store, request).map(|()| true)

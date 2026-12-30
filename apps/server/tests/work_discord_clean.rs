@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_office::work::discord::discord_client::DiscordClient;
+use agent_office::work::discord::server::clean_report::CleanReport;
 use agent_office::work::discord::server::clean_request::CleanRequest;
 use agent_office::work::discord::server::constants::GENERAL_TOPIC;
 use agent_office::work::discord::server::prepare_server::prepare_server;
@@ -91,6 +92,28 @@ async fn server_with_voice_leftovers(office: &WorkOffice) -> FakeDiscord {
     ]);
 
     discord
+}
+
+/// That server with an old `tasks` channel (13) that holds a message, while Discord slows the bot down
+/// whenever it moves a channel. So a clean deletes the voice channel and then can't go on.
+async fn server_that_slows_the_clean_down(office: &WorkOffice) -> FakeDiscord {
+    let discord = server_with_voice_leftovers(office).await;
+    {
+        let mut server = discord.server();
+        server.channels.push(json!({ "id": "13", "name": "tasks", "type": 0 }));
+        server.slows_moves = true;
+    }
+    discord.write_in("tasks", "An old task.", json!({}));
+
+    discord
+}
+
+/// Waits until a try of the clean ended early, with what it changed kept beside the wish.
+async fn until_slowed_down(office: &WorkOffice) {
+    until("a try of the clean ended early", || {
+        request(office).is_some_and(|request| request.changed.deleted_channels == ["General"])
+    })
+    .await;
 }
 
 /// A server whose `general` (1) carries another office's mark, with an empty channel of the owner's (4).
@@ -310,6 +333,7 @@ async fn takes_a_new_wish_in_place_of_one_for_another_server() {
         asked_at: NOON + 60,
         place: OwnerPlace::General,
         server_id: SERVER.to_owned(),
+        changed: CleanReport::default(),
     };
     assert_eq!(request(&office), Some(kept));
 }
@@ -351,6 +375,7 @@ async fn waits_for_discord_and_cleans_once_however_often_it_is_asked() {
         asked_at: NOON,
         place: shop(),
         server_id: SERVER.to_owned(),
+        changed: CleanReport::default(),
     };
     assert_eq!(request(&office), Some(kept), "the first wish stays as it was");
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -384,6 +409,68 @@ async fn cleans_after_a_restart_what_the_owner_asked_for_before() {
     bot.abort();
     assert_eq!(said(&report), [(shop(), VOICE_LEFTOVERS)]);
     assert!(!discord.server().has_place("12"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_what_every_try_changed_also_those_before_a_restart() {
+    let mut office = office();
+    let discord = server_that_slows_the_clean_down(&office).await;
+    office.state.work.tools.chat.join_discord(SERVER);
+
+    let replies = write(&office, &shop(), "clean the server").await;
+    let bot = connect_bot(&office, &discord);
+    until_slowed_down(&office).await;
+    bot.abort();
+    assert!(bot.await.unwrap_err().is_cancelled());
+    office.restart().await;
+
+    assert_eq!(said(&replies), [(shop(), CLEANING)]);
+    assert!(
+        take_notes(&office).is_empty(),
+        "nothing is told before the clean is done"
+    );
+    assert!(
+        !discord.server().has_place("12"),
+        "the voice channel went in the first try"
+    );
+    assert_eq!(discord.server().channel("tasks")["parent_id"], Value::Null);
+    discord.server().slows_moves = false;
+    let bot = connect_bot(&office, &discord);
+    let report = until_reported(&office).await;
+    bot.abort();
+    assert_eq!(
+        said(&report),
+        [(
+            shop(),
+            "Deleted as empty: “General” and “Voice Channels”.\n\
+            Moved into “archive” with all messages: “tasks”.\n\
+            Nothing with messages was deleted; you can delete “archive” yourself."
+        )]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_what_changed_before_discord_kept_it_from_finishing() {
+    let office = office();
+    let discord = server_that_slows_the_clean_down(&office).await;
+    office.state.work.tools.chat.join_discord(SERVER);
+
+    let replies = write(&office, &shop(), "clean the server").await;
+    let bot = connect_bot(&office, &discord);
+    until_slowed_down(&office).await;
+    discord.server().lacks_bot = true;
+    let report = until_reported(&office).await;
+    bot.abort();
+
+    assert_eq!(said(&replies), [(shop(), CLEANING)]);
+    assert_eq!(
+        said(&report),
+        [(
+            shop(),
+            "I couldn't finish cleaning the Discord server: Discord answered 403 Forbidden: Missing Access. Write “clean the server” to try again.\n\
+            Deleted as empty: “General”."
+        )]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
