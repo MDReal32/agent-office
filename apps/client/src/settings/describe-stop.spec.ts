@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { describeStop } from "./describe-stop";
 
 describe("describeStop", () => {
-  const usual = { stopAt: 80, pauseAt: 85, usualStopAt: 80, isChosen: false, until: null };
+  const usual = { stopAt: 80, pauseAt: 85, usualStopAt: 80, isChosen: false, until: null, hold: null };
   const chosen = { ...usual, stopAt: 90, pauseAt: 95, isChosen: true };
 
   it("says where the office stops and pauses", () => {

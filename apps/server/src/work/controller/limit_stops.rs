@@ -17,10 +17,11 @@ impl LimitStops {
     pub fn read(usage: &UsageWatchService) -> Self {
         let now = usage.set_thresholds();
         let chosen = usage.chosen_stops();
+        let at = usage.clock.now();
 
         Self {
-            five_hour: LimitStop::new(now.five_hour, usage.thresholds, chosen.five_hour),
-            weekly: LimitStop::new(now.weekly, usage.thresholds, chosen.weekly),
+            five_hour: LimitStop::new(now.five_hour, usage.thresholds, chosen.five_hour, at),
+            weekly: LimitStop::new(now.weekly, usage.thresholds, chosen.weekly, at),
             full_hours: FullHoursView {
                 hours: usage.full_hours(),
                 are_on: usage.are_full_hours_on(),

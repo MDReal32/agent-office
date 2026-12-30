@@ -87,6 +87,7 @@ mod tests {
             weekly: Some(ChosenStop {
                 stop_at: 90,
                 until: None,
+                hold: None,
             }),
         };
         for (five_hour, weekly, expected) in [

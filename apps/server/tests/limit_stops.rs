@@ -42,13 +42,23 @@ async fn sets_each_window_apart_and_takes_it_back_to_the_usual() {
     assert_eq!(status, StatusCode::OK, "{chosen}");
     assert_eq!(stop(&chosen, "weekly"), (json!(90), json!(95), json!(true)));
     assert!(chosen["weekly"]["until"].is_string());
+    assert_eq!(chosen["weekly"]["hold"], json!("week"));
+    assert_eq!(chosen["fiveHour"]["hold"], Value::Null);
     assert_eq!(stop(&chosen, "fiveHour"), (json!(80), json!(85), json!(false)));
 
     let choice = json!({ "stopAt": 75, "hold": "always" });
     let (_, both) = office.send(Method::PUT, "/limits/stops/five-hour", Some(&choice)).await;
     assert_eq!(stop(&both, "fiveHour"), (json!(75), json!(80), json!(true)));
     assert_eq!(both["fiveHour"]["until"], Value::Null);
+    assert_eq!(both["fiveHour"]["hold"], json!("always"));
     assert_eq!(stop(&both, "weekly"), (json!(90), json!(95), json!(true)));
+
+    let choice = json!({ "stopAt": 100, "hold": "next-day" });
+    let (_, for_today) = office.send(Method::PUT, "/limits/stops/five-hour", Some(&choice)).await;
+    assert_eq!(for_today["fiveHour"]["hold"], json!("next-day"));
+    assert!(for_today["fiveHour"]["until"].as_str().unwrap().ends_with(":00:00Z"));
+    let choice = json!({ "stopAt": 75, "hold": "always" });
+    office.send(Method::PUT, "/limits/stops/five-hour", Some(&choice)).await;
 
     let (_, back) = office.send(Method::DELETE, "/limits/stops/weekly", None).await;
     assert_eq!(stop(&back, "weekly"), (json!(80), json!(85), json!(false)));

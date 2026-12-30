@@ -15,7 +15,7 @@ interface LimitStopFormProps {
 
 export const LimitStopForm = ({ stop, onChoose }: LimitStopFormProps) => {
   const [stopAt, setStopAt] = useState(toAllowedStop(stop.stopAt));
-  const [hold, setHold] = useState<StopChoice["hold"]>(stop.isChosen && !stop.until ? "always" : "week");
+  const [hold, setHold] = useState<StopChoice["hold"]>(stop.hold ?? "next-day");
   const slider = useId();
   const chosen = useFormSubmit(() => onChoose({ stopAt, hold }));
   const usual = useFormSubmit(async () => {
