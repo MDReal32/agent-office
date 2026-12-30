@@ -13,7 +13,8 @@ use crate::workspace::project_config::ProjectConfig;
 /// What a message asks for when that is plain without a model, or None when it isn't. `here` is the
 /// project whose channel it was written in, which a command is for when it names none. A wish needs
 /// the project's name even there, since anything else may be just talk. A phrase that is never about
-/// one project, such as the clean of the Discord server, is read only when the message names none.
+/// one project, such as the clean of the Discord server, is read only when the message names no
+/// project and no feature's number.
 pub fn read_command(
     text: &str,
     projects: &IndexMap<String, ProjectConfig>,
@@ -58,7 +59,7 @@ fn read_phrase(
     let id = number.and_then(|index| words.remove(index).trim_start_matches('#').parse().ok());
     let within = take_project_out(&words, projects);
     if let Some(word) = find_word(&words) {
-        if word.is_for_office_alone() && (is_named || within.is_some()) {
+        if word.is_for_office_alone() && (is_named || within.is_some() || id.is_some()) {
             return None;
         }
         return Some(build_command(word, project.cloned(), id));
@@ -309,6 +310,22 @@ mod tests {
             assert_eq!(read(text), None, "{text}");
             assert_eq!(read_in(text, Some("blog")), None, "{text}");
         }
+    }
+
+    #[test]
+    fn doesnt_hear_the_clean_in_a_message_that_names_a_feature() {
+        for phrase in CLEAN_PHRASES {
+            for text in [
+                format!("{phrase} #3"),
+                format!("3 {phrase}"),
+                format!("Please {phrase} 12 now"),
+            ] {
+                assert_eq!(read(&text), None, "{text}");
+                assert_eq!(read_in(&text, Some("shop")), None, "{text}");
+            }
+        }
+        assert_eq!(read("clean the server 2"), None);
+        assert_eq!(read("clean up server #4, please"), None);
     }
 
     #[test]
