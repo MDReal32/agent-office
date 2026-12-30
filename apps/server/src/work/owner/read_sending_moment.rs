@@ -1,8 +1,8 @@
 use super::constants::{ANSWER_PATIENCE, LAST_NEWS};
-use super::is_quiet_time::is_quiet_time;
 use super::sending_moment::SendingMoment;
 use crate::work::discord::threads::has_unheard_words::has_unheard_words;
 use crate::work::flow::work_tools::WorkTools;
+use crate::work::text::is_time_between::is_time_between;
 use crate::work::text::parse_time_of_day::parse_time_of_day;
 
 /// What decides now which notes the owner may be told. An answer waits a moment for the others to
@@ -14,7 +14,7 @@ pub fn read_sending_moment(tools: &WorkTools) -> rusqlite::Result<SendingMoment>
     let hours = &config.quiet_hours;
     let is_quiet_time = parse_time_of_day(&hours.from)
         .zip(parse_time_of_day(&hours.to))
-        .is_some_and(|(from, to)| is_quiet_time(tools.company_time().time(), from, to));
+        .is_some_and(|(from, to)| is_time_between(tools.company_time().time(), from, to));
     let is_answering = presence.is_being_answered() || tools.store.has_unanswered()?;
 
     Ok(SendingMoment {

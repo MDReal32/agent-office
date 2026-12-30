@@ -5,6 +5,7 @@ use super::brief_answers::BriefAnswers;
 use super::brief_edit::BriefEdit;
 use super::brief_overview::BriefOverview;
 use super::brief_place::BriefPlace;
+use super::brief_places::BriefPlaces;
 use super::brief_repository::BriefRepository;
 use super::brief_study::BriefStudy;
 use super::brief_study_service::BriefStudyService;
@@ -34,7 +35,7 @@ use crate::work::usage::usage_watch_service::UsageWatchService;
 /// meanwhile. The database keeps the studies that aren't finished, so a restart starts them again.
 #[derive(Debug)]
 pub struct CompanyBriefService {
-    pub places: Vec<BriefPlace>,
+    pub places: Arc<BriefPlaces>,
     pub events: Arc<OfficeEventBus>,
     pub studies: BriefStudyService,
     pub usage: Arc<UsageWatchService>,
@@ -54,6 +55,7 @@ impl CompanyBriefService {
             study: queue.study_of(&place.name),
             repositories: self
                 .places
+                .current()
                 .iter()
                 .map(|place| BriefRepository {
                     name: place.name.clone(),
@@ -67,13 +69,13 @@ impl CompanyBriefService {
     pub fn edit(&self, repository: Option<&str>, edit: BriefEdit) -> Result<BriefOverview, HttpException> {
         let place = self.find_place(repository)?;
         {
-            let _queue = self.start_change(place)?;
+            let _queue = self.start_change(&place)?;
             let current = read_company_brief(&place.root)?;
             if current.as_ref().map(|brief| &brief.text) != edit.replaces.as_ref() {
                 return Err(brief_changed_elsewhere());
             }
             write(
-                place,
+                &place,
                 &CompanyBrief {
                     text: edit.text,
                     changes: None,
@@ -94,8 +96,8 @@ impl CompanyBriefService {
     ) -> Result<BriefOverview, HttpException> {
         let place = self.find_place(repository)?;
         {
-            let mut queue = self.start_change(place)?;
-            save_answers(place, answers)?;
+            let mut queue = self.start_change(&place)?;
+            save_answers(&place, answers)?;
             queue.add(AskedStudy {
                 repository: place.name.clone(),
                 waits_for_limit: false,
@@ -117,7 +119,7 @@ impl CompanyBriefService {
         self.find_place(repository)?;
         {
             let mut queue = self.lock_queue();
-            for place in &self.places {
+            for place in self.places.current().iter() {
                 let is_in_scope = scope == StudyScope::All || !is_written(place);
                 if is_in_scope && !queue.is_running(&place.name) && !queue.is_waiting(&place.name) {
                     queue.add(AskedStudy {
@@ -136,9 +138,10 @@ impl CompanyBriefService {
     /// Starts what the last run of the office left unfinished, the study it was in the middle of included.
     pub fn resume_studies(self: &Arc<Self>) -> rusqlite::Result<()> {
         let unfinished: Vec<AskedStudy> = self.store.value(UNFINISHED_STUDIES)?.unwrap_or_default();
+        let places = self.places.current();
         let known: Vec<_> = unfinished
             .into_iter()
-            .filter(|study| self.places.iter().any(|place| place.name == study.repository))
+            .filter(|study| places.iter().any(|place| place.name == study.repository))
             .collect();
         if known.is_empty() {
             return Ok(());
@@ -217,7 +220,7 @@ impl CompanyBriefService {
         let current = read_company_brief(&place.root).map_err(|error| error.message)?;
         let brief = self
             .studies
-            .study(place, current.as_ref(), |step| {
+            .study(&place, current.as_ref(), |step| {
                 self.set_study(repository, BriefStudy::Running { step });
             })
             .await?;
@@ -228,13 +231,15 @@ impl CompanyBriefService {
             ));
         }
 
-        write(place, &brief).map_err(|error| error.message)
+        write(&place, &brief).map_err(|error| error.message)
     }
 
-    fn find_place(&self, repository: Option<&str>) -> Result<&BriefPlace, HttpException> {
+    fn find_place(&self, repository: Option<&str>) -> Result<BriefPlace, HttpException> {
         self.places
+            .current()
             .iter()
             .find(|place| repository.is_none_or(|name| name == place.name))
+            .cloned()
             .ok_or_else(|| brief_repository_not_found(repository.unwrap_or_default()))
     }
 

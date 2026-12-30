@@ -43,11 +43,28 @@ repos:
     github: octocat/blog
 ```
 
+When one of the repositories is the office itself, `office.update` has the office keep itself up to date:
+
+```yaml
+office:
+  update:
+    # The project that is the office
+    project: agent-office
+    # Run in a clone of its own, with AGENT_OFFICE_COMMIT set to the commit it builds
+    build: yarn install --immutable && yarn nx run @agent-office/client:build && cargo build --release -p agent-office
+    # What the build makes, inside the clone
+    executable: dist/target/release/agent-office
+```
+
+The build runs outside the agents' sandbox and becomes the office, so only the home's own file can name it, and it takes only what is on the branch the owner merges to. [The office's own work](06-own-work.md#its-own-updates) says how an update goes.
+
 A `sign-in` section has no place beside `office`; an organization belongs in its repository's own `.claude/office/office.yml`. The office refuses to start when a repository listed here has no folder in `repos/`.
 
 Each repository has an office of its own, described by its own `.claude/office/office.yml` as if it were alone: its `coordinator`, its `agents`, and under `work` its `projects`, `agents`, `model`, `backup-model`, `effort` and `worktrees`. What it doesn't name of the last four is the home's. Without a file, or without `projects` in it, the repository itself is the project, under its name in the home. A project's `directory` has to be inside its repository, and the home's own file names no `work.projects`. Everything else of a home, such as the limits, the owner's chat and the release time, is said once, in the home's file. A repository whose file is wrong is left out, with the reason in the log and told to the coordinator, and the others go on.
 
 A home with two or more repositories has a master coordinator, described by the home's own agent file: it belongs to the office and to no repository, and is the only one who talks with the owner. It passes an instruction to the coordinator of the repository it is for, and can ask that one questions. The repository's coordinator plans the instruction with its own instructions and models, and gives each task to one of the repository's agents that may change files and has no other part in the work, by the agents' descriptions. A task none of them fits goes to `work.agents.builder`, or to the office's own builder. In a home with a single repository one coordinator does both jobs: they talk with the owner and lead the repository, from its folder and with its coordinator's instructions and model, as the person the home's agent file describes, or the repository's when the home describes nobody. At the first start after a second repository is listed they become the master alone, and each repository gets a coordinator of its own. A workspace that is one repository has just its coordinator. Whoever talks with the owner may read the whole home except `.state` and `.env` files. Until a repository describes its coordinator in an agent file of its own, they go by “Coordinator of shop”; the master's name and face are never lent to them.
+
+Each repository brings its own rooms and agents, as its `office.yml` and agent files have them, whether the home has one repository or several. In the office they go by the repository's name and their own, `shop:reviewer`, so two repositories may both have a reviewer; the page shows “Reviewer of shop”. A room is `Shop: Quality` on its sign, and agents without a room share one named `Shop`. An agent file that can't be read, or a second one of the same name, is left out with the reason in the log. An agent is written to from the page like any other: it answers from its own repository, reads only there and changes nothing. When it does a part of the work, it is drawn at the same desk. A repository connected from the chat brings all of this at once, and every ten seconds the office looks whether the rooms or agents on disk changed, so nothing of it needs a restart.
 
 The page's chat opens with the coordinator who talks with the owner. Beside them it lists the coordinator of each repository and then the other agents, whether or not anybody wrote to them before. What is written to a repository's coordinator goes to the master as a message about that repository. A Claude Code session outside the office is seen at its desk and not in the chat.
 

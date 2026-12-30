@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
-use super::build_agent_role::build_agent_role;
+use super::describe_session_failure::describe_session_failure;
 use super::run_session_on_demand::run_session_on_demand;
+use super::seat_agent::seat_agent;
 use super::session_host::SessionHost;
 use super::session_lead::SessionLead;
 use super::session_stage::SessionStage;
@@ -19,7 +20,6 @@ use crate::claude::claude_host::ClaudeHost;
 pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, prompts: mpsc::UnboundedReceiver<Value>) {
     let tasks = Arc::new(TaskRegistry::default());
     let writer = tools.writers.get(&agent_id).cloned();
-    let role = build_agent_role(&agent_id, writer.as_ref());
     let denial = ToolDenial {
         events: tools.events.clone(),
         tasks: tasks.clone(),
@@ -48,5 +48,17 @@ pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, promp
         servers: vec![Arc::new(tools.office_tools_for(&agent_id))],
     };
 
-    run_session_on_demand(tools, role, host, stage, prompts).await;
+    let seat = match seat_agent(&tools, &agent_id) {
+        Ok(seat) => seat,
+        Err(error) => {
+            tracing::error!(%error, agent_id, "the agent's repository can't be read");
+            for event in describe_session_failure(&stage, None) {
+                stage.events.publish(event);
+            }
+            return;
+        }
+    };
+    let (_seat_giver, seats) = watch::channel(Arc::new(seat));
+
+    run_session_on_demand(tools, seats, host, stage, prompts).await;
 }

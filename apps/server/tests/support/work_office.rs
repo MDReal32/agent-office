@@ -163,16 +163,8 @@ impl WorkOffice {
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
             std::fs::write(file, REPOSITORY_OFFICE.replace("{name}", name)).unwrap();
         }
-        let agents = repositories.join("blog/.claude/agents");
-        std::fs::create_dir_all(&agents).unwrap();
-        for (id, text) in [
-            ("coordinator", "The blog comes first."),
-            ("web", "You build pages."),
-            ("server", "You build services."),
-        ] {
-            let person = if id == "coordinator" { COORDINATOR_PERSON } else { "" };
-            let agent = format!("---\nname: {id}\ndescription: Does {id} work.\nmodel: haiku\n{person}---\n\n{text}\n");
-            std::fs::write(agents.join(format!("{id}.md")), agent).unwrap();
+        if names.contains(&"blog") {
+            describe_blog_agents(&repositories.join("blog/.claude/agents"));
         }
         let claude = ScriptedClaude::new(script);
         let github = FakePullRequests::default();
@@ -402,8 +394,22 @@ fn open(
     .unwrap()
 }
 
+/// The blog's coordinator and its two roles.
+fn describe_blog_agents(agents: &Path) {
+    std::fs::create_dir_all(agents).unwrap();
+    for (id, text) in [
+        ("coordinator", "The blog comes first."),
+        ("web", "You build pages."),
+        ("server", "You build services."),
+    ] {
+        let person = if id == "coordinator" { COORDINATOR_PERSON } else { "" };
+        let agent = format!("---\nname: {id}\ndescription: Does {id} work.\nmodel: haiku\n{person}---\n\n{text}\n");
+        std::fs::write(agents.join(format!("{id}.md")), agent).unwrap();
+    }
+}
+
 /// A small repository with a remote of its own.
-fn create_repository(root: &Path, name: &str) {
+pub fn create_repository(root: &Path, name: &str) {
     let remote = format!("{name}.git");
     git(root, &["init", "--quiet", "--bare", "-b", "main", &remote]);
     git(root, &["clone", "--quiet", &remote, name]);

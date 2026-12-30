@@ -1,14 +1,21 @@
+use serde::{Deserialize, Serialize};
+
 use super::clean_refusal::CleanRefusal;
 use crate::work::discord::send_error::SendError;
 
-/// What a clean of the server changed, by name, and what Discord refused.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// What a clean of the server changed, by name, in all its tries, and what Discord refused in the last
+/// one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CleanReport {
     pub deleted_channels: Vec<String>,
     pub deleted_categories: Vec<String>,
     /// The channels that moved into the archive.
     pub moved_channels: Vec<String>,
     pub deleted_roles: Vec<String>,
+    /// Whether the clean made the archive itself, so its going again is no change to tell of.
+    pub made_archive: bool,
+    /// Never kept with the owner's wish, since the next try asks Discord for all of it again.
+    #[serde(skip)]
     pub refused: Vec<CleanRefusal>,
 }
 
@@ -68,5 +75,22 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn keeps_what_changed_and_not_what_discord_refused() {
+        let mut report = CleanReport {
+            deleted_channels: vec!["General".to_owned()],
+            made_archive: true,
+            ..CleanReport::default()
+        };
+        report
+            .note_refusal("tasks", SendError::Forbidden("Missing Permissions".to_owned()))
+            .unwrap();
+
+        let kept: CleanReport = serde_json::from_str(&serde_json::to_string(&report).unwrap()).unwrap();
+
+        report.refused.clear();
+        assert_eq!(kept, report);
     }
 }

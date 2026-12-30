@@ -21,5 +21,6 @@ export const createOfficeState = (floorPlan: FloorPlan) =>
     lastTurnFailed: false,
     pmStopped: false,
     agentProposals: [],
-    briefChange: {}
+    briefChange: {},
+    connectionChange: {}
   }) satisfies OfficeState;

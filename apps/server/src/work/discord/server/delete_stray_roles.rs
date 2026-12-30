@@ -1,5 +1,6 @@
 use super::clean_report::CleanReport;
 use super::is_stray_role::is_stray_role;
+use super::keep_clean_changes::keep_clean_changes;
 use super::name_roles::name_roles;
 use super::server_places::ServerPlaces;
 use crate::work::discord::discord_client::DiscordClient;
@@ -18,7 +19,7 @@ pub async fn delete_stray_roles(
     places: &ServerPlaces,
     report: &mut CleanReport,
 ) -> Result<(), SendError> {
-    if !tools.knows_all_projects {
+    if !tools.projects().are_all {
         return Ok(());
     }
     let names = name_roles(&tools.config.agents, &tools.floor_plan.current()).map(|(_, name)| name);
@@ -33,7 +34,10 @@ pub async fn delete_stray_roles(
         let id = read_text(role, "id")?;
         let name = read_text(role, "name")?;
         match client.delete(&format!("{path}/{id}")).await {
-            Ok(_) => report.deleted_roles.push(name),
+            Ok(_) => {
+                report.deleted_roles.push(name);
+                keep_clean_changes(&tools.store, &places.server_id, report)?;
+            }
             Err(SendError::Gone) => {}
             Err(error) => report.note_refusal(&name, error)?,
         }

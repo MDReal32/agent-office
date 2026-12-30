@@ -47,6 +47,11 @@ impl OfficeConfig {
         self.repos.len() > 1
     }
 
+    /// Whether this is an office home's, which is about the office and names its repositories.
+    pub fn is_of_home(&self) -> bool {
+        self.office.is_some() || !self.repos.is_empty()
+    }
+
     /// An office of which nothing but the coordinator is known.
     pub fn with_coordinator(coordinator: CoordinatorConfig) -> Self {
         Self {

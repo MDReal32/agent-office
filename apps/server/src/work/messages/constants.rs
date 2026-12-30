@@ -5,7 +5,7 @@ use crate::work::discord::server::server_choice::ServerChoice;
 
 /// The phrases the office knows without asking a model, in English, Russian and Azerbaijani, all in
 /// lowercase and without a feature's number.
-pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 8] = [
+pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 9] = [
     (
         CommandWord::Status,
         &[
@@ -140,6 +140,24 @@ pub const COMMAND_PHRASES: [(CommandWord, &[&str]); 8] = [
             "prioritet aşağı",
         ],
     ),
+    (
+        CommandWord::CleanServer,
+        &[
+            "clean server",
+            "clean up server",
+            "clean discord",
+            "clean up discord",
+            "clean discord server",
+            "clean up discord server",
+            "почисти сервер",
+            "очисти сервер",
+            "почисти дискорд",
+            "очисти дискорд",
+            "serveri təmizlə",
+            "server təmizlə",
+            "discordu təmizlə",
+        ],
+    ),
 ];
 
 /// The owner's answers about a Discord server another office uses, in English, Russian and Azerbaijani,
@@ -199,7 +217,7 @@ pub const RULE_MARKS: [&str; 10] = [
 /// What a correction starts with, and is part of the rule.
 pub const RULE_STARTS: [&str; 6] = ["never", "always", "никогда", "всегда", "heç vaxt", "həmişə"];
 
-pub const HELP: &str = "Just tell me what you want, like “project: add a wish list”. I also know “status”, “pause”, “resume”, “pause #3”, “resume #3”, “cancel #3”, “#3 first”, “#3 last”, the same for a whole project like “project: pause” or “project: first”, and rules like “project: never …”.";
+pub const HELP: &str = "Just tell me what you want, like “project: add a wish list”. I also know “status”, “pause”, “resume”, “pause #3”, “resume #3”, “cancel #3”, “#3 first”, “#3 last”, the same for a whole project like “project: pause” or “project: first”, and rules like “project: never …”. And “clean the server” takes out of Discord what the office doesn't use.";
 
 /// How the office takes on a task, in turn, so it doesn't say the same thing every time.
 pub const TASK_OPENINGS: [&str; 4] = ["Good one.", "On it.", "Nice, I like it.", "Sure, let's do it."];

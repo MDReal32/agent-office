@@ -33,6 +33,19 @@ A task that failed three times gets one last try by a fresh agent that knows not
 
 A restart loses nothing: features, tasks, sessions, threads and notes are in the database, and what an interrupted agent wrote is committed to its branch before the task goes on.
 
+## Its own updates
+
+An office that works on itself becomes what it built, when [its `office.yml` says how](02-workspace-contract.md#what-the-workspace-holds). The owner's merge of the release pull request is the only yes it needs:
+
+1. Every two minutes it asks the remote what the base branch holds. A version that runs already holds that commit does nothing.
+2. It builds the commit in a clone of its own, with low priority, while it goes on working. The new program must say that it is of that commit.
+3. It waits for the coordinator to finish an answer and for a repository that is being connected. An agent at work isn't waited for: it goes on from its branch after any restart.
+4. The version that runs starts itself once more as a helper, which stops the office, copies its database, opens the new version and watches it for ten seconds.
+5. If the new version doesn't open or stay open, the helper opens the one before again. The database's copy comes back only when the new version changed its layout.
+6. The office that is open then tells the owner, with the features the version brings.
+
+A build that fails is tried three times, ten minutes apart, and a version that didn't open isn't tried again; the next merge is a new chance. `agent-office --version` names the commit it was built from, `~/.agent-office/agent-office` links to the newest version that opened, and `update.log` in the run folder holds what the helper did.
+
 ## The project brain
 
 One Markdown file in the project's own repository holds its vision, taste, architecture, decisions, rules and lessons. The coordinator writes the first version from the repository and marks guesses as guesses. Later the office adds to it by itself: every decision made without the owner with its reason, every reason a reviewer sent work back for as a rule, and every correction of the owner's as a rule with their mark. Anyone can correct it by hand.
@@ -51,6 +64,8 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
 
 The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, for a day, a week, 30 days or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
+
+On the same page the superadmin sets hours of full use, such as 00:00 to 09:00, and switches them on or off. In them the office may use 100 % of the five-hour window every day, whatever stop is set for it. They are in the company's time zone and may go over midnight. The weekly window keeps its own stop in them. When they end above the stop that counts then, running agents save and the work waits for the reset; work that waits before them goes on when they begin.
 
 The limits are one for the whole office. What each project took of them is shown as its part of what the office's own work cost in the last seven days, in the amounts Claude Code gives for each run. A run that was cut off before its first answer isn't counted, since Claude Code says nothing of it.
 
@@ -98,7 +113,7 @@ Ten handoffs become one summary, written by a fresh run that has no tools at all
 The owner writes in the office's main chat or to the coordinator in [Discord](#discord). It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.
 
 - **`shop: add a wish list`** starts a feature in the project `shop`.
-- **`status`**, **`pause`**, **`resume`**, **`cancel #3`**, **`first #3`**, **`last #3`** and **`details`** are answered from the office's own state, without a model, so they work at the limit too. A number names one feature.
+- **`status`**, **`pause`**, **`resume`**, **`cancel #3`**, **`first #3`**, **`last #3`**, **`details`** and **`clean the server`** are answered from the office's own state, without a model, so they work at the limit too. A number names one feature. `clean the server` is about the office's Discord server alone, so it is read only in a message that names no project and no feature.
 - **`rule: never …`** or a message that starts with "never" or "always" becomes a rule in the project's brain.
 - Anything else goes to the coordinator, which answers and may do the same things for the owner.
 
@@ -147,7 +162,7 @@ The office uses one bot, an application at [discord.com/developers](https://disc
 - **Only three things make a sound**, in a new message that tags the owner: a release that is ready, a question only they can answer, and production being down.
 - **A direct message to the bot is answered there.** The office also writes there when a channel is missing, so nothing is lost.
 - **A project that leaves the office has its channel moved** to the category `archive`, with everything in it, and back when the project returns. The office deletes no channel by itself. One the owner deletes is made again at the next start; until then its messages go to `general`.
-- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights that are named like a colleague's but belong to nobody in the office now, and moves every other channel the office doesn't use into `archive` with its messages.
+- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights that are named like a colleague's but belong to nobody in the office now, and moves every other channel the office doesn't use into `archive` with its messages. Then it answers where the phrase was written with what it deleted and moved, by name, and what Discord refused. It cleans only the server the phrase was written for: when the office is on another one by then, or another office turns out to use this one, it cleans nothing more and says so, with what it changed until then.
 - **The owner may rename and move everything.** A channel that is there already under the right name is taken as it is, and what was written in it before isn't read.
 
 1. Make the application. On its *Bot* page, turn off *Public Bot*, so nobody else can add it.

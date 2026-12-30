@@ -9,4 +9,12 @@ pub enum CommandWord {
     First,
     Usual,
     Last,
+    CleanServer,
+}
+
+impl CommandWord {
+    /// Whether it is never about one project or feature, so a message that names one doesn't mean it.
+    pub fn is_for_office_alone(self) -> bool {
+        self == Self::CleanServer
+    }
 }

@@ -48,7 +48,8 @@ pub fn prepare_step(
 ) -> Result<StepRun, StepError> {
     let speaker = Speaker::of(task.phase);
     let agent = choose_step_agent(tools, &repository.name, speaker, task.agent.as_deref());
-    let office = tools.offices.get(&repository.name);
+    let projects = tools.projects();
+    let office = projects.offices.get(&repository.name);
     let roles = office
         .filter(|_| task.phase == TaskPhase::Plan)
         .map(|office| list_roles(office))
@@ -65,10 +66,10 @@ pub fn prepare_step(
             source,
         })
     })?;
-    let mut hidden = tools.hidden.clone();
+    let mut hidden = projects.hidden.clone();
     hidden.extend(find_others_folders(
         repository,
-        tools.repositories.values().map(AsRef::as_ref),
+        projects.repositories.values().map(AsRef::as_ref),
     ));
     hidden.push(repository.hub().join(".git").join("config"));
     let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
@@ -143,9 +144,9 @@ fn company_brief(tools: &WorkTools, project: &str, phase: TaskPhase) -> Option<S
         return None;
     }
 
-    let root = tools
-        .offices
-        .get(project)
+    let office = tools.office_of(project);
+    let root = office
+        .as_ref()
         .map_or(tools.workspace_root.as_path(), |office| office.root.as_path());
     read_company_brief(root)
         .unwrap_or_else(|error| {

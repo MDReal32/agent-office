@@ -7,10 +7,10 @@ use super::constants::{ANSWER_LIMIT, SESSION_ENDED};
 use super::coordinator_turns::CoordinatorTurns;
 use super::exceptions::pm_session_ended::pm_session_ended;
 use super::founder_message::FounderMessage;
+use super::lead_seats::LeadSeats;
 use super::publish_founder_message::publish_founder_message;
 use super::run_pm_session::run_pm_session;
 use super::session_lead::SessionLead;
-use super::session_role::SessionRole;
 use super::session_tools::SessionTools;
 use super::turn_end::TurnEnd;
 use crate::claude::user_message::user_message;
@@ -24,7 +24,7 @@ use crate::messages::message_image::MessageImage;
 #[derive(Debug)]
 pub struct OfficeSessionService {
     tools: SessionTools,
-    role: SessionRole,
+    seats: Arc<LeadSeats>,
     lead: SessionLead,
     own_tools: Vec<Arc<dyn McpServer>>,
     pub turns: Arc<CoordinatorTurns>,
@@ -36,7 +36,7 @@ impl OfficeSessionService {
     /// `own_tools` are the ones only the coordinator gets, and `turns` is shared with them.
     pub fn new(
         tools: SessionTools,
-        role: SessionRole,
+        seats: Arc<LeadSeats>,
         lead: SessionLead,
         own_tools: Vec<Arc<dyn McpServer>>,
         turns: Arc<CoordinatorTurns>,
@@ -45,7 +45,7 @@ impl OfficeSessionService {
 
         Self {
             tools,
-            role,
+            seats,
             lead,
             own_tools,
             turns,
@@ -66,7 +66,7 @@ impl OfficeSessionService {
         };
         tokio::spawn(run_pm_session(
             self.tools.clone(),
-            self.role.clone(),
+            self.seats.subscribe(),
             self.lead.clone(),
             self.own_tools.clone(),
             self.turns.clone(),

@@ -3,6 +3,7 @@ mod support;
 use std::sync::Arc;
 
 use agent_office::work::tasks::task_state::TaskState;
+use agent_office::work::usage::full_hours::FullHours;
 use agent_office::work::usage::limit_window::LimitWindow;
 use agent_office::work::usage::stop_choice::StopChoice;
 use agent_office::work::usage::stop_hold::StopHold;
@@ -15,6 +16,7 @@ use support::play_good_agent::play_good_agent;
 use support::roster_office::RosterOffice;
 use support::work_office::WorkOffice;
 
+const HOUR: i64 = 60 * 60;
 const WEEK: i64 = 7 * 24 * 60 * 60;
 
 fn stop(answer: &Value, window: &str) -> (Value, Value, Value) {
@@ -116,4 +118,76 @@ async fn goes_on_past_the_usual_stop_until_the_chosen_one_ends() {
     assert_eq!(stop_after(&office), 90);
     office.pass_time(WEEK);
     assert_eq!(stop_after(&office), 80);
+}
+
+#[tokio::test]
+async fn only_the_superadmin_sets_the_hours_of_full_use_and_the_stops_stay_as_they_are() {
+    let office = RosterOffice::start().await;
+    let hours = json!({ "enabled": true, "from": "23:00", "to": "07:30" });
+
+    let (_, before) = office.send(Method::GET, "/limits/stops", None).await;
+    assert_eq!(before["fullHours"]["enabled"], false);
+    let (status, after) = office.send(Method::PUT, "/limits/full-hours", Some(&hours)).await;
+
+    assert_eq!(status, StatusCode::OK, "{after}");
+    for (field, value) in hours.as_object().unwrap() {
+        assert_eq!(&after["fullHours"][field], value);
+    }
+    assert_eq!(stop(&after, "fiveHour"), stop(&before, "fiveHour"));
+    let refused = office
+        .office
+        .request(
+            Method::PUT,
+            &format!("{API}/limits/full-hours"),
+            &office.member,
+            Some(&hours),
+        )
+        .await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    for wrong in [
+        json!({ "enabled": true, "from": "25:00", "to": "07:00" }),
+        json!({ "enabled": true, "from": "07:00", "to": "07:00" }),
+        json!({ "from": "01:00", "to": "07:00" }),
+    ] {
+        let (status, _) = office.send(Method::PUT, "/limits/full-hours", Some(&wrong)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
+    }
+}
+
+/// The test's clock starts at noon.
+#[tokio::test(flavor = "multi_thread")]
+async fn uses_the_whole_five_hour_limit_in_the_hours_set_for_it_and_only_when_switched_on() {
+    let mut office = WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()));
+    office.claude.set_usage(97.0, 20.0);
+    let hours = |enabled| FullHours {
+        enabled,
+        from: "13:00".to_owned(),
+        to: "15:00".to_owned(),
+    };
+    let set = |office: &WorkOffice, enabled| {
+        office.state.work.tools.usage.set_full_hours(hours(enabled)).unwrap();
+    };
+    let stop_after = |office: &WorkOffice| {
+        let thresholds = office.state.work.tools.usage.window_thresholds();
+        (
+            thresholds.five_hour.no_new_tasks_from,
+            thresholds.weekly.no_new_tasks_from,
+        )
+    };
+    let first = office.ask_for("add a wish list");
+    set(&office, true);
+    office.tick().await;
+    assert_eq!(office.tasks()[0].state, TaskState::Waiting);
+
+    office.pass_time(HOUR);
+    assert_eq!(stop_after(&office), (100, 80));
+    set(&office, false);
+    assert_eq!(stop_after(&office), (80, 80));
+    set(&office, true);
+    office.restart().await;
+    assert_eq!(stop_after(&office), (100, 80));
+    office.work_until(|office| office.has_passed(first)).await;
+
+    office.pass_time(2 * HOUR);
+    assert_eq!(stop_after(&office), (80, 80));
 }

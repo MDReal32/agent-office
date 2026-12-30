@@ -5,6 +5,7 @@ use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde_json::{Value, json};
 
 use super::constants::{ALREADY_THERE, ANSWER_TIMEOUT, DELETED, DISCORD_USER_AGENT, UNREASONED_WAIT};
+use super::find_error_detail::find_error_detail;
 use super::pictures::constants::UPLOAD_TIMEOUT;
 use super::read_text::read_text;
 use super::send_error::SendError;
@@ -133,10 +134,8 @@ impl DiscordClient {
         if answer["code"] == ALREADY_THERE {
             return Err(SendError::AlreadyThere);
         }
-        let reason = format!(
-            "Discord answered {status}: {}",
-            answer["message"].as_str().unwrap_or("no reason given")
-        );
+        let said = find_error_detail(&answer["errors"]).or_else(|| answer["message"].as_str());
+        let reason = format!("Discord answered {status}: {}", said.unwrap_or("no reason given"));
 
         Err(match status {
             StatusCode::TOO_MANY_REQUESTS => SendError::NotBefore {

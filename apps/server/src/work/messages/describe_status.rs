@@ -14,8 +14,9 @@ pub fn describe_status(work: &WorkService, only: Option<&str>) -> rusqlite::Resu
         format!("Claude usage: {}", describe_usage(&tools.usage.usage())),
     ];
     let queues = work.project_queues()?;
+    let known = tools.projects();
     let is_meant = |project: &&String| only.is_none_or(|only| only == *project);
-    for project in tools.config.projects.keys().filter(is_meant) {
+    for project in known.configs.keys().filter(is_meant) {
         let mark = if queues.is_paused(project) {
             " (on hold)"
         } else if queues.first.as_ref() == Some(project) {

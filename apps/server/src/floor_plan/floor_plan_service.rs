@@ -8,6 +8,7 @@ use super::occupant::Occupant;
 use super::occupant_ids::occupant_ids;
 use super::occupant_kind::OccupantKind;
 use super::seating::Seating;
+use crate::workspace::repository_id::repository_id;
 
 /// Holds the floor plan: the workspace's rooms and agents, everyone the office seated since, and who
 /// is present.
@@ -55,6 +56,27 @@ impl FloorPlanService {
         state.furnished_ids = plan_ids;
     }
 
+    /// The repository of a home that whoever sits at the desk belongs to.
+    pub fn repository_of(&self, desk_id: &str) -> Option<String> {
+        let state = self.lock();
+        let seated = state.plan.occupants.iter().find(|occupant| occupant.id == desk_id)?;
+
+        seated
+            .repository
+            .clone()
+            .or_else(|| seated.coordination.as_ref()?.repository.clone())
+    }
+
+    /// Seats an agent that `lead_id` started, who in a home's repository starts the agents of that repository.
+    pub fn seat_beside(&self, lead_id: &str, agent_name: &str) -> Seating {
+        let colleague = self
+            .repository_of(lead_id)
+            .map(|repository| repository_id(&repository, agent_name))
+            .filter(|desk_id| self.repository_of(desk_id).is_some());
+
+        self.seat(colleague.as_deref().unwrap_or(agent_name))
+    }
+
     /// An agent the roster did not list, such as one a plugin added mid-session, is given a desk in
     /// the lobby instead of being dropped, so every agent that works is seen working.
     pub fn seat(&self, agent_name: &str) -> Seating {
@@ -66,6 +88,7 @@ impl FloorPlanService {
             person: None,
             hiring: None,
             coordination: None,
+            repository: None,
         })
     }
 
@@ -84,6 +107,7 @@ impl FloorPlanService {
             person: plan.assistant.clone(),
             hiring: None,
             coordination: None,
+            repository: None,
         })
     }
 
@@ -98,6 +122,7 @@ impl FloorPlanService {
             person: None,
             hiring: None,
             coordination: None,
+            repository: None,
         })
     }
 
@@ -225,6 +250,7 @@ mod tests {
             person: None,
             hiring: None,
             coordination: None,
+            repository: None,
         }
     }
 

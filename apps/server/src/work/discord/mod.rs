@@ -13,6 +13,7 @@ pub mod discord_client;
 pub mod discord_link;
 pub mod discord_message;
 pub mod find_channel;
+pub mod find_error_detail;
 pub mod gateway_connection;
 pub mod gateway_listener;
 pub mod gateway_opcode;

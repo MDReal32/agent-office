@@ -1,17 +1,18 @@
 use super::step_agent::StepAgent;
 use super::work_tools::WorkTools;
-use crate::floor_plan::list_agent_files::list_agent_files;
-use crate::roster::read_agent_file::read_agent_file;
+use crate::roster::list_readable_agents::list_readable_agents;
 use crate::roster::roster_agent::RosterAgent;
 use crate::session::read_own_coordinator::read_own_coordinator;
 use crate::work::talk::speaker::Speaker;
+use crate::workspace::repository_id::repository_id;
 use crate::workspace::repository_office::RepositoryOffice;
 
 /// The agent for a part of a project's work, with its own models, or one with the office's instructions
 /// alone. In an office home the project's repository says who does what, and its coordinator may have
 /// picked the task's `builder`.
 pub fn choose_step_agent(tools: &WorkTools, project: &str, speaker: Speaker, builder: Option<&str>) -> StepAgent {
-    let office = tools.offices.get(project);
+    let office = tools.office_of(project);
+    let office = office.as_deref();
     let work = office.map_or(&tools.config, |office| &office.config.work);
     let agents = &work.agents;
     let coordinator = office.map_or_else(|| tools.coordinator.clone(), |office| office.coordinator_desk.clone());
@@ -40,7 +41,7 @@ pub fn choose_step_agent(tools: &WorkTools, project: &str, speaker: Speaker, bui
     };
 
     StepAgent {
-        desk: agent.id,
+        desk: office.map_or_else(|| agent.id.clone(), |office| repository_id(&office.name, &agent.id)),
         backup_model: agent.backup_model.or(unnamed.backup_model),
         model: agent.model.unwrap_or(unnamed.model),
         effort: agent.effort.unwrap_or(unnamed.effort),
@@ -63,7 +64,7 @@ fn be_coordinator_of(office: &RepositoryOffice, unnamed: StepAgent) -> StepAgent
     }
 }
 
-fn find_agent(tools: &WorkTools, office: Option<&std::sync::Arc<RepositoryOffice>>, name: &str) -> Option<RosterAgent> {
+fn find_agent(tools: &WorkTools, office: Option<&RepositoryOffice>, name: &str) -> Option<RosterAgent> {
     let Some(office) = office else {
         let agents = tools.agent_files.list().unwrap_or_else(|error| {
             tracing::warn!(reason = error.message, "the agents' files can't be read");
@@ -72,10 +73,7 @@ fn find_agent(tools: &WorkTools, office: Option<&std::sync::Arc<RepositoryOffice
         return agents.into_iter().find(|agent| agent.id == name);
     };
 
-    list_agent_files(&office.agents_directory())
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|file| read_agent_file(file).ok())
-        .map(|file| file.agent)
+    list_readable_agents(&office.agents_directory())
+        .into_iter()
         .find(|agent| agent.id == name)
 }

@@ -554,6 +554,7 @@ async fn signs_the_owner_of_an_office_home_in_instead_of_asking_for_an_organizat
         Some(OfficeInfo {
             name: Some("Example".to_owned()),
             owner: Some("octocat".to_owned()),
+            update: None,
         })
     );
     assert!(read(&root, "office.yml").contains("# The coordinator who talks with the owner"));

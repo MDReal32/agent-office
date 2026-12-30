@@ -17,19 +17,20 @@ use crate::events::office_event::OfficeEvent;
 
 /// Hands the session its first prompt and each later one, and draws everything it reports, passing on
 /// each session id it gives so the caller can resume it. A turn its model's limit ends goes on with
-/// `backup_model`. It returns, letting the session go, when
-/// there are no more prompts or nothing has happened for `SESSION_IDLE_LIMIT`, and fails when the
-/// session stops in the middle of its work.
+/// `backup_model`. It returns, letting the session go, when there are no more prompts, when nothing has
+/// happened for `SESSION_IDLE_LIMIT`, or once it is `told_to_go` and done with its turn, which leaves later
+/// prompts to the next session. It fails when the session stops in the middle of its work.
 pub async fn drive_session(
     connection: SessionConnection,
     first_prompt: Value,
     prompts: &mut mpsc::UnboundedReceiver<Value>,
     stage: &SessionStage,
     mut backup_model: BackupModel,
+    told_to_go: impl Future<Output = ()>,
     mut on_session_id: impl FnMut(&str),
 ) -> Result<(), ClaudeError> {
     let SessionConnection { session, mut messages } = connection;
-    let seat_agent = |agent_name: &str| stage.floor_plan.seat(agent_name);
+    let seat_agent = |agent_name: &str| stage.floor_plan.seat_beside(&stage.lead.actor_id, agent_name);
     let context = MappingContext {
         lead: &stage.lead,
         tasks: &stage.tasks,
@@ -40,9 +41,19 @@ pub async fn drive_session(
     session.send_prompt(first_prompt)?;
     let mut last_heard = Instant::now();
     let mut is_turn_drawn = false;
+    tokio::pin!(told_to_go);
+    let mut has_to_go = false;
     loop {
+        if has_to_go && activity.is_idle() {
+            return Ok(());
+        }
         tokio::select! {
-            prompt = prompts.recv() => {
+            biased;
+            () = &mut told_to_go, if !has_to_go => {
+                has_to_go = true;
+                continue;
+            }
+            prompt = prompts.recv(), if !has_to_go => {
                 let Some(prompt) = prompt else {
                     return Ok(());
                 };

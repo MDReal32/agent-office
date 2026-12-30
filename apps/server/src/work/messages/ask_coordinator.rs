@@ -1,6 +1,7 @@
 use super::answer_messages::answer_messages;
 use super::give_up_after_some_tries::give_up_after_some_tries;
 use super::group_by_place::group_by_place;
+use super::is_connect_command::is_connect_command;
 use super::may_ask_a_model::may_ask_a_model;
 use super::read_message::read_message;
 use crate::session::office_session_service::OfficeSessionService;
@@ -16,13 +17,23 @@ const UNFINISHED_ANSWER: &str = "I took that on, but I got cut off before I coul
 const NO_WORDS: &str = "Okay 👍";
 
 /// Hands the coordinator everything only it can answer, each place's messages as one. They are put away
-/// with the answer, so an office that stops in between asks again.
+/// with the answer, so an office that stops in between asks again. A command to connect a repository to a home is
+/// one short turn the owner waits for at the page, so it goes first and whatever the office's stops are.
 pub async fn ask_coordinator(work: &WorkService, pm: &OfficeSessionService) -> Result<(), StepError> {
     pm.turns.wait_until_free().await;
     let mut messages = work.tools.store.incoming()?;
     messages.retain(|message| read_message(&work.tools, message).is_none());
-    for group in group_by_place(messages) {
+    let is_of_home = !work.tools.projects().offices.is_empty();
+    let (commands, others): (Vec<_>, Vec<_>) = messages
+        .into_iter()
+        .partition(|message| is_of_home && message.image_ids.is_empty() && is_connect_command(&message.text));
+    for group in group_by_place(commands) {
         if !ask_about(work, pm, &group).await? {
+            return Ok(());
+        }
+    }
+    for group in group_by_place(others) {
+        if !may_ask_a_model(work, &group).await? || !ask_about(work, pm, &group).await? {
             return Ok(());
         }
     }
@@ -36,9 +47,6 @@ async fn ask_about(
     pm: &OfficeSessionService,
     messages: &[IncomingMessage],
 ) -> Result<bool, StepError> {
-    if !may_ask_a_model(work, messages).await? {
-        return Ok(false);
-    }
     pm.turns.wait_until_free().await;
     let tools = &work.tools;
     let _answering = tools.presence.answer();

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use crate::app::office_state_error::OfficeStateError;
 use crate::claude::claude_download_error::ClaudeDownloadError;
 use crate::database::database_error::DatabaseError;
+use crate::multirepo::multirepo_error::MultirepoError;
 use crate::settings::settings_error::SettingsError;
 use crate::workspace::workspace_error::WorkspaceError;
 
@@ -11,6 +12,8 @@ use crate::workspace::workspace_error::WorkspaceError;
 pub enum LaunchError {
     #[error(transparent)]
     Workspace(#[from] WorkspaceError),
+    #[error(transparent)]
+    Repositories(Box<MultirepoError>),
     #[error(transparent)]
     Settings(#[from] SettingsError),
     #[error(transparent)]

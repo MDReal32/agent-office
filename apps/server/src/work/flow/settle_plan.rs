@@ -30,9 +30,8 @@ pub async fn settle_plan(step: &StepScope<'_>) -> Result<(), StepError> {
     .await?;
     let roles: Vec<String> = step
         .tools
-        .offices
-        .get(&step.feature.project)
-        .map(|office| list_roles(office).into_iter().map(|role| role.id).collect())
+        .office_of(&step.feature.project)
+        .map(|office| list_roles(&office).into_iter().map(|role| role.id).collect())
         .unwrap_or_default();
     let new_task = |kind, title: &str| WorkTask {
         priority: step.feature.priority,

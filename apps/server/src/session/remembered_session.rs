@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::find_resumable_session::find_resumable_session;
 use super::session_lead::SessionLead;
+use crate::claude::copy_session::copy_session;
 use crate::history::office_history_service::OfficeHistoryService;
 use crate::settings::environment::Environment;
 
@@ -38,6 +39,16 @@ impl RememberedSession {
 
     pub fn find_resumable(&self, workspace_root: &Path, agent_environment: &Environment) -> Option<String> {
         find_resumable_session(self.session_id.clone(), workspace_root, agent_environment)
+    }
+
+    /// Gives the folder the lead works in now the conversation it had in the one before.
+    pub fn take_along(&self, from: &Path, to: &Path, agent_environment: &Environment) {
+        let Some(session_id) = &self.session_id else {
+            return;
+        };
+        if let Err(error) = copy_session(session_id, from, to, agent_environment) {
+            tracing::warn!(%error, lead = self.lead.actor_id, "the conversation can't be taken along, so a new one starts");
+        }
     }
 
     pub fn remember(&mut self, session_id: &str) {

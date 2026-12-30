@@ -4,6 +4,7 @@ export const OFFICE_EVENT = {
   floorPlanChanged: "floor-plan.changed",
   agentProposed: "roster.agent-proposed",
   briefChanged: "brief.changed",
+  connectionChanged: "connection.changed",
   presenceChanged: "presence.changed",
   chatMessage: "chat.message",
   chatRestored: "chat.restored",

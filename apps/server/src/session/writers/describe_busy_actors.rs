@@ -37,6 +37,7 @@ mod tests {
             person,
             hiring: None,
             coordination: None,
+            repository: None,
         }
     }
 

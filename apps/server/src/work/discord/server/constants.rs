@@ -88,6 +88,15 @@ pub const SERVER_ANSWER: &str = "discord-server-answer:";
 /// The category for the channels of projects the office no longer has.
 pub const ARCHIVE_CATEGORY: &str = "archive";
 
+/// The owner's wish for a clean of the server that isn't done yet.
+pub const CLEAN_REQUEST: &str = "discord-server-clean";
+
+/// What the owner hears about a clean of a server the bot keeps off, and about one that changed
+/// something there before the bot knew to keep off.
+pub const NO_CLEAN_WHILE_HELD: &str = "I keep off this Discord server until you answer about it, so I don't clean it.";
+pub const HALF_CLEAN_WHILE_HELD: &str =
+    "I keep off this Discord server until you answer about it, so I didn't finish cleaning it.";
+
 pub const IDEAS_CHANNEL: &str = "ideas";
 pub const IDEAS_TOPIC: &str = "One post per idea. The buttons make it a task or close it, and a comment with something better gets a new version.";
 

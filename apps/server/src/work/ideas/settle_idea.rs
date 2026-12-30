@@ -68,12 +68,12 @@ async fn make_ticket(tools: &WorkTools, idea: &Idea, feature: &Feature) -> Resul
     if feature.ticket.is_some() {
         return Ok(feature.ticket.clone());
     }
-    let Some(repository) = tools.repositories.get(&feature.project) else {
+    let Some(repository) = tools.repository_of(&feature.project) else {
         return Ok(None);
     };
     let ticket = tools
         .platform
-        .add(repository, &idea.title, &write_request(idea))
+        .add(&repository, &idea.title, &write_request(idea))
         .await?;
     tools
         .store
@@ -84,7 +84,7 @@ async fn make_ticket(tools: &WorkTools, idea: &Idea, feature: &Feature) -> Resul
 }
 
 async fn remember_refusal(tools: &WorkTools, idea: &Idea) -> Result<(), StepError> {
-    let (Some(repository), Some(reason)) = (tools.repositories.get(&idea.project), &idea.reason) else {
+    let (Some(repository), Some(reason)) = (tools.repository_of(&idea.project), &idea.reason) else {
         return Ok(());
     };
     let decision = Decision {
@@ -95,7 +95,7 @@ async fn remember_refusal(tools: &WorkTools, idea: &Idea) -> Result<(), StepErro
     let today = tools.today();
     repository.refresh().await?;
 
-    change_brain(repository, "docs: note an idea the owner turned down", |brain| {
+    change_brain(&repository, "docs: note an idea the owner turned down", |brain| {
         brain.add_decision(&today, &decision);
     })
     .await

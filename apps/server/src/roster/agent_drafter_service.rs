@@ -13,6 +13,7 @@ use super::exceptions::agent_draft_failed::agent_draft_failed;
 use super::exceptions::agent_not_found::agent_not_found;
 use super::office_rooms_service::OfficeRoomsService;
 use super::read_project_notes::read_project_notes;
+use crate::brief::brief_places::BriefPlaces;
 use crate::brief::read_company_brief::read_company_brief;
 use crate::claude::ask_claude::ask_claude;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
@@ -25,13 +26,12 @@ use crate::validation::read_checked::read_checked;
 
 /// Shapes an agent with Claude in a conversation: a new one from a person's own words, or a saved one
 /// the superadmin wants changed. The answer is only shown, never saved: the page holds it in the
-/// agent form to be checked and saved. A department another room already holds keeps that room, and a
+/// agent form to be checked and saved. The company brief helps only where there is one: several are of different products. A department another room already holds keeps that room, and a
 /// saved agent keeps its id.
 #[derive(Debug)]
 pub struct AgentDrafterService {
     pub workspace_root: Arc<PathBuf>,
-    /// The repository whose brief fits every agent, None in a home of several, which are different products.
-    pub brief_root: Option<PathBuf>,
+    pub brief_places: Arc<BriefPlaces>,
     pub agent_environment: Arc<Environment>,
     pub claude: ClaudeStarter,
     pub coordinator: String,
@@ -55,9 +55,9 @@ impl AgentDrafterService {
 
         let rooms = self.rooms.list()?;
         let project_notes = read_project_notes(&self.workspace_root).map_err(internal_server_error)?;
-        let company_brief = match &self.brief_root {
-            Some(root) => read_company_brief(root)?,
-            None => None,
+        let company_brief = match self.brief_places.current().as_slice() {
+            [place] => read_company_brief(&place.root)?,
+            _ => None,
         };
         let prompt = build_agent_draft_prompt(&AgentDraftContext {
             request: &request,

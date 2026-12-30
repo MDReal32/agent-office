@@ -28,6 +28,9 @@ pub enum OwnerCommand {
     },
     /// What to do about the Discord server the bot keeps off.
     ServerAnswer(ServerChoice),
+    /// Take out of the Discord server what the office doesn't use. Only what holds nothing is deleted,
+    /// and the rest moves into the archive.
+    CleanServer,
 }
 
 impl OwnerCommand {

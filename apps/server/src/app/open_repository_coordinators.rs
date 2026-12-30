@@ -4,6 +4,8 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 
 use crate::session::build_repository_coordinator_role::build_repository_coordinator_role;
+use crate::session::lead_seat::LeadSeat;
+use crate::session::lead_seats::LeadSeats;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::session::session_error::SessionError;
 use crate::session::session_lead::SessionLead;
@@ -37,11 +39,11 @@ pub fn open_repository_coordinators(
                 .collect();
             let desk = office.coordinator_desk.clone();
             let session = OfficeSessionService::new(
-                SessionTools {
-                    workspace_root: Arc::new(office.root.clone()),
-                    ..tools.clone()
-                },
-                build_repository_coordinator_role(office, &others)?,
+                tools.clone(),
+                Arc::new(LeadSeats::new(LeadSeat::new(
+                    Arc::new(office.root.clone()),
+                    build_repository_coordinator_role(office, &others)?,
+                ))),
                 SessionLead {
                     actor_id: desk.clone(),
                     conversation_id: Some(desk),

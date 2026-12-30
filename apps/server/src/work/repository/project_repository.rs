@@ -59,10 +59,7 @@ impl ProjectRepository {
     pub async fn refresh(&self) -> Outcome<Vec<String>> {
         let _changing = self.hub_lock.lock().await;
         let hub = self.hub();
-        if !hub.join(".git").exists() {
-            self.make_hub().await?;
-        }
-        self.git(&["fetch", "--prune", REMOTE], &hub).await?;
+        self.fetch_remote().await?;
         let base = self.base_branch().await?;
         let integration = self.config.integration_branch.as_str();
         if base == integration {
@@ -377,7 +374,15 @@ impl ProjectRepository {
             .is_ok()
     }
 
-    /// What the branch only the owner merges to holds now.
+    /// Asks the remote what the branch only the owner merges to holds now.
+    pub async fn newest_base_commit(&self) -> Outcome<String> {
+        let _changing = self.hub_lock.lock().await;
+        self.fetch_remote().await?;
+
+        self.base_commit().await
+    }
+
+    /// What the branch only the owner merges to held when the hub last asked the remote.
     pub async fn base_commit(&self) -> Outcome<String> {
         let base = self.base_branch().await?;
 
@@ -454,6 +459,17 @@ impl ProjectRepository {
         let arguments: Vec<&str> = SAFE_GIT_OPTIONS.iter().chain(arguments).copied().collect();
 
         self.programs.run(GIT, &arguments, directory).await
+    }
+
+    /// Brings what the hub knows of the remote up to date. The caller holds the hub's lock.
+    async fn fetch_remote(&self) -> Outcome<()> {
+        let hub = self.hub();
+        if !hub.join(".git").exists() {
+            self.make_hub().await?;
+        }
+        self.git(&["fetch", "--prune", REMOTE], &hub).await?;
+
+        Ok(())
     }
 
     async fn make_hub(&self) -> Outcome<()> {

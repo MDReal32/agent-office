@@ -40,7 +40,7 @@ impl ReleaseService {
             return Ok(());
         }
         let mut due = Vec::new();
-        for (name, repository) in &self.tools.repositories {
+        for (name, repository) in &self.tools.projects().repositories {
             let has_ended = has_day_ended(&self.tools, name)?;
             if has_ended || has_passed(&self.tools, name)? {
                 due.push((repository.clone(), has_ended));

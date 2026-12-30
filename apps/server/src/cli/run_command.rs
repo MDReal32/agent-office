@@ -12,6 +12,7 @@ use crate::launch::stop_office::stop_office;
 use crate::multirepo::multirepo_error::MultirepoError;
 use crate::multirepo::start_multirepo::start_multirepo;
 use crate::setup::setup_in_terminal::setup_in_terminal;
+use crate::update::replace_office::replace_office;
 
 /// Runs the command and prints what it answers, or says why it refused.
 pub async fn run_command(args: CliArgs) -> ExitCode {
@@ -38,6 +39,10 @@ pub async fn run_command(args: CliArgs) -> ExitCode {
             })
             .await
             .map(Some)
+        }
+        Some(CliCommand::Replace { with, host }) => {
+            start_logging();
+            replace_office(&with, host).await.map(|()| None)
         }
         Some(CliCommand::Stop) => stop_office().await.map(Some),
         None => {

@@ -43,7 +43,7 @@ pub async fn prepare_server(
         taken: &places.taken_channels(),
     };
     let ideas = prepare_channel(client, server_id, &channels, ideas).await?;
-    prepare_idea_tags(client, &ideas, tools.config.projects.keys()).await?;
+    prepare_idea_tags(client, &ideas, tools.projects().configs.keys()).await?;
     places.ideas_channel = Some(ideas.id.clone());
     store.set_value(SERVER_PLACES, &places)?;
 

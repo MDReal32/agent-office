@@ -22,12 +22,19 @@ export type { BriefStudyRequest } from "./brief/types/brief-study-request";
 export type { BriefStudyScope } from "./brief/types/brief-study-scope";
 export type { BriefStudyStep } from "./brief/types/brief-study-step";
 export type { CompanyBrief } from "./brief/types/company-brief";
+export { CONNECTION_ROUTE } from "./connection/const";
+export type { RepositoryConnection } from "./connection/types/repository-connection";
+export type { RepositoryConnectionAnswer } from "./connection/types/repository-connection-answer";
+export type { RepositoryConnectionState } from "./connection/types/repository-connection-state";
+export { DESKS_ROUTE } from "./desk/const";
+export type { DeskDetails } from "./desk/types/desk-details";
 export { OFFICE_EVENT, OFFICE_WORK_PREFIX, PLAN_ITEM_STATUS } from "./events/const";
 export type { AgentProposedEvent } from "./events/types/agent-proposed-event";
 export type { BriefChangedEvent } from "./events/types/brief-changed-event";
 export type { ChatDeltaEvent } from "./events/types/chat-delta-event";
 export type { ChatMessageEvent } from "./events/types/chat-message-event";
 export type { ChatRestoredEvent } from "./events/types/chat-restored-event";
+export type { ConnectionChangedEvent } from "./events/types/connection-changed-event";
 export type { FloorPlanChangedEvent } from "./events/types/floor-plan-changed-event";
 export type { OccupantArrivedEvent } from "./events/types/occupant-arrived-event";
 export type { OccupantLeftEvent } from "./events/types/occupant-left-event";
@@ -44,7 +51,7 @@ export type { WorkProgressedEvent } from "./events/types/work-progressed-event";
 export type { WorkStartedEvent } from "./events/types/work-started-event";
 export type { WorkToolEvent } from "./events/types/work-tool-event";
 export type { WorkUsage } from "./events/types/work-usage";
-export { FOUNDER_DESK_PREFIX, GENDER, HAIR_STYLE, SESSION_DESK_PREFIX } from "./floor-plan/const";
+export { FOUNDER_DESK_PREFIX, GENDER, HAIR_STYLE, REPOSITORY_SEPARATOR, SESSION_DESK_PREFIX } from "./floor-plan/const";
 export type { Coordination } from "./floor-plan/types/coordination";
 export type { FloorPlan } from "./floor-plan/types/floor-plan";
 export type { Gender } from "./floor-plan/types/gender";
@@ -54,7 +61,16 @@ export type { Person } from "./floor-plan/types/person";
 export type { PersonLook } from "./floor-plan/types/person-look";
 export type { PullRequestLink } from "./floor-plan/types/pull-request-link";
 export type { Room } from "./floor-plan/types/room";
-export { HIGHEST_STOP, LIMIT_STOPS_ROUTE, LIMIT_WINDOWS, LOWEST_STOP, STOP_HOLDS } from "./limits/const";
+export {
+  FULL_HOURS_ROUTE,
+  HIGHEST_STOP,
+  LIMIT_STOPS_ROUTE,
+  LIMIT_WINDOWS,
+  LOWEST_STOP,
+  STOP_HOLDS
+} from "./limits/const";
+export type { FullHours } from "./limits/types/full-hours";
+export type { FullHoursChoice } from "./limits/types/full-hours-choice";
 export type { LimitStop } from "./limits/types/limit-stop";
 export type { LimitStops } from "./limits/types/limit-stops";
 export type { LimitWindow } from "./limits/types/limit-window";

@@ -15,5 +15,5 @@ pub fn read_message(tools: &WorkTools, message: &IncomingMessage) -> Option<Owne
 
     choice
         .map(OwnerCommand::ServerAnswer)
-        .or_else(|| read_command(&message.text, &tools.config.projects, message.place.project()))
+        .or_else(|| read_command(&message.text, &tools.projects().configs, message.place.project()))
 }

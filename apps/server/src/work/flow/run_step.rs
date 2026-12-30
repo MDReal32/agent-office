@@ -29,7 +29,7 @@ fn remove_cancelled_clone(tools: &WorkTools, task_id: i64) -> Result<(), String>
     let Some(task) = task.filter(|task| task.state == TaskState::Cancelled) else {
         return Ok(());
     };
-    let (Some(repository), Some(clone)) = (tools.repositories.get(&task.project), &task.clone) else {
+    let (Some(repository), Some(clone)) = (tools.repository_of(&task.project), &task.clone) else {
         return Ok(());
     };
 

@@ -58,7 +58,7 @@ impl ChatService {
     }
 
     fn is_for_the_work(&self, founder_desk_id: &str) -> Result<bool, HttpException> {
-        Ok(!self.work.tools.config.projects.is_empty() && self.superadmin.owns_desk(founder_desk_id)?)
+        Ok(!self.work.tools.projects().configs.is_empty() && self.superadmin.owns_desk(founder_desk_id)?)
     }
 
     fn send_about(
@@ -72,12 +72,8 @@ impl ChatService {
         if !self.is_for_the_work(founder_desk_id)? {
             return self.pm.send(founder_desk_id, &named, images);
         }
-        let mut projects = self
-            .work
-            .tools
-            .offices
-            .iter()
-            .filter(|(_, office)| office.name == repository);
+        let known = self.work.tools.projects();
+        let mut projects = known.offices.iter().filter(|(_, office)| office.name == repository);
 
         match (projects.next(), projects.next()) {
             (Some((project, _)), None) => self.hand_to_the_work(&OwnerPlace::Project(project.clone()), text, images),

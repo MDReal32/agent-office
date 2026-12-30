@@ -10,6 +10,7 @@ pub mod describe_home;
 pub mod idea_verdict;
 pub mod list_work_tools;
 pub mod question_input;
+pub mod repository_coordinators;
 pub mod task_input;
 pub mod verdict_input;
 pub mod work_change;

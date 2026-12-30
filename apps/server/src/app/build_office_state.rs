@@ -7,16 +7,22 @@ use super::office_state::OfficeState;
 use super::office_state_error::OfficeStateError;
 use super::office_state_sources::OfficeStateSources;
 use super::open_repository_coordinators::open_repository_coordinators;
+use super::read_home::read_home;
+use super::seat_master::seat_master;
 use crate::access::hook_key::HookKey;
 use crate::activity::activity_service::ActivityService;
 use crate::auth::access_tokens_service::AccessTokensService;
 use crate::auth::auth_service::AuthService;
 use crate::auth::github_sign_ins_service::GithubSignInsService;
 use crate::auth::superadmin_service::SuperadminService;
+use crate::brief::brief_places::BriefPlaces;
 use crate::brief::brief_study_service::BriefStudyService;
 use crate::brief::company_brief_service::CompanyBriefService;
 use crate::brief::list_brief_places::list_brief_places;
 use crate::company::read_company_facts::read_company_facts;
+use crate::connect::home_reader_service::HomeReaderService;
+use crate::connect::home_server::HomeServer;
+use crate::connect::repository_connector_service::RepositoryConnectorService;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
@@ -39,30 +45,24 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::session::agent_conversations_service::AgentConversationsService;
 use crate::session::build_agent_environment::build_agent_environment;
-use crate::session::build_coordinator_role::build_coordinator_role;
-use crate::session::build_home_access::build_home_access;
 use crate::session::coordinator_turns::CoordinatorTurns;
-use crate::session::describe_only_repository::describe_only_repository;
+use crate::session::lead_seats::LeadSeats;
 use crate::session::office_session_service::OfficeSessionService;
 use crate::session::running_sessions::RunningSessions;
 use crate::session::session_lead::SessionLead;
 use crate::session::session_tools::SessionTools;
-use crate::work::coordinator::build_work_instructions::build_work_instructions;
-use crate::work::coordinator::describe_home::describe_home;
+use crate::update::office_commit::OFFICE_COMMIT;
+use crate::update::update_service::UpdateService;
+use crate::work::coordinator::repository_coordinators::RepositoryCoordinators;
 use crate::work::coordinator::work_server::WorkServer;
 use crate::work::service::build_work_service::build_work_service;
 use crate::work::service::work_sources::WorkSources;
 use crate::workspace::name_office::name_office;
-use crate::workspace::read_home_offices::read_home_offices;
 
 /// The services over what the office read at start, wired together as Nest's modules wired them, with
 /// the floor plan read from the workspace and the chat from the database.
 pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState, OfficeStateError> {
-    let home = read_home_offices(&sources.layout.root, &sources.config);
-    for (repository, problem) in &home.broken {
-        tracing::error!(repository, problem, "nothing can be done in this repository");
-    }
-    sources.config.work.projects.extend(home.projects.clone());
+    let home = read_home(&sources.layout.root, &mut sources.config);
     let company = Arc::new(
         read_company_facts(
             &sources.config,
@@ -111,20 +111,19 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         last_reading: tokio::sync::Mutex::default(),
         last_event: std::sync::Mutex::default(),
     });
-    let brief_places = list_brief_places(
-        &home,
-        &sources.config,
-        &workspace_root,
-        &company,
-        sources.time_zone.as_deref(),
-    )
-    .map_err(OfficeStateError::Company)?;
+    let brief_places = Arc::new(BriefPlaces::new(
+        list_brief_places(
+            &home,
+            &sources.config,
+            &workspace_root,
+            &company,
+            sources.time_zone.as_deref(),
+        )
+        .map_err(OfficeStateError::Company)?,
+    ));
     let drafter = Arc::new(AgentDrafterService {
         workspace_root: workspace_root.clone(),
-        brief_root: match brief_places.as_slice() {
-            [place] => Some(place.root.clone()),
-            _ => None,
-        },
+        brief_places: brief_places.clone(),
         agent_environment: agent_environment.clone(),
         claude: sources.claude.clone(),
         coordinator: sources.config.coordinator.agent.clone(),
@@ -150,7 +149,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             workspace_root: workspace_root.clone(),
             programs: sources.programs.clone(),
         },
-        floor_plan_loader,
+        floor_plan_loader: floor_plan_loader.clone(),
         events: events.clone(),
     });
     let superadmin = Arc::new(SuperadminService::new(sources.database.clone()));
@@ -182,7 +181,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         .map_err(OfficeStateError::HttpClient)?,
     );
     let brief = Arc::new(CompanyBriefService {
-        places: brief_places,
+        places: brief_places.clone(),
         events: events.clone(),
         studies: BriefStudyService {
             agent_environment: agent_environment.clone(),
@@ -194,6 +193,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         queue: Mutex::default(),
     });
     let session_tools = SessionTools {
+        office_root: Arc::new(office_root.clone()),
         workspace_root: workspace_root.clone(),
         agent_environment,
         claude: sources.claude,
@@ -207,55 +207,57 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         running,
     };
     let turns = Arc::new(CoordinatorTurns::default());
-    let only_office = home.only_office();
-    let (coordinator_root, mut coordinator_role) = match only_office {
-        Some(office) => (
-            Arc::new(office.root.clone()),
-            build_coordinator_role(&office.root, &office.config)?,
-        ),
-        None => (
-            workspace_root.clone(),
-            build_coordinator_role(&workspace_root, &sources.config)?,
-        ),
-    };
-    let is_home = sources.config.office.is_some() || !sources.config.repos.is_empty();
-    coordinator_role.settings = is_home.then(|| build_home_access(&office_root));
-    if only_office.is_some() {
-        let name = floor_plan.current().coordinator_name();
-        coordinator_role.instructions = format!(
-            "{}\n\n{}",
-            coordinator_role.instructions,
-            describe_only_repository(&office_root, name.as_deref())
-        );
-    }
+    let name = floor_plan.current().coordinator_name();
+    let master = Arc::new(LeadSeats::new(seat_master(
+        &home,
+        &sources.config,
+        &office_root,
+        &workspace_root,
+        name.as_deref(),
+    )?));
+    let coordinators = Arc::new(RepositoryCoordinators::new(if home.has_master(&sources.config) {
+        open_repository_coordinators(&home, &session_tools, &office_root)?
+    } else {
+        IndexMap::new()
+    }));
+    let has_work = !sources.config.work.projects.is_empty();
+    let connector = (has_work && sources.config.is_of_home()).then(|| {
+        Arc::new(RepositoryConnectorService {
+            home: HomeReaderService {
+                layout: layout.clone(),
+                company: company.clone(),
+                time_zone: sources.time_zone,
+                floor_plan_loader,
+                brief_places,
+                coordinators: coordinators.clone(),
+                master: master.clone(),
+                session_tools: session_tools.clone(),
+                work: work.clone(),
+            },
+            programs: sources.programs.clone(),
+            github_host: sources.settings.github_host.clone(),
+            events: events.clone(),
+            asked: Mutex::default(),
+            call_off: Mutex::default(),
+        })
+    });
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
-    let projects = &sources.config.work.projects;
-    if !projects.is_empty() {
-        coordinator_role.instructions = format!(
-            "{}\n\n{}",
-            coordinator_role.instructions,
-            build_work_instructions(projects)
-        );
-        let has_master = only_office.is_none() && !sources.config.repos.is_empty();
-        if has_master {
-            coordinator_role.instructions = format!("{}\n\n{}", coordinator_role.instructions, describe_home(&home));
-        }
+    if has_work {
         coordinator_tools.push(Arc::new(WorkServer {
             work: work.clone(),
             turns: turns.clone(),
-            coordinators: if has_master {
-                open_repository_coordinators(&home, &session_tools, &office_root)?
-            } else {
-                IndexMap::new()
-            },
+            coordinators,
+        }));
+    }
+    if let Some(connector) = &connector {
+        coordinator_tools.push(Arc::new(HomeServer {
+            connector: connector.clone(),
+            turns: turns.clone(),
         }));
     }
     let pm = Arc::new(OfficeSessionService::new(
-        SessionTools {
-            workspace_root: coordinator_root,
-            ..session_tools.clone()
-        },
-        coordinator_role,
+        session_tools.clone(),
+        master,
         SessionLead {
             actor_id: sources.config.coordinator.agent.clone(),
             conversation_id: None,
@@ -279,7 +281,21 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         github_app: find_github_app(find_entrance(&sources.config), &sources.settings),
     });
 
+    let updates = sources
+        .config
+        .office
+        .as_ref()
+        .and_then(|office| office.update.clone())
+        .map(|config| {
+            Arc::new(UpdateService {
+                tools: work.tools.clone(),
+                config,
+                running: OFFICE_COMMIT.map(str::to_owned),
+            })
+        });
+
     Ok(OfficeState {
+        layout,
         workspace_root,
         config: Arc::new(sources.config),
         company,
@@ -293,6 +309,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         auth,
         brief,
         chat,
+        connector,
         drafter,
         events,
         floor_plan,
@@ -303,6 +320,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         limits,
         pm,
         rooms,
+        updates,
         work,
     })
 }
