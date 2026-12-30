@@ -27,7 +27,8 @@ impl ServerHold {
     }
 
     /// Does the work unless a server is held, and lets none be held before it is done. So whoever
-    /// holds a server next finds what the work kept. The work itself must not ask about the hold.
+    /// holds a server next finds what the work kept. Two such works are never done at once either, so
+    /// neither finds what the other has half done. The work itself must not ask about the hold.
     pub fn unless_held<T>(&self, work: impl FnOnce() -> T) -> Option<T> {
         let held = self.lock();
 
@@ -81,5 +82,24 @@ mod tests {
         });
 
         assert_eq!(hold.held(), Some(server()));
+    }
+
+    #[test]
+    fn does_one_work_at_a_time() {
+        let hold = ServerHold::default();
+
+        let other = thread::scope(|scope| {
+            let other = hold.unless_held(|| {
+                let other = scope.spawn(|| hold.unless_held(|| "done"));
+                thread::sleep(Duration::from_millis(100));
+                assert!(!other.is_finished(), "the other work waits");
+
+                other
+            });
+
+            other.unwrap().join().unwrap()
+        });
+
+        assert_eq!(other, Some("done"));
     }
 }

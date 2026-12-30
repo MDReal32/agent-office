@@ -13,7 +13,7 @@ use crate::work::store::incoming_message::IncomingMessage;
 /// server, or Discord isn't connected in this run, nothing is kept. The bot can't start to keep off the
 /// server while the wish is being kept, so it always finds a wish that came just before. A wish left
 /// over for another server gives way to this one, and the owner first hears how it ended, where they
-/// asked for it.
+/// asked for it. The bot doesn't look for a wish meanwhile either, so it never answers that one too.
 pub fn clean_discord_server(tools: &WorkTools, message: &IncomingMessage) -> rusqlite::Result<String> {
     let keep_wish = || {
         let Some(server_id) = tools.chat.discord_server() else {

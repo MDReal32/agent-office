@@ -4,6 +4,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_office::work::discord::discord_client::DiscordClient;
+use agent_office::work::discord::server::answer_clean_request::answer_clean_request;
+use agent_office::work::discord::server::clean_ending::CleanEnding;
+use agent_office::work::discord::server::clean_on_request::clean_on_request;
 use agent_office::work::discord::server::clean_report::CleanReport;
 use agent_office::work::discord::server::clean_request::CleanRequest;
 use agent_office::work::discord::server::constants::GENERAL_TOPIC;
@@ -402,6 +405,42 @@ async fn tells_how_a_wish_for_another_server_ended_before_it_takes_a_new_one() {
         changed: CleanReport::default(),
     };
     assert_eq!(request(&office), Some(kept));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn looks_for_a_wish_only_once_a_new_one_is_kept_in_the_place_of_one_left_over() {
+    let office = office();
+    let discord = server_with_voice_leftovers(&office).await;
+    let client = DiscordClient::new(reqwest::Client::new(), &discord.address, BOT_TOKEN);
+    let work = office.state.work.clone();
+    keep_wish_begun_elsewhere(&office);
+    let left_over = request(&office).unwrap();
+    let new = CleanRequest {
+        asked_at: NOON + 60,
+        place: OwnerPlace::General,
+        server_id: SERVER.to_owned(),
+        changed: CleanReport::default(),
+    };
+
+    let cleaning = work.tools.server_hold.unless_held(|| {
+        let bot = work.clone();
+        let cleaning = tokio::spawn(async move { clean_on_request(&bot.tools, &client, SERVER).await });
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(request(&office), Some(left_over.clone()), "the bot waits");
+        answer_clean_request(&work.tools, left_over, CleanEnding::OtherServer);
+        keep_clean_request(&work.tools.store, new).unwrap();
+
+        cleaning
+    });
+    cleaning.unwrap().await.unwrap();
+
+    assert_eq!(
+        said(&take_notes(&office)),
+        [(shop(), BEGUN_ELSEWHERE), (OwnerPlace::General, VOICE_LEFTOVERS)],
+        "each wish is answered once"
+    );
+    assert_eq!(request(&office), None);
+    assert!(!discord.server().has_place("12"), "the new wish is carried out");
 }
 
 #[tokio::test(flavor = "multi_thread")]
