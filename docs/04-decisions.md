@@ -409,3 +409,15 @@ The owner's specification for a self-running office and their later messages on 
 **They sit in rooms of their repository.** Sharing the home's rooms lost: two repositories' `engineering` would become one room that says of nobody whose they are.
 
 **The office looks at the files every ten seconds.** This replaces reading them only at the start and after a change from the page: a pull or an editor changes them too, and the owner wants no restart. Watching the folders lost, because it needs another library and one watch per folder, and reading some twenty small files costs next to nothing.
+
+## 2026-12-31: A request holds what the task needs
+
+**The cost of the office's work is mostly its conversations, sent again on every turn.** The owner wants each request to use fewer tokens. Of what 45 real runs used, more than half was that. The first message alone had up to 95,000 characters: every decision ever made, the whole talk, and the same feedback once for each time the task was stopped.
+
+**What grows with every feature is cut, and what holds for the task stays whole.** The task, its acceptance points, the rules, what was sent back and the owner's words are never shortened. Older decisions and older talk stay one search or one call away, and the text says so. Sending a summary of them lost, because nobody could tell what it left out.
+
+**A conversation is summed up at about 120,000 tokens.** That is where Claude Code begins when its window is set to 150,000. Replayed on the same runs, 100,000 saved no more, since every summary costs too and has the agent look things up again. A summary can lose a detail of the task, so the agent reads its brief again after one, word for word. A smaller limit for a command's output lost as well: Claude Code then shows the first 2,000 characters and the agent reads the rest in another turn.
+
+**A budget of tokens for a task lost.** The owner said no to one: an agent finishes its task.
+
+**All rules are in `.claude/rules`, and most load only with the files they are about.** The owner asked for it. `CLAUDE.md` sent every agent through all the docs, 187,000 characters, and was itself sent with every request. Now it says what the repository is, three short rules hold everywhere, and the others name their files under `paths`. A rule for a part of the code names the section of the docs that explains it. The rules for NestJS, Drizzle, Zod, React Native and environment variables are gone, because nothing here uses them any more, and Rust has its own.

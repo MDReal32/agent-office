@@ -1,6 +1,11 @@
+---
+paths:
+  - "**/*.{rs,ts,tsx,mts,cts,js,mjs,cjs,css}"
+---
+
 # General Code Style Rules
 
-These apply to every file in every stack. Stack-specific rules live beside this file and load only when a matching file is read or edited.
+These apply to every source file. Rules for one stack live beside this file.
 
 ## Core Principles
 
