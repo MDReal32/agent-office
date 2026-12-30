@@ -50,6 +50,16 @@ A build that fails is tried three times, ten minutes apart, and a version that d
 
 One Markdown file in the project's own repository holds its vision, taste, architecture, decisions, rules and lessons. The coordinator writes the first version from the repository and marks guesses as guesses. Later the office adds to it by itself: every decision made without the owner with its reason, every reason a reviewer sent work back for as a rule, and every correction of the owner's as a rule with their mark. Anyone can correct it by hand. The coordinator plans with the whole brain. Everybody else gets all of it but the older decisions, which they search in the file.
 
+### The project's own rules
+
+`CLAUDE.md` and every file of `.claude/rules` without `paths` are sent with each request, also when they have nothing to do with it. So the first time the office learns a project, before its first task there, it puts those rules in order:
+
+- A rules file that is about some files only gets `paths`, and then loads only with them.
+- A section of `CLAUDE.md` with a topic of its own becomes a file in `.claude/rules`. What the project is stays in `CLAUDE.md`.
+- What holds whatever is changed, such as commits, language, security and approvals, keeps loading every time.
+
+No rule is cut, shortened or said differently. The coordinator only names the files, the sections and the globs, and the office's code moves the text and corrects its links. It leaves alone a rules file that has its own frontmatter, a section a tool such as Nx keeps up to date, one that imports a file or links within the page, and globs that match no file. The change is one commit on the integration branch, so it reaches the owner's branch with the next release. A project that already has a brain is left as it is.
+
 ## The plan's limits
 
 The office itself keeps to them, in code: it measures the usage and slows down, pauses and goes on without asking any agent. The coordinator hands over every task at once and has no say in this. The fuller of the five-hour and the weekly window decides:

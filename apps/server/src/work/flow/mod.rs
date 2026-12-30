@@ -38,6 +38,7 @@ pub mod settle_error;
 pub mod settle_learning;
 pub mod settle_plan;
 pub mod settle_review;
+pub mod settle_rules;
 pub mod settle_test;
 pub mod step_agent;
 pub mod step_error;

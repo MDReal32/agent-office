@@ -26,6 +26,7 @@ use crate::work::prompts::step_brief::StepBrief;
 use crate::work::reports::step_answer_schema::step_answer_schema;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::repository::repository_error::RepositoryError;
+use crate::work::rules::list_unscoped_rules::list_unscoped_rules;
 use crate::work::steps::build_sandbox_settings::build_sandbox_settings;
 use crate::work::steps::constants::BUILT_IN_TOOLS;
 use crate::work::steps::step_host::StepHost;
@@ -89,6 +90,11 @@ pub fn prepare_step(
         role: speaker,
     };
     let history = describe_history(&read_history(&tools.handoffs, writer)?, &task.feedback);
+    let unscoped_rules = if task.phase == TaskPhase::Learn {
+        list_unscoped_rules(clone)
+    } else {
+        Vec::new()
+    };
     let brief = StepBrief {
         task,
         feature,
@@ -96,6 +102,7 @@ pub fn prepare_step(
         first_port,
         project: &repository.name,
         roles: &roles,
+        unscoped_rules: &unscoped_rules,
         brain: &brain,
         company_brief: company_brief.as_deref(),
         owner_language: &tools.company.language,

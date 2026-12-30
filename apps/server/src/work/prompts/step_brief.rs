@@ -15,6 +15,8 @@ pub struct StepBrief<'a> {
     pub project: &'a str,
     /// Who the coordinator can give the tasks to, each with what it is for.
     pub roles: &'a [RosterAgent],
+    /// The project's rules files that load with every request, for the agent that learns the project.
+    pub unscoped_rules: &'a [String],
     /// The project brain's text.
     pub brain: &'a str,
     /// The workspace's company brief, for the coordinator.

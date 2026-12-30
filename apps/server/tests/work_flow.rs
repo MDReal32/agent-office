@@ -340,3 +340,58 @@ async fn merges_nothing_whose_checks_could_not_run_and_tells_the_owner_what_is_m
     office.say(&format!("resume #{id}")).await;
     office.work_until(|office| office.has_passed(id)).await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn puts_a_projects_rules_in_order_once_and_keeps_every_word() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            let is_learning = turn.step() == "learn";
+            if is_learning {
+                assert!(turn.prompt.contains("- .claude/rules/git.md"), "{}", turn.prompt);
+            }
+            let mut answer = play_good_agent(turn).await?;
+            if is_learning {
+                answer["report"]["rules"] = json!({
+                    "scoped": [
+                        { "file": ".claude/rules/docs.md", "paths": ["docs/**/*.md", "guides/**/*.md"] },
+                        { "file": ".claude/rules/git.md", "paths": ["nothing/here/**"] },
+                    ],
+                    "moved": [{ "heading": "## Writing", "file": ".claude/rules/writing.md", "paths": [] }],
+                });
+            }
+            Some(answer)
+        }
+        .boxed()
+    }));
+    for (path, text) in [
+        ("docs/guide.md", "# Guide\n"),
+        (".claude/rules/docs.md", "# Docs\n\n- Short sentences.\n"),
+        (".claude/rules/git.md", "# Git\n\n- Small commits.\n"),
+        ("CLAUDE.md", "# Shop\n\nSells books.\n\n## Writing\n\n- In English.\n"),
+    ] {
+        office.owner_commits(path, text);
+    }
+    let first = office.ask_for("add a wish list");
+    office.work_until(|office| office.has_passed(first)).await;
+
+    let show = |path: &str| office.remote(&["show", &format!("{INTEGRATION}:{path}")]);
+    assert_eq!(
+        show(".claude/rules/docs.md"),
+        "---\npaths:\n  - \"docs/**/*.md\"\n  - \"guides/**/*.md\"\n---\n\n# Docs\n\n- Short sentences."
+    );
+    assert_eq!(show(".claude/rules/git.md"), "# Git\n\n- Small commits.");
+    assert_eq!(show(".claude/rules/writing.md"), "## Writing\n\n- In English.");
+    assert_eq!(show("CLAUDE.md"), "# Shop\n\nSells books.");
+    let thread = office.thread(first);
+    assert!(
+        thread
+            .iter()
+            .any(|(_, text)| text.contains("No rule was cut or changed.")),
+        "{thread:?}"
+    );
+
+    let second = office.ask_for("add a gift card");
+    office.work_until(|office| office.has_passed(second)).await;
+    let learned = office.claude.steps().iter().filter(|step| **step == "learn").count();
+    assert_eq!(learned, 1, "only the first load puts them in order");
+}
