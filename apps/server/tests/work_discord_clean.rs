@@ -29,6 +29,8 @@ const CLEANING: &str = "Okay, I'm cleaning the Discord server. Empty channels an
 const VOICE_LEFTOVERS: &str = "Deleted as empty: “General” and “Voice Channels”.";
 const KEEPS_OFF: &str = "I keep off this Discord server until you answer about it, so I don't clean it.";
 const OTHER_MARK: &str = "Used by the office “Blog office” (other-id).";
+const BEGUN_ELSEWHERE: &str = "I didn't finish cleaning the Discord server, because the office is on another one now. Write “clean the server” to clean this one.\n\
+    Deleted as empty: “lobby”.";
 
 fn office() -> WorkOffice {
     WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()))
@@ -72,6 +74,21 @@ fn said(notes: &[OwnerNote]) -> Vec<(OwnerPlace, &str)> {
 
 fn request(office: &WorkOffice) -> Option<CleanRequest> {
     read_clean_request(&office.state.work.tools.store).unwrap()
+}
+
+/// Keeps a wish the owner wrote in the shop's channel for a server the office was on before, whose
+/// clean deleted a channel there before it stopped.
+fn keep_wish_begun_elsewhere(office: &WorkOffice) {
+    let begun = CleanRequest {
+        asked_at: NOON,
+        place: shop(),
+        server_id: "an-earlier-server".to_owned(),
+        changed: CleanReport {
+            deleted_channels: vec!["lobby".to_owned()],
+            ..CleanReport::default()
+        },
+    };
+    keep_clean_request(&office.state.work.tools.store, begun).unwrap();
 }
 
 /// Waits until the clean the owner asked for is done, and answers what they were told meanwhile.
@@ -333,46 +350,51 @@ async fn doesnt_clean_another_server_than_the_one_the_owner_meant() {
 async fn tells_what_a_clean_changed_in_the_server_the_office_was_on_before() {
     let office = office();
     let discord = server_with_voice_leftovers(&office).await;
-    let begun = CleanRequest {
-        asked_at: NOON,
-        place: shop(),
-        server_id: "an-earlier-server".to_owned(),
-        changed: CleanReport {
-            deleted_channels: vec!["lobby".to_owned()],
-            ..CleanReport::default()
-        },
-    };
-    keep_clean_request(&office.state.work.tools.store, begun).unwrap();
+    keep_wish_begun_elsewhere(&office);
 
     let bot = connect_bot(&office, &discord);
     let told = until_reported(&office).await;
     tokio::time::sleep(Duration::from_millis(500)).await;
     bot.abort();
 
-    assert_eq!(
-        said(&told),
-        [(
-            shop(),
-            "I didn't finish cleaning the Discord server, because the office is on another one now. Write “clean the server” to clean this one.\n\
-            Deleted as empty: “lobby”."
-        )]
-    );
+    assert_eq!(said(&told), [(shop(), BEGUN_ELSEWHERE)]);
     assert!(take_notes(&office).is_empty(), "it is told once");
     assert!(discord.server().has_place("12"), "nothing is cleaned");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn takes_a_new_wish_in_place_of_one_for_another_server() {
+async fn tells_what_a_clean_changed_elsewhere_when_it_keeps_off_this_server() {
     let office = office();
-    let chat = &office.state.work.tools.chat;
-    chat.join_discord("an-earlier-server");
-    write(&office, &shop(), "clean the server").await;
+    let discord = server_of_another_office().await;
+    keep_wish_begun_elsewhere(&office);
+
+    let bot = connect_bot(&office, &discord);
+    until_held_and_asked(&office).await;
+    bot.abort();
+
+    assert_eq!(request(&office), None, "the wish is put away");
+    let (questions, told): (Vec<_>, Vec<_>) = take_notes(&office).into_iter().partition(is_question);
+    assert_eq!(questions.len(), 1, "{questions:?}");
+    assert_eq!(
+        said(&told),
+        [(shop(), BEGUN_ELSEWHERE)],
+        "nothing changed in the server it keeps off"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_how_a_wish_for_another_server_ended_before_it_takes_a_new_one() {
+    let office = office();
+    keep_wish_begun_elsewhere(&office);
     office.pass_time(60);
-    chat.join_discord(SERVER);
+    office.state.work.tools.chat.join_discord(SERVER);
 
     let replies = write(&office, &OwnerPlace::General, "clean the server").await;
 
-    assert_eq!(said(&replies), [(OwnerPlace::General, CLEANING)]);
+    assert_eq!(
+        said(&replies),
+        [(shop(), BEGUN_ELSEWHERE), (OwnerPlace::General, CLEANING)]
+    );
     let kept = CleanRequest {
         asked_at: NOON + 60,
         place: OwnerPlace::General,

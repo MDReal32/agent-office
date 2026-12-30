@@ -10,7 +10,8 @@ use crate::work::flow::work_tools::WorkTools;
 
 /// Keeps the bot off the server: nothing waits for Discord any more, and the owner's answers about the
 /// server are understood. A clean the owner asked for before the bot knew to keep off isn't done or
-/// gone on with, and they hear why where they asked, with what it changed before.
+/// gone on with, and they hear why where they asked, with what it changed before. A wish for another
+/// server ends as one for another server, since what its clean changed isn't in this one.
 pub async fn stay_off(
     tools: &WorkTools,
     client: &DiscordClient,
@@ -25,7 +26,12 @@ pub async fn stay_off(
         invitation,
     });
     if let Some(request) = read_clean_request(&tools.store)? {
-        answer_clean_request(tools, request, CleanEnding::Held);
+        let ending = if request.server_id == server_id {
+            CleanEnding::Held
+        } else {
+            CleanEnding::OtherServer
+        };
+        answer_clean_request(tools, request, ending);
     }
 
     Ok(())
