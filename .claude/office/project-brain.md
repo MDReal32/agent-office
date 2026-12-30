@@ -141,6 +141,9 @@ What the agent office knows of this project. The coordinator reads it before eve
 - 2026-12-31: A role on record is renamed only when its present name carries that role's own title; any other name is taken as the owner's and stays. Why: The coordinator settled this in the thread and it is in the project brain: the owner may rename everything, and each clean would otherwise undo it. Rejected: Renaming every on-record role whose name differs from today's, as the task's first sentence reads.
 - 2026-12-31: The PATCH endpoint was checked against discord-api-types 0.38.65 from the npm registry, not against Discord's own docs page. Why: discord.com can't be reached from the sandbox, and the package carries Discord's routes and request bodies.
 - 2026-12-31: The server's checks ran with cargo directly, not through Nx. Why: Nx names the crate `server` in this sandbox, so its Rust targets can't find the package, as an earlier decision in the brain says.
+- 2026-12-31: The new row stands right after “The channels per project on the real server”, not at the table's end. Why: Both rows are about the real Discord server and the stand-in, so the owner reads them together. Rejected: Adding it as the last row of the table.
+- 2026-12-31: The reason is worded to fit the table's present width of 204 characters: “the renaming of roles” instead of “the renaming of stale roles”, and “since the sandbox can't reach discord.com”. Why: A longer text would have widened the column and changed the padding of every other row, which makes a one-row change look like a rewrite of the table. Rejected: The longer wording with “stale” and “discord.com can't be reached from the sandbox”, at 209 characters.
+- 2026-12-31: The row names the version, `discord-api-types` 0.38.65. Why: The package changes with Discord's API, so the owner can see which state of it the request was read from. Rejected: Naming the package without its version.
 
 ## Never do this
 
