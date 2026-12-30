@@ -1,7 +1,7 @@
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use indexmap::IndexMap;
 use serde_json::{Value, json};
@@ -32,8 +32,11 @@ pub struct FakeServer {
     pub slows_moves: bool,
     /// Whether it refuses to list the private threads put away, as when the bot lacks the permission.
     pub hides_private_threads: bool,
-    /// The channels it refuses to change or delete, as when their own permissions keep the bot out.
+    /// The channels and roles it refuses to change or delete, as when a channel's own permissions keep
+    /// the bot out or a role is above the bot's own.
     pub locked: Vec<String>,
+    /// The roles it slows the bot down on when it changes them, as when the bot asks too much at once.
+    pub slowed_roles: Vec<String>,
     /// The community channels Discord names in its answer about the server.
     pub rules_channel: Option<String>,
     pub updates_channel: Option<String>,
@@ -89,7 +92,7 @@ pub fn server_routes() -> Router<FakeDiscord> {
         .route("/guilds/{id}", get(tell_server))
         .route("/guilds/{id}/channels", get(list_channels).post(make_channel))
         .route("/guilds/{id}/roles", get(list_roles).post(make_role))
-        .route("/guilds/{id}/roles/{role}", delete(delete_role))
+        .route("/guilds/{id}/roles/{role}", patch(change_role).delete(delete_role))
         .route("/guilds/{id}/threads/active", get(list_threads))
         .route("/channels/{id}/threads", post(make_thread))
         .route("/channels/{id}/threads/archived/{kind}", get(list_archived_threads))
@@ -358,19 +361,50 @@ async fn delete_channel(State(discord): State<FakeDiscord>, Path(id): Path<Strin
     })
 }
 
+fn unknown_role() -> Response {
+    let answer = json!({ "code": 10011, "message": "Unknown Role" });
+
+    (StatusCode::NOT_FOUND, Json(answer)).into_response()
+}
+
+/// Changes a role, and answers what it is then.
+async fn change_role(
+    State(discord): State<FakeDiscord>,
+    Path((_, id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    answer(&discord, &headers, |server| {
+        if server.locked.contains(&id) {
+            return refuse_change();
+        }
+        if server.slowed_roles.contains(&id) {
+            return slow_down();
+        }
+        let Some(role) = server.roles.iter_mut().find(|role| role["id"] == id) else {
+            return unknown_role();
+        };
+        for (name, value) in body.as_object().unwrap() {
+            role[name] = value.clone();
+        }
+        let changed = role.clone();
+        server.changes += 1;
+        Json(changed).into_response()
+    })
+}
+
 /// Deletes a role, which Discord answers with nothing.
 async fn delete_role(
     State(discord): State<FakeDiscord>,
-    Path((_, role)): Path<(String, String)>,
+    Path((_, id)): Path<(String, String)>,
     headers: HeaderMap,
 ) -> Response {
     answer(&discord, &headers, |server| {
-        if server.refuses_deletes {
+        if server.refuses_deletes || server.locked.contains(&id) {
             return refuse_change();
         }
-        let Some(index) = server.roles.iter().position(|known| known["id"] == role) else {
-            let answer = json!({ "code": 10011, "message": "Unknown Role" });
-            return (StatusCode::NOT_FOUND, Json(answer)).into_response();
+        let Some(index) = server.roles.iter().position(|role| role["id"] == id) else {
+            return unknown_role();
         };
         server.changes += 1;
         server.roles.remove(index);

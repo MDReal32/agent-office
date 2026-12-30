@@ -1,17 +1,20 @@
 use serde::{Deserialize, Serialize};
 
 use super::clean_refusal::CleanRefusal;
+use super::renamed_role::RenamedRole;
 use crate::work::discord::send_error::SendError;
 
 /// What a clean of the server changed, by name, in all its tries, and what Discord refused in the last
-/// one.
+/// one. One kept by a version that didn't know a kind of change yet reads as having none of that kind.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct CleanReport {
     pub deleted_channels: Vec<String>,
     pub deleted_categories: Vec<String>,
     /// The channels that moved into the archive.
     pub moved_channels: Vec<String>,
     pub deleted_roles: Vec<String>,
+    pub renamed_roles: Vec<RenamedRole>,
     /// Whether the clean made the archive itself, so its going again is no change to tell of.
     pub made_archive: bool,
     /// Never kept with the owner's wish, since the next try asks Discord for all of it again.
@@ -43,6 +46,7 @@ mod tests {
     use super::CleanReport;
     use crate::work::discord::send_error::SendError;
     use crate::work::discord::server::clean_refusal::CleanRefusal;
+    use crate::work::discord::server::renamed_role::RenamedRole;
 
     #[test]
     fn notes_a_refusal_and_gives_back_what_is_tried_again() {
@@ -81,6 +85,10 @@ mod tests {
     fn keeps_what_changed_and_not_what_discord_refused() {
         let mut report = CleanReport {
             deleted_channels: vec!["General".to_owned()],
+            renamed_roles: vec![RenamedRole {
+                old_name: "Sam (Builder)".to_owned(),
+                new_name: "Builder".to_owned(),
+            }],
             made_archive: true,
             ..CleanReport::default()
         };
@@ -92,5 +100,27 @@ mod tests {
 
         report.refused.clear();
         assert_eq!(kept, report);
+    }
+
+    #[test]
+    fn reads_what_was_kept_before_a_clean_renamed_roles() {
+        let kept = r#"{
+            "deleted_channels": ["General"],
+            "deleted_categories": [],
+            "moved_channels": [],
+            "deleted_roles": ["Sam (Builder)"],
+            "made_archive": false
+        }"#;
+
+        let report: CleanReport = serde_json::from_str(kept).unwrap();
+
+        assert_eq!(
+            report,
+            CleanReport {
+                deleted_channels: vec!["General".to_owned()],
+                deleted_roles: vec!["Sam (Builder)".to_owned()],
+                ..CleanReport::default()
+            }
+        );
     }
 }

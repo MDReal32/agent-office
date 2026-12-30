@@ -186,6 +186,7 @@ async fn cleans_the_server_on_the_owners_word_and_tells_what_changed_where_they_
             json!({ "id": "14", "name": "staff", "type": 0 }),
         ]);
         server.locked.push("14".to_owned());
+        server.roles[1]["name"] = json!("Sam (Builder)");
         server.roles.push(json!({
             "id": "30",
             "name": "Sam (Builder)",
@@ -213,6 +214,7 @@ async fn cleans_the_server_on_the_owners_word_and_tells_what_changed_where_they_
             "Deleted as empty: “General” and “Voice Channels”.\n\
             Moved into “archive” with all messages: “tasks”.\n\
             Deleted roles nobody in the office has: “Sam (Builder)”.\n\
+            Renamed roles: “Sam (Builder)” to “Builder”.\n\
             Discord refused: “staff” (Discord answered 403 Forbidden: Missing Permissions).\n\
             Nothing with messages was deleted; you can delete “archive” yourself."
         )]
@@ -234,6 +236,11 @@ async fn cleans_the_server_on_the_owners_word_and_tells_what_changed_where_they_
             "the refused one stays"
         );
         assert!(server.roles.iter().all(|role| role["id"] != "30"));
+        assert_eq!(server.roles[1]["id"], json!(places.roles["builder"]));
+        assert_eq!(
+            server.roles[1]["name"], "Builder",
+            "the builder's own role has today's name"
+        );
     }
     assert_eq!(
         discord.words_in("13"),

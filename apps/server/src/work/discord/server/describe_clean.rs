@@ -13,6 +13,11 @@ pub fn describe_clean(report: &CleanReport, ending: CleanEnding) -> String {
         .iter()
         .map(|refusal| format!("“{}” ({})", refusal.name, refusal.reason))
         .collect();
+    let renamed = report
+        .renamed_roles
+        .iter()
+        .map(|role| format!("“{}” to “{}”", role.old_name, role.new_name))
+        .collect();
     let deleted = report.deleted_channels.iter().chain(&report.deleted_categories);
     let moved = format!("Moved into “{ARCHIVE_CATEGORY}” with all messages");
     let parts = [
@@ -22,6 +27,7 @@ pub fn describe_clean(report: &CleanReport, ending: CleanEnding) -> String {
             "Deleted roles nobody in the office has",
             quote(report.deleted_roles.iter().collect()),
         ),
+        ("Renamed roles", renamed),
         ("Discord refused", refused),
     ];
     let mut lines: Vec<String> = parts
@@ -51,6 +57,7 @@ mod tests {
     use crate::work::discord::server::clean_ending::CleanEnding;
     use crate::work::discord::server::clean_refusal::CleanRefusal;
     use crate::work::discord::server::clean_report::CleanReport;
+    use crate::work::discord::server::renamed_role::RenamedRole;
 
     fn names(names: &[&str]) -> Vec<String> {
         names.iter().map(|name| (*name).to_owned()).collect()
@@ -60,6 +67,13 @@ mod tests {
         CleanRefusal {
             name: name.to_owned(),
             reason: reason.to_owned(),
+        }
+    }
+
+    fn renamed_role(old_name: &str, new_name: &str) -> RenamedRole {
+        RenamedRole {
+            old_name: old_name.to_owned(),
+            new_name: new_name.to_owned(),
         }
     }
 
@@ -79,6 +93,10 @@ mod tests {
             deleted_categories: names(&["Voice Channels"]),
             moved_channels: names(&["tasks", "plans"]),
             deleted_roles: names(&["Sam (Builder)"]),
+            renamed_roles: vec![
+                renamed_role("Sam (Builder)", "Nigar (Builder)"),
+                renamed_role("Kim (QA)", "QA"),
+            ],
             made_archive: true,
             refused: vec![
                 refusal("staff", "Discord answered 403 Forbidden: Missing Permissions"),
@@ -91,6 +109,7 @@ mod tests {
             "Deleted as empty: “General”, “chat” and “Voice Channels”.\n\
             Moved into “archive” with all messages: “tasks” and “plans”.\n\
             Deleted roles nobody in the office has: “Sam (Builder)”.\n\
+            Renamed roles: “Sam (Builder)” to “Nigar (Builder)” and “Kim (QA)” to “QA”.\n\
             Discord refused: “staff” (Discord answered 403 Forbidden: Missing Permissions) and “news” (Discord answered 400 Bad Request: The category is full.).\n\
             Nothing with messages was deleted; you can delete “archive” yourself."
         );
@@ -110,10 +129,18 @@ mod tests {
             moved_channels: names(&["tasks"]),
             ..CleanReport::default()
         };
+        let renamed = CleanReport {
+            renamed_roles: vec![renamed_role("Sam (Builder)", "Builder")],
+            ..CleanReport::default()
+        };
 
         assert_eq!(
             describe_clean(&deleted, CleanEnding::Done),
             "Deleted as empty: “Voice Channels”."
+        );
+        assert_eq!(
+            describe_clean(&renamed, CleanEnding::Done),
+            "Renamed roles: “Sam (Builder)” to “Builder”."
         );
         assert_eq!(
             describe_clean(&refused, CleanEnding::Done),

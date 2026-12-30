@@ -2,8 +2,8 @@ use serde_json::{Value, json};
 
 use super::channel_wish::ChannelWish;
 use super::clean_report::CleanReport;
+use super::clean_roles::clean_roles;
 use super::constants::{ARCHIVE_CATEGORY, CATEGORY, HISTORY_LISTS, SERVER_PLACES};
-use super::delete_stray_roles::delete_stray_roles;
 use super::find_kept_channels::find_kept_channels;
 use super::keep_clean_changes::keep_clean_changes;
 use super::may_be_empty::may_be_empty;
@@ -18,8 +18,9 @@ use crate::work::flow::work_tools::WorkTools;
 /// Takes out of the owner's server what the office doesn't use. A channel that never had a message or a
 /// post is deleted, and any other one moves into the archive with its messages and its own permissions.
 /// Then each category left empty is deleted, the archive too, and so are the bare roles named for
-/// colleagues that the office has no record of. Threads, messages and what the office uses stay as they
-/// are. What Discord refuses goes into the report, and the rest goes on. When Discord can't be reached
+/// colleagues that the office has no record of. A role on record that is still named for who had it
+/// before gets the name of today. Threads, messages and what else the office uses stay as they are.
+/// What Discord refuses goes into the report, and the rest goes on. When Discord can't be reached
 /// or slows the bot down, the error comes back, and the next try ends the same, since what moved sits in
 /// the archive by then. The report is the caller's, so what a try changed before it ended early stays
 /// in it, and the next try adds to it. Each change is also kept with the owner's wish at once, so a
@@ -71,7 +72,7 @@ pub async fn clean_server(
     }
     delete_empty_archive(tools, client, &cleaned, &mut places, report).await?;
 
-    delete_stray_roles(tools, client, &places, report).await
+    clean_roles(tools, client, &places, report).await
 }
 
 fn list(channels: &Value) -> impl Iterator<Item = &Value> {
