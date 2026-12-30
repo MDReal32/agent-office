@@ -59,7 +59,16 @@ export type { Person } from "./floor-plan/types/person";
 export type { PersonLook } from "./floor-plan/types/person-look";
 export type { PullRequestLink } from "./floor-plan/types/pull-request-link";
 export type { Room } from "./floor-plan/types/room";
-export { HIGHEST_STOP, LIMIT_STOPS_ROUTE, LIMIT_WINDOWS, LOWEST_STOP, STOP_HOLDS } from "./limits/const";
+export {
+  FULL_HOURS_ROUTE,
+  HIGHEST_STOP,
+  LIMIT_STOPS_ROUTE,
+  LIMIT_WINDOWS,
+  LOWEST_STOP,
+  STOP_HOLDS
+} from "./limits/const";
+export type { FullHours } from "./limits/types/full-hours";
+export type { FullHoursChoice } from "./limits/types/full-hours-choice";
 export type { LimitStop } from "./limits/types/limit-stop";
 export type { LimitStops } from "./limits/types/limit-stops";
 export type { LimitWindow } from "./limits/types/limit-window";

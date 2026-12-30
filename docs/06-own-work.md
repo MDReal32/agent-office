@@ -65,6 +65,8 @@ Saving means that an agent commits what it has and leaves a note of what is done
 
 The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, for a day, a week, 30 days or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
 
+On the same page the superadmin sets hours of full use, such as 00:00 to 09:00, and switches them on or off. In them the office may use 100 % of the five-hour window every day, whatever stop is set for it. They are in the company's time zone and may go over midnight. The weekly window keeps its own stop in them. When they end above the stop that counts then, running agents save and the work waits for the reset; work that waits before them goes on when they begin.
+
 The limits are one for the whole office. What each project took of them is shown as its part of what the office's own work cost in the last seven days, in the amounts Claude Code gives for each run. A run that was cut off before its first answer isn't counted, since Claude Code says nothing of it.
 
 ## On the page

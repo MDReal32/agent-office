@@ -1,5 +1,7 @@
 export const LIMIT_STOPS_ROUTE = "limits/stops";
 
+export const FULL_HOURS_ROUTE = "limits/full-hours";
+
 /** The plan's two windows, as a stop's address names them. */
 export const LIMIT_WINDOWS = ["five-hour", "weekly"] as const;
 
