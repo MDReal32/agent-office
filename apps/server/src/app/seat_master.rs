@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use crate::session::build_coordinator_role::build_coordinator_role;
 use crate::session::build_home_access::build_home_access;
+use crate::session::constants::REPOSITORY_OFFICE_INSTRUCTIONS;
 use crate::session::describe_only_repository::describe_only_repository;
 use crate::session::lead_seat::LeadSeat;
 use crate::session::session_error::SessionError;
@@ -32,6 +33,9 @@ pub fn seat_master(
     let mut instructions = vec![role.instructions];
     if only_office.is_some() {
         instructions.push(describe_only_repository(office_root, name));
+    }
+    if !config.is_of_home() {
+        instructions.push(REPOSITORY_OFFICE_INSTRUCTIONS.to_owned());
     }
     if !config.work.projects.is_empty() {
         instructions.push(build_work_instructions(&config.work.projects));

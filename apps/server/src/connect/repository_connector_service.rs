@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use super::add_repository::add_repository;
@@ -23,6 +24,8 @@ use crate::exceptions::http_exception::HttpException;
 use crate::multirepo::begin_journal::begin_journal;
 use crate::programs::program_runner::ProgramRunner;
 use crate::work::owner::owner_note::OwnerNote;
+use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::workspace::constants::REPOSITORIES_DIRECTORY;
 use crate::workspace::load_office_config::load_office_config;
 
 /// Connects a repository to an office home while the office runs. The coordinator finds it and the page asks
@@ -34,6 +37,8 @@ pub struct RepositoryConnectorService {
     pub github_host: String,
     pub events: Arc<OfficeEventBus>,
     pub asked: Mutex<Option<Connection>>,
+    /// Breaks off the connecting under way.
+    pub call_off: Mutex<Option<oneshot::Sender<()>>>,
 }
 
 impl RepositoryConnectorService {
@@ -90,12 +95,14 @@ impl RepositoryConnectorService {
             connection.clone()
         };
         self.events.publish_live(OfficeEvent::ConnectionChanged);
+        let (call_off, called_off) = oneshot::channel();
+        *self.call_off.lock().unwrap_or_else(PoisonError::into_inner) = Some(call_off);
 
         let service = self.clone();
         let accepted = connection.clone();
         tokio::spawn(async move {
-            let settled = match service.connect(&accepted).await {
-                Ok(()) => None,
+            let settled = match service.connect(&accepted, called_off).await {
+                Ok(()) | Err(ConnectError::CalledOff) => None,
                 Err(error) => {
                     tracing::warn!(repository = accepted.github, %error, "a repository can't be connected");
                     Some(Connection {
@@ -113,6 +120,8 @@ impl RepositoryConnectorService {
         Ok(connection)
     }
 
+    /// Drops the repository the owner said no to. One that is being connected is taken back first, which the
+    /// page hears of.
     pub fn turn_down(&self, id: &str) -> Result<(), HttpException> {
         {
             let mut asked = self.lock();
@@ -121,7 +130,11 @@ impl RepositoryConnectorService {
                 .filter(|asked| asked.id == id)
                 .ok_or_else(connection_gone)?;
             if connection.state == ConnectionState::Connecting {
-                return Err(connection_under_way());
+                let call_off = self.call_off.lock().unwrap_or_else(PoisonError::into_inner).take();
+                if call_off.is_some_and(|call_off| call_off.send(()).is_err()) {
+                    tracing::info!("the repository was connected before it could be called off");
+                }
+                return Ok(());
             }
             *asked = None;
         }
@@ -161,11 +174,15 @@ impl RepositoryConnectorService {
     }
 
     /// Everything goes back when a step fails, and nobody has gone by the new repository until all worked.
-    async fn connect(&self, connection: &Connection) -> Result<(), ConnectError> {
+    async fn connect(&self, connection: &Connection, called_off: oneshot::Receiver<()>) -> Result<(), ConnectError> {
         let root = &self.home.layout.root;
         let mut journal = begin_journal(root)?;
-        let added = add_repository(&self.programs, root, &self.github_host, connection, &mut journal)
-            .await
+        let adding = add_repository(&self.programs, root, &self.github_host, connection, &mut journal);
+        let added = tokio::select! {
+            added = adding => added,
+            Ok(()) = called_off => Err(ConnectError::CalledOff),
+        };
+        let added = added
             .and_then(|()| self.home.read())
             .and_then(|view| match view.home.broken.get(&connection.name) {
                 Some(problem) => Err(ConnectError::Unusable(problem.clone())),
@@ -178,6 +195,7 @@ impl RepositoryConnectorService {
         let view = match added {
             Ok(view) => view,
             Err(cause) => {
+                stop_leftover_programs(&root.join(REPOSITORIES_DIRECTORY).join(&connection.name)).await;
                 return Err(match journal.undo_all() {
                     Ok(()) => cause,
                     Err(problem) => ConnectError::NotPutBack {

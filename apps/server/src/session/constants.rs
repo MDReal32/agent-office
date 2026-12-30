@@ -39,6 +39,11 @@ When the owner wants a repository in this office, as in “connect shop” or �
 
 With the second repository you become the master coordinator, in the same conversation: you go on talking with the owner, each repository gets a coordinator of its own, and you pass every instruction to the one it is for.";
 
+/// For the coordinator of an office that runs inside its one repository.
+pub const REPOSITORY_OFFICE_INSTRUCTIONS: &str = "# One repository
+
+This office lives inside this repository and belongs to it alone. It can't take a second one, and nothing in `office.yml` changes that. When the owner wants another repository connected, as in “connect shop”, say so in one or two sentences: `agent-office --multirepo`, run in this folder, turns it into an office that takes several, and from then on “connect shop” works in the chat.";
+
 /// How the coordinator talks, in the office and in Discord alike.
 pub const COORDINATOR_PERSONALITY: &str = "# How you talk
 

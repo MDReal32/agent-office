@@ -1,5 +1,6 @@
 mod support;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -8,6 +9,7 @@ use agent_office::connect::connection_state::ConnectionState;
 use agent_office::connect::repository_connector_service::RepositoryConnectorService;
 use agent_office::multirepo::begin_journal::begin_journal;
 use agent_office::multirepo::put_back_unfinished::put_back_unfinished;
+use agent_office::work::steps::find_programs_in::find_programs_in;
 use axum::http::{Method, StatusCode};
 use futures_util::FutureExt;
 use serde_json::{Value, json};
@@ -89,6 +91,20 @@ fn connector(office: &WorkOffice) -> Arc<RepositoryConnectorService> {
 
 fn asked(office: &WorkOffice) -> Connection {
     connector(office).connection().unwrap()
+}
+
+/// What changed in the home, without folders that were only touched and git objects nothing names.
+fn changes_since(before: &BTreeMap<String, String>, office: &WorkOffice) -> Vec<String> {
+    differences(before, &folder_snapshot(&home(office)))
+        .into_iter()
+        .filter(|change| {
+            let is_only_touched = [": ", ".git: ", "repos: "]
+                .iter()
+                .any(|folder| change.starts_with(folder));
+
+            !is_only_touched && !change.starts_with(".git/objects")
+        })
+        .collect()
 }
 
 async fn say_yes(office: &WorkOffice) {
@@ -230,23 +246,42 @@ async fn puts_everything_back_when_a_step_fails_and_can_try_again() {
             panic!("{step} was to fail");
         };
         assert!(problem.contains("git broke"), "{problem}");
-        let changed: Vec<_> = differences(&before, &folder_snapshot(&home(&office)))
-            .into_iter()
-            .filter(|change| {
-                let is_only_touched = [": ", ".git: ", "repos: "]
-                    .iter()
-                    .any(|folder| change.starts_with(folder));
-
-                !is_only_touched && !change.starts_with(".git/objects")
-            })
-            .collect();
-        assert_eq!(changed, Vec::<String>::new(), "after {step}");
+        assert_eq!(changes_since(&before, &office), Vec::<String>::new(), "after {step}");
         assert_eq!(office.state.work.tools.projects().configs.len(), 1);
     }
 
     office.github.fail_git(None);
     say_yes(&office).await;
     assert_eq!(connector(&office).connection(), None);
+    assert_eq!(office.state.work.tools.projects().configs.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn calls_off_a_connection_whose_clone_hangs() {
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let office = home_beside_a_blog(connecting());
+    let before = folder_snapshot(&home(&office));
+    office.say("connect blog").await;
+    office
+        .github
+        .move_remotes(&format!("http://{}/", silent.local_addr().unwrap()));
+    let connector = connector(&office);
+    let id = asked(&office).id;
+    connector.accept(&id).unwrap();
+    let blog = home(&office).join("repos/blog");
+    let (_held, _) = silent.accept().unwrap();
+    assert!(!find_programs_in(&blog).await.is_empty());
+
+    connector.turn_down(&id).unwrap();
+    until("the connection is called off", || connector.connection().is_none()).await;
+
+    assert!(!blog.exists());
+    assert_eq!(changes_since(&before, &office), Vec::<String>::new());
+    office
+        .github
+        .show_repositories(&REPOSITORIES, &office.root().canonicalize().unwrap());
+    office.say("connect blog").await;
+    say_yes(&office).await;
     assert_eq!(office.state.work.tools.projects().configs.len(), 2);
 }
 
@@ -284,6 +319,22 @@ async fn asks_nothing_when_there_is_nothing_to_connect() {
         assert!(answer.contains(reason), "{name}: {answer}");
         assert_eq!(connector(&office).connection(), None, "{name}");
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn is_no_command_in_an_office_of_one_repository() {
+    let office = WorkOffice::start(connecting());
+    office.say("hello").await;
+    let coordinator = office.claude.turns().remove(0);
+    assert!(!coordinator.options.mcp_servers.contains(&"office-home".to_owned()));
+    let instructions = &coordinator.options.append_system_prompt;
+    assert!(instructions.contains("belongs to it alone"), "{instructions}");
+    office.claude.set_usage(100.0, 100.0);
+    office.pass_time(3600);
+
+    let answer = office.say("connect blog").await;
+
+    assert!(answer.contains("our Claude limit is used up"), "{answer}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

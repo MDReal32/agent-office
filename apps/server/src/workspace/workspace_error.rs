@@ -8,7 +8,7 @@ pub enum WorkspaceError {
     )]
     NotFound(PathBuf),
     #[error(
-        "{} is moving into an office home, or its move was cut short. If it was, run `agent-office --multirepo` there: it puts everything back first.",
+        "a repository is being moved or connected in {} right now, or that was cut short. If it was, run `agent-office` there: it puts everything back first.",
         .0.display()
     )]
     Migrating(PathBuf),
