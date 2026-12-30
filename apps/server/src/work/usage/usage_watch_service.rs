@@ -132,7 +132,8 @@ impl UsageWatchService {
     pub fn choose_stop(&self, window: LimitWindow, choice: Option<StopChoice>) -> rusqlite::Result<()> {
         let stop = choice.map(|choice| ChosenStop {
             stop_at: choice.stop_at,
-            until: choice.hold.ends_at(self.clock.now()),
+            until: choice.hold.ends_at(&self.local_time()),
+            hold: Some(choice.hold),
         });
         let mut chosen = self.chosen.lock().unwrap_or_else(PoisonError::into_inner);
         let mut changed = *chosen;

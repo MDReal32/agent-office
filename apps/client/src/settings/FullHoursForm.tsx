@@ -1,7 +1,7 @@
 import type { FullHours, FullHoursChoice } from "@agent-office/api";
 import { useId, useState } from "react";
 
-import { FIELD_CLASS, LABEL_CLASS, PRIMARY_BUTTON_CLASS } from "../panels/form/const";
+import { LABEL_CLASS, PRIMARY_BUTTON_CLASS, TIME_FIELD_CLASS } from "../panels/form/const";
 import { useFormSubmit } from "../panels/form/use-form-submit";
 import { useUnsavedWarning } from "../panels/form/use-unsaved-warning";
 import { describeFullHours } from "./describe-full-hours";
@@ -62,7 +62,7 @@ export const FullHoursForm = ({ hours, mayChoose, onChoose }: FullHoursFormProps
               required
               value={from}
               onChange={event => setFrom(event.target.value)}
-              className={`${FIELD_CLASS} py-2`}
+              className={TIME_FIELD_CLASS}
             />
           </label>
           <label className={LABEL_CLASS}>
@@ -72,7 +72,7 @@ export const FullHoursForm = ({ hours, mayChoose, onChoose }: FullHoursFormProps
               required
               value={to}
               onChange={event => setTo(event.target.value)}
-              className={`${FIELD_CLASS} py-2`}
+              className={TIME_FIELD_CLASS}
             />
           </label>
         </div>

@@ -39,6 +39,7 @@ mod tests {
             weekly: Some(ChosenStop {
                 stop_at: 90,
                 until: Some(100),
+                hold: None,
             }),
         };
 
