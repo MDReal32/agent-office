@@ -42,6 +42,8 @@ use support::work_office::{NOON, SHOP, WorkOffice};
 
 /// What makes the test workspace's Nigar the shop's builder.
 const NIGAR_BUILDS: &str = "  agents: {builder: ba-assistant}\n";
+/// What makes her its reviewer instead.
+const NIGAR_REVIEWS: &str = "  agents: {reviewer: ba-assistant}\n";
 const OTHER_MARK: &str = "Used by the office “Blog office” (other-id).";
 const THIRD_MARK: &str = "Used by the office “Photo office” (third-id).";
 const INVITATION: &str = "https://discord.com/oauth2/authorize?client_id=101&scope=bot&permissions=";
@@ -1201,7 +1203,7 @@ async fn deletes_the_bare_roles_named_for_colleagues_it_has_no_record_of() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn renames_a_role_on_record_that_is_named_for_a_former_colleague() {
+async fn renames_the_roles_on_record_after_the_person_behind_a_colleague_changed() {
     let mut office = WorkOffice::start_with(
         &SHOP.replace("work:\n", &format!("work:\n{NIGAR_BUILDS}")),
         Arc::new(|turn| play_good_agent(turn).boxed()),
@@ -1209,16 +1211,18 @@ async fn renames_a_role_on_record_that_is_named_for_a_former_colleague() {
     let discord = FakeDiscord::start().await;
     prepare(&office, &discord).await.unwrap();
     let config = office.workspace().join(OFFICE_CONFIG_FILE);
-    let without_nigar = std::fs::read_to_string(&config).unwrap().replace(NIGAR_BUILDS, "");
-    std::fs::write(&config, without_nigar).unwrap();
+    let nigar_reviews = std::fs::read_to_string(&config)
+        .unwrap()
+        .replace(NIGAR_BUILDS, NIGAR_REVIEWS);
+    std::fs::write(&config, nigar_reviews).unwrap();
     office.restart().await;
     let places = prepare(&office, &discord).await.unwrap();
     assert_eq!(
         names(&discord.server().roles),
         ["Coordinator", "Nigar (Builder)", "Reviewer", "QA"],
-        "a start keeps the builder's role under the name of who built before"
+        "a start keeps each role under the name of who had it before"
     );
-    let builder = places.roles["builder"].clone();
+    let [builder, reviewer] = ["builder", "reviewer"].map(|colleague| places.roles[colleague].clone());
     let mut renamed_builder = discord.server().roles[1].clone();
     assert_eq!(renamed_builder["id"], json!(builder), "it is the role on record");
     renamed_builder["name"] = json!("Builder");
@@ -1234,7 +1238,10 @@ async fn renames_a_role_on_record_that_is_named_for_a_former_colleague() {
         report,
         CleanReport {
             deleted_roles: texts(&["Nigar (Builder)"]),
-            renamed_roles: vec![renamed("Nigar (Builder)", "Builder")],
+            renamed_roles: vec![
+                renamed("Nigar (Builder)", "Builder"),
+                renamed("Reviewer", "Nigar (Reviewer)"),
+            ],
             ..CleanReport::default()
         }
     );
@@ -1242,6 +1249,7 @@ async fn renames_a_role_on_record_that_is_named_for_a_former_colleague() {
         changes_since(&discord, asked),
         [
             format!("PATCH /guilds/{SERVER}/roles/{builder}"),
+            format!("PATCH /guilds/{SERVER}/roles/{reviewer}"),
             format!("DELETE /guilds/{SERVER}/roles/30"),
         ]
     );
@@ -1249,7 +1257,7 @@ async fn renames_a_role_on_record_that_is_named_for_a_former_colleague() {
         let server = discord.server();
         assert_eq!(
             names(&server.roles),
-            ["Coordinator", "Builder", "Reviewer", "QA", "Blue"]
+            ["Coordinator", "Builder", "Nigar (Reviewer)", "QA", "Blue"]
         );
         assert_eq!(
             server.roles[1], renamed_builder,
