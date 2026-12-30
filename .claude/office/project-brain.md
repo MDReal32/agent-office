@@ -144,6 +144,7 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R13: Never create a `project.json` that only repeats `package.json` scripts, and never configure Nx in a `package.json`'s `nx` property.
 - R14: Never have a builder change the tester's `e2e` tests, the project brain, `.github` or Claude Code's setup.
 - R15: Never leave a server or other program running when a run ends. *(guess)*
+- R20: The office stays 3D on phones too: never replace it with a 2D or simplified view. Make it fast on phones by optimizing the 3D scene itself, as far as it can go. *(owner)*
 
 ## Lessons from rejections
 
