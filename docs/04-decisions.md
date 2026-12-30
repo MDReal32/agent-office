@@ -410,6 +410,20 @@ The owner's specification for a self-running office and their later messages on 
 
 **The office looks at the files every ten seconds.** This replaces reading them only at the start and after a change from the page: a pull or an editor changes them too, and the owner wants no restart. Watching the folders lost, because it needs another library and one watch per folder, and reading some twenty small files costs next to nothing.
 
+## 2026-12-31: A request holds what the task needs
+
+**The cost of the office's work is mostly its conversations, sent again on every turn.** The owner wants each request to use fewer tokens. Of what 45 real runs used, more than half was that. The first message alone had up to 95,000 characters: every decision ever made, the whole talk, and the same feedback once for each time the task was stopped.
+
+**What grows with every feature is cut, and what holds for the task stays whole.** The task, its acceptance points, the rules, what was sent back and the owner's words are never shortened. Older decisions and older talk stay one search or one call away, and the text says so. Sending a summary of them lost, because nobody could tell what it left out.
+
+**A conversation is summed up at about 120,000 tokens.** That is where Claude Code begins when its window is set to 150,000. Replayed on the same runs, 100,000 saved no more, since every summary costs too and has the agent look things up again. A summary can lose a detail of the task, so the agent reads its brief again after one, word for word. A smaller limit for a command's output lost as well: Claude Code then shows the first 2,000 characters and the agent reads the rest in another turn.
+
+**A budget of tokens for a task lost.** The owner said no to one: an agent finishes its task.
+
+**All rules are in `.claude/rules`, and most load only with the files they are about.** The owner asked for it. `CLAUDE.md` sent every agent through all the docs, 187,000 characters, and was itself sent with every request. Now it says what the repository is, three short rules hold everywhere, and the others name their files under `paths`. A rule for a part of the code names the section of the docs that explains it. The rules for NestJS, Drizzle, Zod, React Native and environment variables are gone, because nothing here uses them any more, and Rust has its own.
+
+**A project's own rules are put in order when the office first loads it.** The owner asked for it, and for no rule to be trimmed. One project sent 52,000 characters of rules with every request, most of them about tools the request didn't touch. The agent that learns the project reads all its rules anyway, so it also answers where each belongs, and the office's code moves the text. An agent that rewrites the files itself lost: it could change or drop a rule, and nobody would see it among so many words.
+
 ## 2026-12-29: An office marks its Discord server
 
 **The mark is one line at the end of the `general` channel's topic.** It says “Used by the office “name” (id).”, where the id is a short random code the office makes once and keeps in its database, since two offices can share a name. What the owner wrote in the topic stays. When the whole would be longer than Discord's 1024 characters, the owner's part is cut, never the mark. A pinned message lost, because it needs the pin permission, and so did a role or a channel of its own, which change the server's layout.
@@ -445,5 +459,7 @@ The owner's specification for a self-running office and their later messages on 
 **What the office uses always stays.** That is its `general`, every project's channel, also one put away in “archive”, the `ideas` forum and “archive” itself. The channels of another office that were moved out of the way stay with their category, since they were put aside on purpose, and so do the server's community rules and updates channels, which Discord needs. Any category that holds one of them stays too, such as Discord's “Text Channels” around `general`.
 
 **A role goes only when the office made it for a colleague who is no longer there, and it has no rights.** Discord doesn't say who made a role, so the office goes by its shape: no rights, no colour, not shown apart, mentionable, not managed, named like a colleague's role, and no colleague of today has that name. The roles on record, the owner's own roles and any role with rights stay. While a repository of the home can't be read, nobody knows who is called what, and no role is deleted.
+
+**A role on record that is still named for who had it before is renamed.** A role on record is its colleague's role of today, whoever it was first made for. A start finds it by its id and leaves its name alone, so after the person behind a colleague changed it still says “Sam (Builder)”. The clean gives it the name of today with one change that sends only the name, and the owner's message names the old and the new name beside the roles that went. Only a name with that role's own title counts, alone or after a colleague's name, because the office itself never calls the role anything else. Any other name, such as “The planner”, or “Sam (Reviewer)” on the builder's role, is one the owner gave it, and stays. Renaming every role whose name differs lost: the owner may rename everything, and each clean would undo it. Rights the owner gave such a role play no part, since a new name changes none of them. A rename Discord refuses is skipped and told with Discord's reason, and while a repository of the home can't be read, no role is renamed either.
 
 **Threads and messages aren't touched.** Discord tucks idle threads away by itself, and the owner asked about the server. Nothing on the office's page changes apart from the chat's replies.

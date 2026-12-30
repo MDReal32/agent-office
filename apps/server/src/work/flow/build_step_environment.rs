@@ -7,7 +7,8 @@ use crate::settings::environment::Environment;
 /// office's own folder: the sandbox keeps an agent out of the owner's, and a cache kept between steps
 /// saves the downloads. Node is told to use the sandbox's proxy, which its own requests pass by
 /// otherwise. Nx works without its helper processes: they talk over sockets, which the sandbox refuses,
-/// and Nx then stops when the clone's path is too long for one.
+/// and Nx then stops when the clone's path is too long for one. What an agent learns goes into the project brain,
+/// so Claude Code's own memory stays off.
 pub fn build_step_environment(
     environment: &Environment,
     project: &BTreeMap<String, String>,
@@ -30,6 +31,7 @@ pub fn build_step_environment(
         environment.insert(variable.to_owned(), caches.join(folder).to_string_lossy().into_owned());
     }
     for (variable, value) in [
+        ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "1"),
         ("MOBILEMCP_DISABLE_TELEMETRY", "1"),
         ("DO_NOT_TRACK", "1"),
         ("NODE_USE_ENV_PROXY", "1"),

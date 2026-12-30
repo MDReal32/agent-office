@@ -5,6 +5,7 @@ pub const THREAD_SERVER: &str = "thread";
 
 pub const THREAD_TOOL_PREFIX: &str = "mcp__thread__";
 
+pub const READ_BRIEF: &str = "read_brief";
 pub const READ_THREAD: &str = "read_thread";
 pub const READ_HANDOFFS: &str = "read_handoffs";
 pub const SAY: &str = "say";
@@ -15,8 +16,11 @@ pub const SHARE_IDEA: &str = "share_idea";
 /// How long one word in a thread may be, so that it fits a Discord message with its tag.
 pub const WORD_LIMIT: usize = 1500;
 
-/// How many of a thread's last messages an agent is shown.
+/// How many of a thread's last messages an agent can read.
 pub const SHOWN_MESSAGES: usize = 30;
+
+/// How many characters of the colleagues' messages an agent is given with its work.
+pub const SHOWN_LENGTH: usize = 8000;
 
 /// What a colleague may use to look something up before it answers.
 pub const REPLY_TOOLS: [&str; 3] = ["Read", "Grep", "Glob"];

@@ -20,6 +20,7 @@ use agent_office::work::discord::server::read_own_mark::read_own_mark;
 use agent_office::work::discord::server::read_places::read_places;
 use agent_office::work::discord::server::read_server_answer::read_server_answer;
 use agent_office::work::discord::server::read_server_user::read_server_user;
+use agent_office::work::discord::server::renamed_role::RenamedRole;
 use agent_office::work::discord::server::server_answer::ServerAnswer;
 use agent_office::work::discord::server::server_choice::ServerChoice;
 use agent_office::work::discord::server::server_places::ServerPlaces;
@@ -41,6 +42,8 @@ use support::work_office::{NOON, SHOP, WorkOffice};
 
 /// What makes the test workspace's Nigar the shop's builder.
 const NIGAR_BUILDS: &str = "  agents: {builder: ba-assistant}\n";
+/// What makes her its reviewer instead.
+const NIGAR_REVIEWS: &str = "  agents: {reviewer: ba-assistant}\n";
 const OTHER_MARK: &str = "Used by the office “Blog office” (other-id).";
 const THIRD_MARK: &str = "Used by the office “Photo office” (third-id).";
 const INVITATION: &str = "https://discord.com/oauth2/authorize?client_id=101&scope=bot&permissions=";
@@ -205,6 +208,13 @@ fn stray_role(id: &str, name: &str) -> Value {
 
 fn texts(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+fn renamed(old_name: &str, new_name: &str) -> RenamedRole {
+    RenamedRole {
+        old_name: old_name.to_owned(),
+        new_name: new_name.to_owned(),
+    }
 }
 
 /// A server the office prepared, with what Discord, the owner and another office left in it besides, by
@@ -1167,7 +1177,6 @@ async fn deletes_the_bare_roles_named_for_colleagues_it_has_no_record_of() {
             like_nigar("45", "name", json!("Moderators")),
             like_nigar("46", "name", json!("Builder")),
         ]);
-        server.roles[0]["name"] = json!("Kim (Coordinator)");
     }
     let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
     let mut kept = discord.server().roles.clone();
@@ -1191,6 +1200,177 @@ async fn deletes_the_bare_roles_named_for_colleagues_it_has_no_record_of() {
     assert_eq!(discord.server().roles, kept);
     assert_eq!(read_places(&office.state.work.tools.store, SERVER).unwrap(), places);
     assert_eq!(clean(&office, &discord).await.unwrap(), CleanReport::default());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn renames_the_roles_on_record_after_the_person_behind_a_colleague_changed() {
+    let mut office = WorkOffice::start_with(
+        &SHOP.replace("work:\n", &format!("work:\n{NIGAR_BUILDS}")),
+        Arc::new(|turn| play_good_agent(turn).boxed()),
+    );
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    let config = office.workspace().join(OFFICE_CONFIG_FILE);
+    let nigar_reviews = std::fs::read_to_string(&config)
+        .unwrap()
+        .replace(NIGAR_BUILDS, NIGAR_REVIEWS);
+    std::fs::write(&config, nigar_reviews).unwrap();
+    office.restart().await;
+    let places = prepare(&office, &discord).await.unwrap();
+    assert_eq!(
+        names(&discord.server().roles),
+        ["Coordinator", "Nigar (Builder)", "Reviewer", "QA"],
+        "a start keeps each role under the name of who had it before"
+    );
+    let [builder, reviewer] = ["builder", "reviewer"].map(|colleague| places.roles[colleague].clone());
+    let mut renamed_builder = discord.server().roles[1].clone();
+    assert_eq!(renamed_builder["id"], json!(builder), "it is the role on record");
+    renamed_builder["name"] = json!("Builder");
+    discord
+        .server()
+        .roles
+        .extend([stray_role("30", "Nigar (Builder)"), stray_role("31", "Blue")]);
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(
+        report,
+        CleanReport {
+            deleted_roles: texts(&["Nigar (Builder)"]),
+            renamed_roles: vec![
+                renamed("Nigar (Builder)", "Builder"),
+                renamed("Reviewer", "Nigar (Reviewer)"),
+            ],
+            ..CleanReport::default()
+        }
+    );
+    assert_eq!(
+        changes_since(&discord, asked),
+        [
+            format!("PATCH /guilds/{SERVER}/roles/{builder}"),
+            format!("PATCH /guilds/{SERVER}/roles/{reviewer}"),
+            format!("DELETE /guilds/{SERVER}/roles/30"),
+        ]
+    );
+    {
+        let server = discord.server();
+        assert_eq!(
+            names(&server.roles),
+            ["Coordinator", "Builder", "Nigar (Reviewer)", "QA", "Blue"]
+        );
+        assert_eq!(
+            server.roles[1], renamed_builder,
+            "the role on record stays, and the rename sends nothing but the name"
+        );
+    }
+    assert_eq!(read_places(&office.state.work.tools.store, SERVER).unwrap(), places);
+    assert_eq!(clean(&office, &discord).await.unwrap(), CleanReport::default());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn leaves_a_role_on_record_under_a_name_the_owner_gave_it() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    prepare(&office, &discord).await.unwrap();
+    {
+        let mut server = discord.server();
+        server.roles[0]["name"] = json!("The planner");
+        server.roles[1]["name"] = json!("Sam (Reviewer)");
+    }
+    let asked = discord.requests().len();
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report, CleanReport::default());
+    let changes = changes_since(&discord, asked);
+    assert!(changes.is_empty(), "{changes:?}");
+    assert_eq!(
+        names(&discord.server().roles),
+        ["The planner", "Sam (Reviewer)", "Reviewer", "QA"],
+        "the office calls the builder's role by no other title than its own"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tells_of_a_role_discord_refuses_to_rename_and_renames_it_next_time() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    let places = prepare(&office, &discord).await.unwrap();
+    {
+        let mut server = discord.server();
+        server.roles[1]["name"] = json!("Sam (Builder)");
+        server.roles[3]["name"] = json!("Kim (QA)");
+        server.locked.push(places.roles["builder"].clone());
+    }
+
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.refused, [refusal("Sam (Builder)")]);
+    assert_eq!(report.renamed_roles, [renamed("Kim (QA)", "QA")], "the rest goes on");
+    assert_eq!(
+        names(&discord.server().roles),
+        ["Coordinator", "Sam (Builder)", "Reviewer", "QA"]
+    );
+
+    discord.server().locked.clear();
+    let report = clean(&office, &discord).await.unwrap();
+
+    assert_eq!(report.renamed_roles, [renamed("Sam (Builder)", "Builder")]);
+    assert!(report.refused.is_empty(), "{report:?}");
+    assert_eq!(
+        names(&discord.server().roles),
+        ["Coordinator", "Builder", "Reviewer", "QA"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn names_a_rename_once_when_discord_slows_a_later_one_down() {
+    let office = office();
+    let discord = FakeDiscord::start().await;
+    let places = prepare(&office, &discord).await.unwrap();
+    let store = &office.state.work.tools.store;
+    let wish = CleanRequest {
+        asked_at: NOON,
+        place: OwnerPlace::General,
+        server_id: SERVER.to_owned(),
+        changed: CleanReport::default(),
+    };
+    keep_clean_request(store, wish).unwrap();
+    {
+        let mut server = discord.server();
+        server.roles[1]["name"] = json!("Sam (Builder)");
+        server.roles[3]["name"] = json!("Kim (QA)");
+        server.slowed_roles.push(places.roles["tester"].clone());
+    }
+    let mut report = CleanReport::default();
+
+    let slowed = clean_again(&office, &discord, &mut report).await;
+
+    assert!(matches!(slowed, Err(SendError::NotBefore { .. })), "{slowed:?}");
+    let begun = CleanReport {
+        renamed_roles: vec![renamed("Sam (Builder)", "Builder")],
+        ..CleanReport::default()
+    };
+    assert_eq!(report, begun, "what the try renamed before it was slowed down");
+    assert_eq!(
+        read_clean_request(store).unwrap().map(|wish| wish.changed),
+        Some(begun),
+        "the rename is kept with the owner's wish at once"
+    );
+
+    discord.server().slowed_roles.clear();
+    clean_again(&office, &discord, &mut report).await.unwrap();
+
+    assert_eq!(
+        report.renamed_roles,
+        [renamed("Sam (Builder)", "Builder"), renamed("Kim (QA)", "QA")],
+        "the last try adds what it renamed, and names nothing twice"
+    );
+    assert_eq!(
+        names(&discord.server().roles),
+        ["Coordinator", "Builder", "Reviewer", "QA"]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1226,8 +1406,17 @@ async fn leaves_the_roles_alone_while_a_repository_cant_be_read() {
     let mut office = WorkOffice::start_home(Arc::new(|turn| play_good_agent(turn).boxed()));
     let discord = FakeDiscord::start().await;
     prepare(&office, &discord).await.unwrap();
-    discord.server().roles.push(stray_role("30", "Sam (Builder)"));
+    {
+        let mut server = discord.server();
+        server.roles[0]["name"] = json!("Sam (Coordinator)");
+        server.roles.push(stray_role("30", "Sam (Builder)"));
+    }
     let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    assert_eq!(
+        discord.server().roles[0]["id"],
+        json!(places.roles["coordinator"]),
+        "the role named for a former colleague is on record"
+    );
     let home = office.root().canonicalize().unwrap().join("home");
     std::fs::write(home.join("repos/blog").join(OFFICE_CONFIG_FILE), "work: [").unwrap();
     office.restart().await;
@@ -1243,5 +1432,7 @@ async fn leaves_the_roles_alone_while_a_repository_cant_be_read() {
         "{requests:?}"
     );
     assert_eq!(read_places(&office.state.work.tools.store, SERVER).unwrap(), places);
-    assert_eq!(discord.server().roles.len(), 5);
+    let server = discord.server();
+    assert_eq!(server.roles.len(), 5);
+    assert_eq!(server.roles[0]["name"], "Sam (Coordinator)");
 }

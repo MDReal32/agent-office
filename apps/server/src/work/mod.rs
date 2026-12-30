@@ -21,6 +21,7 @@ pub mod queue;
 pub mod release;
 pub mod reports;
 pub mod repository;
+pub mod rules;
 pub mod secrets;
 pub mod service;
 pub mod steps;

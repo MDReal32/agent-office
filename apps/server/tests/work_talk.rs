@@ -44,7 +44,7 @@ fn says(text: &str, to: Option<&str>, is_answer: bool) -> Option<Value> {
 
 /// A builder that asks once, waits, and decides when somebody answered.
 async fn build_after_an_answer(turn: ScriptedTurn, to: Option<&'static str>) -> Option<Value> {
-    let thread = turn.use_thread_tool("read_thread", json!({})).await;
+    let thread = turn.use_thread_tool("read_thread", json!({ "older": true })).await;
     if !thread.contains(QUESTION) {
         let question = match to {
             Some(to) => json!({ "text": QUESTION, "to": to }),
@@ -150,7 +150,7 @@ async fn lets_colleagues_disagree_until_who_asked_decides() {
     let office = WorkOffice::start(Arc::new(|turn| {
         async move {
             let thread = match turn.step() {
-                "build" => turn.use_thread_tool("read_thread", json!({})).await,
+                "build" => turn.use_thread_tool("read_thread", json!({ "older": true })).await,
                 _ => turn.prompt.clone(),
             };
             match turn.step() {
@@ -384,7 +384,11 @@ fn finds_a_gap() -> Option<Value> {
 
 async fn wait_for_word(turn: &ScriptedTurn, word: &str) {
     for _ in 0..200 {
-        if turn.use_thread_tool("read_thread", json!({})).await.contains(word) {
+        if turn
+            .use_thread_tool("read_thread", json!({ "older": true }))
+            .await
+            .contains(word)
+        {
             return;
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
@@ -532,4 +536,27 @@ async fn gives_the_tester_what_is_only_in_the_testers_own_tests() {
         "{}",
         test.prompt
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gives_an_agent_its_brief_again_and_of_the_thread_only_what_is_new() {
+    let office = WorkOffice::start(Arc::new(|turn| {
+        async move {
+            if turn.step() == "build" {
+                assert_eq!(turn.use_thread_tool("read_brief", json!({})).await, turn.prompt);
+                turn.use_thread_tool("say", json!({ "text": "The list goes left." }))
+                    .await;
+                let new = turn.use_thread_tool("read_thread", json!({})).await;
+                assert_eq!(new, "Nobody has said anything new.");
+                let older = turn.use_thread_tool("read_thread", json!({ "older": true })).await;
+                assert!(older.contains("you: The list goes left."), "{older}");
+            }
+
+            play_good_agent(turn).await
+        }
+        .boxed()
+    }));
+    let feature = office.ask_for("add a wish list");
+
+    office.work_until(|office| office.has_passed(feature)).await;
 }

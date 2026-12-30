@@ -1,5 +1,6 @@
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::AtomicI64;
 
 use super::build_program_servers::build_program_servers;
 use super::build_step_access::build_step_access;
@@ -14,6 +15,7 @@ use super::write_yarn_settings::write_yarn_settings;
 use crate::brief::read_company_brief::read_company_brief;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::events::constants::OFFICE_WORK_PREFIX;
+use crate::work::brain::describe_brain::describe_brain;
 use crate::work::handoffs::describe_history::describe_history;
 use crate::work::handoffs::handoff_writer::HandoffWriter;
 use crate::work::handoffs::read_history::read_history;
@@ -24,6 +26,7 @@ use crate::work::prompts::step_brief::StepBrief;
 use crate::work::reports::step_answer_schema::step_answer_schema;
 use crate::work::repository::project_repository::ProjectRepository;
 use crate::work::repository::repository_error::RepositoryError;
+use crate::work::rules::list_unscoped_rules::list_unscoped_rules;
 use crate::work::steps::build_sandbox_settings::build_sandbox_settings;
 use crate::work::steps::constants::BUILT_IN_TOOLS;
 use crate::work::steps::step_host::StepHost;
@@ -31,6 +34,7 @@ use crate::work::steps::step_run::StepRun;
 use crate::work::talk::constants::THREAD_SERVER;
 use crate::work::talk::describe_talk::describe_talk;
 use crate::work::talk::speaker::Speaker;
+use crate::work::talk::thread_part::ThreadPart;
 use crate::work::talk::thread_server::ThreadServer;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::task_phase::TaskPhase;
@@ -73,14 +77,24 @@ pub fn prepare_step(
     ));
     hidden.push(repository.hub().join(".git").join("config"));
     let brain = repository.read_file(&repository.config.brain).unwrap_or_default();
+    let brain = if task.phase == TaskPhase::Plan {
+        brain
+    } else {
+        describe_brain(&brain, &repository.config.brain)
+    };
     let company_brief = company_brief(tools, &repository.name, task.phase);
-    let thread = describe_talk(&tools.talk, feature.id, speaker)?;
+    let thread = describe_talk(&tools.talk, feature.id, speaker, ThreadPart::Newest)?;
     let question = tools.talk.open_question(task.id)?;
     let writer = HandoffWriter {
         task_id: task.id,
         role: speaker,
     };
-    let history = describe_history(&read_history(&tools.handoffs, writer)?);
+    let history = describe_history(&read_history(&tools.handoffs, writer)?, &task.feedback);
+    let unscoped_rules = if task.phase == TaskPhase::Learn {
+        list_unscoped_rules(clone)
+    } else {
+        Vec::new()
+    };
     let brief = StepBrief {
         task,
         feature,
@@ -88,11 +102,12 @@ pub fn prepare_step(
         first_port,
         project: &repository.name,
         roles: &roles,
+        unscoped_rules: &unscoped_rules,
         brain: &brain,
         company_brief: company_brief.as_deref(),
         owner_language: &tools.company.language,
         conflicts,
-        thread: thread.as_deref(),
+        thread: thread.as_ref().map(|thread| thread.text.as_str()),
         question: question.as_ref(),
         history: history.as_deref(),
     };
@@ -128,6 +143,8 @@ pub fn prepare_step(
                 feature_id: feature.id,
                 task_id: task.id,
                 speaker,
+                brief: prompt.clone(),
+                last_seen: AtomicI64::new(thread.as_ref().map_or(0, |thread| thread.last_id)),
             }),
         )),
         prompt,

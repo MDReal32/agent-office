@@ -48,7 +48,17 @@ A build that fails is tried three times, ten minutes apart, and a version that d
 
 ## The project brain
 
-One Markdown file in the project's own repository holds its vision, taste, architecture, decisions, rules and lessons. The coordinator writes the first version from the repository and marks guesses as guesses. Later the office adds to it by itself: every decision made without the owner with its reason, every reason a reviewer sent work back for as a rule, and every correction of the owner's as a rule with their mark. Anyone can correct it by hand.
+One Markdown file in the project's own repository holds its vision, taste, architecture, decisions, rules and lessons. The coordinator writes the first version from the repository and marks guesses as guesses. Later the office adds to it by itself: every decision made without the owner with its reason, every reason a reviewer sent work back for as a rule, and every correction of the owner's as a rule with their mark. Anyone can correct it by hand. The coordinator plans with the whole brain. Everybody else gets all of it but the older decisions, which they search in the file.
+
+### The project's own rules
+
+`CLAUDE.md` and every file of `.claude/rules` without `paths` are sent with each request, also when they have nothing to do with it. So the first time the office learns a project, before its first task there, it puts those rules in order:
+
+- A rules file that is about some files only gets `paths`, and then loads only with them.
+- A section of `CLAUDE.md` with a topic of its own becomes a file in `.claude/rules`. What the project is stays in `CLAUDE.md`.
+- What holds whatever is changed, such as commits, language, security and approvals, keeps loading every time.
+
+No rule is cut, shortened or said differently. The coordinator only names the files, the sections and the globs, and the office's code moves the text and corrects its links. It leaves alone a rules file that has its own frontmatter, a section a tool such as Nx keeps up to date, one that imports a file or links within the page, and globs that match no file. The change is one commit on the integration branch, so it reaches the owner's branch with the next release. A project that already has a brain is left as it is.
 
 ## The plan's limits
 
@@ -63,7 +73,7 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 
 Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
 
-The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, for a day, a week, 30 days or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
+The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, until the next day, week or month begins, for 24 hours, 7 or 30 days, or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
 
 On the same page the superadmin sets hours of full use, such as 00:00 to 09:00, and switches them on or off. In them the office may use 100 % of the five-hour window every day, whatever stop is set for it. They are in the company's time zone and may go over midnight. The weekly window keeps its own stop in them. When they end above the stop that counts then, running agents save and the work waits for the reset; work that waits before them goes on when they begin.
 
@@ -107,6 +117,20 @@ Runs are short, and no run goes on with an earlier one's session. Every run that
 A new run reads what its own role left on the task, and is told to compare it with git first and to believe git. The builder's handoffs go only to the builder: a reviewer and a tester judge the work, not what is said of it.
 
 Ten handoffs become one summary, written by a fresh run that has no tools at all. The office refuses a summary that names no failed attempt although the handoffs do, and the next run then reads the handoffs themselves. They are always kept, and an agent can read them with `read_handoffs` when a summary isn't enough.
+
+## What a request holds
+
+Claude gets the whole conversation again on every turn, so whatever an agent is given at the start is paid for on each of them. The office keeps that small:
+
+| Part                     | What an agent gets                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| The brain                | All of it but the older decisions, 6,000 characters of the newest ones                              |
+| The feature's thread     | The owner's words and the newest 8,000 characters of the others'; later only what is new            |
+| Earlier runs             | Each run's note once, and what was sent back once, however often the task was stopped               |
+| The conversation         | Summed up by Claude Code at about 120,000 tokens; the agent then reads its brief again, unshortened |
+| Claude Code's own extras | Neither its skills nor its instructions for commits; in the office's own work no memory either      |
+
+The agents are also told to search before they read, to do independent things in one turn, and to print only the end of a check. None of it leaves out a check. Whoever starts the office with `CLAUDE_CODE_AUTO_COMPACT_WINDOW` set to another size gets that one.
 
 ## Talking with the owner
 
@@ -162,7 +186,7 @@ The office uses one bot, an application at [discord.com/developers](https://disc
 - **Only three things make a sound**, in a new message that tags the owner: a release that is ready, a question only they can answer, and production being down.
 - **A direct message to the bot is answered there.** The office also writes there when a channel is missing, so nothing is lost.
 - **A project that leaves the office has its channel moved** to the category `archive`, with everything in it, and back when the project returns. The office deletes no channel by itself. One the owner deletes is made again at the next start; until then its messages go to `general`.
-- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights that are named like a colleague's but belong to nobody in the office now, and moves every other channel the office doesn't use into `archive` with its messages. Then it answers where the phrase was written with what it deleted and moved, by name, and what Discord refused. It cleans only the server the phrase was written for: when the office is on another one by then, or another office turns out to use this one, it cleans nothing more and says so, with what it changed until then.
+- **When the owner writes “clean the server”**, the bot deletes the channels that never had a message or a post, the categories left empty and the roles without rights that are named like a colleague's but belong to nobody in the office now, and moves every other channel the office doesn't use into `archive` with its messages. A colleague's role that is still named for who had it before, such as “Sam (Builder)”, gets the name of today; a name the owner gave it stays. Then it answers where the phrase was written with what it deleted, moved and renamed, by name, and what Discord refused. It cleans only the server the phrase was written for: when the office is on another one by then, or another office turns out to use this one, it cleans nothing more and says so, with what it changed until then.
 - **The owner may rename and move everything.** A channel that is there already under the right name is taken as it is, and what was written in it before isn't read.
 
 1. Make the application. On its *Bot* page, turn off *Public Bot*, so nobody else can add it.

@@ -1,6 +1,7 @@
 use serde_json::Value;
 
-use super::constants::{NO_PERMISSIONS, ROLE_TITLES};
+use super::constants::NO_PERMISSIONS;
+use super::find_role_title::find_role_title;
 use super::server_places::ServerPlaces;
 
 /// Whether a role looks and is named exactly like one the office makes for a colleague, while the office
@@ -17,11 +18,8 @@ pub fn is_stray_role(role: &Value, places: &ServerPlaces, names: &[String]) -> b
         && role["managed"] == false
         && role["color"] == 0
         && role["hoist"] == false;
-    let is_titled = ROLE_TITLES
-        .iter()
-        .any(|title| name == *title || name.ends_with(&format!(" ({title})")));
 
-    !is_on_record && is_bare && is_titled && !names.iter().any(|today| today == name)
+    !is_on_record && is_bare && find_role_title(name).is_some() && !names.iter().any(|today| today == name)
 }
 
 #[cfg(test)]
