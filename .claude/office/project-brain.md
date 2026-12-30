@@ -146,6 +146,7 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R15: Never leave a server or other program running when a run ends. *(guess)*
 - R20: The office stays 3D on phones too: never replace it with a 2D or simplified view. Make it fast on phones by optimizing the 3D scene itself, as far as it can go. *(owner)*
 - R21: Parts of the office UI may be rewritten in Rust (WebAssembly) if that is required to make it fast on phones. Do it only where measuring shows it really helps. *(owner)*
+- R22: The office looks the same on every device: phone, tablet and desktop show the same 3D office, not different versions. It should look clean and pretty everywhere. *(owner)*
 
 ## Lessons from rejections
 
