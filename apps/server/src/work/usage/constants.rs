@@ -28,3 +28,6 @@ pub const CHOSEN_PAUSE_LIMIT: u8 = 98;
 
 /// Where the store keeps the stops the owner chose.
 pub const CHOSEN_STOPS: &str = "chosen-stops";
+
+/// Where the store keeps the hours in which the whole five-hour window may be used.
+pub const FULL_HOURS: &str = "full-hours";

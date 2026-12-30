@@ -25,6 +25,7 @@ use crate::work::store::talk_store_service::TalkStoreService;
 use crate::work::store::work_store_service::WorkStoreService;
 use crate::work::talk::talk_service::TalkService;
 use crate::work::usage::read_chosen_stops::read_chosen_stops;
+use crate::work::usage::read_full_hours::read_full_hours;
 use crate::work::usage::usage_state::UsageState;
 use crate::work::usage::usage_watch_service::UsageWatchService;
 
@@ -35,6 +36,8 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
     let usage = Arc::new(UsageWatchService {
         thresholds: sources.config.usage,
         chosen: Mutex::new(read_chosen_stops(&store)),
+        full_hours: Mutex::new(read_full_hours(&store)),
+        time_zone: sources.company.time_zone.clone(),
         store,
         clock: sources.clock.clone(),
         limits: sources.limits,

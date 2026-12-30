@@ -1,5 +1,6 @@
 import { usePlanLimits } from "../panels/limits/use-plan-limits";
 import type { OfficeSessionKeeper } from "../session/session-keeper";
+import { FullHoursForm } from "./FullHoursForm";
 import { LimitStopCard } from "./LimitStopCard";
 import { useLimitStops } from "./use-limit-stops";
 
@@ -8,7 +9,7 @@ interface LimitSettingsProps {
 }
 
 export const LimitSettings = ({ keeper }: LimitSettingsProps) => {
-  const { stops, error, choose } = useLimitStops(keeper);
+  const { stops, error, choose, chooseFullHours } = useLimitStops(keeper);
   const { limits } = usePlanLimits(keeper);
   const shared = { mayChoose: keeper.superadmin, onChoose: choose };
 
@@ -28,7 +29,9 @@ export const LimitSettings = ({ keeper }: LimitSettingsProps) => {
       {!stops && !error && <p className="text-neutral-500 text-sm">Reading the settings…</p>}
       {stops && (
         <div className="grid items-start gap-4 md:grid-cols-2">
-          <LimitStopCard window="five-hour" stop={stops.fiveHour} usage={limits?.fiveHour ?? null} {...shared} />
+          <LimitStopCard window="five-hour" stop={stops.fiveHour} usage={limits?.fiveHour ?? null} {...shared}>
+            <FullHoursForm hours={stops.fullHours} mayChoose={keeper.superadmin} onChoose={chooseFullHours} />
+          </LimitStopCard>
           <LimitStopCard window="weekly" stop={stops.weekly} usage={limits?.weekly ?? null} {...shared} />
         </div>
       )}

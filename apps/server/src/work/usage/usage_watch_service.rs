@@ -4,13 +4,16 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde_json::Value;
 
 use super::allowance::Allowance;
+use super::apply_chosen_stop::apply_chosen_stop;
 use super::chosen_stop::ChosenStop;
 use super::chosen_stops::ChosenStops;
 use super::constants::{
-    CHOSEN_STOPS, FAILED_READING_PAUSE, PAUSED_RECHECK_AGE, READING_MAX_AGE, READING_REFRESH_AGE, UNKNOWN_LIMIT_PAUSE,
+    CHOSEN_STOPS, FAILED_READING_PAUSE, FULL_HOURS, HIGHEST_STOP, PAUSED_RECHECK_AGE, READING_MAX_AGE,
+    READING_REFRESH_AGE, UNKNOWN_LIMIT_PAUSE,
 };
 use super::decide_allowance::decide_allowance;
 use super::find_resume_time::find_resume_time;
+use super::full_hours::FullHours;
 use super::limit_window::LimitWindow;
 use super::note_plan_limits::note_plan_limits;
 use super::note_rate_limit_event::note_rate_limit_event;
@@ -34,6 +37,8 @@ pub struct UsageWatchService {
     pub thresholds: UsageThresholds,
     pub store: WorkStoreService,
     pub chosen: Mutex<ChosenStops>,
+    pub full_hours: Mutex<FullHours>,
+    pub time_zone: String,
     pub clock: Clock,
     pub limits: Arc<LimitsService>,
     pub claude: ClaudeStarter,
@@ -60,11 +65,56 @@ impl UsageWatchService {
     }
 
     pub fn resume_time(&self) -> Option<i64> {
-        find_resume_time(&self.lock(), self.clock.now(), self.window_thresholds())
+        let full_hours_from = self
+            .full_hours()
+            .next_start(&self.local_time())
+            .map(|start| start.as_second());
+
+        find_resume_time(
+            &self.lock(),
+            self.clock.now(),
+            self.window_thresholds(),
+            full_hours_from,
+        )
     }
 
+    /// What counts for each window now: what the owner set, but for the hours in which the five-hour one may be
+    /// used up.
     pub fn window_thresholds(&self) -> WindowThresholds {
+        let mut thresholds = self.set_thresholds();
+        if self.are_full_hours_on() {
+            thresholds.five_hour = apply_chosen_stop(self.thresholds, HIGHEST_STOP);
+        }
+
+        thresholds
+    }
+
+    /// What the owner set for each window, the hours of full use aside.
+    pub fn set_thresholds(&self) -> WindowThresholds {
         WindowThresholds::at(self.clock.now(), self.thresholds, &self.chosen_stops())
+    }
+
+    pub fn full_hours(&self) -> FullHours {
+        self.full_hours.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    pub fn are_full_hours_on(&self) -> bool {
+        self.full_hours().are_on(&self.local_time())
+    }
+
+    pub fn set_full_hours(&self, hours: FullHours) -> rusqlite::Result<()> {
+        let mut current = self.full_hours.lock().unwrap_or_else(PoisonError::into_inner);
+        self.store.set_value(FULL_HOURS, &hours)?;
+        *current = hours;
+
+        Ok(())
+    }
+
+    fn local_time(&self) -> jiff::ZonedDateTime {
+        let time_zone = jiff::tz::TimeZone::get(&self.time_zone).unwrap_or(jiff::tz::TimeZone::UTC);
+        let now = jiff::Timestamp::from_second(self.clock.now()).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
+
+        now.to_zoned_datetime(time_zone)
     }
 
     /// The stops the owner chose that still hold.

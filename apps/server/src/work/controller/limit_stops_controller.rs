@@ -9,14 +9,17 @@ use crate::app::office_state::OfficeState;
 use crate::exceptions::http_exception::HttpException;
 use crate::exceptions::internal_server_error::internal_server_error;
 use crate::validation::valid_json::ValidJson;
+use crate::work::usage::full_hours::FullHours;
 use crate::work::usage::limit_window::LimitWindow;
 use crate::work::usage::stop_choice::StopChoice;
 
 /// Where the office stops in the plan's windows, under `/v1/limits/stops`. Anyone signed in reads it. Only
-/// the superadmin, whose plan it is, sets a window's stop or takes it back to the usual.
+/// the superadmin, whose plan it is, sets a window's stop, takes it back to the usual, or
+/// sets the hours in which the whole five-hour window may be used.
 pub fn limit_stops_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/limits/stops", get(stops))
+        .route("/v1/limits/full-hours", put(set_full_hours))
         .route("/v1/limits/stops/{window}", put(choose_stop).delete(forget_stop))
 }
 
@@ -39,6 +42,17 @@ async fn forget_stop(
     _superadmin: SuperadminDeskId,
 ) -> Result<Json<LimitStops>, HttpException> {
     set_stop(&state, window, None)
+}
+
+async fn set_full_hours(
+    State(state): State<OfficeState>,
+    _superadmin: SuperadminDeskId,
+    ValidJson(hours): ValidJson<FullHours>,
+) -> Result<Json<LimitStops>, HttpException> {
+    let usage = &state.work.tools.usage;
+    usage.set_full_hours(hours).map_err(internal_server_error)?;
+
+    Ok(Json(LimitStops::read(usage)))
 }
 
 fn set_stop(
