@@ -19,8 +19,8 @@ use crate::work::flow::work_tools::WorkTools;
 use crate::work::service::work_service::WorkService;
 
 /// The office's only bot, through which the owner and the office talk, and nobody else does. It keeps the
-/// owner's server as the office needs it, cleans it when the owner asks, writes in its channels, shows the agents' threads and the ideas
-/// there, and reads what the owner writes in all of them.
+/// owner's server as the office needs it, cleans it when the owner asks, writes in its channels, shows
+/// the agents' threads and the ideas there, and reads what the owner writes in all of them.
 #[derive(Debug)]
 pub struct CoordinatorBot {
     api: DiscordApi,
