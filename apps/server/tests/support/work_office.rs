@@ -267,7 +267,9 @@ impl WorkOffice {
     /// Commits a file to the branch only the owner merges to, as the owner.
     pub fn owner_commits(&self, path: &str, content: &str) {
         let workspace = self.workspace();
-        std::fs::write(workspace.join(path), content).unwrap();
+        let file = workspace.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, content).unwrap();
         git(&workspace, &["pull", "--quiet", "--ff-only", "origin", "main"]);
         git(&workspace, &["add", "--all"]);
         git(&workspace, &["commit", "--quiet", "-m", "The owner's own"]);

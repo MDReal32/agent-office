@@ -1,11 +1,11 @@
-use super::constants::{CLAUDE_TOKEN_VARIABLE, OFFICE_SESSION_MARKER};
+use super::constants::{CLAUDE_TOKEN_VARIABLE, OFFICE_SESSION_MARKER, REQUEST_LIMITS};
 use super::is_passed_to_agents::is_passed_to_agents;
 use crate::settings::claude_credential::ClaudeCredential;
 use crate::settings::environment::Environment;
 use crate::settings::office_settings::OfficeSettings;
 
 /// What the agents' Claude Code sees of the environment, with the Claude credential setup chose,
-/// never one left in the environment, and the office's marker.
+/// never one left in the environment, the limits that keep a request small, and the office's marker.
 pub fn build_agent_environment(environment: &Environment, settings: &OfficeSettings) -> Environment {
     let mut passed: Environment = environment
         .iter()
@@ -16,6 +16,9 @@ pub fn build_agent_environment(environment: &Environment, settings: &OfficeSetti
         && let Some(token) = &settings.claude_token
     {
         passed.insert(CLAUDE_TOKEN_VARIABLE.to_owned(), token.clone());
+    }
+    for (name, value) in REQUEST_LIMITS {
+        passed.entry(name.to_owned()).or_insert_with(|| value.to_owned());
     }
     passed.insert(OFFICE_SESSION_MARKER.0.to_owned(), OFFICE_SESSION_MARKER.1.to_owned());
 
@@ -49,11 +52,12 @@ mod tests {
             ("CLAUDE_CONFIG_DIR".to_owned(), "/claude".to_owned()),
             ("CLAUDE_CODE_OAUTH_TOKEN".to_owned(), "left-token".to_owned()),
             ("GITHUB_APP_CLIENT_SECRET".to_owned(), "secret".to_owned()),
+            ("CLAUDE_CODE_AUTO_COMPACT_WINDOW".to_owned(), "200000".to_owned()),
         ])
     }
 
     #[test]
-    fn passes_only_the_system_and_claude_variables_with_the_office_marker() {
+    fn passes_only_the_system_and_claude_variables_with_the_offices_own() {
         let passed = build_agent_environment(&environment(), &settings(ClaudeCredential::Login));
 
         assert_eq!(
@@ -62,6 +66,9 @@ mod tests {
                 ("PATH".to_owned(), "/bin".to_owned()),
                 ("Path".to_owned(), "C:\\bin".to_owned()),
                 ("CLAUDE_CONFIG_DIR".to_owned(), "/claude".to_owned()),
+                ("CLAUDE_CODE_AUTO_COMPACT_WINDOW".to_owned(), "200000".to_owned()),
+                ("CLAUDE_CODE_DISABLE_BUNDLED_SKILLS".to_owned(), "1".to_owned()),
+                ("CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS".to_owned(), "1".to_owned()),
                 ("AGENT_OFFICE_SESSION".to_owned(), "1".to_owned()),
             ])
         );

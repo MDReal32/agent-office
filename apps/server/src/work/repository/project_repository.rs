@@ -255,22 +255,36 @@ impl ProjectRepository {
         message: &str,
         change: impl FnOnce(Option<String>) -> String + Send,
     ) -> Outcome<()> {
+        self.change_files(message, |_| vec![(path.to_owned(), change(self.read_file(path)))])
+            .await
+    }
+
+    /// Writes the files `change` answers from the integration branch's folder, all in one commit.
+    pub async fn change_files(
+        &self,
+        message: &str,
+        change: impl FnOnce(&Path) -> Vec<(String, String)> + Send,
+    ) -> Outcome<()> {
         let _changing = self.hub_lock.lock().await;
         let hub = self.hub();
-        let file = hub.join(path);
-        let current = self.read_file(path);
-        let content = change(current.clone());
-        if current.as_ref() == Some(&content) {
+        let changed: Vec<_> = change(&hub)
+            .into_iter()
+            .filter(|(path, content)| self.read_file(path).as_ref() != Some(content))
+            .collect();
+        if changed.is_empty() {
             return Ok(());
         }
-        if let Some(folder) = file.parent() {
-            make_folder(folder)?;
+        for (path, content) in changed {
+            let file = hub.join(&path);
+            if let Some(folder) = file.parent() {
+                make_folder(folder)?;
+            }
+            std::fs::write(&file, content).map_err(|source| RepositoryError::Files {
+                action: format!("writing {path}"),
+                source,
+            })?;
+            self.git(&["add", "--force", "--", &path], &hub).await?;
         }
-        std::fs::write(&file, content).map_err(|source| RepositoryError::Files {
-            action: format!("writing {path}"),
-            source,
-        })?;
-        self.git(&["add", "--force", "--", path], &hub).await?;
         self.commit_staged(&hub, message).await?;
 
         self.push(&self.config.integration_branch, "HEAD").await
