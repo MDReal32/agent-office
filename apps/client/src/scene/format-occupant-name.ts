@@ -5,6 +5,7 @@ import { ASSISTANT_ROLE } from "./const";
 import { formatCoordination } from "./format-coordination";
 import { formatRoomName } from "./format-room-name";
 import { splitAgentTarget } from "./split-agent-target";
+import { splitRepositoryId } from "./split-repository-id";
 import type { NamedOccupant } from "./types/named-occupant";
 
 /**
@@ -13,13 +14,17 @@ import type { NamedOccupant } from "./types/named-occupant";
  * (`ba-assistant--store` becomes `BA assistant (store)`). A home's coordinators are
  * named by what they coordinate, a session's desk is the `Assistant`, and a
  * founder is the name they signed in as, such as their GitHub login. Anyone outside a department
- * keeps their id, capitalized.
+ * keeps their id, capitalized. An agent of a home's repository says whose it is, `Reviewer of shop`.
  */
 export const formatOccupantName = ({
   id,
   department,
-  coordination
-}: Pick<NamedOccupant, "id" | "department" | "coordination">) => {
+  coordination,
+  repository
+}: Pick<NamedOccupant, "id" | "department" | "coordination" | "repository">): string => {
+  if (repository) {
+    return `${formatOccupantName({ id: splitRepositoryId(id).ownId, department })} of ${repository}`;
+  }
   const coordinates = formatCoordination(coordination);
   if (coordinates) {
     return coordinates;

@@ -41,6 +41,7 @@ impl TestDesks {
                 person: None,
                 hiring: None,
                 coordination: None,
+                repository: None,
             },
             arrived,
             made_room: None,

@@ -400,6 +400,16 @@ The owner's specification for a self-running office and their later messages on 
 
 **The database comes back only when its layout changed.** Its copy is seconds old, but what the owner wrote in those seconds would be gone. The version before can read the database as long as its layout is the same.
 
+## 2026-12-30: A repository brings all its agents into the office
+
+**Every agent of a connected repository gets a desk and a chat, not only its coordinator.** The owner connected a repository with fourteen agents and saw one. A home reads each repository's agent files and rooms as that repository's own office would, the moment it is connected.
+
+**They go by `shop:reviewer`.** Repositories may have agents of the same name, and one id for both would mix up their desks and chats. A hyphen, as in `shop-coordinator`, lost, because `shop-web` with `editor` and `shop` with `web-editor` would be one.
+
+**They sit in rooms of their repository.** Sharing the home's rooms lost: two repositories' `engineering` would become one room that says of nobody whose they are.
+
+**The office looks at the files every ten seconds.** This replaces reading them only at the start and after a change from the page: a pull or an editor changes them too, and the owner wants no restart. Watching the folders lost, because it needs another library and one watch per folder, and reading some twenty small files costs next to nothing.
+
 ## 2026-12-29: An office marks its Discord server
 
 **The mark is one line at the end of the `general` channel's topic.** It says “Used by the office “name” (id).”, where the id is a short random code the office makes once and keeps in its database, since two offices can share a name. What the owner wrote in the topic stays. When the whole would be longer than Discord's 1024 characters, the owner's part is cut, never the mark. A pinned message lost, because it needs the pin permission, and so did a role or a channel of its own, which change the server's layout.

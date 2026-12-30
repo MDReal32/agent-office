@@ -3,11 +3,12 @@ mod support;
 use std::path::Path;
 use std::sync::Arc;
 
-use agent_office::update::constants::{RETRY_SECONDS, UPDATE_NOTE_FILE_NAME};
+use agent_office::update::constants::{RETRY_SECONDS, SOURCE_FOLDER, UPDATE_NOTE_FILE_NAME};
 use agent_office::update::settle_update::settle_update;
 use agent_office::update::update_note::UpdateNote;
 use agent_office::update::update_service::UpdateService;
 use agent_office::work::chat::post_due_notes::post_due_notes;
+use agent_office::work::steps::find_programs_in::find_programs_in;
 use agent_office::workspace::update_config::UpdateConfig;
 use futures_util::FutureExt;
 
@@ -59,6 +60,22 @@ async fn builds_what_the_owner_merged_and_nothing_else() {
     assert_eq!(update.commit, newest(&office));
     assert!(update.executable.is_file());
     assert_eq!(updates.look().await.unwrap(), None, "it was only just tried");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn leaves_nothing_running_that_the_build_started() {
+    let office = office();
+    let updates = updates(
+        &office,
+        &format!("{BUILD}\nsleep 60 > /dev/null 2>&1 &"),
+        &newest(&office),
+    );
+    office.owner_commits("notes.md", "A change\n");
+
+    updates.look().await.unwrap().unwrap();
+
+    let folder = &office.state.work.tools.repository_of("shop").unwrap().folder;
+    assert!(find_programs_in(&folder.join(SOURCE_FOLDER)).await.is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]

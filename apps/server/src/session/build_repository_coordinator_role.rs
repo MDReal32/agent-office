@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use serde_json::json;
 
 use super::constants::REPOSITORY_COORDINATOR_INSTRUCTIONS;
+use super::deny_reading::deny_reading;
 use super::read_own_coordinator::read_own_coordinator;
 use super::session_error::SessionError;
 use super::session_role::SessionRole;
@@ -16,10 +17,6 @@ pub fn build_repository_coordinator_role(
 ) -> Result<SessionRole, SessionError> {
     let own = read_own_coordinator(&office.root, &office.config)?;
     let work = &office.config.work;
-    let denied: Vec<String> = others
-        .iter()
-        .map(|place| format!("Read(/{}/**)", place.display()))
-        .collect();
     let instructions = [
         Some(REPOSITORY_COORDINATOR_INSTRUCTIONS.replace("{repository}", &office.name)),
         own.instructions,
@@ -31,7 +28,7 @@ pub fn build_repository_coordinator_role(
         model: own.model.or_else(|| Some(work.model.clone())),
         effort: own.effort.or(Some(work.effort)),
         instructions: instructions.into_iter().flatten().collect::<Vec<_>>().join("\n\n"),
-        settings: Some(json!({ "permissions": { "deny": denied } })),
+        settings: Some(json!({ "permissions": { "deny": deny_reading(others) } })),
     })
 }
 

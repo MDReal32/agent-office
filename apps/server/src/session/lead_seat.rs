@@ -8,6 +8,8 @@ use super::session_role::SessionRole;
 pub struct LeadSeat {
     pub root: Arc<PathBuf>,
     pub role: SessionRole,
+    /// Where the file of the role's agent lies, when it isn't among the office's own agents.
+    pub agents_directory: Option<PathBuf>,
     /// Where the lead worked before, whose conversation it takes along.
     pub earlier_root: Option<Arc<PathBuf>>,
 }
@@ -17,6 +19,7 @@ impl LeadSeat {
         Self {
             root,
             role,
+            agents_directory: None,
             earlier_root: None,
         }
     }

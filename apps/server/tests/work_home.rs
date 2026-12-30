@@ -3,6 +3,7 @@ mod support;
 use std::sync::Arc;
 
 use agent_office::brief::constants::COMPANY_BRIEF_FILE;
+use agent_office::events::office_event::OfficeEvent;
 use futures_util::FutureExt;
 use serde_json::json;
 
@@ -31,6 +32,7 @@ async fn a_repositorys_own_coordinator_plans_and_gives_the_task_to_one_of_its_ro
         }
         .boxed()
     }));
+    let mut events = office.state.events.subscribe().receiver;
     let (blog, shop) = (
         office.ask_in("blog", "add a search"),
         office.ask_in("shop", "add a wish list"),
@@ -55,6 +57,9 @@ async fn a_repositorys_own_coordinator_plans_and_gives_the_task_to_one_of_its_ro
     let build = turn_of("build", "blog");
     assert!(build.options.append_system_prompt.contains("You build pages."));
     assert_eq!(build.options.model.as_deref(), Some("haiku"));
+    let at_work = std::iter::from_fn(|| events.try_recv().ok())
+        .any(|event| matches!(event, OfficeEvent::WorkStarted { actor_id, .. } if actor_id == "blog:web"));
+    assert!(at_work, "the builder isn't drawn at their own desk");
 
     let plan = turn_of("plan", "shop");
     assert!(!plan.prompt.contains("The roles you give the tasks to"));

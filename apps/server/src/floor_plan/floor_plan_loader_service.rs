@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::floor_plan::FloorPlan;
 use super::floor_plan_service::FloorPlanService;
@@ -19,6 +19,8 @@ pub struct FloorPlanLoaderService {
     floor_plan: Arc<FloorPlanService>,
     events: Arc<OfficeEventBus>,
     hires: HireStoreService,
+    /// The plan as it was last read and shown.
+    shown: Mutex<Option<FloorPlan>>,
 }
 
 impl FloorPlanLoaderService {
@@ -33,16 +35,36 @@ impl FloorPlanLoaderService {
             floor_plan,
             events,
             hires,
+            shown: Mutex::default(),
         }
     }
 
     pub fn reload(&self) -> Result<(), HttpException> {
-        self.floor_plan.refurnish(self.load()?);
+        self.show(self.load()?);
+
+        Ok(())
+    }
+
+    /// Shows the workspace again when its rooms or agents were changed by someone else, such as by a pull.
+    pub fn follow(&self) -> Result<(), HttpException> {
+        let plan = self.load()?;
+        if self.lock_shown().as_ref() != Some(&plan) {
+            self.show(plan);
+        }
+
+        Ok(())
+    }
+
+    fn show(&self, plan: FloorPlan) {
+        *self.lock_shown() = Some(plan.clone());
+        self.floor_plan.refurnish(plan);
         self.events.publish_live(OfficeEvent::FloorPlanChanged {
             floor_plan: self.floor_plan.current(),
         });
+    }
 
-        Ok(())
+    fn lock_shown(&self) -> MutexGuard<'_, Option<FloorPlan>> {
+        self.shown.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Refuses when the workspace can't be read as it is, so an edit is never written and then

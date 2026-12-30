@@ -7,14 +7,17 @@ use super::read_only_coordinator_person::read_only_coordinator_person;
 use super::read_person::read_person;
 use super::read_workspace_agents::read_workspace_agents;
 use super::seat_coordinators::seat_coordinators;
+use super::seat_repositories::seat_repositories;
 use super::workspace_agent::WorkspaceAgent;
 use crate::hiring::hire::Hire;
 use crate::workspace::load_office_config::load_office_config;
 use crate::workspace::office_layout::OfficeLayout;
+use crate::workspace::read_home_offices::read_home_offices;
 
 /// The floor plan as the workspace describes it on disk now, in its `office.yml` and its agent files,
 /// so a change to either shows without restarting the office. An agent whose pull request is still open
-/// is seated too, in the room the pull request gives it, until its file is in the workspace.
+/// is seated too, in the room the pull request gives it, until its file is in the workspace. The repositories
+/// of a home bring the rooms and agents of their own offices.
 pub fn load_floor_plan(layout: &OfficeLayout, hires: Vec<Hire>) -> Result<FloorPlan, FloorPlanError> {
     let home = &layout.root;
     let workspace_root = &layout.workspace_root;
@@ -60,7 +63,9 @@ pub fn load_floor_plan(layout: &OfficeLayout, hires: Vec<Hire>) -> Result<FloorP
         person: hire.agent.person.clone(),
     }));
     let mut plan = build_floor_plan(&layout, coordinator, agents, assistant);
-    seat_coordinators(&mut plan, home, &config);
+    let offices = read_home_offices(home, &config);
+    seat_coordinators(&mut plan, &offices, &config);
+    seat_repositories(&mut plan, offices.offices.iter().map(AsRef::as_ref));
     mark_waiting_hires(&mut plan, &waiting);
 
     Ok(plan)

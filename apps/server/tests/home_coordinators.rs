@@ -48,6 +48,38 @@ async fn home_of(repositories: &[&str]) -> Home {
     }
 }
 
+fn write_in_repository(home: &Home, repository: &str, file: &str, text: &str) {
+    let path = home
+        .folder
+        .path()
+        .join("repos")
+        .join(repository)
+        .join(".claude")
+        .join(file);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// Two repositories that each have a reviewer, the shop's in a room of its own.
+async fn home_with_reviewers() -> Home {
+    let home = home_of(&["shop", "blog"]).await;
+    let rooms = "coordinator: {agent: lead}\nrooms: {quality: [qa]}\n";
+    write_in_repository(&home, "shop", "office/office.yml", rooms);
+    let reviewer = "---\nname: reviewer\ndescription: Reviews.\ndepartment: qa\nbackup-model: haiku\n---\nReview.\n";
+    write_in_repository(&home, "shop", "agents/reviewer.md", reviewer);
+    write_in_repository(
+        &home,
+        "shop",
+        "agents/lead.md",
+        "---\nname: lead\ndescription: Leads.\n---\n",
+    );
+    write_in_repository(&home, "shop", "agents/broken.md", "---\nname: [\n---\n");
+    write_in_repository(&home, "blog", "agents/reviewer.md", reviewer);
+    home.office.state.hiring.floor_plan_loader.follow().unwrap();
+
+    home
+}
+
 fn describe(occupant: &Occupant) -> (String, Option<String>, Option<String>, bool) {
     let coordination = occupant.coordination.clone().unwrap();
 
@@ -163,4 +195,82 @@ async fn takes_what_is_written_to_a_repositorys_coordinator_to_the_master() {
     let waiting = state.work.tools.store.incoming().unwrap();
     assert_eq!(waiting[0].place, OwnerPlace::Project("blog".to_owned()));
     assert_eq!(waiting[0].text, "Add a wish list");
+}
+
+#[tokio::test]
+async fn seats_every_repositorys_own_agents_in_its_own_rooms() {
+    let home = home_with_reviewers().await;
+
+    let plan = home.office.state.floor_plan.current();
+
+    let seated: Vec<_> = plan
+        .occupants
+        .iter()
+        .filter_map(|desk| Some((desk.id.as_str(), desk.room_id.as_str(), desk.repository.as_deref()?)))
+        .collect();
+    assert_eq!(
+        seated,
+        [
+            ("shop:reviewer", "shop:quality", "shop"),
+            ("blog:reviewer", "blog:lobby", "blog")
+        ]
+    );
+    let rooms: Vec<_> = plan.rooms.iter().map(|room| room.id.as_str()).collect();
+    assert_eq!(rooms, ["shop:quality", "blog:lobby", "founders", "lobby"]);
+}
+
+#[tokio::test]
+async fn shows_agents_that_come_or_go_while_it_runs_and_nothing_when_all_is_as_it_was() {
+    let home = home_with_reviewers().await;
+    let loader = &home.office.state.hiring.floor_plan_loader;
+    let mut events = home.office.events().subscribe().receiver;
+
+    loader.follow().unwrap();
+    assert!(events.try_recv().is_err());
+
+    std::fs::remove_file(home.folder.path().join("repos/blog/.claude/agents/reviewer.md")).unwrap();
+    loader.follow().unwrap();
+    let Ok(OfficeEvent::FloorPlanChanged { floor_plan }) = events.try_recv() else {
+        panic!("the change isn't shown");
+    };
+    assert!(floor_plan.occupants.iter().all(|desk| desk.id != "blog:reviewer"));
+}
+
+#[tokio::test]
+async fn talks_with_a_repositorys_agent_in_its_own_repository() {
+    let home = home_with_reviewers().await;
+    let state = &home.office.state;
+
+    let sent = state
+        .chat
+        .send(OWNER_DESK, &message("What do you check?", "shop:reviewer"))
+        .unwrap();
+    assert_eq!(sent.conversation_id.as_deref(), Some("shop:reviewer"));
+    until("the session starts", || !home.office.claude.started().is_empty()).await;
+
+    let options = home.office.claude.started().remove(0);
+    let root = home.folder.path();
+    assert_eq!(options.cwd, root.join("repos/shop"));
+    assert_eq!(options.agent.as_deref(), Some("reviewer"));
+    assert_eq!(options.backup_model.as_deref(), Some("haiku"));
+    let denied = options.settings.unwrap()["permissions"]["deny"].to_string();
+    for closed in ["repos/blog", ".state"] {
+        assert!(denied.contains(&root.join(closed).display().to_string()), "{denied}");
+    }
+    assert!(!denied.contains("repos/shop"), "{denied}");
+}
+
+#[tokio::test]
+async fn draws_who_an_agent_of_a_repository_starts_at_the_desk_there() {
+    let home = home_with_reviewers().await;
+    let floor_plan = &home.office.state.floor_plan;
+
+    for (lead, agent, desk) in [
+        ("shop-coordinator", "reviewer", "shop:reviewer"),
+        ("blog:reviewer", "reviewer", "blog:reviewer"),
+        ("blog:reviewer", "Explore", "Explore"),
+        ("coordinator", "reviewer", "reviewer"),
+    ] {
+        assert_eq!(floor_plan.seat_beside(lead, agent).occupant.id, desk);
+    }
 }

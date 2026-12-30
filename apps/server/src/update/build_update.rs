@@ -8,7 +8,8 @@ use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
 use crate::workspace::update_config::UpdateConfig;
 
 /// Builds the office of `commit` with little priority, so the machine stays usable, and answers where
-/// the program is. It must say itself that it is of that commit.
+/// the program is. It must say itself that it is of that commit. Nothing the build started, such as a build
+/// tool's background process, stays behind.
 pub async fn build_update(
     repository: &ProjectRepository,
     config: &UpdateConfig,
@@ -20,11 +21,9 @@ pub async fn build_update(
     let build = repository
         .programs
         .run("nice", &["-n", "10", "sh", "-e", "-c", &command], &source);
-    let Ok(built) = tokio::time::timeout(BUILD_TIMEOUT, build).await else {
-        stop_leftover_programs(&source).await;
-        return Err(UpdateError::Overdue);
-    };
-    built.map_err(UpdateError::Build)?;
+    let built = tokio::time::timeout(BUILD_TIMEOUT, build).await;
+    stop_leftover_programs(&source).await;
+    built.map_err(|_| UpdateError::Overdue)?.map_err(UpdateError::Build)?;
 
     let made = source.join(&config.executable);
     if !made.is_file() {

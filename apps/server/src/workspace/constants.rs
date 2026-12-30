@@ -20,6 +20,10 @@ pub const HOME_RUN_DIRECTORY: &str = ".state/run";
 /// Holds a home's repositories, a folder each.
 pub const REPOSITORIES_DIRECTORY: &str = "repos";
 
+/// Stands between a repository's name and what is its own, such as `shop:reviewer`, `REPOSITORY_SEPARATOR` in
+/// `@agent-office/api`.
+pub const REPOSITORY_SEPARATOR: char = ':';
+
 /// Is there while a repository moves into a home, and after a move that was cut short.
 pub const MIGRATION_DIRECTORY: &str = ".agent-office-migration";
 

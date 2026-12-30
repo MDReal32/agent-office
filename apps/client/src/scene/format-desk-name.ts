@@ -4,6 +4,7 @@ import { addTarget } from "./add-target";
 import { ASSISTANT_ROLE } from "./const";
 import { formatCoordination } from "./format-coordination";
 import { splitAgentTarget } from "./split-agent-target";
+import { withoutRepository } from "./without-repository";
 
 /**
  * A department agent's desk shows only its role, since the room sign or the desk's department caption
@@ -12,7 +13,8 @@ import { splitAgentTarget } from "./split-agent-target";
  * shows the assistant's role, and a founder's desk the name they signed in as. Anyone else shows
  * their id.
  */
-export const formatDeskName = ({ id, department, coordination }: Occupant) => {
+export const formatDeskName = (occupant: Occupant) => {
+  const { id, department, coordination } = withoutRepository(occupant);
   const coordinates = formatCoordination(coordination);
   if (coordinates) {
     return coordinates;

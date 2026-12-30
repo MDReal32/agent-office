@@ -1,10 +1,10 @@
 use super::step_agent::StepAgent;
 use super::work_tools::WorkTools;
-use crate::floor_plan::list_agent_files::list_agent_files;
-use crate::roster::read_agent_file::read_agent_file;
+use crate::roster::list_readable_agents::list_readable_agents;
 use crate::roster::roster_agent::RosterAgent;
 use crate::session::read_own_coordinator::read_own_coordinator;
 use crate::work::talk::speaker::Speaker;
+use crate::workspace::repository_id::repository_id;
 use crate::workspace::repository_office::RepositoryOffice;
 
 /// The agent for a part of a project's work, with its own models, or one with the office's instructions
@@ -41,7 +41,7 @@ pub fn choose_step_agent(tools: &WorkTools, project: &str, speaker: Speaker, bui
     };
 
     StepAgent {
-        desk: agent.id,
+        desk: office.map_or_else(|| agent.id.clone(), |office| repository_id(&office.name, &agent.id)),
         backup_model: agent.backup_model.or(unnamed.backup_model),
         model: agent.model.unwrap_or(unnamed.model),
         effort: agent.effort.unwrap_or(unnamed.effort),
@@ -73,10 +73,7 @@ fn find_agent(tools: &WorkTools, office: Option<&RepositoryOffice>, name: &str) 
         return agents.into_iter().find(|agent| agent.id == name);
     };
 
-    list_agent_files(&office.agents_directory())
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|file| read_agent_file(file).ok())
-        .map(|file| file.agent)
+    list_readable_agents(&office.agents_directory())
+        .into_iter()
         .find(|agent| agent.id == name)
 }

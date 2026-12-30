@@ -30,7 +30,7 @@ pub async fn drive_session(
     mut on_session_id: impl FnMut(&str),
 ) -> Result<(), ClaudeError> {
     let SessionConnection { session, mut messages } = connection;
-    let seat_agent = |agent_name: &str| stage.floor_plan.seat(agent_name);
+    let seat_agent = |agent_name: &str| stage.floor_plan.seat_beside(&stage.lead.actor_id, agent_name);
     let context = MappingContext {
         lead: &stage.lead,
         tasks: &stage.tasks,

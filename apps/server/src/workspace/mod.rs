@@ -36,6 +36,7 @@ pub mod read_quoted_field;
 pub mod read_repository_office;
 pub mod read_repository_projects;
 pub mod refuse_shared_directory;
+pub mod repository_id;
 pub mod repository_office;
 pub mod require_workspace_path;
 pub mod sign_in_config;
