@@ -2,6 +2,9 @@ mod support;
 
 use agent_office::launch::find_network_urls::find_network_urls;
 use agent_office::launch::launch_options::LaunchOptions;
+use agent_office::launch::read_office_process_id::read_office_process_id;
+use agent_office::update::constants::UPDATE_NOTE_FILE_NAME;
+use agent_office::workspace::constants::RUN_DIRECTORY;
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -111,5 +114,76 @@ fn opens_to_the_local_network_only_with_host() {
     for url in &network_urls {
         assert!(printed(&shared).contains(&format!("Network:  {url}")));
         assert!(printed(&shared).contains(&format!("{url}/ooauth2/callback/github")));
+    }
+}
+
+/// A program in place of the office's own.
+fn write_version(workspace: &Path, name: &str, script: &str) -> PathBuf {
+    let file = workspace.join(name);
+    std::fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
+    std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+
+    file
+}
+
+fn replace_with(workspace: &Path, port: u16, version: &Path) -> Output {
+    let run_directory = workspace.join(RUN_DIRECTORY);
+    std::fs::write(
+        run_directory.join(UPDATE_NOTE_FILE_NAME),
+        r#"{"commit": "abc", "features": [], "has_failed": false}"#,
+    )
+    .unwrap();
+
+    agent_office(workspace, port, &["replace", version.to_str().unwrap()])
+}
+
+#[cfg(unix)]
+#[test]
+fn puts_a_new_version_in_the_place_of_the_office_that_runs() {
+    let workspace = copy_test_workspace();
+    let port = free_port();
+    let run_directory = workspace.path().join(RUN_DIRECTORY);
+    let version = write_version(
+        workspace.path(),
+        "newer",
+        &format!("exec '{}' \"$@\"", env!("CARGO_BIN_EXE_agent-office")),
+    );
+    agent_office(workspace.path(), port, &["start", "--no-open"]);
+    let before = read_office_process_id(&run_directory);
+
+    let replaced = replace_with(workspace.path(), port, &version);
+    let after = read_office_process_id(&run_directory);
+    let is_open = answers(port);
+    agent_office(workspace.path(), port, &["stop"]);
+
+    assert!(replaced.status.success(), "{}", printed(&replaced));
+    assert!(is_open);
+    assert!(before.is_some() && after.is_some() && before != after);
+    let link = workspace.path().join("home/.agent-office/agent-office");
+    assert_eq!(std::fs::read_link(link).unwrap(), version);
+}
+
+#[cfg(unix)]
+#[test]
+fn comes_back_when_the_new_version_does_not_open_or_stay_open() {
+    let ends_at_once = "exit 1".to_owned();
+    let ends_soon = format!(
+        "'{0}' \"$@\" && sleep 1 && '{0}' stop",
+        env!("CARGO_BIN_EXE_agent-office")
+    );
+    for script in [ends_at_once, ends_soon] {
+        let workspace = copy_test_workspace();
+        let port = free_port();
+        let version = write_version(workspace.path(), "newer", &script);
+        agent_office(workspace.path(), port, &["start", "--no-open"]);
+
+        let replaced = replace_with(workspace.path(), port, &version);
+        let is_open = answers(port);
+        agent_office(workspace.path(), port, &["stop"]);
+
+        assert!(is_open, "{}", printed(&replaced));
+        let note = std::fs::read_to_string(workspace.path().join(RUN_DIRECTORY).join(UPDATE_NOTE_FILE_NAME)).unwrap();
+        assert!(note.contains(r#""has_failed":true"#), "{note}");
+        assert!(!workspace.path().join("home/.agent-office/agent-office").exists());
     }
 }

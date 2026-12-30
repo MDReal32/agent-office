@@ -9,6 +9,7 @@ pub mod clear_announcement;
 pub mod constants;
 pub mod create_run_directory;
 pub mod describe_addresses;
+pub mod detach_program;
 pub mod end_office;
 pub mod find_browser_command;
 pub mod find_hook_target;

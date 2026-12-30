@@ -51,6 +51,8 @@ use crate::session::office_session_service::OfficeSessionService;
 use crate::session::running_sessions::RunningSessions;
 use crate::session::session_lead::SessionLead;
 use crate::session::session_tools::SessionTools;
+use crate::update::office_commit::OFFICE_COMMIT;
+use crate::update::update_service::UpdateService;
 use crate::work::coordinator::repository_coordinators::RepositoryCoordinators;
 use crate::work::coordinator::work_server::WorkServer;
 use crate::work::service::build_work_service::build_work_service;
@@ -219,7 +221,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
     let connector = (has_work && sources.config.is_of_home()).then(|| {
         Arc::new(RepositoryConnectorService {
             home: HomeReaderService {
-                layout,
+                layout: layout.clone(),
                 company: company.clone(),
                 time_zone: sources.time_zone,
                 floor_plan_loader,
@@ -276,7 +278,21 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         github_app: find_github_app(find_entrance(&sources.config), &sources.settings),
     });
 
+    let updates = sources
+        .config
+        .office
+        .as_ref()
+        .and_then(|office| office.update.clone())
+        .map(|config| {
+            Arc::new(UpdateService {
+                tools: work.tools.clone(),
+                config,
+                running: OFFICE_COMMIT.map(str::to_owned),
+            })
+        });
+
     Ok(OfficeState {
+        layout,
         workspace_root,
         config: Arc::new(sources.config),
         company,
@@ -301,6 +317,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         limits,
         pm,
         rooms,
+        updates,
         work,
     })
 }
