@@ -12,7 +12,8 @@ use crate::workspace::project_config::ProjectConfig;
 
 /// What a message asks for when that is plain without a model, or None when it isn't. `here` is the
 /// project whose channel it was written in, which a command is for when it names none. A wish needs
-/// the project's name even there, since anything else may be just talk.
+/// the project's name even there, since anything else may be just talk. A phrase that is never about
+/// one project, such as the clean of the Discord server, is read only when the message names none.
 pub fn read_command(
     text: &str,
     projects: &IndexMap<String, ProjectConfig>,
@@ -24,7 +25,7 @@ pub fn read_command(
         None => (None, text),
     };
     let meant = project.clone().or_else(|| here.map(str::to_owned));
-    if let Some(command) = read_phrase(text, meant.as_ref(), projects) {
+    if let Some(command) = read_phrase(text, meant.as_ref(), project.is_some(), projects) {
         return Some(command);
     }
     if let Some(rule) = read_rule(text) {
@@ -43,9 +44,11 @@ pub fn read_command(
     })
 }
 
+/// `is_named` says whether the message named `project` itself, in front of the phrase.
 fn read_phrase(
     text: &str,
     project: Option<&String>,
+    is_named: bool,
     projects: &IndexMap<String, ProjectConfig>,
 ) -> Option<OwnerCommand> {
     let mut words = read_words(text);
@@ -53,12 +56,18 @@ fn read_phrase(
         .iter()
         .position(|word| word.strip_prefix('#').unwrap_or(word).parse::<i64>().is_ok());
     let id = number.and_then(|index| words.remove(index).trim_start_matches('#').parse().ok());
+    let within = take_project_out(&words, projects);
     if let Some(word) = find_word(&words) {
+        if word.is_for_office_alone() && (is_named || within.is_some()) {
+            return None;
+        }
         return Some(build_command(word, project.cloned(), id));
     }
-    let (project, words) = take_project_out(&words, projects)?;
+    let (project, words) = within?;
 
-    find_word(&words).map(|word| build_command(word, Some(project), id))
+    find_word(&words)
+        .filter(|word| !word.is_for_office_alone())
+        .map(|word| build_command(word, Some(project), id))
 }
 
 fn find_word(words: &[String]) -> Option<CommandWord> {
@@ -115,6 +124,23 @@ mod tests {
     use crate::work::messages::queue_place::QueuePlace;
     use crate::work::messages::work_target::WorkTarget;
     use crate::workspace::project_config::ProjectConfig;
+
+    const CLEAN_PHRASES: [&str; 14] = [
+        "clean the server",
+        "clean server",
+        "clean up the server",
+        "clean discord",
+        "clean up discord",
+        "clean the discord server",
+        "clean up the discord server",
+        "почисти сервер",
+        "очисти сервер",
+        "почисти дискорд",
+        "очисти дискорд",
+        "serveri təmizlə",
+        "server təmizlə",
+        "discordu təmizlə",
+    ];
 
     fn read(text: &str) -> Option<OwnerCommand> {
         read_in(text, None)
@@ -239,36 +265,71 @@ mod tests {
 
     #[test]
     fn knows_the_clean_of_the_server_in_three_languages() {
-        let phrases = [
-            "clean the server",
-            "clean server",
-            "clean up the server",
-            "clean discord",
-            "clean up discord",
-            "clean the discord server",
-            "clean up the discord server",
-            "почисти сервер",
-            "очисти сервер",
-            "почисти дискорд",
-            "очисти дискорд",
-            "serveri təmizlə",
-            "server təmizlə",
-            "discordu təmizlə",
-        ];
-        for phrase in phrases {
+        for phrase in CLEAN_PHRASES {
             for text in [
                 phrase.to_owned(),
                 phrase.to_uppercase(),
                 format!("Please {phrase} now!"),
                 format!("“{phrase}”, пожалуйста."),
                 format!("Zəhmət olmasa, {phrase}."),
-                format!("shop: {phrase}"),
             ] {
                 assert_eq!(read(&text), Some(OwnerCommand::CleanServer), "{text}");
                 assert_eq!(read_in(&text, Some("shop")), Some(OwnerCommand::CleanServer), "{text}");
             }
         }
         assert_eq!(read("SERVERİ TƏMİZLƏ"), Some(OwnerCommand::CleanServer));
+    }
+
+    #[test]
+    fn doesnt_hear_the_clean_in_a_message_that_names_a_project() {
+        for phrase in CLEAN_PHRASES {
+            for (text, wish) in [
+                (format!("shop: {phrase}"), phrase.to_owned()),
+                (format!("The Shop - please {phrase}"), format!("please {phrase}")),
+            ] {
+                let task = OwnerCommand::NewTask {
+                    project: shop(),
+                    text: wish,
+                };
+                assert_eq!(read(&text), Some(task.clone()), "{text}");
+                assert_eq!(read_in(&text, Some("blog")), Some(task), "{text}");
+            }
+            let words: Vec<&str> = phrase.split(' ').collect();
+            for place in 0..=words.len() {
+                let text = [&words[..place], &["shop"][..], &words[place..]].concat().join(" ");
+                assert_eq!(read(&text), None, "{text}");
+                assert_eq!(read_in(&text, Some("shop")), None, "{text}");
+            }
+        }
+        for text in [
+            "clean the shop server",
+            "Please clean up the Shop Discord server now",
+            "почисти сервер shop",
+        ] {
+            assert_eq!(read(text), None, "{text}");
+            assert_eq!(read_in(text, Some("blog")), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn leaves_the_clean_to_a_model_when_a_project_is_called_like_its_phrase() {
+        let projects = IndexMap::from([("server".to_owned(), ProjectConfig::default())]);
+
+        for text in [
+            "clean the server",
+            "clean up the Discord server",
+            "server: clean discord",
+        ] {
+            assert_ne!(
+                read_command(text, &projects, None),
+                Some(OwnerCommand::CleanServer),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            read_command("clean discord", &projects, None),
+            Some(OwnerCommand::CleanServer)
+        );
     }
 
     #[test]
