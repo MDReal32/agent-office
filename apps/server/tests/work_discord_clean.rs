@@ -114,9 +114,10 @@ async fn cleans_the_server_on_the_owners_word_and_tells_what_changed_where_they_
     }
     discord.write_in("tasks", "An old task.", json!({}));
     discord.write_in("staff", "Pay day.", json!({}));
-    let bot = connect_bot(&office, &discord);
+    office.state.work.tools.chat.join_discord();
 
     let replies = write(&office, &shop(), "Please clean up the Discord server now").await;
+    let bot = connect_bot(&office, &discord);
 
     assert_eq!(said(&replies), [(shop(), CLEANING)]);
     let report = until_reported(&office).await;
@@ -265,11 +266,14 @@ async fn tells_once_what_kept_discord_from_cleaning() {
     })
     .await;
     discord.server().lacks_bot = true;
+    discord.go_down();
 
-    write(&office, &shop(), "clean discord").await;
+    let replies = write(&office, &shop(), "clean discord").await;
+    discord.come_back();
     let report = until_reported(&office).await;
     bot.abort();
 
+    assert_eq!(said(&replies), [(shop(), CLEANING)]);
     assert_eq!(
         said(&report),
         [(
