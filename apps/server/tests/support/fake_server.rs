@@ -32,6 +32,8 @@ pub struct FakeServer {
     pub slows_moves: bool,
     /// Whether it refuses to list the private threads put away, as when the bot lacks the permission.
     pub hides_private_threads: bool,
+    /// The channels it refuses to change or delete, as when their own permissions keep the bot out.
+    pub locked: Vec<String>,
     /// The community channels Discord names in its answer about the server.
     pub rules_channel: Option<String>,
     pub updates_channel: Option<String>,
@@ -310,7 +312,7 @@ async fn change_channel(
 ) -> Response {
     answer(&discord, &headers, |server| {
         let is_move = body.get("parent_id").is_some();
-        if server.refuses_moves && is_move {
+        if server.locked.contains(&id) || (server.refuses_moves && is_move) {
             return refuse_change();
         }
         if server.slows_moves && is_move {
@@ -339,7 +341,7 @@ async fn change_channel(
 /// Deletes a channel or a category, whose channels are in none then, and answers what it was.
 async fn delete_channel(State(discord): State<FakeDiscord>, Path(id): Path<String>, headers: HeaderMap) -> Response {
     answer(&discord, &headers, |server| {
-        if server.refuses_deletes {
+        if server.refuses_deletes || server.locked.contains(&id) {
             return refuse_change();
         }
         let Some(index) = server.channels.iter().position(|channel| channel["id"] == id) else {
