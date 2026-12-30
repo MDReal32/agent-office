@@ -7,6 +7,7 @@ use std::sync::Arc;
 use agent_office::connect::connection::Connection;
 use agent_office::connect::connection_state::ConnectionState;
 use agent_office::connect::repository_connector_service::RepositoryConnectorService;
+use agent_office::events::office_event::OfficeEvent;
 use agent_office::multirepo::begin_journal::begin_journal;
 use agent_office::multirepo::put_back_unfinished::put_back_unfinished;
 use agent_office::work::steps::find_programs_in::find_programs_in;
@@ -160,6 +161,35 @@ async fn connects_a_repository_from_the_chat_while_the_office_runs() {
         assert!(desks.contains(&coordinator), "{desks:?}");
     }
     assert_eq!(office.state.brief.places.current().len(), 2);
+}
+
+/// Nobody restarts the office or loads its page again for the people of a new repository to be there.
+#[tokio::test(flavor = "multi_thread")]
+async fn seats_the_new_repositorys_agents_on_every_open_page_at_once() {
+    let office = home_beside_a_blog(connecting());
+    let blog = office.root().join("blog");
+    std::fs::create_dir_all(blog.join(".claude/agents")).unwrap();
+    std::fs::write(
+        blog.join(".claude/agents/editor.md"),
+        "---\nname: editor\ndescription: Edits.\n---\n",
+    )
+    .unwrap();
+    describe_blog_app(&office);
+    office.say("connect blog").await;
+    let mut page = office.state.events.subscribe().receiver;
+
+    say_yes(&office).await;
+
+    let shown = std::iter::from_fn(|| page.try_recv().ok())
+        .filter_map(|event| match event {
+            OfficeEvent::FloorPlanChanged { floor_plan } => Some(floor_plan),
+            _ => None,
+        })
+        .last()
+        .unwrap();
+    let editor = shown.occupants.iter().find(|desk| desk.id == "blog:editor").unwrap();
+    assert_eq!(editor.room_id, "blog:lobby");
+    assert!(shown.rooms.iter().any(|room| room.id == editor.room_id));
 }
 
 #[tokio::test(flavor = "multi_thread")]

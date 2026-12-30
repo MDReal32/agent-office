@@ -126,6 +126,7 @@ mod tests {
             person: None,
             hiring: None,
             coordination: None,
+            repository: None,
         }
     }
 

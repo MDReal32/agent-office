@@ -1,6 +1,5 @@
-use crate::floor_plan::list_agent_files::list_agent_files;
 use crate::roster::constants::HR_AGENT_ID;
-use crate::roster::read_agent_file::read_agent_file;
+use crate::roster::list_readable_agents::list_readable_agents;
 use crate::roster::roster_agent::RosterAgent;
 use crate::workspace::repository_office::RepositoryOffice;
 
@@ -19,19 +18,9 @@ pub fn list_roles(office: &RepositoryOffice) -> Vec<RosterAgent> {
                 .flatten()
                 .any(|name| name == id)
     };
-    let files = list_agent_files(&office.agents_directory()).unwrap_or_else(|error| {
-        tracing::warn!(%error, repository = office.name, "the repository's agents can't be listed");
-        Vec::new()
-    });
 
-    files
-        .iter()
-        .filter_map(|file| {
-            read_agent_file(file)
-                .inspect_err(|error| tracing::warn!(%error, repository = office.name, "an agent is left out"))
-                .ok()
-        })
-        .map(|file| file.agent)
+    list_readable_agents(&office.agents_directory())
+        .into_iter()
         .filter(|agent| !has_another_part(&agent.id) && may_write(&agent.tools))
         .collect()
 }

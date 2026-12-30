@@ -49,7 +49,7 @@ export type { WorkProgressedEvent } from "./events/types/work-progressed-event";
 export type { WorkStartedEvent } from "./events/types/work-started-event";
 export type { WorkToolEvent } from "./events/types/work-tool-event";
 export type { WorkUsage } from "./events/types/work-usage";
-export { FOUNDER_DESK_PREFIX, GENDER, HAIR_STYLE, SESSION_DESK_PREFIX } from "./floor-plan/const";
+export { FOUNDER_DESK_PREFIX, GENDER, HAIR_STYLE, REPOSITORY_SEPARATOR, SESSION_DESK_PREFIX } from "./floor-plan/const";
 export type { Coordination } from "./floor-plan/types/coordination";
 export type { FloorPlan } from "./floor-plan/types/floor-plan";
 export type { Gender } from "./floor-plan/types/gender";

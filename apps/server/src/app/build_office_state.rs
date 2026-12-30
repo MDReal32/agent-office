@@ -191,6 +191,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         queue: Mutex::default(),
     });
     let session_tools = SessionTools {
+        office_root: Arc::new(office_root.clone()),
         workspace_root: workspace_root.clone(),
         agent_environment,
         claude: sources.claude,

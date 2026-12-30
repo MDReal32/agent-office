@@ -40,6 +40,7 @@ pub mod generate_look;
 pub mod insert_setting_after;
 pub mod is_roster_id;
 pub mod list_agent_templates;
+pub mod list_readable_agents;
 pub mod office_rooms_service;
 pub mod office_tools_server;
 pub mod opened_agent;

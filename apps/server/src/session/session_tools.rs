@@ -18,6 +18,8 @@ use crate::workspace::writer_config::WriterConfig;
 /// What every office session is started, drawn and remembered with.
 #[derive(Debug, Clone)]
 pub struct SessionTools {
+    /// The office's own folder, which holds the repositories of a home.
+    pub office_root: Arc<PathBuf>,
     pub workspace_root: Arc<PathBuf>,
     pub agent_environment: Arc<Environment>,
     pub claude: ClaudeStarter,

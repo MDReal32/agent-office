@@ -23,3 +23,9 @@ export const SESSION_DESK_PREFIX = "session-";
  * their GitHub login, such as `founder-octocat`.
  */
 export const FOUNDER_DESK_PREFIX = "founder-";
+
+/**
+ * Stands between the name of a home's repository and the id of an agent or a room of its own, as in
+ * `shop:reviewer`.
+ */
+export const REPOSITORY_SEPARATOR = ":";

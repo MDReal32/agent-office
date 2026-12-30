@@ -18,6 +18,11 @@ export const WORD_NAME: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
+ * The room of a repository's agents who have none of their own, after the repository's name.
+ */
+export const REPOSITORY_ROOM_ID = "lobby";
+
+/**
  * A pod is up to four desks pushed together, two pairs facing each other with their monitors back to
  * back, as in an open-plan office. This is the floor one pod takes with room to walk round it.
  */

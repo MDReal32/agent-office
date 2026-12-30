@@ -34,7 +34,7 @@ pub async fn run_session_on_demand(
         if let Some(earlier_root) = &seat.earlier_root {
             remembered.take_along(earlier_root, &seat.root, &tools.agent_environment);
         }
-        let role = settle_session_models(&seat.role, &tools.agent_files);
+        let role = settle_session_models(&seat, &tools.agent_files);
         let backup_model = BackupModel::new(role.backup_model.clone());
         let options = build_session_options(
             &seat.root,
