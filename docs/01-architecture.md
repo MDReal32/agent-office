@@ -133,6 +133,29 @@ A repository whose folder holds its own `.git` folder is moved as it is, with an
 
 Git itself refuses to take a submodule out of the home's index while `.gitmodules` has changes that aren't staged, and everything is put back then too.
 
+While the office runs, a repository is taken out through a request for its name, which only the superadmin sees and answers, under `/v1/disconnection`. The request holds what the owner decides by: the repository's name and GitHub address, how many of its features are unfinished, how many of its agents are at work, and the folder it will be kept in. Asking changes nothing, and neither does a no. The office asks nothing, and says why, in the first of these cases that holds:
+
+1. The office's `office.yml` is not the one at an office home's root. An office of one repository has no service for this at all: it is made only where `office.yml` has `office` or `repos`, and the office has a project.
+2. The name is what `multirepo: main` has after `repos/`. That repository's settings are in the home's own `office.yml`.
+3. `office.yml` can't be read.
+4. The name is no key of `repos` in `office.yml`. The refusal lists the keys.
+5. The office's records can't be read.
+6. A request to connect a repository or to take one out is there already. While that one is under way, the refusal says to wait. While it waits for the owner's answer or shows a failure, the refusal says to answer its window first.
+
+Names are compared without regard to upper and lower case. A request to connect a repository is refused as in the last case while one to take a repository out is there. After the owner's yes:
+
+1. The repository's agents at work are told to save, and nothing new starts in its projects. This hold is the office's own, not the owner's pause: it is kept in memory alone, and it is lifted however the try ends. The request counts the agents still at work.
+2. Until the last of them has stopped, the owner can call it off. Nothing on disk has changed then, and the repository's work goes on.
+3. The steps above take the repository out. From here on it can't be called off.
+4. The office reads the home again, and every open page gets the rooms, the agents and the brief without the repository. Nothing is restarted.
+5. The owner is told in the chat where the folder is kept, and that only they delete it.
+
+When a step fails, everything is put back, the repository's work goes on, and the request shows the problem until the owner says yes again or no. When the office stops in the middle, its next start puts everything back before anything else, as after a migration that was cut short. An [update of the office](06-own-work.md#its-own-updates) waits while a repository's agents save and while it is taken out.
+
+With one repository left, its coordinator talks with the owner again, and with none left the home's own coordinator does. Either goes on in the same conversation, also when the folder it was held in is out of the office by then. The office knows that folder only while it runs.
+
+The repository's features, tasks and chats stay in the database. Its unfinished tasks rest as they are: nothing starts them, and the status reply no longer names them. Its Discord channel moves to “archive”, as for any project the office no longer has.
+
 ### From a checkout
 
 In development the page's dev server runs here with `yarn nx run @agent-office/client:start:dev`, on port 3000, and proxies the API to the office at `AGENT_OFFICE_URL`, from the environment or this repository's `.env`, or the default address. The page calls the API by relative paths, so it works the same both ways.
