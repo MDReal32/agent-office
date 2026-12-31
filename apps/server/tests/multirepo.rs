@@ -131,7 +131,15 @@ async fn moves_a_repository_with_all_its_unfinished_work_into_a_home() {
     assert_eq!(home, OfficeLayout::of_home(root, Some("repos/shop")));
     assert_eq!(
         list(root),
-        [".git", ".gitignore", ".gitmodules", ".state", "office.yml", "repos"]
+        [
+            ".claude",
+            ".git",
+            ".gitignore",
+            ".gitmodules",
+            ".state",
+            "office.yml",
+            "repos"
+        ]
     );
     assert_eq!(list(&root.join("repos")), ["shop"]);
     assert_eq!(
@@ -175,12 +183,21 @@ async fn moves_a_repository_with_all_its_unfinished_work_into_a_home() {
     assert_eq!(git(root, &["log", "--format=%s"]), "chore: create the office home");
     assert_eq!(
         git(root, &["ls-files"]).lines().collect::<Vec<_>>(),
-        [".gitignore", ".gitmodules", "office.yml", "repos/shop"]
+        [
+            ".claude/rules/projects.md",
+            ".gitignore",
+            ".gitmodules",
+            "office.yml",
+            "repos/shop"
+        ]
     );
     assert_eq!(
         fs::read_to_string(root.join(".gitignore")).unwrap(),
         ".env\nworktrees/\n.state/\n"
     );
+    let rule = fs::read_to_string(root.join(".claude/rules/projects.md")).unwrap();
+    assert!(rule.starts_with("---\npaths:\n  - \"repos/*/**\"\n---\n"), "{rule}");
+    assert!(rule.contains("`repos/*/.claude/rules/**/*.md`"), "{rule}");
     let submodule = |key: &str| {
         git(
             root,
@@ -296,7 +313,10 @@ async fn adds_the_submodule_once_the_project_has_a_remote() {
     let programs = machine_programs();
     let root = &shop.root;
     assert!(!root.join(".gitmodules").exists());
-    assert_eq!(git(root, &["ls-files"]), ".gitignore\noffice.yml");
+    assert_eq!(
+        git(root, &["ls-files"]),
+        ".claude/rules/projects.md\n.gitignore\noffice.yml"
+    );
     assert!(!add_missing_submodule(&home, &programs).await.unwrap());
 
     let remote = shop.add_remote(&root.join("repos/shop"));
@@ -364,7 +384,10 @@ async fn waits_with_the_submodule_until_a_commit_is_pushed() {
     let home = migrate_shop(&shop).await;
 
     let programs = machine_programs();
-    assert_eq!(git(&shop.root, &["ls-files"]), ".gitignore\noffice.yml");
+    assert_eq!(
+        git(&shop.root, &["ls-files"]),
+        ".claude/rules/projects.md\n.gitignore\noffice.yml"
+    );
     assert!(!add_missing_submodule(&home, &programs).await.unwrap());
     git(
         &shop.root.join("repos/shop"),
@@ -388,7 +411,10 @@ async fn moves_a_repository_without_an_office_or_a_commit() {
     let migrated = migrate(&root, &Environment::new(), &machine_programs()).await.unwrap();
 
     assert!(!migrated.can_start);
-    assert_eq!(list(&root), [".git", ".gitignore", ".state", "office.yml", "repos"]);
+    assert_eq!(
+        list(&root),
+        [".claude", ".git", ".gitignore", ".state", "office.yml", "repos"]
+    );
     assert_eq!(list(&root.join("repos/new shop")), [".git", "notes"]);
     assert_eq!(
         find_office_layout(&root).unwrap().main_repository(),
@@ -442,6 +468,7 @@ async fn makes_an_empty_folder_a_home_and_leaves_it_empty_when_that_fails() {
         list(&root),
         [
             ".DS_Store",
+            ".claude",
             ".git",
             ".gitignore",
             ".idea",
@@ -450,7 +477,10 @@ async fn makes_an_empty_folder_a_home_and_leaves_it_empty_when_that_fails() {
             "repos"
         ]
     );
-    assert_eq!(git(&root, &["ls-files"]), ".gitignore\noffice.yml");
+    assert_eq!(
+        git(&root, &["ls-files"]),
+        ".claude/rules/projects.md\n.gitignore\noffice.yml"
+    );
     assert_eq!(look_at_folder(&root).await.unwrap(), FolderKind::Home(home));
 }
 

@@ -60,6 +60,8 @@ One Markdown file in the project's own repository holds its vision, taste, archi
 
 No rule is cut, shortened or said differently. The coordinator only names the files, the sections and the globs, and the office's code moves the text and corrects its links. It leaves alone a rules file that has its own frontmatter, a section a tool such as Nx keeps up to date, one that imports a file or links within the page, and globs that match no file. The change is one commit on the integration branch, so it reaches the owner's branch with the next release. A project that already has a brain is left as it is.
 
+In an office home each project keeps its rules to itself. Setup writes `.claude/rules/projects.md` there, which names `repos/*/CLAUDE.md` and `repos/*/.claude/rules` as the places to look and says that no rule holds in another project. It loads only once an agent opens a file of a project.
+
 ## The plan's limits
 
 The office itself keeps to them, in code: it measures the usage and slows down, pauses and goes on without asking any agent. The coordinator hands over every task at once and has no say in this. The fuller of the five-hour and the weekly window decides:

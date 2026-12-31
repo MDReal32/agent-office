@@ -40,6 +40,14 @@ pub const SUBMODULE_MODE: &str = "160000";
 
 pub const HOME_GITIGNORE: &str = ".env\nworktrees/\n.state/\n";
 
+/// Where a home's own rules for agents lie, each folder with the ones it is in.
+pub const HOME_RULES_DIRECTORIES: [&str; 2] = [".claude", ".claude/rules"];
+
+pub const HOME_PROJECTS_RULE_FILE: &str = ".claude/rules/projects.md";
+
+/// Says that each repository of a home keeps its own rules, and where they are.
+pub const HOME_PROJECTS_RULE: &str = include_str!("projects-rule.md");
+
 pub const HOME_CONFIG_HEADER: &str = "# This folder is an office home: its repositories are in repos/.\n";
 
 pub const HOME_COMMIT_MESSAGE: &str = "chore: create the office home";
