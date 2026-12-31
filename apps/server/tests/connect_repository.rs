@@ -256,10 +256,19 @@ async fn works_in_the_new_repository_once_those_at_work_are_done() {
     };
     assert!(running(shop), "whoever was at work goes on");
     assert!(!running(blog), "their sandbox doesn't hide the new repository's work");
+    assert!(
+        !office.claude.steps().contains(&"prepare"),
+        "nor is it prepared before they are done"
+    );
     gate.add_permits(1000);
     office
         .work_until(|office| office.has_passed(shop) && office.has_passed(blog))
         .await;
+    assert!(
+        office.claude.steps().contains(&"prepare"),
+        "{:?}",
+        office.claude.steps()
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

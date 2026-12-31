@@ -37,6 +37,11 @@ impl ScriptedTurn {
         if schema.as_ref().is_some_and(|schema| schema.contains("why_it_failed")) {
             return "summary";
         }
+        if schema.as_ref().is_some_and(|schema| schema.contains("\"scoped\""))
+            && self.place.rsplit('-').next() != Some("plan")
+        {
+            return "prepare";
+        }
         match self.place.rsplit('-').next() {
             Some("plan") if schema.is_some_and(|schema| schema.contains("never_do_this")) => "learn",
             Some("plan") => "plan",

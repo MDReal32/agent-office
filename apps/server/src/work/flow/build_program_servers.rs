@@ -2,6 +2,7 @@ use std::path::Path;
 
 use indexmap::IndexMap;
 
+use super::choose_browser::choose_browser;
 use crate::claude::program_server::ProgramServer;
 use crate::work::steps::constants::{BROWSER_SERVER, PHONE_SERVER};
 use crate::work::tasks::task_phase::TaskPhase;
@@ -27,11 +28,12 @@ pub fn build_program_servers(
             "--output-dir".to_owned(),
             evidence.to_string_lossy().into_owned(),
         ];
+        let browser = choose_browser(&config.browser.args, std::env::consts::OS, Path::exists);
         servers.insert(
             BROWSER_SERVER.to_owned(),
             ProgramServer {
                 command: config.browser.command.clone(),
-                args: config.browser.args.iter().cloned().chain(own).collect(),
+                args: config.browser.args.iter().cloned().chain(browser).chain(own).collect(),
             },
         );
     }

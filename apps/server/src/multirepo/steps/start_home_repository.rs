@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use crate::multirepo::commit_in_home::commit_in_home;
-use crate::multirepo::constants::{GIT_DIRECTORY, GITIGNORE_FILE, GITMODULES_FILE, HOME_COMMIT_MESSAGE};
+use crate::multirepo::constants::{
+    GIT_DIRECTORY, GITIGNORE_FILE, GITMODULES_FILE, HOME_COMMIT_MESSAGE, HOME_PROJECTS_RULE_FILE,
+};
 use crate::multirepo::migration_journal::MigrationJournal;
 use crate::multirepo::multirepo_error::MultirepoError;
 use crate::multirepo::run_git::run_git;
@@ -25,7 +27,14 @@ pub async fn start_home_repository(
     }
     run_git(
         programs,
-        &["add", "--force", "--", GITIGNORE_FILE, HOME_CONFIG_FILE],
+        &[
+            "add",
+            "--force",
+            "--",
+            GITIGNORE_FILE,
+            HOME_PROJECTS_RULE_FILE,
+            HOME_CONFIG_FILE,
+        ],
         home,
     )
     .await?;

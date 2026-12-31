@@ -424,6 +424,10 @@ The owner's specification for a self-running office and their later messages on 
 
 **A project's own rules are put in order when the office first loads it.** The owner asked for it, and for no rule to be trimmed. One project sent 52,000 characters of rules with every request, most of them about tools the request didn't touch. The agent that learns the project reads all its rules anyway, so it also answers where each belongs, and the office's code moves the text. An agent that rewrites the files itself lost: it could change or drop a rule, and nobody would see it among so many words.
 
+**An office home gets one rule of its own, and no copy of its projects' rules.** The owner asked for it. The rule names the places by pattern, so it holds for a repository connected later without a change. Copying the rules into the home lost: the copies would grow old, and every conversation would carry the rules of every project.
+
+**Projects are prepared at once, not at their first task.** The owner asked for it, also for projects the office had known for long. It is a job of its own beside the features, so it holds up only a task that would have to learn the same project. It shows in a window of its own and not in a panel: on a phone a swipe in a panel already leads to the next panel, and here it leads to the next project. The icon goes once everything is ready, since nobody needs it again.
+
 ## 2026-12-29: An office marks its Discord server
 
 **The mark is one line at the end of the `general` channel's topic.** It says “Used by the office “name” (id).”, where the id is a short random code the office makes once and keeps in its database, since two offices can share a name. What the owner wrote in the topic stays. When the whole would be longer than Discord's 1024 characters, the owner's part is cut, never the mark. A pinned message lost, because it needs the pin permission, and so did a role or a channel of its own, which change the server's layout.
