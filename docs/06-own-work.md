@@ -39,7 +39,7 @@ An office that works on itself becomes what it built, when [its `office.yml` say
 
 1. Every two minutes it asks the remote what the base branch holds. A version that runs already holds that commit does nothing.
 2. It builds the commit in a clone of its own, with low priority, while it goes on working. The new program must say that it is of that commit.
-3. It waits for the coordinator to finish an answer and for a repository that is being connected. An agent at work isn't waited for: it goes on from its branch after any restart.
+3. It waits for the coordinator to finish an answer, and for a repository that is being connected or [taken out](01-architecture.md#an-office-home). An agent at work isn't waited for: it goes on from its branch after any restart.
 4. The version that runs starts itself once more as a helper, which stops the office, copies its database, opens the new version and watches it for ten seconds.
 5. If the new version doesn't open or stay open, the helper opens the one before again. The database's copy comes back only when the new version changed its layout.
 6. The office that is open then tells the owner, with the features the version brings.

@@ -28,6 +28,10 @@ export type { RepositoryConnectionAnswer } from "./connection/types/repository-c
 export type { RepositoryConnectionState } from "./connection/types/repository-connection-state";
 export { DESKS_ROUTE } from "./desk/const";
 export type { DeskDetails } from "./desk/types/desk-details";
+export { DISCONNECTION_ROUTE } from "./disconnection/const";
+export type { RepositoryDisconnection } from "./disconnection/types/repository-disconnection";
+export type { RepositoryDisconnectionAnswer } from "./disconnection/types/repository-disconnection-answer";
+export type { RepositoryDisconnectionState } from "./disconnection/types/repository-disconnection-state";
 export { OFFICE_EVENT, OFFICE_WORK_PREFIX, PLAN_ITEM_STATUS } from "./events/const";
 export type { AgentProposedEvent } from "./events/types/agent-proposed-event";
 export type { BriefChangedEvent } from "./events/types/brief-changed-event";
@@ -35,6 +39,7 @@ export type { ChatDeltaEvent } from "./events/types/chat-delta-event";
 export type { ChatMessageEvent } from "./events/types/chat-message-event";
 export type { ChatRestoredEvent } from "./events/types/chat-restored-event";
 export type { ConnectionChangedEvent } from "./events/types/connection-changed-event";
+export type { DisconnectionChangedEvent } from "./events/types/disconnection-changed-event";
 export type { FloorPlanChangedEvent } from "./events/types/floor-plan-changed-event";
 export type { OccupantArrivedEvent } from "./events/types/occupant-arrived-event";
 export type { OccupantLeftEvent } from "./events/types/occupant-left-event";

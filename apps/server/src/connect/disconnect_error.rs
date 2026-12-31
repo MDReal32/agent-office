@@ -1,3 +1,4 @@
+use super::connect_error::ConnectError;
 use crate::multirepo::multirepo_error::MultirepoError;
 use crate::programs::program_error::ProgramError;
 use crate::setup::setup_error::SetupError;
@@ -17,4 +18,15 @@ pub enum DisconnectError {
     Settings(#[from] SetupError),
     #[error(transparent)]
     Home(#[from] MultirepoError),
+    #[error("you called it off")]
+    CalledOff,
+    #[error("the office can't go on without it: {0}")]
+    Office(#[from] ConnectError),
+    #[error(
+        "{cause}. Putting everything back stopped too: {problem}. Start the office again, which puts back the rest"
+    )]
+    NotPutBack {
+        cause: Box<DisconnectError>,
+        problem: std::io::Error,
+    },
 }

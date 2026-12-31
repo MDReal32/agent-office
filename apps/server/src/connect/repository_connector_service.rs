@@ -16,6 +16,7 @@ use super::find_repository::find_repository;
 use super::found_repositories::FoundRepositories;
 use super::github_repository::GithubRepository;
 use super::home_reader_service::HomeReaderService;
+use super::home_requests::HomeRequests;
 use super::list_github_repositories::list_github_repositories;
 use super::name_repository::name_repository;
 use crate::events::office_event::OfficeEvent;
@@ -32,18 +33,19 @@ use crate::workspace::load_office_config::load_office_config;
 /// the owner whether it is the right one; only their yes there changes anything.
 #[derive(Debug)]
 pub struct RepositoryConnectorService {
-    pub home: HomeReaderService,
+    pub home: Arc<HomeReaderService>,
     pub programs: ProgramRunner,
     pub github_host: String,
     pub events: Arc<OfficeEventBus>,
-    pub asked: Mutex<Option<Connection>>,
+    /// Shared with whoever takes repositories out, since the office changes one repository at a time.
+    pub requests: Arc<Mutex<HomeRequests>>,
     /// Breaks off the connecting under way.
     pub call_off: Mutex<Option<oneshot::Sender<()>>>,
 }
 
 impl RepositoryConnectorService {
     pub fn connection(&self) -> Option<Connection> {
-        self.lock().clone()
+        self.lock().connection.clone()
     }
 
     /// Finds the repository the owner named and has the page ask about it.
@@ -66,14 +68,9 @@ impl RepositoryConnectorService {
         };
         let connection = self.check(found)?;
         {
-            let mut asked = self.lock();
-            if asked
-                .as_ref()
-                .is_some_and(|asked| asked.state == ConnectionState::Connecting)
-            {
-                return Err(CannotAsk::Busy);
-            }
-            *asked = Some(connection.clone());
+            let mut requests = self.lock();
+            requests.check_connect()?;
+            requests.connection = Some(connection.clone());
         }
         self.events.publish_live(OfficeEvent::ConnectionChanged);
 
@@ -83,8 +80,9 @@ impl RepositoryConnectorService {
     /// Connects the repository the owner said yes to, which goes on when their page goes away.
     pub fn accept(self: &Arc<Self>, id: &str) -> Result<Connection, HttpException> {
         let connection = {
-            let mut asked = self.lock();
-            let connection = asked
+            let mut requests = self.lock();
+            let connection = requests
+                .connection
                 .as_mut()
                 .filter(|asked| asked.id == id)
                 .ok_or_else(connection_gone)?;
@@ -113,7 +111,7 @@ impl RepositoryConnectorService {
                     })
                 }
             };
-            *service.lock() = settled;
+            service.lock().connection = settled;
             service.events.publish_live(OfficeEvent::ConnectionChanged);
         });
 
@@ -124,8 +122,9 @@ impl RepositoryConnectorService {
     /// page hears of.
     pub fn turn_down(&self, id: &str) -> Result<(), HttpException> {
         {
-            let mut asked = self.lock();
-            let connection = asked
+            let mut requests = self.lock();
+            let connection = requests
+                .connection
                 .as_ref()
                 .filter(|asked| asked.id == id)
                 .ok_or_else(connection_gone)?;
@@ -136,7 +135,7 @@ impl RepositoryConnectorService {
                 }
                 return Ok(());
             }
-            *asked = None;
+            requests.connection = None;
         }
         self.events.publish_live(OfficeEvent::ConnectionChanged);
 
@@ -216,7 +215,7 @@ impl RepositoryConnectorService {
         Ok(())
     }
 
-    fn lock(&self) -> MutexGuard<'_, Option<Connection>> {
-        self.asked.lock().unwrap_or_else(PoisonError::into_inner)
+    fn lock(&self) -> MutexGuard<'_, HomeRequests> {
+        self.requests.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

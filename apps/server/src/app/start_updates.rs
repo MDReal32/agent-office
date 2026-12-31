@@ -20,7 +20,7 @@ pub fn start_updates(state: &OfficeState, updates: &Arc<UpdateService>) {
         updates.clone(),
         state.layout.clone(),
         state.pm.turns.clone(),
-        state.connector.clone(),
+        state.connector.as_ref().map(|connector| connector.requests.clone()),
         !state.settings.network_urls.is_empty(),
     ));
 }
