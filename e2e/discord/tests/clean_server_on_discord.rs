@@ -137,6 +137,17 @@ fn held_by(discord: &FakeDiscord, category: &str) -> usize {
         .count()
 }
 
+/// Every category named “archive” that the server holds.
+fn archives(discord: &FakeDiscord) -> Vec<Value> {
+    discord
+        .server()
+        .channels
+        .iter()
+        .filter(|channel| channel["name"] == "archive" && channel["type"] == 4)
+        .cloned()
+        .collect()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn answers_and_reports_in_the_projects_channel_on_discord_where_the_phrase_was_written() {
     let office = office();
@@ -649,4 +660,100 @@ async fn reads_the_phrase_the_owner_writes_behind_the_bots_name_tag() {
 
     assert_eq!(sent, [CLEANING.to_owned(), leftovers_report()]);
     assert_eq!(discord.sent_in("general").len(), known + 2, "the report comes once");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deletes_an_empty_channel_of_every_kind_and_moves_a_forum_that_has_a_post() {
+    let office = office();
+    let discord = prepared_server(&office).await;
+    let made_by_the_office = discord.server().channels.clone();
+    {
+        let mut server = discord.server();
+        server.channels.extend([
+            json!({ "id": "11", "name": "Community", "type": 4 }),
+            json!({ "id": "12", "name": "lounge", "type": 2, "parent_id": "11" }),
+            json!({ "id": "13", "name": "news", "type": 5, "parent_id": "11" }),
+            json!({ "id": "14", "name": "town hall", "type": 13, "parent_id": "11" }),
+            json!({ "id": "15", "name": "wishes", "type": 15, "parent_id": "11" }),
+            json!({ "id": "16", "name": "questions", "type": 15, "parent_id": "11", "last_message_id": "41" }),
+        ]);
+        server
+            .threads
+            .push(json!({ "id": "41", "name": "How do I pay?", "type": 11, "parent_id": "16" }));
+    }
+    let bot = listen(&office, &discord).await;
+    let known = discord.sent_in("general").len();
+
+    discord.write_in("general", "clean the server", json!({}));
+    let sent = until_sent(&discord, "general", known, 2).await;
+    wait_for_more().await;
+    bot.abort();
+
+    assert_eq!(
+        sent,
+        [
+            CLEANING.to_owned(),
+            format!(
+                "Deleted as empty: “lounge”, “news”, “town hall”, “wishes” and “Community”.\n\
+                Moved into “archive” with all messages: “questions”.\n\
+                {ARCHIVE_STAYS}"
+            )
+        ]
+    );
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    let server = discord.server();
+    for gone in ["11", "12", "13", "14", "15"] {
+        assert!(!server.has_place(gone), "{gone} is empty and goes");
+    }
+    assert_eq!(server.channel("questions")["parent_id"], json!(places.archive.unwrap()));
+    assert!(server.has_place("41"), "the forum's post stays");
+    for kept in &made_by_the_office {
+        assert!(server.channels.contains(kept), "the office's own stays: {kept}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deletes_archive_once_the_owner_emptied_it_and_makes_it_again_when_it_is_needed() {
+    let office = office();
+    let discord = prepared_server(&office).await;
+    discord.server().channels.extend(leftovers());
+    discord.write_in("tasks", "An old task.", json!({}));
+    let bot = listen(&office, &discord).await;
+    let known = discord.sent_in("shop").len();
+
+    discord.write_in("shop", "clean the server", json!({}));
+    let first = until_sent(&discord, "shop", known, 2).await;
+    let archives_after_first = archives(&discord).len();
+    discord.server().channels.retain(|channel| channel["id"] != "13");
+    discord.write_in("shop", "clean the server", json!({}));
+    let second = until_sent(&discord, "shop", known + 2, 2).await;
+    let archives_after_second = archives(&discord).len();
+    discord
+        .server()
+        .channels
+        .push(json!({ "id": "15", "name": "minutes", "type": 0 }));
+    discord.write_in("minutes", "We met on Monday.", json!({}));
+    discord.write_in("shop", "clean the server", json!({}));
+    let third = until_sent(&discord, "shop", known + 4, 2).await;
+    wait_for_more().await;
+    bot.abort();
+
+    assert_eq!(first, [CLEANING.to_owned(), leftovers_report()]);
+    assert_eq!(archives_after_first, 1);
+    assert_eq!(second, [CLEANING, "Deleted as empty: “archive”."]);
+    assert_eq!(archives_after_second, 0, "an “archive” with nothing in it goes");
+    assert_eq!(
+        third,
+        [
+            CLEANING.to_owned(),
+            format!("Moved into “archive” with all messages: “minutes”.\n{ARCHIVE_STAYS}")
+        ]
+    );
+    let archives = archives(&discord);
+    assert_eq!(archives.len(), 1, "a new “archive” holds what is moved later");
+    assert_eq!(discord.server().channel("minutes")["parent_id"], archives[0]["id"]);
+    assert_eq!(
+        discord.words_in("15"),
+        [("the owner".to_owned(), "We met on Monday.".to_owned())]
+    );
 }
