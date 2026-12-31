@@ -204,3 +204,6 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R17: When work that changes things is retried, what the earlier tries already changed must still reach the report, and a test must fail the work partway to show it.
 - R18: A wish that is kept across restarts names what it is about, and is dropped instead of carried out when the office no longer has that thing.
 - R19: A command that isn't about a project is read only when the message names no project, and a new phrase is tested with a project's name in front of it and inside it.
+- R25: A step that rewrites a person's file is tested byte for byte for every position of what it removes (first, middle, last, only) and with other content after it, and a library's edit is never trusted for a position no test tried.
+- R26: Before it asks git for a commit, a helper checks that something is staged, and every check written as 'all of them are X' has a test for the empty list.
+- R27: A doc names a refusal with the same condition the code checks, no broader and no narrower.
