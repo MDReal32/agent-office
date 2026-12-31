@@ -189,6 +189,7 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R21: Parts of the office UI may be rewritten in Rust (WebAssembly) if that is required to make it fast on phones. Do it only where measuring shows it really helps. *(owner)*
 - R22: The office looks the same on every device: phone, tablet and desktop show the same 3D office, not different versions. It should look clean and pretty everywhere. *(owner)*
 - R23: Work on one feature at a time: build it, review it and finish testing it before starting the next feature. *(owner)*
+- R24: Every agent writes a handoff and updates or creates the docs its work touches whenever it finishes its job or changes state. When it stops midway, it saves its handoff and the docs before it stops. *(owner)*
 
 ## Lessons from rejections
 
