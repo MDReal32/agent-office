@@ -121,13 +121,13 @@ Taking a repository out of a home goes through these steps, and deletes nothing:
 4. When the home kept its git folder in `.git/modules/<name>`, that folder is moved in as its `.git`. The kept folder is then a whole repository on its own, with its uncommitted files and its `.env`, and `git worktree repair` tells its worktrees where it is now.
 5. The home gets the commit `chore: disconnect <name>` when something is staged there and all of it is the office's own: `office.yml`, `.gitmodules` and `repos/<name>`. When anything else is staged too, there is no commit and the office's changes stay staged. When nothing is staged, there is no commit either: that happens when the repository's connect was never committed, so taking it out leaves the home as its last commit has it.
 
-A home that git doesn't track skips steps 2 and 5. These changes go through the same journal, so a step that fails puts back `office.yml`, the submodule and the folder in `repos/`. Only the owner deletes a kept folder.
+In a home that is no git repository, steps 2 and 5 are skipped. These changes go through the same journal, so a step that fails puts back `office.yml`, the submodule and the folder in `repos/`. Only the owner deletes a kept folder.
 
 A repository whose folder holds its own `.git` folder is moved as it is, with any submodules it has. Before anything changes, the office refuses a repository:
 
-- whose `repos/<name>` is missing or is no folder of its own, a link to a folder included;
+- whose `repos/<name>` is missing, or is a file or a link instead of a folder;
 - whose folder has nothing called `.git` in it;
-- whose `.git` is a link, or a file that doesn't point to the home's `.git/modules/<name>`, which has to be a folder of its own too;
+- whose `.git` is a link, or a file that doesn't point to the home's `.git/modules/<name>`. That place has to be a folder, not a link to one;
 - whose `.git` file points there while `.git/modules/<name>/modules` exists. Git keeps the history of the repository's own submodules there, with paths that would break after the move;
 - whose name `office.yml` doesn't have under `repos`.
 
