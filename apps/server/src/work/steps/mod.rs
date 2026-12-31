@@ -11,6 +11,7 @@ pub mod note_app_use;
 pub mod read_step_answer;
 pub mod refuse_tool;
 pub mod step_access;
+pub mod step_desk;
 pub mod step_driver_service;
 pub mod step_ending;
 pub mod step_host;

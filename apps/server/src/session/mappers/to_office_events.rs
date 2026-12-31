@@ -92,11 +92,11 @@ mod tests {
         assert_eq!(
             map(
                 json!({ "type": "assistant", "parent_tool_use_id": "toolu-1", "session_id": "s",
-                        "message": { "content": [{ "type": "text", "text": "notes" }, { "type": "tool_use", "id": "t", "name": "Grep", "input": {} }] } }),
+                        "message": { "content": [{ "type": "text", "text": "notes" }, { "type": "tool_use", "id": "t", "name": "Grep", "input": { "pattern": "cart" } }] } }),
                 &lead,
                 &tasks
             ),
-            json!([{ "type": "work.tool", "actorId": "explorer", "tool": "Grep" }])
+            json!([{ "type": "work.tool", "actorId": "explorer", "tool": "Grep", "detail": "cart" }])
         );
         assert_eq!(
             map(

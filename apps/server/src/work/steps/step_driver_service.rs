@@ -9,6 +9,7 @@ use super::constants::{CLOSE_QUESTION_PROMPT, SAVE_PROMPT, STEP_SILENCE_LIMIT};
 use super::draw_work_started::draw_work_started;
 use super::note_app_use::note_app_use;
 use super::read_step_answer::read_step_answer;
+use super::step_desk::StepDesk;
 use super::step_ending::StepEnding;
 use super::step_host::StepHost;
 use super::step_order::StepOrder;
@@ -25,6 +26,7 @@ use crate::claude::session_connection::SessionConnection;
 use crate::claude::user_message::user_message;
 use crate::events::office_event::OfficeEvent;
 use crate::events::office_event_bus::OfficeEventBus;
+use crate::events::tool_call::describe_tool_call::describe_tool_call;
 use crate::events::work_finished_status::WorkFinishedStatus;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
 use crate::session::running_sessions::RunningSessions;
@@ -116,6 +118,10 @@ impl StepDriverService {
         }
         let mut backup_model = BackupModel::new(run.options.backup_model.clone());
         let host = run.host.clone();
+        let desk = StepDesk {
+            actor_id: run.actor_id.clone(),
+            root: run.options.cwd.clone(),
+        };
         let mut connection = match self.claude.start(run.options, run.host).await {
             Ok(connection) => connection,
             Err(error) => return (StepEnding::Unavailable(error.to_string()), None),
@@ -130,7 +136,7 @@ impl StepDriverService {
             .follow(
                 &mut connection,
                 &host,
-                &run.actor_id,
+                &desk,
                 &mut orders,
                 &mut backup_model,
                 &mut on_progress,
@@ -146,7 +152,7 @@ impl StepDriverService {
         &self,
         connection: &mut SessionConnection,
         host: &StepHost,
-        actor_id: &str,
+        desk: &StepDesk,
         orders: &mut watch::Receiver<StepOrder>,
         backup_model: &mut BackupModel,
         on_progress: &mut (impl FnMut(StepProgress<'_>) + Send),
@@ -215,7 +221,10 @@ impl StepDriverService {
                         return Ok((StepEnding::LimitReached, None));
                     }
                     trouble.clone_from(&assistant.error);
-                    self.draw_tools(actor_id, &assistant.message.content);
+                    if let Some(model) = assistant.model() {
+                        self.events.work().note_model(&desk.actor_id, model);
+                    }
+                    self.draw_tools(desk, &assistant.message.content);
                 }
                 ClaudeMessage::Result(_) if is_limited => {
                     backup_model.take_over(connection.session.as_ref()).await?;
@@ -244,12 +253,13 @@ impl StepDriverService {
         }
     }
 
-    fn draw_tools(&self, actor_id: &str, content: &[ContentBlock]) {
+    fn draw_tools(&self, desk: &StepDesk, content: &[ContentBlock]) {
         for block in content {
-            if let ContentBlock::ToolUse { name } = block {
+            if let ContentBlock::ToolUse { name, input } = block {
                 self.events.publish(OfficeEvent::WorkTool {
-                    actor_id: actor_id.to_owned(),
+                    actor_id: desk.actor_id.clone(),
                     tool: name.clone(),
+                    detail: describe_tool_call(input, Some(&desk.root)),
                 });
             }
         }

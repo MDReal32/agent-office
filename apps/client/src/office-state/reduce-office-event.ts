@@ -7,6 +7,7 @@ import { applyFloorPlan } from "./apply-floor-plan";
 import { FINISHED_DESK_STATUS } from "./const";
 import { createDeskState } from "./create-desk-state";
 import { dropChatDrafts } from "./drop-chat-drafts";
+import { findBrowserPage } from "./find-browser-page";
 import { finishDeskWork } from "./finish-desk-work";
 import { setPlan } from "./set-plan";
 import { startDeskWork } from "./start-desk-work";
@@ -56,6 +57,8 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
         ...desk,
         status: "working",
         tool: event.tool,
+        toolDetail: event.detail ?? null,
+        browserPage: findBrowserPage(event) ?? desk.browserPage,
         isAtSomethingElse: desk.isAtSomethingElse || desk.officeWork.size === 0
       }));
     case OFFICE_EVENT.workProgressed:
@@ -63,6 +66,7 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
         ...desk,
         progress: event.summary ?? desk.progress,
         tool: event.tool ?? desk.tool,
+        toolDetail: event.tool && event.tool !== desk.tool ? null : desk.toolDetail,
         usage: event.usage
       }));
     case OFFICE_EVENT.workFinished: {

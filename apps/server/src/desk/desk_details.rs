@@ -12,6 +12,8 @@ pub struct DeskDetails {
     pub about: Option<String>,
     pub model: Option<String>,
     pub backup_model: Option<String>,
+    /// The model that answers them right now, by its full name, None while they rest.
+    pub running_model: Option<String>,
     pub effort: Option<EffortLevel>,
     /// The only tools they may use, empty for all of them.
     pub tools: Option<Vec<String>>,

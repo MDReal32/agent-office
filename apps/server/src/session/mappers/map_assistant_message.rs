@@ -6,13 +6,10 @@ use crate::events::office_event::OfficeEvent;
 /// A message with no parent tool call is the session lead's own; any other belongs to the agent
 /// whose Agent tool call it names.
 pub fn map_assistant_message(message: &AssistantMessage, context: &MappingContext) -> Vec<OfficeEvent> {
-    let (actor_id, lead) = match &message.parent_tool_use_id {
-        None => (context.lead.actor_id.clone(), Some(context.lead)),
-        Some(tool_use_id) => match context.tasks.occupant_of_tool_use(tool_use_id) {
-            Some(actor_id) => (actor_id, None),
-            None => return Vec::new(),
-        },
+    let Some(actor_id) = context.author_of(message) else {
+        return Vec::new();
     };
+    let lead = message.parent_tool_use_id.is_none().then_some(context.lead);
 
     message
         .message

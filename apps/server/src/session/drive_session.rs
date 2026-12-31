@@ -88,6 +88,11 @@ pub async fn drive_session(
                     last_heard = Instant::now();
                     continue;
                 }
+                if let ClaudeMessage::Assistant(assistant) = &received.message
+                    && let (Some(author), Some(model)) = (context.author_of(assistant), assistant.model())
+                {
+                    stage.events.work().note_model(&author, model);
+                }
                 for event in to_office_events(&received.message, &context) {
                     publish_session_event(&stage.events, event);
                 }

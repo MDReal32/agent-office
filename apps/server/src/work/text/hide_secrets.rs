@@ -19,7 +19,7 @@ const SECRET_STARTS: [&str; 16] = [
 
 const SECRET_NAMES: [&str; 6] = ["password", "passwd", "secret", "token", "api_key", "apikey"];
 
-const HIDDEN: &str = "[hidden]";
+pub const HIDDEN: &str = "[hidden]";
 
 /// Takes out what looks like a password, key or token before a text leaves this machine.
 pub fn hide_secrets(text: &str) -> String {
@@ -34,17 +34,29 @@ fn hide_in_word(word: &str) -> String {
     if let Some((name, value)) = word.split_once('=')
         && !value.is_empty()
         && !word.contains("://")
-        && SECRET_NAMES.iter().any(|secret| name.to_lowercase().contains(secret))
+        && names_a_secret(name)
     {
         return format!("{name}={HIDDEN}");
     }
     let bare = word.trim_matches(|letter: char| !letter.is_alphanumeric() && letter != '-');
-    let starts_as_secret = bare.len() >= 16 && SECRET_STARTS.iter().any(|start| bare.starts_with(start));
-    if starts_as_secret || is_random(bare) {
+    if is_secret_word(bare) {
         return HIDDEN.to_owned();
     }
 
     word.to_owned()
+}
+
+/// Whether a name, such as a setting's or a field's, is one a secret goes by.
+pub fn names_a_secret(name: &str) -> bool {
+    let name = name.to_lowercase();
+
+    SECRET_NAMES.iter().any(|secret| name.contains(secret))
+}
+
+pub fn is_secret_word(word: &str) -> bool {
+    let starts_as_secret = word.len() >= 16 && SECRET_STARTS.iter().any(|start| word.starts_with(start));
+
+    starts_as_secret || is_random(word)
 }
 
 /// A long run of letters of both cases and digits, which no word, commit or address is.

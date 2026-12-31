@@ -13,6 +13,11 @@ pub struct AssistantMessage {
 }
 
 impl AssistantMessage {
+    /// The model that wrote it, None for what Claude Code wrote in its place.
+    pub fn model(&self) -> Option<&str> {
+        self.message.model.as_deref().filter(|model| !model.starts_with('<'))
+    }
+
     /// Whether the model's limit is reached, or the plan has no credit for it.
     pub fn is_rate_limited(&self) -> bool {
         self.error.as_deref() == Some(RATE_LIMIT_ERROR)

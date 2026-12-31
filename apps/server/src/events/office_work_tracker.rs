@@ -17,6 +17,8 @@ pub struct OfficeWorkTracker {
     changes: watch::Sender<u64>,
     /// When each last started or stopped working, the latest at the end.
     changed_at: Mutex<IndexMap<String, Timestamp>>,
+    /// The model that wrote the newest answer of each who works.
+    models: Mutex<IndexMap<String, String>>,
 }
 
 impl OfficeWorkTracker {
@@ -43,6 +45,18 @@ impl OfficeWorkTracker {
         changed_at.get(actor_id).copied()
     }
 
+    pub fn note_model(&self, actor_id: &str, model: &str) {
+        self.lock_models().insert(actor_id.to_owned(), model.to_owned());
+    }
+
+    /// The model someone works with right now, None while they rest or haven't answered yet.
+    pub fn model_of(&self, actor_id: &str) -> Option<String> {
+        self.lock_models()
+            .get(actor_id)
+            .filter(|_| self.is_working(actor_id))
+            .cloned()
+    }
+
     /// Everyone working but `except_actor_id`, in the order they started.
     pub fn busy_actors(&self, except_actor_id: &str) -> Vec<String> {
         self.lock()
@@ -67,6 +81,9 @@ impl OfficeWorkTracker {
             working.shift_remove(actor_id);
         }
         drop(working);
+        if !is_working {
+            self.lock_models().shift_remove(actor_id);
+        }
         if is_working != was_working {
             self.note_change(actor_id);
             self.changes.send_modify(|count| *count += 1);
@@ -80,6 +97,10 @@ impl OfficeWorkTracker {
         if changed_at.len() > WORK_CHANGES_KEPT {
             changed_at.shift_remove_index(0);
         }
+    }
+
+    fn lock_models(&self) -> MutexGuard<'_, IndexMap<String, String>> {
+        self.models.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn lock(&self) -> MutexGuard<'_, IndexMap<String, OpenWork>> {
@@ -105,6 +126,7 @@ mod tests {
         OfficeEvent::WorkTool {
             actor_id: actor_id.to_owned(),
             tool: "Bash".to_owned(),
+            detail: None,
         }
     }
 
@@ -127,6 +149,21 @@ mod tests {
         assert!(tracker.is_working("qa-e2e"));
         assert_eq!(tracker.busy_actors("hr"), ["programmer", "qa-e2e"]);
         assert_eq!(tracker.busy_actors("programmer"), ["qa-e2e"]);
+    }
+
+    #[test]
+    fn knows_the_newest_model_of_who_works_and_forgets_it_after() {
+        let tracker = OfficeWorkTracker::default();
+        tracker.note(&work_started("programmer"));
+        assert_eq!(tracker.model_of("programmer"), None);
+
+        tracker.note_model("programmer", "claude-fable-5-2");
+        tracker.note_model("programmer", "claude-opus-5-6");
+        assert_eq!(tracker.model_of("programmer").as_deref(), Some("claude-opus-5-6"));
+
+        tracker.note(&turn_finished("programmer"));
+        tracker.note(&work_started("programmer"));
+        assert_eq!(tracker.model_of("programmer"), None);
     }
 
     #[test]

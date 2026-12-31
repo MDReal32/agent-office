@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { describeModel } from "./describe-model";
 import { describeStatus } from "./describe-status";
 import { findLastWords } from "./find-last-words";
+import { formatModel } from "./format-model";
+import { formatTool } from "./format-tool";
 
 const NOON = Date.parse("2026-12-30T12:00:00Z");
 
@@ -22,15 +24,34 @@ describe("describeModel", () => {
     about: null,
     model: "opus",
     backupModel: "sonnet",
+    runningModel: null,
     effort: "high",
     tools: null,
     since: null,
     features: null
   };
 
-  it("names what somebody thinks with as far as it is known", () => {
-    expect(describeModel(details)).toBe("opus, then sonnet, high effort");
+  it("names the model that runs, and while nobody works the one they begin with", () => {
+    expect(describeModel({ ...details, runningModel: "claude-sonnet-5-6" })).toBe("Sonnet 5.6, high effort");
+    expect(describeModel(details)).toBe("opus, high effort");
     expect(describeModel({ ...details, model: null, backupModel: null, effort: null })).toBe("the plan's usual model");
+  });
+});
+
+describe("formatModel", () => {
+  it("says a model's full name as people do", () => {
+    expect(formatModel("claude-fable-5-2")).toBe("Fable 5.2");
+    expect(formatModel("claude-haiku-4-5-20251001")).toBe("Haiku 4.5");
+    expect(formatModel("claude-opus-5")).toBe("Opus 5");
+    expect(formatModel("opus")).toBe("opus");
+  });
+});
+
+describe("formatTool", () => {
+  it("reads a server's tool as words and leaves the others", () => {
+    expect(formatTool("mcp__browser__browser_take_screenshot")).toBe("browser: take screenshot");
+    expect(formatTool("mcp__thread__say")).toBe("thread: say");
+    expect(formatTool("Bash")).toBe("Bash");
   });
 });
 

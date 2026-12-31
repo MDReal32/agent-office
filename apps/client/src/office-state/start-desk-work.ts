@@ -10,6 +10,8 @@ export const startDeskWork = (desk: DeskState, taskId: string, assignment: strin
   status: "working",
   assignment,
   tool: null,
+  toolDetail: null,
+  browserPage: null,
   progress: null,
   summary: null,
   usage: null,

@@ -12,6 +12,8 @@ export const createDeskState = (occupant: Occupant, present = occupant.kind === 
   status: "idle",
   assignment: null,
   tool: null,
+  toolDetail: null,
+  browserPage: null,
   progress: null,
   summary: null,
   usage: null,

@@ -24,6 +24,7 @@ pub fn read_desk_details(state: &OfficeState, desk: &Occupant) -> Result<DeskDet
             .work()
             .changed_at(&desk.id)
             .map(|moment| moment.to_string()),
+        running_model: state.events.work().model_of(&desk.id),
         ..details
     })
 }
