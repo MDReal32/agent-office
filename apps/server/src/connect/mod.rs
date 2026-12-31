@@ -6,6 +6,7 @@ pub mod add_home_repository;
 pub mod add_repository;
 pub mod cannot_ask;
 pub mod clone_repository;
+pub mod commit_removed_repository;
 pub mod commit_repository;
 pub mod connect_error;
 pub mod connect_input;
