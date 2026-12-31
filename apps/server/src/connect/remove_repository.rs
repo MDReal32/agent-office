@@ -72,6 +72,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::remove_repository;
+    use crate::connect::add_home_repository::add_home_repository;
     use crate::connect::disconnect_error::DisconnectError;
     use crate::multirepo::constants::HOME_GITIGNORE;
     use crate::multirepo::migration_journal::MigrationJournal;
@@ -87,7 +88,12 @@ mod tests {
 
     const BLOG: &str = "  # Tells about the shop\n  blog:\n    github: example-org/blog\n";
 
+    const DOCS: &str = "  docs:\n    github: example-org/docs\n";
+
     const CHANGED_FILES: [&str; 4] = ["office.yml", ".gitmodules", ".git/config", ".git/index"];
+
+    /// The files of a home that say which repositories it has, and that its owner may have written in.
+    const SETTINGS_FILES: [&str; 3] = ["office.yml", ".gitmodules", ".git/config"];
 
     struct Home {
         folder: TempDir,
@@ -142,8 +148,19 @@ mod tests {
             add_submodule(&self.programs, &root, name, &url, &commit).await.unwrap();
         }
 
+        /// Connects one more repository the way the office does, after the ones the home has, and leaves
+        /// the commit open.
+        async fn connect(&self, name: &str) {
+            add_home_repository(&self.root().join("office.yml"), name, &format!("example-org/{name}")).unwrap();
+            self.add(name).await;
+        }
+
         fn root(&self) -> PathBuf {
             self.folder.path().join("home")
+        }
+
+        fn settings(&self) -> [String; 3] {
+            SETTINGS_FILES.map(|file| fs::read_to_string(self.root().join(file)).unwrap())
         }
 
         async fn remove(&self, name: &str, journal: &mut MigrationJournal) -> Result<PathBuf, DisconnectError> {
@@ -211,13 +228,31 @@ mod tests {
         })
     }
 
+    /// A submodule's lines in `.gitmodules`, as the office writes them.
+    fn module(name: &str) -> String {
+        let url = format!("https://github.com/example-org/{name}.git");
+        format!("[submodule \"{name}\"]\n\tpath = repos/{name}\n\turl = {url}\n\tignore = all\n")
+    }
+
+    /// A submodule's lines in the home's `.git/config`, as git writes them.
+    fn setting(name: &str) -> String {
+        format!("[submodule \"{name}\"]\n\turl = https://github.com/example-org/{name}.git\n\tactive = true\n")
+    }
+
+    async fn assert_is_the_shop_with_its_draft(kept: &Path) {
+        assert_is_whole_with_its_draft(kept, "shop").await;
+    }
+
     /// Git answers in any folder under a home, so that a folder is a repository of its own is told by
     /// where git finds its top and by the history it shows, which the home doesn't have.
-    async fn assert_is_the_shop_with_its_draft(kept: &Path) {
+    async fn assert_is_whole_with_its_draft(kept: &Path, name: &str) {
         assert!(kept.join(".git").is_dir());
         let top = git(kept, &["rev-parse", "--show-toplevel"]).await;
         assert_eq!(PathBuf::from(top), kept.canonicalize().unwrap());
-        assert_eq!(git(kept, &["log", "--format=%s"]).await, "feat: open the shop");
+        assert_eq!(
+            git(kept, &["log", "--format=%s"]).await,
+            format!("feat: open the {name}")
+        );
         assert_eq!(git(kept, &["status", "--porcelain"]).await, "?? draft.txt");
         let settings = git(kept, &["config", "--local", "--name-only", "--list"]).await;
         assert!(!settings.contains("core.worktree"), "{settings}");
@@ -277,6 +312,99 @@ mod tests {
         assert!(!fs::read_to_string(root.join(".git/config")).unwrap().contains("shop"));
         assert!(!root.join("repos/shop").exists());
         assert_is_the_shop_with_its_draft(&kept).await;
+    }
+
+    #[tokio::test]
+    async fn leaves_the_home_as_it_was_before_the_repository_that_was_connected_last() {
+        for home in [Home::start().await, Home::start_with_modules().await] {
+            let root = home.root();
+            let before = home.settings();
+            home.connect("docs").await;
+            assert_ne!(home.settings(), before);
+            fs::write(root.join("repos/docs/draft.txt"), "not saved yet").unwrap();
+            let mut journal = MigrationJournal::begin(&root).unwrap();
+
+            let kept = home.remove("docs", &mut journal).await.unwrap();
+            journal.commit().unwrap();
+
+            assert_eq!(home.settings(), before);
+            assert_eq!(home.submodules().await, ["repos/blog", "repos/shop"]);
+            assert_eq!(
+                git(&root, &["status", "--porcelain", "--ignore-submodules=none"]).await,
+                ""
+            );
+            assert!(!root.join("repos/docs").exists());
+            assert_is_whole_with_its_draft(&kept, "docs").await;
+        }
+    }
+
+    #[tokio::test]
+    async fn takes_each_of_three_repositories_out_and_leaves_what_the_files_say_of_the_others() {
+        let names = ["shop", "blog", "docs"];
+        for (name, office_file) in [
+            ("shop", format!("{HOME}{BLOG}{DOCS}")),
+            ("blog", format!("{HOME}{SHOP}  # Tells about the shop\n{DOCS}")),
+            ("docs", format!("{HOME}{SHOP}{BLOG}")),
+        ] {
+            let home = Home::start().await;
+            let root = home.root();
+            home.connect("docs").await;
+            let [_, modules, settings] = home.settings();
+            assert_eq!(modules, names.map(module).concat());
+            assert!(settings.contains(&setting(name)), "{settings}");
+            fs::write(root.join("repos").join(name).join("draft.txt"), "not saved yet").unwrap();
+            let mut journal = MigrationJournal::begin(&root).unwrap();
+
+            let kept = home.remove(name, &mut journal).await.unwrap();
+            journal.commit().unwrap();
+
+            let others = names.into_iter().filter(|other| *other != name);
+            assert_eq!(
+                home.settings(),
+                [
+                    office_file,
+                    others.clone().map(module).collect(),
+                    settings.replace(&setting(name), "")
+                ],
+                "without {name}"
+            );
+            let mut left: Vec<String> = others.map(|other| format!("repos/{other}")).collect();
+            left.sort();
+            assert_eq!(home.submodules().await, left);
+            assert_is_whole_with_its_draft(&kept, name).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn takes_the_only_repository_out_and_leaves_a_home_without_submodules() {
+        let home = Home::start().await;
+        let root = home.root();
+        let [_, _, settings] = home.settings();
+        let without_any = settings.replace(&setting("shop"), "").replace(&setting("blog"), "");
+        assert!(!without_any.contains("submodule"), "{without_any}");
+
+        for name in ["shop", "blog"] {
+            let mut journal = MigrationJournal::begin(&root).unwrap();
+            home.remove(name, &mut journal).await.unwrap();
+            journal.commit().unwrap();
+        }
+
+        assert_eq!(
+            home.settings(),
+            [
+                HOME.strip_suffix("repos:\n").unwrap().to_owned(),
+                String::new(),
+                without_any
+            ]
+        );
+        assert!(home.submodules().await.is_empty());
+        assert_eq!(
+            git(&root, &["diff", "--cached", "--name-only", "--ignore-submodules=none"]).await,
+            ".gitmodules\nrepos/blog\nrepos/shop"
+        );
+        for name in ["shop", "blog"] {
+            assert!(root.join(".state/disconnected").join(name).join(".git").is_dir());
+        }
     }
 
     #[tokio::test]
