@@ -98,6 +98,8 @@ The Work panel shows every project of `work`, or one of them, with its open feat
 
 The panel only shows. What is to be done, held or put first is said to the coordinator.
 
+A click on a desk opens its card. While somebody works, it names the model that answers them right now, which is the backup once that has taken over, and else the one they begin with. It also shows the tool they use and what they call it with, whichever tool it is, and the page their browser is at. Passwords, keys and tokens are hidden there, a file's text is told only by its length, and a session outside the office tells no more of a call than what it is for.
+
 ## Folders and ports
 
 `worktrees` decides where a project's tasks are worked on:

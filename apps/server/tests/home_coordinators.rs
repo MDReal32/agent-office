@@ -317,6 +317,12 @@ async fn tells_who_sits_at_a_desk_and_what_a_coordinator_has_open() {
         assignment: "Looks".to_owned(),
     });
     assert!(details("shop:reviewer").since.is_some());
+    assert_eq!(details("shop:reviewer").running_model, None);
+    state.events.work().note_model("shop:reviewer", "claude-haiku-5-5");
+    assert_eq!(
+        details("shop:reviewer").running_model.as_deref(),
+        Some("claude-haiku-5-5")
+    );
 }
 
 const LOG: &str = "2026-12-31T11:00:07.981382Z ERROR request failed error=no name left to give

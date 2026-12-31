@@ -211,7 +211,7 @@ fn sets_a_subagent_to_work_on_its_prompt_a_general_purpose_one_when_none_is_name
             })
         ),
         [
-            json!({ "type": "work.tool", "actorId": "session-464ad7ab", "tool": "Agent" }),
+            json!({ "type": "work.tool", "actorId": "session-464ad7ab", "tool": "Agent", "detail": "Labels" }),
             json!({ "type": "work.started", "actorId": "programming-frontend", "taskId": "toolu_3", "assignment": "Wrap long labels" }),
         ]
     );

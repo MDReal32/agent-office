@@ -11,6 +11,7 @@ pub mod open_work;
 pub mod plan_item;
 pub mod plan_item_status;
 pub mod serialize_chat_messages;
+pub mod tool_call;
 pub mod with_arrival;
 pub mod work_finished_status;
 pub mod work_usage;

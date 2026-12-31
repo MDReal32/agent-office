@@ -89,6 +89,7 @@ mod tests {
         first.publish(OfficeEvent::WorkTool {
             actor_id: "pm-coordinator".to_owned(),
             tool: "Read".to_owned(),
+            detail: None,
         });
         first.publish(work_finished("ba-assistant", "The brief is clear.", None));
         first.publish(work_finished("Explore", "Found it.", Some("464ad7ab")));

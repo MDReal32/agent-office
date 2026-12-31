@@ -49,7 +49,13 @@ pub enum OfficeEvent {
         assignment: String,
     },
     #[serde(rename = "work.tool")]
-    WorkTool { actor_id: String, tool: String },
+    WorkTool {
+        actor_id: String,
+        tool: String,
+        /// What it is called with, for people to read, None when nobody knows or there is nothing.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
     #[serde(rename = "work.progressed")]
     WorkProgressed {
         actor_id: String,

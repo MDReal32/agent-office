@@ -12,6 +12,7 @@ import { DetailRow } from "./DetailRow";
 import { describeModel } from "./describe-model";
 import { describeStatus } from "./describe-status";
 import { findLastWords } from "./find-last-words";
+import { formatTool } from "./format-tool";
 import { formatUsage } from "./format-usage";
 import { useDeskDetails } from "./use-desk-details";
 
@@ -73,7 +74,13 @@ export const DeskPanel = ({ desk, chat, keeper, onWrite, onClose }: DeskPanelPro
         {details?.about && <p className="mb-3 line-clamp-4 text-neutral-300 text-sm">{details.about}</p>}
         <dl className="flex flex-col gap-3">
           {assignment && <DetailRow label={isWorking ? "Doing now" : "Did last"}>{assignment}</DetailRow>}
-          {desk.tool && <DetailRow label="Tool">{desk.tool}</DetailRow>}
+          {desk.tool && (
+            <DetailRow label="Tool">
+              {formatTool(desk.tool)}
+              {desk.toolDetail && <code className="mt-1 block text-neutral-400 text-xs">{desk.toolDetail}</code>}
+            </DetailRow>
+          )}
+          {desk.browserPage && isWorking && <DetailRow label="In the browser">{desk.browserPage}</DetailRow>}
           {desk.progress && isWorking && <DetailRow label="Progress">{desk.progress}</DetailRow>}
           {summary && <DetailRow label="Report">{summary}</DetailRow>}
           {details?.features && (

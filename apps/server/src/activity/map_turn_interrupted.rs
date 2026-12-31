@@ -30,6 +30,7 @@ mod tests {
         OfficeEvent::WorkTool {
             actor_id: actor_id.to_owned(),
             tool: "Bash".to_owned(),
+            detail: None,
         }
     }
 

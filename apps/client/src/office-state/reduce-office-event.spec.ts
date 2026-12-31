@@ -183,6 +183,28 @@ describe("reduceOfficeEvent", () => {
     expect(planned.desks.get(coordinator)?.status).toBe("done");
   });
 
+  it("shows what a tool is called with, and keeps the browser's page until other work starts", () => {
+    const actorId = "general-purpose";
+    const office = createOfficeState(CAPTURED_FLOOR_PLAN);
+    const use = (state: OfficeState, tool: string, detail?: string) =>
+      reduceOfficeEvent(state, { type: OFFICE_EVENT.workTool, actorId, tool, detail });
+    const opened = use(office, "mcp__browser__browser_navigate", "http://localhost:3601/cart");
+    const testing = use(opened, "Bash", "Run the tests\ncargo test");
+
+    expect(testing.desks.get(actorId)).toMatchObject({
+      toolDetail: "Run the tests\ncargo test",
+      browserPage: "http://localhost:3601/cart"
+    });
+    expect(use(testing, "Read").desks.get(actorId)?.toolDetail).toBeNull();
+    const next = reduceOfficeEvent(testing, {
+      type: OFFICE_EVENT.workStarted,
+      actorId,
+      taskId: "next",
+      assignment: "Next"
+    });
+    expect(next.desks.get(actorId)).toMatchObject({ toolDetail: null, browserPage: null });
+  });
+
   it("ends the work whose start came too long ago to be known", () => {
     const using = reduceOfficeEvent(createOfficeState(CAPTURED_FLOOR_PLAN), {
       type: OFFICE_EVENT.workTool,
