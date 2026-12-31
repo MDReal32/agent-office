@@ -150,6 +150,7 @@ What the agent office knows of this project. The coordinator reads it before eve
 - 2026-12-31: The running office was checked with a throwaway whole-office test through the router and the Discord stand-in, which I took out again. Why: The try office can't start in the sandbox, and a kept test would only repeat the unit test and the tester's end-to-end test. Rejected: Adding a permanent test to `apps/server/tests/work_discord_clean.rs`.
 - 2026-12-31: A project called “indi” or “сейчас” can no longer be named inside a short phrase such as “pause indi”; “indi: pause” still works. Why: The same already holds for a project called “now”, “task” or “feature”, and I said so in the thread without anyone objecting. Rejected: Keeping a project's name out of the ignored words, which is more than this task.
 - 2026-12-31: The server's checks ran with cargo directly, not through Nx. Why: The project brain records that Nx names the crate `server` in this sandbox, so its Rust targets can't find the package; I didn't try Nx again.
+- 2026-12-31: I merge `office/integration` (f7d47b1) into `agent-office/tests-9` and test the feature on that code. Why: The coordinator said to, since the office keeps only my `e2e` files from the branch and the fix for “сейчас”/“indi” is on integration.
 
 ## Never do this
 
