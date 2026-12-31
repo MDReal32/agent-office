@@ -5,11 +5,16 @@ pub const HOME_SERVER: &str = "office-home";
 
 pub const CONNECT_REPOSITORY: &str = "connect_repository";
 
+pub const DISCONNECT_REPOSITORY: &str = "disconnect_repository";
+
 /// How many similar repositories are named when none has the name the owner gave.
 pub const SIMILAR_REPOSITORIES: usize = 8;
 
 pub const ONLY_THE_OWNER_CONNECTS: &str =
     "Only the owner connects a repository, and somebody else wrote to you last. Nothing was changed.";
+
+pub const ONLY_THE_OWNER_DISCONNECTS: &str =
+    "Only the owner disconnects a repository, and somebody else wrote to you last. Nothing was changed.";
 
 /// Has git give up on a clone that brings nothing for this long, such as after the machine slept.
 pub const GIVE_UP_ON_SILENCE: [&str; 4] = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=60"];
