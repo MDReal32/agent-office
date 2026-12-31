@@ -214,6 +214,11 @@ impl WorkOffice {
         self.folder.path().join("workspace")
     }
 
+    /// The office home's own folder, as the office names it.
+    pub fn home(&self) -> PathBuf {
+        self.folder.path().canonicalize().unwrap().join("home")
+    }
+
     /// What git answers in the remote.
     pub fn remote(&self, arguments: &[&str]) -> String {
         git(&self.folder.path().join("remote.git"), arguments)
