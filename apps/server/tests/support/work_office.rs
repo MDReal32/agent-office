@@ -10,6 +10,7 @@ use agent_office::app::office_state_sources::OfficeStateSources;
 use agent_office::database::open_office_database::open_office_database;
 use agent_office::events::office_event::OfficeEvent;
 use agent_office::github::github_service::GithubService;
+use agent_office::multirepo::build_home_config::build_home_config;
 use agent_office::settings::environment::Environment;
 use agent_office::settings::resolve_office_settings::resolve_office_settings;
 use agent_office::settings::saved_settings::SavedSettings;
@@ -29,6 +30,7 @@ use agent_office::work::tasks::feature_state::FeatureState;
 use agent_office::work::tasks::work_task::WorkTask;
 use agent_office::workspace::load_office_config::load_office_config;
 use agent_office::workspace::office_layout::OfficeLayout;
+use agent_office::workspace::read_home_layout::read_home_layout;
 use serde_json::Value;
 use tempfile::TempDir;
 
@@ -70,11 +72,10 @@ work:
       release-without-alpha: true
 ";
 
-/// An office home whose two repositories have offices of their own; the blog's names two roles.
+/// What an office home's `office.yml` says before its repositories or its work.
 const HOME: &str = "office: {name: Example Office}
 coordinator: {agent: coordinator}
 company: {time-zone: Asia/Baku}
-repos:
 ";
 
 const COORDINATOR_PERSON: &str = r##"person:
@@ -148,7 +149,33 @@ impl WorkOffice {
         Self::start_home_of(&["shop", "blog"], script)
     }
 
-    /// An office home with these of the two repositories. The blog has a coordinator and roles of its own.
+    /// An office home that was made from a shop, which stays the repository its agents work in.
+    pub fn start_home_made_from_a_shop(script: Script) -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().canonicalize().unwrap();
+        let home = root.join("home");
+        std::fs::create_dir_all(home.join("repos")).unwrap();
+        create_repository(&root, "shop");
+        std::fs::rename(root.join("shop"), home.join("repos/shop")).unwrap();
+        let config = build_home_config("shop", &format!("{HOME}{SHOP}"));
+        std::fs::write(home.join("office.yml"), config).unwrap();
+        let claude = ScriptedClaude::new(script);
+        let github = FakePullRequests::default();
+        let time = Arc::new(AtomicI64::new(NOON));
+        let layout = read_home_layout(&home).unwrap();
+
+        Self {
+            state: open(&layout, &root, &claude, &github, &time),
+            layout,
+            claude,
+            github,
+            folder: Arc::new(folder),
+            time,
+        }
+    }
+
+    /// An office home with these of the two repositories. Each has an office of its own, and the blog's
+    /// has a coordinator and roles of its own.
     pub fn start_home_of(names: &[&str], script: Script) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let root = folder.path().canonicalize().unwrap();
@@ -158,7 +185,7 @@ impl WorkOffice {
             .iter()
             .map(|name| format!("  {name}: {{github: example-org/{name}}}\n"))
             .collect();
-        std::fs::write(root.join("home/office.yml"), format!("{HOME}{repos}")).unwrap();
+        std::fs::write(root.join("home/office.yml"), format!("{HOME}repos:\n{repos}")).unwrap();
         for name in names {
             create_repository(&root, name);
             let repository = repositories.join(name);
