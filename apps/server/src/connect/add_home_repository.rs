@@ -3,9 +3,8 @@ use std::str::FromStr;
 
 use yaml_edit::{Document, Mapping};
 
+use super::constants::REPOSITORIES_KEY;
 use crate::setup::setup_error::SetupError;
-
-const REPOSITORIES: &str = "repos";
 
 /// Names a repository in a home's `office.yml`, keeping the rest of the file, its comments included, as it
 /// was.
@@ -21,12 +20,12 @@ pub fn add_home_repository(config_file: &Path, name: &str, github: &str) -> Resu
         .ok_or_else(|| unreadable("it is no mapping".to_owned()))?;
     let entry = Mapping::new();
     entry.set("github", github);
-    match root.get_mapping(REPOSITORIES) {
+    match root.get_mapping(REPOSITORIES_KEY) {
         Some(repositories) => repositories.set(name, entry),
         None => {
             let repositories = Mapping::new();
             repositories.set(name, entry);
-            root.set(REPOSITORIES, repositories);
+            root.set(REPOSITORIES_KEY, repositories);
         }
     }
 
