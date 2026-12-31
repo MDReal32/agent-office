@@ -86,7 +86,7 @@ An office home is a folder that holds repositories next to the office's own file
 ├── office.yml      the office's config, with `multirepo: main:` naming the project a migration moved in
 ├── .gitignore      .env, worktrees/, .state/
 ├── .claude/        the home's own agents, and the rule that each repository keeps its own rules
-├── .state/         the database with the queue, chats and ideas, and the running office's files
+├── .state/         the database with the queue, chats and ideas, the running office's files, and in `disconnected/` the repositories taken out
 └── repos/<name>/   a repository, a submodule with `ignore = all`
 ```
 
@@ -112,6 +112,16 @@ Each change is written to a journal in `.agent-office-migration` before it is ma
 It refuses a repository that couldn't work after the move: a linked worktree or a submodule, one that holds the person's home folder, one whose remote is a relative path, and any while `GIT_DIR` or a variable like it is set.
 
 What is bound to the old path outside the folder stays there. The office's own conversations are carried over; the person's own Claude Code sessions in the repository are not, and a plugin installed there with `--scope project` has to be installed again in `repos/<name>`. A package manager finds the office's command only inside the project, so `npx agent-office` is run in `repos/<name>`, from where the office finds its home.
+
+Taking a repository out of a home goes through these steps, and deletes nothing:
+
+1. Its entry leaves `office.yml`. The comments and the other entries stay as they were, and the `repos` key goes with the last entry.
+2. Its submodule leaves the home's git: the index, `.gitmodules` and `.git/config`.
+3. Its folder is moved to `.state/disconnected/<name>`, or to `<name>-2`, `-3` and so on when that name is taken there.
+4. When the home kept its git folder in `.git/modules/<name>`, that folder is moved in as its `.git`. The kept folder is then a whole repository on its own, with its uncommitted files and its `.env`, and `git worktree repair` tells its worktrees where it is now.
+5. The home gets the commit `chore: disconnect <name>`, but only when nothing else is staged there.
+
+These changes go through the same journal, so a step that fails puts back `office.yml`, the submodule and the folder in `repos/`. It refuses, before anything changes, a folder that couldn't work after the move: one that is no git repository, one whose history git keeps in a place the office doesn't know, and one with submodules of its own. Git itself refuses while `.gitmodules` has changes that aren't staged, and everything is put back then too. Only the owner deletes a kept folder.
 
 ### From a checkout
 
