@@ -41,6 +41,7 @@ pub struct WorkTools {
     pub coordinator: String,
     pub floor_plan: Arc<FloorPlanService>,
     pub workspace_root: Arc<PathBuf>,
+    pub log_file: PathBuf,
     pub store: WorkStoreService,
     pub handoffs: HandoffStoreService,
     pub costs: CostStoreService,

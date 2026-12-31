@@ -36,6 +36,7 @@ use crate::hiring::hires_under_way::HiresUnderWay;
 use crate::hiring::hiring_service::HiringService;
 use crate::history::chat_image_store_service::ChatImageStoreService;
 use crate::history::office_history_service::OfficeHistoryService;
+use crate::launch::constants::LOG_FILE_NAME;
 use crate::limits::limits_service::LimitsService;
 use crate::mcp::mcp_server::McpServer;
 use crate::office::chat_service::ChatService;
@@ -161,6 +162,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             coordinator: sources.config.coordinator.agent.clone(),
             office_root: office_root.clone(),
             workspace_root: workspace_root.clone(),
+            log_file: layout.run_directory.join(LOG_FILE_NAME),
             work_directory: sources.work_directory,
             database: sources.database.clone(),
             clock: sources.clock,
@@ -202,6 +204,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         images: images.clone(),
         agent_files: agent_files.clone(),
         rooms: rooms.clone(),
+        work: work.tools.clone(),
         running,
     };
     let turns = Arc::new(CoordinatorTurns::default());

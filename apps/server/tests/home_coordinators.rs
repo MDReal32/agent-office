@@ -9,6 +9,7 @@ use agent_office::office::send_message::SendMessage;
 use agent_office::work::owner::owner_place::OwnerPlace;
 use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
+use serde_json::{Value, json};
 use support::fake_github::FakeGithub;
 use support::test_office::TestOffice;
 use support::until::until;
@@ -316,4 +317,55 @@ async fn tells_who_sits_at_a_desk_and_what_a_coordinator_has_open() {
         assignment: "Looks".to_owned(),
     });
     assert!(details("shop:reviewer").since.is_some());
+}
+
+const LOG: &str = "2026-12-31T11:00:07.981382Z ERROR request failed error=no name left to give
+2026-12-31T11:01:00.000000Z  WARN the clone failed repository=\"example-org/blog\"
+2026-12-31T11:02:00.000000Z  WARN a project can't be prepared yet project=\"shop\" token=abc
+2026-12-31T11:03:00.000000Z  INFO the Discord server is ready roles=4
+";
+
+#[tokio::test]
+async fn gives_the_offices_log_to_all_and_a_repositorys_agent_nothing_of_the_others() {
+    let home = home_with_reviewers().await;
+    let state = &home.office.state;
+    let file = &state.work.tools.log_file;
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(file, LOG).unwrap();
+    let claude = &home.office.claude;
+    let hello = SendMessage {
+        conversation_id: None,
+        ..message("Hello", "")
+    };
+    state.chat.send(OWNER_DESK, &hello).unwrap();
+    until("the master starts", || claude.started().len() == 1).await;
+    state.chat.send(OWNER_DESK, &message("Hello", "shop:reviewer")).unwrap();
+    until("the reviewer starts", || claude.started().len() == 2).await;
+    let read = async |session: usize, arguments: Value| {
+        let call = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "read_log", "arguments": arguments }
+        });
+        let answer = claude.write_to_mcp_server(session, "log", &call).await.unwrap();
+        answer["result"]["content"][0]["text"].as_str().unwrap().to_owned()
+    };
+
+    let master = read(0, json!({})).await;
+    assert!(
+        master.contains("no name left") && master.contains("example-org/blog"),
+        "{master}"
+    );
+    assert!(
+        master.contains("token=[hidden]") && !master.contains("roles=4"),
+        "{master}"
+    );
+    assert!(read(0, json!({ "everything": true })).await.contains("roles=4"));
+    let found = read(0, json!({ "search": "Request FAILED" })).await;
+    assert!(found.contains("no name left") && !found.contains("clone"), "{found}");
+
+    let reviewer = read(1, json!({})).await;
+    assert!(
+        reviewer.contains("no name left") && reviewer.contains("project=\"shop\""),
+        "{reviewer}"
+    );
+    assert!(!reviewer.contains("blog"), "{reviewer}");
 }

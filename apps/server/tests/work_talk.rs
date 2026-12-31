@@ -550,6 +550,8 @@ async fn gives_an_agent_its_brief_again_and_of_the_thread_only_what_is_new() {
                 assert_eq!(new, "Nobody has said anything new.");
                 let older = turn.use_thread_tool("read_thread", json!({ "older": true })).await;
                 assert!(older.contains("you: The list goes left."), "{older}");
+                let log = turn.use_thread_tool("read_log", json!({})).await;
+                assert_eq!(log, "The log has nothing like that.");
             }
 
             play_good_agent(turn).await

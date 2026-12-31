@@ -21,6 +21,9 @@ pub const OFFICE_NAME_BYTES: usize = 16;
 
 pub const LOG_FILE_NAME: &str = "office.log";
 
+/// How many bytes the log may have at a start before it is put aside, for weeks of an office at work.
+pub const LOG_LIMIT: u64 = 1024 * 1024;
+
 /// How long `agent-office start` waits for the office to open, and `agent-office stop` for it to end.
 pub const START_TIMEOUT: Duration = Duration::from_secs(30);
 

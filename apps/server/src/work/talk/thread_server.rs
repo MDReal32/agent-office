@@ -26,6 +26,9 @@ use crate::work::flow::work_tools::WorkTools;
 use crate::work::handoffs::describe_handoff::describe_handoff;
 use crate::work::handoffs::handoff_writer::HandoffWriter;
 use crate::work::ideas::propose_idea::propose_idea;
+use crate::work::office_log::constants::READ_LOG;
+use crate::work::office_log::log_scope::LogScope;
+use crate::work::office_log::read_office_log::read_office_log;
 use crate::work::tasks::decision::Decision;
 
 /// Lets the agent of a step talk with its colleagues in the feature's thread.
@@ -57,6 +60,11 @@ impl ThreadServer {
     async fn answer(&self, name: &str, arguments: Value) -> Result<String, String> {
         match name {
             READ_BRIEF => Ok(self.brief.clone()),
+            READ_LOG => read_office_log(
+                &self.tools,
+                &LogScope::Only(self.project.clone()),
+                &read_checked(arguments)?,
+            ),
             READ_THREAD => self.read(&read_checked(arguments)?).map_err(|error| error.to_string()),
             READ_HANDOFFS => self.read_handoffs().map_err(|error| error.to_string()),
             SAY => self.say(read_checked(arguments)?),

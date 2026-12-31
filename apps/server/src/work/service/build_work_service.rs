@@ -79,6 +79,7 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
         coordinator: sources.coordinator,
         floor_plan: sources.floor_plan.clone(),
         workspace_root: sources.workspace_root,
+        log_file: sources.log_file,
         ideas: IdeaService::new(
             IdeaStoreService::new(sources.database.clone()),
             sources.clock.clone(),

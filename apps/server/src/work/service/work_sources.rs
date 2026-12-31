@@ -32,6 +32,8 @@ pub struct WorkSources {
     pub workspace_root: Arc<PathBuf>,
     /// The folder whose office this is: the workspace itself, or the home it is in.
     pub office_root: PathBuf,
+    /// What the office writes down of itself.
+    pub log_file: PathBuf,
     /// Where the office keeps its own copies of the projects.
     pub work_directory: PathBuf,
     pub database: OfficeDatabase,

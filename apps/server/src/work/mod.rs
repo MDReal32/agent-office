@@ -11,6 +11,7 @@ pub mod flow;
 pub mod handoffs;
 pub mod ideas;
 pub mod messages;
+pub mod office_log;
 pub mod owner;
 pub mod platform;
 pub mod ports;
