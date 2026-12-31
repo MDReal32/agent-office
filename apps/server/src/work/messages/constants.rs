@@ -183,7 +183,7 @@ pub const SERVER_PHRASES: [(ServerChoice, &[&str]); 3] = [
 ];
 
 /// Words around a command that change nothing.
-pub const FILLER_WORDS: [&str; 14] = [
+pub const FILLER_WORDS: [&str; 16] = [
     "please",
     "pls",
     "the",
@@ -194,10 +194,12 @@ pub const FILLER_WORDS: [&str; 14] = [
     "задачу",
     "задача",
     "задачи",
+    "сейчас",
     "zəhmət",
     "olmasa",
     "tapşırıq",
     "tapşırığı",
+    "indi",
 ];
 
 /// What a correction starts with, and isn't part of the rule.

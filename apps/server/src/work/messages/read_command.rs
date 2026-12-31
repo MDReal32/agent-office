@@ -188,8 +188,10 @@ mod tests {
             ("Vəziyyət necədir?", OwnerCommand::Status(None)),
             ("/pause", OwnerCommand::Pause(WorkTarget::Office)),
             ("стоп!", OwnerCommand::Pause(WorkTarget::Office)),
+            ("Пауза сейчас", OwnerCommand::Pause(WorkTarget::Office)),
             ("please pause task #4", OwnerCommand::Pause(WorkTarget::Feature(4))),
             ("Davam et", OwnerCommand::Resume(WorkTarget::Office)),
+            ("İndi davam et", OwnerCommand::Resume(WorkTarget::Office)),
             ("resume #3", OwnerCommand::Resume(WorkTarget::Feature(3))),
             ("отмени задачу 12", OwnerCommand::Cancel(Some(12))),
             (
@@ -273,12 +275,21 @@ mod tests {
                 format!("Please {phrase} now!"),
                 format!("“{phrase}”, пожалуйста."),
                 format!("Zəhmət olmasa, {phrase}."),
+                format!("{phrase} сейчас"),
+                format!("{phrase} indi"),
             ] {
                 assert_eq!(read(&text), Some(OwnerCommand::CleanServer), "{text}");
                 assert_eq!(read_in(&text, Some("shop")), Some(OwnerCommand::CleanServer), "{text}");
             }
         }
-        assert_eq!(read("SERVERİ TƏMİZLƏ"), Some(OwnerCommand::CleanServer));
+        for text in [
+            "SERVERİ TƏMİZLƏ",
+            "İndi serveri təmizlə!",
+            "DISCORDU TƏMİZLƏ İNDİ",
+            "Пожалуйста, очисти дискорд СЕЙЧАС.",
+        ] {
+            assert_eq!(read(text), Some(OwnerCommand::CleanServer), "{text}");
+        }
     }
 
     #[test]
@@ -287,6 +298,8 @@ mod tests {
             for (text, wish) in [
                 (format!("shop: {phrase}"), phrase.to_owned()),
                 (format!("The Shop - please {phrase}"), format!("please {phrase}")),
+                (format!("shop: {phrase} сейчас"), format!("{phrase} сейчас")),
+                (format!("shop: {phrase} indi"), format!("{phrase} indi")),
             ] {
                 let task = OwnerCommand::NewTask {
                     project: shop(),
@@ -306,6 +319,8 @@ mod tests {
             "clean the shop server",
             "Please clean up the Shop Discord server now",
             "почисти сервер shop",
+            "почисти сервер shop сейчас",
+            "shop serveri təmizlə indi",
         ] {
             assert_eq!(read(text), None, "{text}");
             assert_eq!(read_in(text, Some("blog")), None, "{text}");
