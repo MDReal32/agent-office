@@ -428,6 +428,8 @@ The owner's specification for a self-running office and their later messages on 
 
 **The log outlives a restart.** The office wrote it anew at every start, so an update by itself took away the trace of what failed before it. Now each start writes on, and a log over 1 MB is put aside as `office.old.log`, of which there is one.
 
+**Whoever works on the office knows of the others from `docs`.** The owner asked that the office and a Claude Code session think in parallel, and that tasks pass between them and to subagents without anybody carrying news. Each open piece of work is one short file in `docs/work`, so two never change the same one. A page of its own beside the docs lost, because the agents in their clones can't read it, and so did one page for all open work, because parallel changes would clash there every time.
+
 **An office home gets one rule of its own, and no copy of its projects' rules.** The owner asked for it. The rule names the places by pattern, so it holds for a repository connected later without a change. Copying the rules into the home lost: the copies would grow old, and every conversation would carry the rules of every project.
 
 **Projects are prepared at once, not at their first task.** The owner asked for it, also for projects the office had known for long. It is a job of its own beside the features, so it holds up only a task that would have to learn the same project. It shows in a window of its own and not in a panel: on a phone a swipe in a panel already leads to the next panel, and here it leads to the next project. The icon goes once everything is ready, since nobody needs it again.
