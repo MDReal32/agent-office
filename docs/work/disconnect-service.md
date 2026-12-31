@@ -20,7 +20,7 @@ The owner of an office home says yes in a window on the page, the repository's a
 
 ## Next
 
-1. `apps/server/tests/disconnect_repository.rs` for every point of the task's "Done means", with the helpers of `tests/connect_repository.rs` moved into `tests/support` and a home with a main repository added to `tests/support/work_office.rs`.
+1. `apps/server/tests/disconnect_repository.rs` for every point of the task's "Done means", with the helpers of `tests/connect_repository.rs` moved into `tests/support` and a home with a main repository added to `tests/support/work_office.rs`. Nothing of it is written yet. The plan for it is below.
 2. docs/01 "An office home" and a new dated section at the end of docs/04. Check `docs/06-own-work.md` for what it says about held projects.
 3. All checks of `apps/server` and `libs/api`, and the running app's `GET /v1/disconnection`. Then delete this file.
 
@@ -34,6 +34,25 @@ The owner of an office home says yes in a window on the page, the repository's a
 - The home of `WorkOffice::start_home_of` is not a git repository. For real submodules start as `home_beside_a_blog` does, connect `blog` through the connector, and disconnect then.
 - `FakePullRequests::fail_git(Some(word))` fails every git call whose arguments have that word. It is how a step of the disconnect is failed partway.
 - `HomeReaderService::show` wakes the Discord server's keeper, which puts the channel of a project the office no longer has into the archive. The disconnector needs nothing of its own for Discord.
+- `FakePullRequests::fail_git` compares whole arguments. For a `blog` the connector added, the words that fail a disconnect partway are `list` (`worktree list`, before anything changes), `rm` and `--remove-section`. `repair` and `--unset-all` are never reached there: such a repository has no worktrees, and it holds its own `.git` folder, so `move_git_folder` isn't called.
+- `ScriptedClaude` records a turn when the turn starts. `play_good_agent` never answers a coordinator's turn, so a script for these tests answers them itself, as `connecting()` in `tests/connect_repository.rs` does.
+- `WorkService::activate_features` skips held projects, so a feature queued for a held repository stays queued.
+- A home with a main repository has `office:`, `multirepo: main: repos/shop` and its own `work.projects`, and no `repos:`. Its layout is `OfficeLayout::of_home(&home, Some("repos/shop"))`. `is_of_home()` holds through `office:`, so the disconnector is wired there.
+
+## The plan for the tests
+
+- Move into `tests/support`, one file for each: `connecting.rs`, `home_beside_a_blog.rs` with `REPOSITORIES`, `describe_blog_app.rs` with `BLOG_OFFICE`, and `changes_since.rs` (unix only). Add `WorkOffice::home()` in place of the free `home(&office)`. `connector`, `asked` and `say_yes` stay in `tests/connect_repository.rs`. Run `cargo test --test connect_repository` again afterwards, which had 12 tests passing.
+- Add to `work_office.rs` a home made from a shop that stays its main repository. It proves `CannotAsk::Main` for `shop` and `Shop`, and `NotConnected` with an empty list for another name.
+- A helper `home_of_two(script)`: `home_beside_a_blog`, `describe_blog_app`, say "connect blog", accept through `office.state.connector`, wait until the connection is gone. The disconnector is `office.state.disconnector`.
+- One of two, live: the facts of `ask("blog")`, and nothing on disk changed by asking. After yes: the request is gone, the owner is told where the folder is, `office.yml` is byte for byte what it was before the connect, the last commit is `chore: disconnect blog`, `.gitmodules` has no `blog`, the folder is in `.state/disconnected/blog`, and a subscribed page got a floor plan and a brief without `blog`.
+- A running step: two semaphores, one that holds blog's build and one that holds its save. After accept the steps have a save, the state is Stopping and the folder is still in `repos/blog`. A second blog feature and a shop feature are queued, the shop one passes, and the count of blog's turns stays the same. The save is let through, and only then the folder moves. The rows of blog's features and tasks are still there.
+- Calling off in Stopping: the same gates, `turn_down`, nothing changed on disk, and the blog's feature then passes.
+- The master seat: two to one, the next coordinator turn has the folder `home/repos/shop`, the same session and no master prompt. One to zero, starting from `home_beside_a_blog` and disconnecting `shop`: the folder is `home` and the session is the same. Not known yet: whether `home.read()` and the floor plan work with no repository at all.
+- A failed step: for each of `list`, `rm` and `--remove-section` the state is `Failed`, nothing changed on disk and the office still has two projects. Then `fail_git(None)` and a second accept works.
+- Cut short: `begin_journal`, `remove_repository` without `commit`, drop the journal, then `put_back_unfinished(&home)` puts everything back.
+- Refusals: not connected with the list of names, a connect open refuses a disconnect and the other way round, and `WorkOffice::start` has no disconnector.
+- `RosterOffice`: `GET /disconnection` answers the superadmin with `{ "disconnection": null }`, a member gets 403 on all three routes, and accept with an unknown id answers 404.
+- `DELETE` in Asked: nothing changed on disk, and an accept afterwards answers 404.
 
 ## Settled
 
