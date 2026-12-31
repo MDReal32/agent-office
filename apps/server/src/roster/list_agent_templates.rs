@@ -9,7 +9,7 @@ use crate::company::company_facts::CompanyFacts;
 
 /// The agents a founder can start a new one from, in the order of their departments, written for
 /// `company`. Each has the instructions of its role, then those every role shares, and a person
-/// drawn for the company, whose name nobody in the office has.
+/// drawn for the company, whose name nobody in the office has while one is left.
 pub fn list_agent_templates(
     company: &CompanyFacts,
     names_in_office: &HashSet<String>,
@@ -51,6 +51,7 @@ mod tests {
 
     use super::list_agent_templates;
     use crate::company::read_company_facts::read_company_facts;
+    use crate::company::read_person_names::read_person_names;
     use crate::roster::agent_template_files::AgentTemplateFiles;
     use crate::roster::is_roster_id::is_roster_id;
     use crate::roster::roster_agent::RosterAgent;
@@ -105,6 +106,19 @@ mod tests {
         let names = names(&templates);
         assert_eq!(names.len(), templates.len());
         assert!(!names.contains("Orkhan") && !names.contains("Nadia"));
+    }
+
+    #[test]
+    fn lists_them_all_in_an_office_that_uses_most_names_or_every_one() {
+        let known = read_person_names().unwrap().swap_remove("azerbaijani").unwrap();
+        let everybody: Vec<&str> = known.female.iter().chain(&known.male).map(String::as_str).collect();
+        let most = &everybody[..everybody.len() - 5];
+
+        let templates = templates_in("Asia/Baku", most);
+
+        assert_eq!(templates.len(), AgentTemplateFiles::iter().count());
+        assert!(names(&templates).is_disjoint(&most.iter().copied().collect()));
+        assert_eq!(templates_in("Asia/Baku", &everybody).len(), templates.len());
     }
 
     #[test]

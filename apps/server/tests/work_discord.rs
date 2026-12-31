@@ -16,6 +16,7 @@ use agent_office::work::discord::ideas::idea_board::IdeaBoard;
 use agent_office::work::discord::send_error::SendError;
 use agent_office::work::messages::attend_messages::attend_messages;
 use agent_office::work::owner::owner_note::OwnerNote;
+use agent_office::work::tasks::feature_state::FeatureState;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use futures_util::FutureExt;
@@ -127,9 +128,11 @@ async fn shows_a_tasks_progress_in_the_message_that_took_it() {
     discord.write_in("shop", "shop: add a wish list", json!({}));
     until("it answers", || has_sent(&discord, "is #1 for shop.")).await;
 
-    office.work_until(|office| office.has_passed(1)).await;
+    office
+        .work_until(|office| office.feature(1).state == FeatureState::Released)
+        .await;
     pass(&office, 60).await;
-    until("the message shows it", || has_sent(&discord, "✅ Done")).await;
+    until("the message shows it", || has_sent(&discord, "✅ Ready for you")).await;
     let sent = discord.sent_in("shop");
     assert_eq!(sent.len(), 1, "an edit, and no new message: {sent:?}");
     assert!(sent[0].contains("Adds a wish list in one step."), "{sent:?}");
