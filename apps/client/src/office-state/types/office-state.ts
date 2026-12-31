@@ -11,7 +11,8 @@ import type { DeskState } from "./desk-state";
  * that is showing, by the id of whoever keeps it. `agentProposals` are the agents the office's agents
  * proposed, in the order they came, for the editor on the page to open one at a time. `briefChange` is another object
  * each time the company brief may stand differently, so whoever shows the brief reads it again, and so is
- * `connectionChange` for the repository the owner is asked about. Desks and plans
+ * `connectionChange` for the repository the owner is asked about, and `disconnectionChange` for the one
+ * they are asked to let go. Desks and plans
  * are maps because an agent may have any name, and a plain object already has a `constructor`.
  */
 export interface OfficeState {
@@ -28,4 +29,5 @@ export interface OfficeState {
   agentProposals: AgentProposal[];
   briefChange: object;
   connectionChange: object;
+  disconnectionChange: object;
 }

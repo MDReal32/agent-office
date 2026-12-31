@@ -31,6 +31,8 @@ export const reduceOfficeEvent = (state: OfficeState, event: OfficeEvent) => {
       return { ...state, briefChange: event };
     case OFFICE_EVENT.connectionChanged:
       return { ...state, connectionChange: event };
+    case OFFICE_EVENT.disconnectionChanged:
+      return { ...state, disconnectionChange: event };
     case OFFICE_EVENT.presenceChanged:
       return updateDesk(state, event.actorId, desk => ({ ...desk, present: event.present }));
     case OFFICE_EVENT.chatMessage: {

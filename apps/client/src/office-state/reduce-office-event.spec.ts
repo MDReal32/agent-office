@@ -29,6 +29,14 @@ describe("reduceOfficeEvent", () => {
     expect(changed.briefChange).toBe(office.briefChange);
   });
 
+  it("tells whoever asks whether a repository leaves each time it comes further", () => {
+    const office = createOfficeState(CAPTURED_FLOOR_PLAN);
+    const changed = reduceOfficeEvent(office, { type: OFFICE_EVENT.disconnectionChanged });
+
+    expect(changed.disconnectionChange).not.toBe(office.disconnectionChange);
+    expect(changed.connectionChange).toBe(office.connectionChange);
+  });
+
   it("gives every occupant of the floor plan an idle desk", () => {
     const office = createOfficeState(CAPTURED_FLOOR_PLAN);
 

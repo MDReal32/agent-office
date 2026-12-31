@@ -1,6 +1,6 @@
 # The service that disconnects a repository while the office runs
 
-- **State:** midway. The service, its routes and its event are written. The types for the page, the whole-office tests and the docs are not.
+- **State:** midway. The service, its routes, its event and the types for the page are written. The whole-office tests and the docs are not.
 - **With:** the builder
 
 ## Goal
@@ -15,14 +15,14 @@ The owner of an office home says yes in a window on the page, the repository's a
 - Both services share `HomeRequests` behind one lock, so the office asks about one repository at a time. The refusals are new `CannotAsk` variants: `NotHome`, `Main`, `NotConnected`, `Unanswered` and `Records`.
 - `OfficeEvent::DisconnectionChanged` is written as `disconnection.changed`.
 - An update of the office waits while a repository is being connected or taken out.
-- Checked for this part: `cargo fmt --check`, `cargo clippy --all-targets -- --deny warnings`, the unit tests of `connect`, `events` and `update`, and `cargo test --test connect_repository` pass. No test drives the disconnector yet.
+- `libs/api/src/disconnection/` holds `RepositoryDisconnection`, its states, the answer of the route and `DISCONNECTION_ROUTE`. `OFFICE_EVENT.disconnectionChanged` and `DisconnectionChangedEvent` are the event's side of it. The client's `reduceOfficeEvent` keeps the event as `disconnectionChange`, for the window to ask again.
+- Checked for this part: `cargo fmt --check`, `cargo clippy --all-targets -- --deny warnings`, the unit tests of `connect`, `events` and `update`, and `cargo test --test connect_repository` pass. No test drives the disconnector yet. Typecheck, lint and test of `@agent-office/api` and `@agent-office/client` pass through Nx.
 
 ## Next
 
-1. `libs/api/src/disconnection/`, the event constant and its type, the exports in `main.ts`, and a case for the new event in the client's `reduce-office-event.ts`.
-2. `apps/server/tests/disconnect_repository.rs` for every point of the task's "Done means", with the helpers of `tests/connect_repository.rs` moved into `tests/support` and a home with a main repository added to `tests/support/work_office.rs`.
-3. docs/01 "An office home" and a new dated section at the end of docs/04. Check `docs/06-own-work.md` for what it says about held projects.
-4. All checks of `apps/server` and `libs/api`, and the running app's `GET /v1/disconnection`. Then delete this file.
+1. `apps/server/tests/disconnect_repository.rs` for every point of the task's "Done means", with the helpers of `tests/connect_repository.rs` moved into `tests/support` and a home with a main repository added to `tests/support/work_office.rs`.
+2. docs/01 "An office home" and a new dated section at the end of docs/04. Check `docs/06-own-work.md` for what it says about held projects.
+3. All checks of `apps/server` and `libs/api`, and the running app's `GET /v1/disconnection`. Then delete this file.
 
 ## Found out
 
