@@ -119,9 +119,19 @@ Taking a repository out of a home goes through these steps, and deletes nothing:
 2. Its submodule leaves the home's git: the index, `.gitmodules` and `.git/config`.
 3. Its folder is moved to `.state/disconnected/<name>`, or to `<name>-2`, `-3` and so on when that name is taken there.
 4. When the home kept its git folder in `.git/modules/<name>`, that folder is moved in as its `.git`. The kept folder is then a whole repository on its own, with its uncommitted files and its `.env`, and `git worktree repair` tells its worktrees where it is now.
-5. The home gets the commit `chore: disconnect <name>`, but only when nothing else is staged there.
+5. The home gets the commit `chore: disconnect <name>` when something is staged there and all of it is the office's own: `office.yml`, `.gitmodules` and `repos/<name>`. When anything else is staged too, there is no commit and the office's changes stay staged. When nothing is staged, there is no commit either: that happens when the repository's connect was never committed, so taking it out leaves the home as its last commit has it.
 
-These changes go through the same journal, so a step that fails puts back `office.yml`, the submodule and the folder in `repos/`. It refuses, before anything changes, a folder that couldn't work after the move: one that is no git repository, one whose history git keeps in a place the office doesn't know, and one with submodules of its own. Git itself refuses while `.gitmodules` has changes that aren't staged, and everything is put back then too. Only the owner deletes a kept folder.
+A home that git doesn't track skips steps 2 and 5. These changes go through the same journal, so a step that fails puts back `office.yml`, the submodule and the folder in `repos/`. Only the owner deletes a kept folder.
+
+A repository whose folder holds its own `.git` folder is moved as it is, with any submodules it has. Before anything changes, the office refuses a repository:
+
+- whose `repos/<name>` is missing or is no folder of its own, a link to a folder included;
+- whose folder has nothing called `.git` in it;
+- whose `.git` is a link, or a file that doesn't point to the home's `.git/modules/<name>`, which has to be a folder of its own too;
+- whose `.git` file points there while `.git/modules/<name>/modules` exists. Git keeps the history of the repository's own submodules there, with paths that would break after the move;
+- whose name `office.yml` doesn't have under `repos`.
+
+Git itself refuses to take a submodule out of the home's index while `.gitmodules` has changes that aren't staged, and everything is put back then too.
 
 ### From a checkout
 
