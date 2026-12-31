@@ -10,6 +10,7 @@ use agent_office::work::discord::discord_client::DiscordClient;
 use agent_office::work::discord::server::prepare_server::prepare_server;
 use agent_office::work::discord::server::read_places::read_places;
 use agent_office::work::messages::attend_messages::attend_messages;
+use agent_office::work::owner::owner_place::OwnerPlace;
 use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
@@ -17,7 +18,7 @@ use tokio::task::JoinHandle;
 use category_limit::{CATEGORY_IS_FULL, CATEGORY_LIMIT, limit_categories};
 use support::connect_bot::connect_bot;
 use support::fake_discord::{BOT_TOKEN, FakeDiscord};
-use support::fake_server::SERVER;
+use support::fake_server::{BOT_ID, SERVER};
 use support::play_good_agent::play_good_agent;
 use support::scripted_claude::Script;
 use support::scripted_turn::ScriptedTurn;
@@ -27,6 +28,9 @@ use support::work_office::{SHOP, WorkOffice};
 const CLEANING: &str = "Okay, I'm cleaning the Discord server. Empty channels and categories go, and channels with messages move into “archive”. I'll tell you what changed.";
 const NOTHING_CHANGED: &str = "The Discord server holds only what the office uses; nothing changed.";
 const ARCHIVE_STAYS: &str = "Nothing with messages was deleted; you can delete “archive” yourself.";
+
+/// Who answers the owner in the office's chat.
+const COORDINATOR: &str = "pm-coordinator";
 
 /// What the coordinator's model says to anything the office doesn't answer by itself.
 const MODEL_ANSWER: &str = "I leave everything as it is.";
@@ -104,6 +108,24 @@ fn colleagues_role(id: &str, name: &str, permissions: &str) -> Value {
         "color": 0,
         "hoist": false
     })
+}
+
+/// What Discord's server holds that the office doesn't use: “tasks” (13), which gets a message, and
+/// the empty “notes” (14).
+fn leftovers() -> [Value; 2] {
+    [
+        json!({ "id": "13", "name": "tasks", "type": 0 }),
+        json!({ "id": "14", "name": "notes", "type": 0 }),
+    ]
+}
+
+/// What the office tells after it cleaned the `leftovers`.
+fn leftovers_report() -> String {
+    format!(
+        "Deleted as empty: “notes”.\n\
+        Moved into “archive” with all messages: “tasks”.\n\
+        {ARCHIVE_STAYS}"
+    )
 }
 
 fn held_by(discord: &FakeDiscord, category: &str) -> usize {
@@ -516,4 +538,115 @@ async fn lists_the_moves_discord_refuses_once_archive_holds_fifty_channels() {
             [("the owner".to_owned(), "Old words.".to_owned())]
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cleans_on_the_phrase_from_the_offices_chat_and_tells_it_there_and_in_general() {
+    let office = office();
+    let discord = prepared_server(&office).await;
+    discord.server().channels.extend(leftovers());
+    discord.write_in("tasks", "An old task.", json!({}));
+    let bot = listen(&office, &discord).await;
+    let known = discord.sent_in("general").len();
+    let known_elsewhere = discord.sent().len() - known;
+    let known_in_chat = office.chat().len();
+
+    office
+        .state
+        .work
+        .receive(
+            "written-in-the-page",
+            &OwnerPlace::General,
+            "Clean the server, please",
+            &[],
+        )
+        .unwrap();
+    let mirrored = until_sent(&discord, "general", known, 2).await;
+    wait_for_more().await;
+    bot.abort();
+
+    let said: Vec<String> = office
+        .chat()
+        .split_off(known_in_chat)
+        .into_iter()
+        .filter(|(who, _)| who == COORDINATOR)
+        .map(|(_, text)| text)
+        .collect();
+    assert_eq!(said, [CLEANING.to_owned(), leftovers_report()], "the chat gets both");
+    assert_eq!(mirrored, said, "Discord's general shows what the chat shows");
+    assert_eq!(discord.sent_in("general").len(), known + 2, "the report comes once");
+    assert_eq!(
+        discord.sent().len() - discord.sent_in("general").len(),
+        known_elsewhere,
+        "nothing of it is said anywhere else: {:?}",
+        discord.sent()
+    );
+    let places = read_places(&office.state.work.tools.store, SERVER).unwrap();
+    let server = discord.server();
+    assert!(!server.has_place("14"));
+    assert_eq!(server.channel("tasks")["parent_id"], json!(places.archive.unwrap()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn leaves_the_server_alone_when_somebody_other_than_the_owner_writes_the_phrase() {
+    let office = office();
+    let discord = prepared_server(&office).await;
+    discord.server().channels.extend(leftovers());
+    discord.write_in("tasks", "An old task.", json!({}));
+    let bot = listen(&office, &discord).await;
+    let known = discord.sent().len();
+    let known_in_general = discord.sent_in("general").len();
+    let known_in_chat = office.chat().len();
+    let channels = discord.server().channels.clone();
+    let roles = discord.server().roles.clone();
+
+    let member = json!({ "author": { "id": "77", "username": "a member" } });
+    let other_bot = json!({ "author": { "id": "78", "username": "another bot", "bot": true } });
+    discord.write_in("general", "clean the server", member.clone());
+    discord.write_in("shop", "Clean the server now, please", member);
+    discord.write_in("general", "clean the server", other_bot);
+    wait_for_more().await;
+    let sent_to_others = discord.sent().split_off(known);
+    let said_to_others = office.chat().split_off(known_in_chat);
+    let channels_after_others = discord.server().channels.clone();
+    let roles_after_others = discord.server().roles.clone();
+
+    discord.write_in("general", "clean the server", json!({}));
+    let sent_to_owner = until_sent(&discord, "general", known_in_general, 2).await;
+    bot.abort();
+
+    assert!(
+        sent_to_others.is_empty(),
+        "nobody but the owner gets an answer: {sent_to_others:?}"
+    );
+    assert!(
+        said_to_others.is_empty(),
+        "and the office's chat hears nothing of it: {said_to_others:?}"
+    );
+    assert_eq!(channels_after_others, channels, "every channel stays where it was");
+    assert_eq!(roles_after_others, roles);
+    assert_eq!(
+        sent_to_owner,
+        [CLEANING.to_owned(), leftovers_report()],
+        "the same words from the owner do clean"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reads_the_phrase_the_owner_writes_behind_the_bots_name_tag() {
+    let office = office();
+    let discord = prepared_server(&office).await;
+    discord.server().channels.extend(leftovers());
+    discord.write_in("tasks", "An old task.", json!({}));
+    let bot = listen(&office, &discord).await;
+    let known = discord.sent_in("general").len();
+
+    let tagged = json!({ "mentions": [{ "id": BOT_ID, "bot": true }] });
+    discord.write_in("general", &format!("<@{BOT_ID}> clean the server"), tagged);
+    let sent = until_sent(&discord, "general", known, 2).await;
+    wait_for_more().await;
+    bot.abort();
+
+    assert_eq!(sent, [CLEANING.to_owned(), leftovers_report()]);
+    assert_eq!(discord.sent_in("general").len(), known + 2, "the report comes once");
 }
