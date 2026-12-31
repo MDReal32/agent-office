@@ -1,0 +1,21 @@
+{
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "name": "@agent-office/e2e",
+  "projectType": "application",
+  "sourceRoot": "e2e",
+  "implicitDependencies": ["@agent-office/client"],
+  "targets": {
+    "test": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "cargo build --locked --package agent-office",
+          "node --test --test-concurrency=1 \"e2e/**/*.spec.js\"",
+          "cargo test --locked --manifest-path e2e/discord/Cargo.toml -- --test-threads=1"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}
