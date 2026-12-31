@@ -94,6 +94,9 @@ pub enum OfficeEvent {
     /// The repository the owner is asked about came further or is settled, so an open page reads it again.
     #[serde(rename = "connection.changed")]
     ConnectionChanged,
+    /// The repository the owner is asked to let go came further or is settled, so an open page reads it again.
+    #[serde(rename = "disconnection.changed")]
+    DisconnectionChanged,
 }
 
 #[cfg(test)]
@@ -131,6 +134,10 @@ mod tests {
                     { "type": "chat.message", "actorId": "founder-octocat", "text": "Hi", "conversationId": null }
                 ]
             })
+        );
+        assert_eq!(
+            serde_json::to_value(OfficeEvent::DisconnectionChanged).unwrap(),
+            json!({ "type": "disconnection.changed" })
         );
     }
 }

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 /// The MCP server that gives the coordinator who talks with the owner the office itself.
 pub const HOME_SERVER: &str = "office-home";
 
@@ -17,6 +19,9 @@ pub const REPOSITORIES_KEY: &str = "repos";
 
 /// Holds the folders of the repositories that were taken out of a home. Only the owner deletes one.
 pub const DISCONNECTED_DIRECTORY: &str = ".state/disconnected";
+
+/// How often the office looks whether the agents of a repository that leaves have saved and stopped.
+pub const LOOK_AT_AGENTS_EVERY: Duration = Duration::from_millis(200);
 
 /// Holds, in a home's git folder, the git folders of the submodules that git cloned itself.
 pub const MODULES_DIRECTORY: &str = "modules";

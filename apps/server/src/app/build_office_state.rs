@@ -21,8 +21,10 @@ use crate::brief::company_brief_service::CompanyBriefService;
 use crate::brief::list_brief_places::list_brief_places;
 use crate::company::read_company_facts::read_company_facts;
 use crate::connect::home_reader_service::HomeReaderService;
+use crate::connect::home_requests::HomeRequests;
 use crate::connect::home_server::HomeServer;
 use crate::connect::repository_connector_service::RepositoryConnectorService;
+use crate::connect::repository_disconnector_service::RepositoryDisconnectorService;
 use crate::events::office_event_bus::OfficeEventBus;
 use crate::floor_plan::floor_plan_loader_service::FloorPlanLoaderService;
 use crate::floor_plan::floor_plan_service::FloorPlanService;
@@ -224,9 +226,9 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         IndexMap::new()
     }));
     let has_work = !sources.config.work.projects.is_empty();
-    let connector = (has_work && sources.config.is_of_home()).then(|| {
-        Arc::new(RepositoryConnectorService {
-            home: HomeReaderService {
+    let (connector, disconnector) = (has_work && sources.config.is_of_home())
+        .then(|| {
+            let home = Arc::new(HomeReaderService {
                 layout: layout.clone(),
                 company: company.clone(),
                 time_zone: sources.time_zone,
@@ -236,14 +238,28 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
                 master: master.clone(),
                 session_tools: session_tools.clone(),
                 work: work.clone(),
-            },
-            programs: sources.programs.clone(),
-            github_host: sources.settings.github_host.clone(),
-            events: events.clone(),
-            asked: Mutex::default(),
-            call_off: Mutex::default(),
+            });
+            let requests = Arc::new(Mutex::new(HomeRequests::default()));
+            let connector = Arc::new(RepositoryConnectorService {
+                home: home.clone(),
+                programs: sources.programs.clone(),
+                github_host: sources.settings.github_host.clone(),
+                events: events.clone(),
+                requests: requests.clone(),
+                call_off: Mutex::default(),
+            });
+            let disconnector = Arc::new(RepositoryDisconnectorService {
+                home,
+                programs: sources.programs.clone(),
+                github_host: sources.settings.github_host.clone(),
+                events: events.clone(),
+                requests,
+                call_off: Mutex::default(),
+            });
+
+            (connector, disconnector)
         })
-    });
+        .unzip();
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
     if has_work {
         coordinator_tools.push(Arc::new(WorkServer {
@@ -313,6 +329,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         brief,
         chat,
         connector,
+        disconnector,
         drafter,
         events,
         floor_plan,
