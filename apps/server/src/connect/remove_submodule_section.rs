@@ -22,7 +22,8 @@ pub async fn remove_submodule_section(
     if !keys.lines().any(is_in_section) {
         return Ok(false);
     }
-    run_git(programs, &["config", "--file", file, "--remove-section", &section], home).await?;
+    let remove = ["config", "--file", file, "--remove-section", &section];
+    run_git(programs, &remove, home).await?;
 
     Ok(true)
 }

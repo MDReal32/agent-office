@@ -27,7 +27,8 @@ pub async fn move_git_folder(
     let config = config.to_string_lossy();
     let keys = run_git(programs, &["config", "--file", &config, "--name-only", "--list"], home).await?;
     if keys.lines().any(|key| key == WORK_FOLDER) {
-        run_git(programs, &["config", "--file", &config, "--unset-all", WORK_FOLDER], home).await?;
+        let forget = ["config", "--file", &config, "--unset-all", WORK_FOLDER];
+        run_git(programs, &forget, home).await?;
     }
 
     Ok(())
