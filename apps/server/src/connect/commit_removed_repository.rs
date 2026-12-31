@@ -8,8 +8,9 @@ use crate::programs::program_runner::ProgramRunner;
 use crate::workspace::constants::{HOME_CONFIG_FILE, REPOSITORIES_DIRECTORY};
 
 /// Commits that a repository was taken out of a home, unless the owner has something of their own staged
-/// there, which the commit would take along. Git is told to list every staged submodule, also the ones
-/// whose changes the home never shows.
+/// there, which the commit would take along. Nothing is staged when the repository's connect was never
+/// committed, and git refuses a commit of nothing, so there is none then. Git is told to list every staged
+/// submodule, also the ones whose changes the home never shows.
 pub async fn commit_removed_repository(programs: &ProgramRunner, home: &Path, name: &str) -> Result<(), ProgramError> {
     if !home.join(GIT_DIRECTORY).is_dir() {
         return Ok(());
@@ -17,6 +18,10 @@ pub async fn commit_removed_repository(programs: &ProgramRunner, home: &Path, na
     run_git(programs, &["add", "--", HOME_CONFIG_FILE], home).await?;
     let list_staged = ["diff", "--cached", "--name-only", "--ignore-submodules=none"];
     let staged = run_git(programs, &list_staged, home).await?;
+    if staged.trim().is_empty() {
+        tracing::info!("the office's folder is as its last commit has it, so the disconnect needs no commit there");
+        return Ok(());
+    }
     let repository = format!("{REPOSITORIES_DIRECTORY}/{name}");
     let is_the_offices = |path: &str| path == HOME_CONFIG_FILE || path == GITMODULES_FILE || path == repository;
     if !staged.lines().all(is_the_offices) {
@@ -63,25 +68,44 @@ mod tests {
         run_program(GIT, arguments, directory.to_path_buf()).await.unwrap()
     }
 
-    /// A home whose `shop` was just taken out, as `remove_repository` leaves it: the submodule's removal is
-    /// staged and `office.yml` is changed.
-    async fn home_without_its_shop() -> TempDir {
+    /// A home whose first commit holds these repositories, each with its lines in `.gitmodules`.
+    async fn home_with(repositories: &[(&str, &str)]) -> TempDir {
         let home = tempfile::tempdir().unwrap();
-        let root = home.path();
-        git(root, &["init", "--quiet", "-b", "main"]).await;
-        fs::write(root.join("office.yml"), "repos:\n  shop: {}\n  blog: {}\n").unwrap();
-        fs::write(root.join(".gitmodules"), format!("{SHOP}{BLOG}")).unwrap();
-        git(root, &["add", "--all"]).await;
-        for name in ["shop", "blog"] {
+        git(home.path(), &["init", "--quiet", "-b", "main"]).await;
+        connect(home.path(), repositories).await;
+        git(home.path(), &["commit", "--quiet", "-m", "chore: start the office"]).await;
+
+        home
+    }
+
+    /// Writes that a home has these repositories and stages it, as a connect leaves it.
+    async fn connect(root: &Path, repositories: &[(&str, &str)]) {
+        let names: String = repositories
+            .iter()
+            .map(|(name, _)| format!("  {name}: {{}}\n"))
+            .collect();
+        let modules: String = repositories.iter().map(|(_, module)| *module).collect();
+        fs::write(root.join("office.yml"), format!("repos:\n{names}")).unwrap();
+        fs::write(root.join(".gitmodules"), modules).unwrap();
+        git(root, &["add", "--", "office.yml", ".gitmodules"]).await;
+        for (name, _) in repositories {
             let entry = format!("160000,{FIRST_COMMIT},repos/{name}");
             git(root, &["update-index", "--add", "--cacheinfo", &entry]).await;
         }
-        git(root, &["commit", "--quiet", "-m", "chore: start the office"]).await;
+    }
 
+    /// Takes the `shop` out of a home with `blog`, as `remove_repository` leaves it: the submodule's removal
+    /// is staged and `office.yml` is changed.
+    async fn take_the_shop_out(root: &Path) {
         fs::write(root.join("office.yml"), "repos:\n  blog: {}\n").unwrap();
         git(root, &["rm", "--cached", "--quiet", "--", "repos/shop"]).await;
         fs::write(root.join(".gitmodules"), BLOG).unwrap();
         git(root, &["add", "--", ".gitmodules"]).await;
+    }
+
+    async fn home_without_its_shop() -> TempDir {
+        let home = home_with(&[("shop", SHOP), ("blog", BLOG)]).await;
+        take_the_shop_out(home.path()).await;
 
         home
     }
@@ -134,6 +158,28 @@ mod tests {
             .unwrap();
 
         assert!(last_commit(home.path()).await.starts_with("chore: start the office"));
+    }
+
+    #[tokio::test]
+    async fn commits_nothing_when_the_repository_was_never_committed_and_nothing_is_staged() {
+        let home = home_with(&[("blog", BLOG)]).await;
+        connect(home.path(), &[("blog", BLOG), ("shop", SHOP)]).await;
+        assert_eq!(
+            git(home.path(), &["diff", "--cached", "--name-only"]).await,
+            ".gitmodules\noffice.yml\nrepos/shop"
+        );
+        take_the_shop_out(home.path()).await;
+
+        commit_removed_repository(&programs(), home.path(), "shop")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            git(home.path(), &["log", "--format=%s"]).await,
+            "chore: start the office"
+        );
+        let list_staged = ["diff", "--cached", "--name-only", "--ignore-submodules=none"];
+        assert_eq!(git(home.path(), &list_staged).await, "");
     }
 
     #[tokio::test]
