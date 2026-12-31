@@ -17,10 +17,11 @@ The owner of an office home says yes in a window on the page, the repository's a
 - An update of the office waits while a repository is being connected or taken out.
 - `libs/api/src/disconnection/` holds `RepositoryDisconnection`, its states, the answer of the route and `DISCONNECTION_ROUTE`. `OFFICE_EVENT.disconnectionChanged` and `DisconnectionChangedEvent` are the event's side of it. The client's `reduceOfficeEvent` keeps the event as `disconnectionChange`, for the window to ask again.
 - Checked for this part: `cargo fmt --check`, `cargo clippy --all-targets -- --deny warnings`, the unit tests of `connect`, `events` and `update`, and `cargo test --test connect_repository` pass. No test drives the disconnector yet. Typecheck, lint and test of `@agent-office/api` and `@agent-office/client` pass through Nx.
+- The helpers of `tests/connect_repository.rs` are in `tests/support` now, one file each: `connecting.rs`, `home_beside_a_blog.rs` with `REPOSITORIES`, `describe_blog_app.rs` with `BLOG_OFFICE`, and `changes_since.rs` (unix only). `WorkOffice::home()` stands in place of the free `home(&office)`. `connector`, `asked` and `say_yes` stayed in `tests/connect_repository.rs`. `cargo test --test connect_repository` passed afterwards, 12 of 12. Nothing else was checked after this move: not fmt, not Clippy, not the whole `cargo test`.
 
 ## Next
 
-1. `apps/server/tests/disconnect_repository.rs` for every point of the task's "Done means", with the helpers of `tests/connect_repository.rs` moved into `tests/support` and a home with a main repository added to `tests/support/work_office.rs`. Nothing of it is written yet. The plan for it is below.
+1. `apps/server/tests/disconnect_repository.rs` for every point of the task's "Done means", and a home with a main repository added to `tests/support/work_office.rs`. Neither is written yet, and the first line of the plan below is done. The plan for the rest is below.
 2. docs/01 "An office home" and a new dated section at the end of docs/04. Check `docs/06-own-work.md` for what it says about held projects.
 3. All checks of `apps/server` and `libs/api`, and the running app's `GET /v1/disconnection`. Then delete this file.
 
@@ -38,6 +39,8 @@ The owner of an office home says yes in a window on the page, the repository's a
 - `ScriptedClaude` records a turn when the turn starts. `play_good_agent` never answers a coordinator's turn, so a script for these tests answers them itself, as `connecting()` in `tests/connect_repository.rs` does.
 - `WorkService::activate_features` skips held projects, so a feature queued for a held repository stays queued.
 - A home with a main repository has `office:`, `multirepo: main: repos/shop` and its own `work.projects`, and no `repos:`. Its layout is `OfficeLayout::of_home(&home, Some("repos/shop"))`. `is_of_home()` holds through `office:`, so the disconnector is wired there.
+- `validate_home_config` also refuses `sign-in: github-org` beside `office:`. The test workspace's `office.yml` has that key, so a home with a main repository can't take that file's text as it is: write its config by hand, as `HOME` in `work_office.rs` does, with `multirepo:` and the `SHOP` project.
+- For the route test, `RosterOffice` sends as the superadmin with `send` and as a member with `office.office.request(method, path, &office.member, None)`. It runs over the test workspace, which is no office home, so `state.disconnector` is `None` there: `GET` answers `{ "disconnection": null }` and the other two answer 404 for the superadmin.
 
 ## The plan for the tests
 
