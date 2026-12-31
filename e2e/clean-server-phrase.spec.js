@@ -150,6 +150,15 @@ describe("the phrase that cleans the Discord server, written in the chat of an o
     assert.equal(await askOffice(chat, "clean the server"), NO_DISCORD_ANSWER);
     assert.equal(await askOffice(chat, "resume"), "We're back on it.");
   });
+
+  it("takes the phrase behind a project's name for work on that project, which the owner can drop again", async () => {
+    const taken = await askOffice(chat, "shop: clean the server");
+    const number = taken.match(/“clean the server” is #(\d+) for shop/)?.[1];
+
+    assert.ok(number, taken);
+    assert.equal(await askOffice(chat, `cancel #${number}`), "Okay, “clean the server” is dropped.");
+    assert.match(await askOffice(chat, "status"), /shop: nothing to do/);
+  });
 });
 
 describe("an office with no Discord that answered the phrase and starts again", () => {
