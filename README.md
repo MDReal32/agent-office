@@ -82,3 +82,5 @@ It installs the Firefox build that server drives, writes the server's config wit
 | [The office's own work](docs/06-own-work.md)        | How it plans, builds, reviews, tests and releases by itself, and how it talks with the owner on Discord |
 | [What is blocked](docs/blocked.md)                  | What waits for the owner, and what couldn't be checked                                                  |
 | [Product](docs/05-product.md)                       | What the office is becoming: roles, agents, work, approvals and more                                    |
+| [Working together](docs/07-working-together.md)     | How the office, its agents and other sessions know of each other and pass tasks on, with the open work  |
+| [Roadmap](docs/08-roadmap.md)                       | What the owner wants built next, step by step                                                           |
