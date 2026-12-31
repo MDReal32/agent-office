@@ -10,6 +10,7 @@ pub mod build_program_servers;
 pub mod build_step_access;
 pub mod build_step_environment;
 pub mod change_brain;
+pub mod choose_browser;
 pub mod choose_step_agent;
 pub mod close_left_question;
 pub mod comment_on_pull_request;
