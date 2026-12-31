@@ -15,7 +15,7 @@ export const StatusBar = ({ status, office, limits }: StatusBarProps) => (
   <header
     className={`${FLOATING_CARD_CLASS} flex max-w-full flex-col gap-1 rounded-xl px-3 py-2 phone:shrink-0 phone:rounded-none phone:border-0 phone:bg-transparent phone:pt-0 phone:shadow-none beside:absolute beside:top-0 beside:left-0`}
   >
-    <div className="flex items-center gap-3 text-sm phone:h-10 phone:pr-28">
+    <div className="flex items-center gap-3 text-sm phone:h-10 phone:pr-28 phone:group-has-data-setup-icon/card:pr-38">
       <h1 className="shrink-0 font-semibold text-neutral-100">Agent office</h1>
       <span className="flex min-w-0 items-center gap-1.5 text-neutral-300">
         <span className={`size-2 shrink-0 rounded-full ${PHASE_DOT_CLASS[status.phase]}`} />

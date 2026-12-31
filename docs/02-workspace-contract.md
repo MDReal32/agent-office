@@ -327,7 +327,8 @@ work:
       app:
         start: yarn install && yarn dev --port {port}
         url: http://localhost:{port}
-      # The MCP server the tester works a browser with; default Playwright's
+      # The MCP server the tester works a browser with; default Playwright's,
+      # in Google Chrome or, where that isn't installed, in Microsoft Edge
       browser:
         command: npx
         args: ["-y", "@playwright/mcp@0.0.88"]

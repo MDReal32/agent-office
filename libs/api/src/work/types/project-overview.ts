@@ -1,3 +1,4 @@
+import type { ProjectPreparation } from "./project-preparation";
 import type { ProjectState } from "./project-state";
 
 /**
@@ -9,4 +10,5 @@ export interface ProjectOverview {
   state: ProjectState;
   isFirst: boolean;
   usageShare: number | null;
+  preparation: ProjectPreparation;
 }

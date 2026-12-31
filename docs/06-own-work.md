@@ -52,13 +52,17 @@ One Markdown file in the project's own repository holds its vision, taste, archi
 
 ### The project's own rules
 
-`CLAUDE.md` and every file of `.claude/rules` without `paths` are sent with each request, also when they have nothing to do with it. So the first time the office learns a project, before its first task there, it puts those rules in order:
+`CLAUDE.md` and every file of `.claude/rules` without `paths` are sent with each request, also when they have nothing to do with it. So the office prepares each project once, one after another and before its first task there: the coordinator reads it, writes its brain when it has none, and puts those rules in order:
 
 - A rules file that is about some files only gets `paths`, and then loads only with them.
 - A section of `CLAUDE.md` with a topic of its own becomes a file in `.claude/rules`. What the project is stays in `CLAUDE.md`.
 - What holds whatever is changed, such as commits, language, security and approvals, keeps loading every time.
 
-No rule is cut, shortened or said differently. The coordinator only names the files, the sections and the globs, and the office's code moves the text and corrects its links. It leaves alone a rules file that has its own frontmatter, a section a tool such as Nx keeps up to date, one that imports a file or links within the page, and globs that match no file. The change is one commit on the integration branch, so it reaches the owner's branch with the next release. A project that already has a brain is left as it is.
+No rule is cut, shortened or said differently. The coordinator only names the files, the sections and the globs, and the office's code moves the text and corrects its links. It leaves alone a rules file that has its own frontmatter, a section a tool such as Nx keeps up to date, one that imports a file or links within the page, and globs that match no file. The change is one commit on the integration branch, so it reaches the owner's branch with the next release. A project the office knew before is prepared too, and keeps its brain. The preparation belongs to the project, so it is the same for a repository with an office of its own and for one in an office home.
+
+While a project isn't ready, the page has a **Setup** icon beside the others. It opens a window with a page for each project, which a finger swipes between, and is gone once all are ready. A preparation that fails is tried three times. After that the project's first task learns the project itself, and the office's next start tries again. Its work waits for the plan's limits like any other. When what a preparation does changes, `PREPARATION_VERSION` goes up, and the office prepares every project anew.
+
+In an office home each project keeps its rules to itself. Setup writes `.claude/rules/projects.md` there, which names `repos/*/CLAUDE.md` and `repos/*/.claude/rules` as the places to look and says that no rule holds in another project. It loads only once an agent opens a file of a project.
 
 ## The plan's limits
 

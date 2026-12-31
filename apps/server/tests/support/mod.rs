@@ -16,6 +16,7 @@ pub mod fake_server;
 pub mod find_place;
 #[cfg(unix)]
 pub mod folder_snapshot;
+pub mod mark_prepared;
 pub mod occupant;
 pub mod office_response;
 pub mod play_good_agent;

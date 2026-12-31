@@ -105,12 +105,22 @@ export type { RoomEdit } from "./roster/types/room-edit";
 export type { Roster } from "./roster/types/roster";
 export type { RosterAgent } from "./roster/types/roster-agent";
 export type { RosterRoom } from "./roster/types/roster-room";
-export { FEATURE_STATES, IDEA_STATES, PROJECT_STATES, TASK_PHASES, TASK_STATES, WORK_ROUTE } from "./work/const";
+export {
+  FEATURE_STATES,
+  IDEA_STATES,
+  PREPARATION_STATES,
+  PROJECT_STATES,
+  TASK_PHASES,
+  TASK_STATES,
+  WORK_ROUTE
+} from "./work/const";
 export type { FeatureOverview } from "./work/types/feature-overview";
 export type { FeatureState } from "./work/types/feature-state";
 export type { IdeaOverview } from "./work/types/idea-overview";
 export type { IdeaState } from "./work/types/idea-state";
+export type { PreparationState } from "./work/types/preparation-state";
 export type { ProjectOverview } from "./work/types/project-overview";
+export type { ProjectPreparation } from "./work/types/project-preparation";
 export type { ProjectState } from "./work/types/project-state";
 export type { TaskOverview } from "./work/types/task-overview";
 export type { TaskPhase } from "./work/types/task-phase";

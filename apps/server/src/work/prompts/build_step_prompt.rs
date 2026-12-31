@@ -1,3 +1,4 @@
+use super::build_learning_prompt::build_learning_prompt;
 use super::step_brief::StepBrief;
 use crate::work::ports::constants::PORTS_PER_STEP;
 use crate::work::repository::constants::{CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH};
@@ -8,7 +9,7 @@ use crate::workspace::app_config::AppConfig;
 /// The whole brief of a step, for an agent that knows nothing of it yet.
 pub fn build_step_prompt(brief: &StepBrief<'_>) -> String {
     let mut parts = match brief.task.phase {
-        TaskPhase::Learn => learn_parts(brief),
+        TaskPhase::Learn => vec![build_learning_prompt(brief.project, false, brief.unscoped_rules)],
         TaskPhase::Plan => plan_parts(brief),
         TaskPhase::Build | TaskPhase::Fix => build_parts(brief),
         TaskPhase::Review => review_parts(brief),
@@ -18,19 +19,6 @@ pub fn build_step_prompt(brief: &StepBrief<'_>) -> String {
     parts.extend(describe_thread(brief));
 
     parts.join("\n\n")
-}
-
-fn learn_parts(brief: &StepBrief<'_>) -> Vec<String> {
-    let mut parts = vec![format!(
-        "Gather the first project brain of `{}` from the repository in this folder.",
-        brief.project
-    )];
-    parts.extend(list(
-        "The rules files that load with every request. Answer for each in `rules.scoped`",
-        brief.unscoped_rules,
-    ));
-
-    parts
 }
 
 fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
