@@ -100,7 +100,11 @@ async fn the_master_coordinator_asks_a_repositorys_coordinator_and_tells_the_own
     );
     let asked = turns.iter().find(|turn| turn.prompt.contains(QUESTION)).unwrap();
     assert!(asked.folder.ends_with("home/repos/blog"));
-    assert!(asked.options.mcp_servers.is_empty());
+    assert_eq!(
+        asked.options.mcp_servers,
+        ["log"],
+        "the office's own tools are the master's"
+    );
     assert!(asked.options.append_system_prompt.contains("The blog comes first."));
     let denied = asked.options.settings.as_ref().unwrap()["permissions"]["deny"].to_string();
     assert!(

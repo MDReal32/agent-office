@@ -34,7 +34,7 @@ async fn propose(office: &ChatOffice, arguments: Value) -> Value {
 async fn opens_a_proposed_agent_in_the_founders_editor_and_saves_nothing() {
     let mut office = start().await;
     let options = office.office.claude.started().remove(0);
-    assert_eq!(options.mcp_servers, ["office"]);
+    assert_eq!(options.mcp_servers, ["office", "log"]);
 
     let result = propose(
         &office,

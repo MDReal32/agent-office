@@ -13,6 +13,9 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::roster::office_rooms_service::OfficeRoomsService;
 use crate::roster::office_tools_server::OfficeToolsServer;
 use crate::settings::environment::Environment;
+use crate::work::flow::work_tools::WorkTools;
+use crate::work::office_log::log_scope::LogScope;
+use crate::work::office_log::log_server::LogServer;
 use crate::workspace::writer_config::WriterConfig;
 
 /// What every office session is started, drawn and remembered with.
@@ -30,6 +33,7 @@ pub struct SessionTools {
     pub images: ChatImageStoreService,
     pub agent_files: Arc<AgentFilesService>,
     pub rooms: Arc<OfficeRoomsService>,
+    pub work: Arc<WorkTools>,
     pub running: RunningSessions,
 }
 
@@ -41,6 +45,14 @@ impl SessionTools {
             events: self.events.clone(),
             agent_files: self.agent_files.clone(),
             rooms: self.rooms.clone(),
+        }
+    }
+
+    /// The office's log, for a session of that `scope`.
+    pub fn log_for(&self, scope: LogScope) -> LogServer {
+        LogServer {
+            tools: self.work.clone(),
+            scope,
         }
     }
 }

@@ -14,6 +14,7 @@ use super::task_registry::TaskRegistry;
 use super::tool_denial::ToolDenial;
 use super::writers::writer_approval::WriterApproval;
 use crate::claude::claude_host::ClaudeHost;
+use crate::work::office_log::log_scope::LogScope;
 
 /// Runs an agent's own session. A writer may change what its `writers` entry allows, and any other
 /// agent may use only what needs nobody's approval.
@@ -43,9 +44,16 @@ pub async fn run_agent_conversation(tools: SessionTools, agent_id: String, promp
         events: tools.events.clone(),
         turns: None,
     };
+    let log_scope = tools
+        .floor_plan
+        .repository_of(&agent_id)
+        .map_or(LogScope::Office, LogScope::Only);
     let host = SessionHost {
         approval,
-        servers: vec![Arc::new(tools.office_tools_for(&agent_id))],
+        servers: vec![
+            Arc::new(tools.office_tools_for(&agent_id)),
+            Arc::new(tools.log_for(log_scope)),
+        ],
     };
 
     let seat = match seat_agent(&tools, &agent_id) {

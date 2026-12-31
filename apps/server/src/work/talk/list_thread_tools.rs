@@ -4,6 +4,7 @@ use super::constants::{ASK, DECIDE, READ_BRIEF, READ_HANDOFFS, READ_THREAD, SAY,
 use super::speaker::Speaker;
 use crate::mcp::mcp_tool::McpTool;
 use crate::work::ideas::describe_idea_input::describe_idea_input;
+use crate::work::office_log::describe_log_tool::describe_log_tool;
 
 pub fn list_thread_tools(reader: Speaker) -> Vec<McpTool> {
     let colleagues: Vec<Speaker> = Speaker::COLLEAGUES
@@ -92,5 +93,6 @@ pub fn list_thread_tools(reader: Speaker) -> Vec<McpTool> {
                 "additionalProperties": false
             }),
         ),
+        describe_log_tool(),
     ]
 }

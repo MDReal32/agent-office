@@ -1,5 +1,3 @@
-use std::fs::File;
-
 use tokio::time::{Instant, sleep};
 
 use super::bring_claude_code::bring_claude_code;
@@ -13,6 +11,7 @@ use super::launch_error::LaunchError;
 use super::launch_options::LaunchOptions;
 use super::office_lock::OfficeLock;
 use super::open_in_browser::open_in_browser;
+use super::open_log_file::open_log_file;
 use super::read_log_tail::read_log_tail;
 use super::read_office_process_id::read_office_process_id;
 use super::read_workspace_settings::read_workspace_settings;
@@ -46,7 +45,7 @@ pub async fn open_office_in_background(
     bring_claude_code().await?;
     create_run_directory(&layout.run_directory).map_err(LaunchError::RunDirectory)?;
     let log_file = layout.run_directory.join(LOG_FILE_NAME);
-    let log = File::create(&log_file).map_err(LaunchError::RunDirectory)?;
+    let (log, log_start) = open_log_file(&log_file).map_err(LaunchError::RunDirectory)?;
     drop(lock);
     let mut office = build_background_command(&layout.root, log, options)
         .and_then(|mut command| command.spawn())
@@ -60,7 +59,7 @@ pub async fn open_office_in_background(
                 office.kill().map_err(LaunchError::Background)?;
             }
             return Err(LaunchError::NeverOpened {
-                printed: read_log_tail(&log_file).map_err(LaunchError::RunDirectory)?,
+                printed: read_log_tail(&log_file, log_start).map_err(LaunchError::RunDirectory)?,
             });
         }
         sleep(LAUNCH_POLL).await;
