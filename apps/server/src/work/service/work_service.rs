@@ -23,6 +23,7 @@ use crate::work::messages::find_mentioned_project::find_mentioned_project;
 use crate::work::owner::feature_topic::feature_topic;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_place::OwnerPlace;
+use crate::work::preparation::preparation_service::PreparationService;
 use crate::work::projects::constants::PROJECT_QUEUES;
 use crate::work::projects::note_messaged::note_messaged;
 use crate::work::projects::project_queues::ProjectQueues;
@@ -37,6 +38,7 @@ use crate::work::talk::talk_round_service::TalkRoundService;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::feature_state::FeatureState;
 use crate::work::tasks::task_kind::TaskKind;
+use crate::work::tasks::task_phase::TaskPhase;
 use crate::work::tasks::task_state::TaskState;
 use crate::work::tasks::work_task::WorkTask;
 use crate::work::usage::allowance::Allowance;
@@ -52,6 +54,7 @@ pub struct WorkService {
     pub releases: ReleaseService,
     pub rounds: TalkRoundService,
     pub ideas: IdeaRoundService,
+    pub preparations: PreparationService,
     /// The projects that came while agents were at work, each with the tasks that were under way then.
     newcomers: Mutex<HashMap<String, Vec<i64>>>,
     /// Tells whoever answers the owner that a message came.
@@ -64,6 +67,7 @@ impl WorkService {
             releases: ReleaseService::new(tools.clone()),
             rounds: TalkRoundService::default(),
             ideas: IdeaRoundService::default(),
+            preparations: PreparationService::default(),
             wake: tools.talk.moved.clone(),
             tools,
             running: Mutex::default(),
@@ -89,6 +93,9 @@ impl WorkService {
     /// Takes over the steps an office that was killed left behind: their agents are gone, but what
     /// they started may still run, and what they wrote isn't committed.
     pub async fn recover(&self) {
+        if let Err(error) = self.preparations.retry_failed(&self.tools) {
+            tracing::error!(%error, "the projects' preparations can't be read");
+        }
         let tasks = self.tools.store.tasks().unwrap_or_else(|error| {
             tracing::error!(%error, "the office's work can't be read");
             Vec::new()
@@ -126,7 +133,8 @@ impl WorkService {
         let startable = self.startable()?;
         let is_paused = self.is_paused()?;
         let has_turn = choose_turn(&self.tools)?.is_some() || self.ideas.has_open_comment(&self.tools)?;
-        let needs_reading = has_turn || !startable.is_empty() || self.waits_blindly()?;
+        let unprepared = self.find_unprepared()?;
+        let needs_reading = has_turn || unprepared.is_some() || !startable.is_empty() || self.waits_blindly()?;
         if has_running || (needs_reading && !is_paused) {
             self.tools.usage.refresh().await;
         }
@@ -135,6 +143,7 @@ impl WorkService {
             self.order_all(StepOrder::Save);
             self.rounds.stop();
             self.ideas.stop();
+            self.preparations.stop();
         }
         if !is_paused {
             self.tell_of_limits(allowance, has_running || !startable.is_empty())?;
@@ -143,6 +152,9 @@ impl WorkService {
         let has_place = allowance != Allowance::FewAgents || self.lock().len() < self.count_places(allowance);
         self.rounds.look(&self.tools, may_start && has_place)?;
         self.ideas.look(&self.tools, may_start && has_place)?;
+        if let Some(project) = unprepared.filter(|_| may_start && has_place) {
+            self.preparations.start(&self.tools, project);
+        }
         if may_start {
             self.start_steps(startable, allowance)?;
         }
@@ -351,13 +363,35 @@ impl WorkService {
             self.tools.clock.now(),
         );
         startable.retain(|task| !queues.is_paused(&task.project) && !self.is_awaited(&task.project));
+        let mut ready = Vec::new();
+        for task in startable {
+            if !self.waits_for_preparation(&task)? {
+                ready.push(task);
+            }
+        }
 
-        Ok(startable)
+        Ok(ready)
+    }
+
+    fn find_unprepared(&self) -> rusqlite::Result<Option<String>> {
+        let queues = self.project_queues()?;
+
+        self.preparations.find_next(&self.tools, |project| {
+            !queues.is_paused(project) && !self.is_awaited(project)
+        })
+    }
+
+    /// Whether a task would only learn what the project's preparation is about to.
+    fn waits_for_preparation(&self, task: &WorkTask) -> rusqlite::Result<bool> {
+        Ok(task.phase == TaskPhase::Learn
+            && task.session_id.is_none()
+            && self.preparations.preparation_of(&self.tools, &task.project)?.is_open())
     }
 
     fn start_steps(&self, startable: Vec<WorkTask>, allowance: Allowance) -> rusqlite::Result<()> {
         let running_projects: Vec<String> = self.lock().values().map(|step| step.project.clone()).collect();
-        let is_speaking = self.rounds.is_speaking() || self.ideas.is_speaking();
+        let is_speaking =
+            self.rounds.is_speaking() || self.ideas.is_speaking() || self.preparations.current().is_some();
         let speaking = usize::from(allowance == Allowance::FewAgents && is_speaking);
         let places = self
             .count_places(allowance)

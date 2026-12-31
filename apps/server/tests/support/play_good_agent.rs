@@ -10,6 +10,14 @@ pub fn finished(report: &Value) -> Option<Value> {
 /// before it passes it.
 pub async fn play_good_agent(turn: ScriptedTurn) -> Option<Value> {
     match turn.step() {
+        "prepare" => Some(json!({
+            "vision": [{ "text": "A shop for books.", "is_guess": true }],
+            "taste": [],
+            "architecture": [],
+            "decisions": [],
+            "never_do_this": [],
+            "rules": { "scoped": [], "moved": [] },
+        })),
         "learn" => finished(&json!({
             "vision": [{ "text": "A shop for books.", "is_guess": true }],
             "taste": [],

@@ -20,6 +20,9 @@ use agent_office::work::messages::answer_plain_messages::answer_plain_messages;
 use agent_office::work::messages::answer_slow_messages::answer_slow_messages;
 use agent_office::work::messages::ask_coordinator::ask_coordinator;
 use agent_office::work::owner::owner_place::OwnerPlace;
+use agent_office::work::preparation::constants::PROJECT_PREPARATIONS;
+use agent_office::work::preparation::project_preparation::ProjectPreparation;
+use agent_office::work::preparation::project_preparations::ProjectPreparations;
 use agent_office::work::talk::speaker::Speaker;
 use agent_office::work::tasks::feature::Feature;
 use agent_office::work::tasks::feature_state::FeatureState;
@@ -32,6 +35,7 @@ use tempfile::TempDir;
 use super::constants::{OFFICE_CONFIG_FILE, TEST_WORKSPACE};
 use super::copy_test_workspace::copy_directory;
 use super::fake_pull_requests::FakePullRequests;
+use super::mark_prepared::mark_prepared;
 use super::scripted_claude::{Script, ScriptedClaude};
 
 /// 2026-12-28, a Monday, at noon in the test company's time zone.
@@ -189,6 +193,16 @@ impl WorkOffice {
         }
         self.state = open(&self.layout, self.folder.path(), &self.claude, &self.github, &self.time);
         self.state.work.recover().await;
+    }
+
+    /// Has the office know its projects without having prepared them, as one does that was updated.
+    pub fn forget_preparations(&self) {
+        let store = &self.state.work.tools.store;
+        let mut preparations: ProjectPreparations = store.value(PROJECT_PREPARATIONS).unwrap().unwrap_or_default();
+        for preparation in preparations.values_mut() {
+            *preparation = ProjectPreparation::default();
+        }
+        store.set_value(PROJECT_PREPARATIONS, &preparations).unwrap();
     }
 
     /// The folder that holds the repositories, their remotes and the office's own files.
@@ -380,7 +394,7 @@ fn open(
     ]);
     let time = time.clone();
 
-    build_office_state(OfficeStateSources {
+    let state = build_office_state(OfficeStateSources {
         config: load_office_config(&layout.config_file).unwrap(),
         settings: resolve_office_settings(&SavedSettings::new(), &environment).unwrap(),
         layout: layout.clone(),
@@ -393,7 +407,10 @@ fn open(
         work_directory: root.join("work"),
         clock: Clock::new(move || time.load(Ordering::Relaxed)),
     })
-    .unwrap()
+    .unwrap();
+    mark_prepared(&state);
+
+    state
 }
 
 /// The blog's coordinator and its two roles.

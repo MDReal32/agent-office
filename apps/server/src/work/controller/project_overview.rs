@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use crate::work::preparation::preparation_overview::PreparationOverview;
 use crate::work::projects::project_state::ProjectState;
 
 /// One project as the page shows it.
@@ -13,4 +14,5 @@ pub struct ProjectOverview {
     /// Its part of all the office's own work used in the last seven days, in percent. Without any use
     /// there is none.
     pub usage_share: Option<f64>,
+    pub preparation: PreparationOverview,
 }

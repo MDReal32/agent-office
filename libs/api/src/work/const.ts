@@ -6,6 +6,9 @@ export const WORK_ROUTE = "work";
  */
 export const PROJECT_STATES = ["working", "paused", "waiting-for-limit", "queued", "blocked", "idle"] as const;
 
+/** How far a project is made ready for the office, once, before its first task. */
+export const PREPARATION_STATES = ["waiting", "running", "done", "failed"] as const;
+
 export const FEATURE_STATES = ["queued", "active", "passed", "released", "shipped", "parked", "cancelled"] as const;
 
 export const TASK_STATES = ["waiting", "running", "interrupted", "done", "parked", "cancelled"] as const;

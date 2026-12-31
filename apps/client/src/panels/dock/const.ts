@@ -21,7 +21,7 @@ export const DOCK_CONTENT_HIDDEN_CLASS = "beside:invisible beside:opacity-0 besi
  * On a phone the status bar is a card that grows to 60 % of the page and shows the open panel below the
  * limits. Elsewhere it is no box at all: the status bar and the docks stand in the page's corners.
  */
-export const STATUS_CARD_CLASS = `${FLOATING_CARD_CLASS} relative flex w-full flex-col overflow-clip rounded-xl transition-[min-height] duration-300 ease-out motion-reduce:transition-none beside:contents`;
+export const STATUS_CARD_CLASS = `${FLOATING_CARD_CLASS} group/card relative flex w-full flex-col overflow-clip rounded-xl transition-[min-height] duration-300 ease-out motion-reduce:transition-none beside:contents`;
 
 export const STATUS_CARD_OPEN_CLASS = "min-h-[60cqh]";
 
@@ -33,11 +33,14 @@ export const STATUS_CARD_CLOSED_CLASS = "min-h-22";
  * `--dock-swipes` says that a finger may swipe between them.
  */
 export const DOCK_GROUP_CLASS =
-  "min-h-0 beside:pointer-events-none beside:flex beside:shrink-0 beside:flex-col beside:items-end beside:gap-3 phone:flex phone:grow phone:basis-0 phone:[--dock-swipes:1]";
+  "min-h-0 beside:pointer-events-none beside:flex beside:shrink-0 beside:flex-col beside:items-end beside:gap-3 phone:flex phone:grow phone:basis-0 phone:[--dock-swipes:1] has-data-setup-icon:[--setup-room:3.25rem]";
 
 /** The icons' places in the status bar on a phone, counted from its right end. */
 export const DOCK_ICON_PLACE_CLASS =
-  "[--dock-icon-place:0rem] nth-last-2:[--dock-icon-place:2.5rem] nth-last-3:[--dock-icon-place:5rem]";
+  "[--dock-icon-place:0rem] nth-last-2:[--dock-icon-place:2.5rem] nth-last-3:[--dock-icon-place:5rem] nth-last-4:[--dock-icon-place:7.5rem]";
+
+export const DOCK_ICON_CLASS =
+  "pointer-events-auto absolute top-0 right-0 z-10 flex size-10 items-center justify-center rounded-xl transition-colors hover:text-neutral-100 phone:right-(--dock-icon-place) phone:bg-clip-content phone:p-1";
 
 /** The panels' places in a phone's card, counted from its left. */
 export const DOCK_INDEX_CLASS = "[--dock-index:0] nth-2:[--dock-index:1] nth-3:[--dock-index:2]";
@@ -58,8 +61,8 @@ export const DOCK_PHONE_PANEL_CLASS =
  * screen while a notice stands above it.
  */
 export const DOCK_SCROLL_CLASS =
-  "flex flex-col gap-4 overflow-y-auto overscroll-contain p-4 phone:h-full beside:max-h-[min(80cqh,calc(100cqh-13.25rem))]";
+  "flex flex-col gap-4 overflow-y-auto overscroll-contain p-4 phone:h-full beside:max-h-[min(80cqh,calc(100cqh-13.25rem-var(--setup-room,0rem)))]";
 
 /** On a phone the form and its chat scroll as one, since the card has no room for two that scroll. */
 export const DOCK_FORM_HEIGHT_CLASS =
-  "phone:h-full phone:overflow-y-auto phone:overscroll-contain beside:h-[min(80cqh,calc(100cqh-13.25rem),46rem)]";
+  "phone:h-full phone:overflow-y-auto phone:overscroll-contain beside:h-[min(80cqh,calc(100cqh-13.25rem-var(--setup-room,0rem)),46rem)]";

@@ -5,6 +5,7 @@ pub mod add_gap_tasks;
 pub mod add_merge_task;
 pub mod add_new;
 pub mod add_platform_tasks;
+pub mod apply_learning;
 pub mod build_program_servers;
 pub mod build_step_access;
 pub mod build_step_environment;

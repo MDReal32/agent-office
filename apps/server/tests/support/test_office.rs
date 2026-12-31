@@ -34,6 +34,7 @@ use tower::ServiceExt;
 use super::constants::{API, OFFICE_HOST, TEST_WORKSPACE};
 use super::fake_claude::FakeClaude;
 use super::fake_programs::FakePrograms;
+use super::mark_prepared::mark_prepared;
 use super::office_response::OfficeResponse;
 
 /// The office over the test workspace, signing people in with the given GitHub, as a router the
@@ -131,6 +132,7 @@ impl TestOffice {
             clock: Clock::default(),
         })
         .unwrap();
+        mark_prepared(&state);
 
         start_office_tasks(&state).unwrap();
 

@@ -4,6 +4,7 @@ import { FLOATING_CARD_CLASS } from "../const";
 import {
   DOCK_CONTENT_HIDDEN_CLASS,
   DOCK_CONTENT_SHOWN_CLASS,
+  DOCK_ICON_CLASS,
   DOCK_ICON_PLACE_CLASS,
   DOCK_INDEX_CLASS,
   DOCK_OPEN_WIDTH_CLASS,
@@ -40,7 +41,7 @@ export const PanelDock = ({ dock, name, icon, open, wide, onOpenChange, children
         aria-label={open ? `Close ${name.toLowerCase()}` : name}
         aria-expanded={open}
         title={open ? "Close" : name}
-        className={`pointer-events-auto absolute top-0 right-0 z-10 flex size-10 items-center justify-center rounded-xl transition-colors hover:text-neutral-100 phone:right-(--dock-icon-place) phone:bg-clip-content phone:p-1 ${open ? "text-neutral-100 phone:bg-white/10" : "text-neutral-300"}`}
+        className={`${DOCK_ICON_CLASS} ${open ? "text-neutral-100 phone:bg-white/10" : "text-neutral-300"}`}
       >
         {icon}
       </button>
