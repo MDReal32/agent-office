@@ -159,7 +159,9 @@ On the page the request is a window over the office, on every page the superadmi
 - While it asks: the unfinished features, the agents at work, the folder the repository will be kept in, and what a yes does: the agents at work save and stop, the repository's agents leave the office, and every program running in its folder is ended. The buttons are “Yes, disconnect it” and “No”.
 - While the agents save: how many are still at work, and “Call it off”.
 - While the repository is taken out: that it is, and nothing to press.
-- After a failure: the problem, that everything was put back, “Try again” and “Close”.
+- After a failure: the problem in the office's own words, “Try again” and “Close”.
+
+After the yes the window says nothing of its own about the home's files. What was changed or put back only the office knows, so its problem is shown as it is. That problem also says when putting everything back stopped too.
 
 Escape is the no of the state the request is in: the no itself, calling it off, or closing the failure. While the repository is taken out, Escape does nothing. The window closes only when the request is gone, so a browser that closes it on its own gets it opened again.
 
