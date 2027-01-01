@@ -123,7 +123,7 @@ Taking a repository out of a home goes through these steps, and deletes nothing:
 4. When the home kept its git folder in `.git/modules/<name>`, that folder is moved in as its `.git`. The kept folder is then a whole repository on its own, with its uncommitted files and its `.env`, and `git worktree repair` tells its worktrees where it is now.
 5. The home gets the commit `chore: disconnect <name>` when something is staged there and all of it is the office's own: `office.yml`, `.gitmodules` and `repos/<name>`. When anything else is staged too, there is no commit and the office's changes stay staged. When nothing is staged, there is no commit either: that happens when the repository's connect was never committed, so taking it out leaves the home as its last commit has it.
 
-In a home that is no git repository, steps 2 and 5 are skipped. These changes go through the same journal, so a step that fails puts back `office.yml`, the submodule and the folder in `repos/`. Only the owner deletes a kept folder.
+In a home that is no git repository, steps 2 and 5 are skipped. Steps 1 to 4 go through the same journal, so one of them that fails puts back `office.yml`, the submodule and the folder in `repos/`. Step 5 comes after the journal is ended, when nothing can be put back any more: a commit that can't be made is written to the office's log, and the repository stays out. Only the owner deletes a kept folder.
 
 A repository whose folder holds its own `.git` folder is moved as it is, with any submodules it has. Before anything changes, the office refuses a repository:
 
@@ -153,7 +153,7 @@ Names are compared without regard to upper and lower case. A request to connect 
 5. The office reads the home again, and every open page gets the rooms, the agents and the brief without the repository. Nothing is restarted.
 6. The owner is told in the chat where the folder is kept, and that only they delete it.
 
-When a step fails, everything is put back, the repository's work goes on, and the request shows the problem until the owner says yes again or no. When the office stops in the middle, its next start puts everything back before anything else, as after a migration that was cut short. An [update of the office](06-own-work.md#its-own-updates) waits while a repository's agents save and while it is taken out.
+When a step fails before the journal is ended, everything is put back, the repository's work goes on, and the request shows the problem until the owner says yes again or no. The journal is ended once the folder is moved and the office has read the home without the repository. Nothing fails the request after that, since nothing can be put back. When the rooms and agents can't be read a second time to show them, the office writes that to its log, as it does when the home's commit can't be made. The owner is still told where the folder is kept, and the request ends as after any other disconnect. The pages keep the repository's rooms and agents until the office's look at its files, every ten seconds, can read them again. When the office stops in the middle, its next start puts everything back before anything else, as after a migration that was cut short. An [update of the office](06-own-work.md#its-own-updates) waits while a repository's agents save and while it is taken out.
 
 On the page the request is a window over the office, on every page the superadmin has open. No other desk's page reads the request. The window always names the repository with a link to it on GitHub, and then shows what its state needs:
 

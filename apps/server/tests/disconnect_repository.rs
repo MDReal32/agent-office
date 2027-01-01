@@ -532,6 +532,46 @@ async fn puts_everything_back_when_a_step_fails_and_can_try_again() {
     assert!(!home.join("repos/blog").exists());
 }
 
+/// The rooms and agents are read once before the steps are kept and once more to show them, and the home's
+/// commit lies between the two. An agent file that is spoiled right then makes only the second reading fail.
+#[tokio::test(flavor = "multi_thread")]
+async fn stays_done_when_the_office_cannot_be_shown_without_it_afterwards() {
+    let office = home_beside_a_blog(connecting());
+    let home = office.home();
+    let without_blog = std::fs::read(home.join("office.yml")).unwrap();
+    connect_blog(&office).await;
+    let kept = home.join(".state/disconnected/blog");
+    let agents = home.join(".claude/agents");
+    std::fs::create_dir_all(&agents).unwrap();
+    let spoiled = agents.join("spoiled.md");
+    let spoil = {
+        let spoiled = spoiled.clone();
+        move || std::fs::write(&spoiled, "---\ndepartment: ''\n---\n").unwrap()
+    };
+    disconnector(&office).ask("blog").unwrap();
+    office.github.before_git("commit", spoil);
+
+    say_yes(&office).await;
+
+    assert_eq!(disconnector(&office).disconnection(), None);
+    let told = office.told().join("\n");
+    assert!(
+        told.contains(&format!("Its folder is kept in {}.", kept.display())),
+        "{told}"
+    );
+    assert_eq!(std::fs::read(home.join("office.yml")).unwrap(), without_blog);
+    assert!(kept.join(".git").is_dir());
+    assert_eq!(count_projects(&office), 1);
+    let loader = &office.state.hiring.floor_plan_loader;
+    assert!(loader.check().is_err());
+    assert!(find_blog_places(&office.state.floor_plan.current()).contains(&"blog-coordinator"));
+
+    std::fs::remove_file(spoiled).unwrap();
+    loader.follow().unwrap();
+
+    assert_eq!(find_blog_places(&office.state.floor_plan.current()), Vec::<&str>::new());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn puts_back_a_disconnect_that_was_cut_short_before_the_next_start() {
     let mut office = home_of_two(connecting()).await;

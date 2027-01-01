@@ -2,6 +2,7 @@
 
 pub mod activity_receiver;
 pub mod agents;
+pub mod before_git;
 #[cfg(unix)]
 pub mod changes_since;
 pub mod chat_office;

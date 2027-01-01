@@ -240,7 +240,8 @@ impl RepositoryDisconnectorService {
         }
     }
 
-    /// Moves the repository's folder aside and has everyone in the office go on without it.
+    /// Moves the repository's folder aside and has everyone in the office go on without it. Once the journal is
+    /// committed nothing can be put back, so what fails after that is only logged and the owner is still told.
     async fn take_out(&self, name: &str) -> Result<(), DisconnectError> {
         let root = &self.home.layout.root;
         stop_leftover_programs(&root.join(REPOSITORIES_DIRECTORY).join(name)).await;
@@ -267,7 +268,9 @@ impl RepositoryDisconnectorService {
         if let Err(error) = commit_removed_repository(&self.programs, root, name).await {
             tracing::warn!(%error, "the repository's leaving isn't committed in the office's folder");
         }
-        self.home.show(view)?;
+        if let Err(error) = self.home.show(view) {
+            tracing::warn!(%error, "the repository is out, but the pages don't show the office without it yet");
+        }
         self.home
             .work
             .tools
