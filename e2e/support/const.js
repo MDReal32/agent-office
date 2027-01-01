@@ -24,6 +24,33 @@ export const QUIET_MS = 2_000;
 /** Who answers the owner in the office's chat. */
 export const COORDINATOR = "pm-coordinator";
 
+/** The repositories of the office home the tests start. */
+export const HOME_REPOSITORIES = ["shop", "blog"];
+
+/** Who answers the owner in an office home's chat: the master coordinator, or the one coordinator left. */
+export const HOME_COORDINATOR = "coordinator";
+
+/** Where an office home keeps the folder of a repository it disconnected, in the home. */
+export const DISCONNECTED_FOLDER = ".state/disconnected";
+
+/** What the coordinator says once the office page asks whether `name` leaves the office. */
+export const describeAskedDisconnect = name =>
+  `A window on the office page now asks the owner whether ${name} really leaves this office. Nothing changes before they say yes there, and nothing is deleted then: its folder is kept. The office tells them when it is out, so don't say it is.`;
+
+/** What the owner hears once `name` is out, and its folder kept in `folder`. */
+export const describeDisconnected = (name, folder) =>
+  `${name} is out of the office. Its folder is kept in ${folder}. It is a complete git repository, with any unsaved changes and its .env files still in it. The office never deletes it, so delete it yourself when you no longer need it.`;
+
+/** What the coordinator says to a disconnect of `name`, which isn't connected, while these are. */
+export const describeNotConnected = (name, connected) =>
+  connected.length > 0
+    ? `No repository called “${name}” is connected to this office. Connected are: ${connected.join(", ")}.`
+    : `No repository called “${name}” is connected to this office. No repository here can be disconnected.`;
+
+/** What the coordinator says to a second disconnect while the office page still asks about `name`. */
+export const describeUnanswered = name =>
+  `The office page still asks about ${name}. Answer that window first, then tell me again.`;
+
 /** The most characters the office takes in one message. */
 export const LONGEST_MESSAGE = 20_000;
 
