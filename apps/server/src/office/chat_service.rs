@@ -58,7 +58,7 @@ impl ChatService {
     }
 
     fn is_for_the_work(&self, founder_desk_id: &str) -> Result<bool, HttpException> {
-        Ok(!self.work.tools.projects().configs.is_empty() && self.superadmin.owns_desk(founder_desk_id)?)
+        Ok(self.work.tools.has_work() && self.superadmin.owns_desk(founder_desk_id)?)
     }
 
     fn send_about(

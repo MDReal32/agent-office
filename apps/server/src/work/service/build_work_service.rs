@@ -70,6 +70,7 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
     let talk = TalkService::new(TalkStoreService::new(sources.database.clone()), sources.clock.clone());
 
     Ok(WorkService::new(Arc::new(WorkTools {
+        is_of_home: sources.is_of_home,
         company: sources.company,
         office_name: sources.office_name,
         chat: OwnerChat::new(

@@ -17,7 +17,7 @@ use crate::work::production::watch_production::watch_production;
 /// first brings the chat back, PM's session, the look at the workspace's
 /// rooms and agents, the check on the agents being hired, the one on
 /// sessions outside the office that went silent, the company briefs' unfinished studies, and the office's own work, when it has a
-/// project, with its updates.
+/// project or is an office home, with its updates.
 /// `home` is the person's home folder.
 pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), DatabaseError> {
     start_chat_recorder(state.history.clone(), state.events.clone())?;
@@ -26,7 +26,7 @@ pub fn start_office_tasks(state: &OfficeState, home: &Path) -> Result<(), Databa
     tokio::spawn(follow_workspace(state.hiring.floor_plan_loader.clone()));
     tokio::spawn(check_hires(state.hiring.clone()));
     tokio::spawn(end_silent_sessions(state.activity.clone()));
-    if !state.work.tools.projects().configs.is_empty() {
+    if state.work.tools.has_work() {
         if let Some(discord) = &state.settings.discord {
             state.work.tools.chat.join_discord(&discord.server_id);
         }
