@@ -1,6 +1,6 @@
 import type { RepositoryDisconnection } from "@agent-office/api";
 
-import { CALL_OFF_NOTE, DISCONNECTING_NOTE, DISCONNECTION_WARNINGS, PUT_BACK_NOTE } from "./const";
+import { DISCONNECTING_NOTE, DISCONNECTION_WARNINGS } from "./const";
 import { DisconnectionFacts } from "./DisconnectionFacts";
 import { describeWaiting } from "./describe-waiting";
 
@@ -10,7 +10,9 @@ interface DisconnectionDetailsProps {
 
 /**
  * What the owner has to know in the request's state. The counts are shown only while they decide: later
- * they are either counted down in words or out of date.
+ * they are either counted down in words or out of date. After the yes it says nothing of its own about
+ * what was changed or put back: a failure can leave the home half changed, which only the office knows,
+ * so its problem is shown as it is.
  */
 export const DisconnectionDetails = ({ disconnection }: DisconnectionDetailsProps) => {
   switch (disconnection.state) {
@@ -27,10 +29,9 @@ export const DisconnectionDetails = ({ disconnection }: DisconnectionDetailsProp
       );
     case "stopping":
       return (
-        <div className="wrap-anywhere flex flex-col gap-1 text-sm">
-          <p role="status">{describeWaiting(disconnection.runningAgents)}</p>
-          <p className="text-neutral-400">{CALL_OFF_NOTE}</p>
-        </div>
+        <p role="status" className="wrap-anywhere text-sm">
+          {describeWaiting(disconnection.runningAgents)}
+        </p>
       );
     case "disconnecting":
       return (
@@ -40,12 +41,9 @@ export const DisconnectionDetails = ({ disconnection }: DisconnectionDetailsProp
       );
     case "failed":
       return (
-        <div className="wrap-anywhere flex flex-col gap-1 text-sm">
-          <p role="alert" className="text-red-400">
-            {disconnection.problem}
-          </p>
-          <p className="text-neutral-400">{PUT_BACK_NOTE}</p>
-        </div>
+        <p role="alert" className="wrap-anywhere text-red-400 text-sm">
+          {disconnection.problem}
+        </p>
       );
   }
 };

@@ -13,6 +13,8 @@ const FAILED: RepositoryDisconnection = {
   state: "failed",
   problem: "Git couldn't take blog out of the home: .gitmodules has changes that aren't staged."
 };
+const NOT_PUT_BACK =
+  "git couldn't take it out. The office's log says why. Putting everything back stopped too: Permission denied (os error 13). Start the office again, which puts back the rest";
 
 describe("DisconnectionDialog", () => {
   const onAccept = vi.fn<(id: string) => Promise<void>>();
@@ -28,6 +30,11 @@ describe("DisconnectionDialog", () => {
   const listButtons = () => screen.queryAllByRole("button").map(button => button.textContent);
 
   const readFact = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+
+  const readEveryLine = () =>
+    Array.from(findWindow().querySelectorAll("*"))
+      .filter(element => element.childElementCount === 0)
+      .map(element => element.textContent);
 
   const press = (label: string) => act(async () => fireEvent.click(screen.getByRole("button", { name: label })));
 
@@ -156,6 +163,18 @@ describe("DisconnectionDialog", () => {
     expect(onAccept).not.toHaveBeenCalled();
   });
 
+  it("says how many agents it waits for, and nothing of the home's files", () => {
+    show(STOPPING);
+
+    expect(readEveryLine()).toEqual([
+      "Waiting for its agents…",
+      "blog",
+      "example-org/blog",
+      "Waiting for 3 agents to save their work.",
+      "Call it off"
+    ]);
+  });
+
   it("calls it off on Escape while the agents save", async () => {
     show(STOPPING);
 
@@ -190,11 +209,10 @@ describe("DisconnectionDialog", () => {
   it("shows why it failed, to try again or to close", async () => {
     show(FAILED);
 
-    expect(screen.getByRole("heading").textContent).toBe("It couldn't be disconnected");
+    expect(screen.getByRole("heading").textContent).toBe("The disconnect failed");
     expect(screen.getByRole("alert").textContent).toBe(
       "Git couldn't take blog out of the home: .gitmodules has changes that aren't staged."
     );
-    expect(screen.getByText("Everything was put back, and the repository keeps working.")).toBeDefined();
     expect(listButtons()).toEqual(["Close", "Try again"]);
 
     await press("Try again");
@@ -204,6 +222,19 @@ describe("DisconnectionDialog", () => {
     await press("Close");
 
     expect(onTurnDown).toHaveBeenCalledExactlyOnceWith("request-1");
+  });
+
+  it("adds no word of its own to a failure the office couldn't put back", () => {
+    show({ ...FAILED, problem: NOT_PUT_BACK });
+
+    expect(readEveryLine()).toEqual([
+      "The disconnect failed",
+      "blog",
+      "example-org/blog",
+      NOT_PUT_BACK,
+      "Close",
+      "Try again"
+    ]);
   });
 
   it("shows why the office refused an answer", () => {
