@@ -8,13 +8,11 @@ import { DisconnectionDialog } from "./DisconnectionDialog";
 
 const STOPPING: RepositoryDisconnection = { ...ASKED_DISCONNECTION, state: "stopping" };
 const DISCONNECTING: RepositoryDisconnection = { ...ASKED_DISCONNECTION, state: "disconnecting", runningAgents: 0 };
-const FAILED: RepositoryDisconnection = {
-  ...ASKED_DISCONNECTION,
-  state: "failed",
-  problem: "Git couldn't take blog out of the home: .gitmodules has changes that aren't staged."
-};
+const NOT_KEPT =
+  "repos/blog couldn't be moved to .state/disconnected/blog: the office isn't allowed to change one of these folders";
+const FAILED: RepositoryDisconnection = { ...ASKED_DISCONNECTION, state: "failed", problem: NOT_KEPT };
 const NOT_PUT_BACK =
-  "git couldn't take it out. The office's log says why. Putting everything back stopped too: Permission denied (os error 13). Start the office again, which puts back the rest";
+  "git couldn't take it out. The office's log says why. Putting everything back stopped too. Start the office again, which puts back the rest";
 
 describe("DisconnectionDialog", () => {
   const onAccept = vi.fn<(id: string) => Promise<void>>();
@@ -210,9 +208,7 @@ describe("DisconnectionDialog", () => {
     show(FAILED);
 
     expect(screen.getByRole("heading").textContent).toBe("The disconnect failed");
-    expect(screen.getByRole("alert").textContent).toBe(
-      "Git couldn't take blog out of the home: .gitmodules has changes that aren't staged."
-    );
+    expect(screen.getByRole("alert").textContent).toBe(NOT_KEPT);
     expect(listButtons()).toEqual(["Close", "Try again"]);
 
     await press("Try again");
