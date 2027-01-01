@@ -248,3 +248,4 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R25: A step that rewrites a person's file is tested byte for byte for every position of what it removes (first, middle, last, only) and with other content after it, and a library's edit is never trusted for a position no test tried.
 - R26: Before it asks git for a commit, a helper checks that something is staged, and every check written as 'all of them are X' has a test for the empty list.
 - R27: A doc names a refusal with the same condition the code checks, no broader and no narrower.
+- R28: The page never says as its own fact what only the server knows, such as what was changed or put back: it shows the server's words, and a fixed sentence next to a server message is checked against every message the server can send there.
