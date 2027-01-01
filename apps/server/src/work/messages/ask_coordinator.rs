@@ -25,9 +25,8 @@ pub async fn ask_coordinator(work: &WorkService, pm: &OfficeSessionService) -> R
     pm.turns.wait_until_free().await;
     let mut messages = work.tools.store.incoming()?;
     messages.retain(|message| read_message(&work.tools, message).is_none());
-    let is_of_home = !work.tools.projects().offices.is_empty();
     let (commands, others): (Vec<_>, Vec<_>) = messages.into_iter().partition(|message| {
-        is_of_home
+        work.tools.is_of_home
             && message.image_ids.is_empty()
             && (is_connect_command(&message.text) || is_disconnect_command(&message.text))
     });

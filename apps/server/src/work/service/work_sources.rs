@@ -23,6 +23,9 @@ use crate::workspace::work_config::WorkConfig;
 #[derive(Debug)]
 pub struct WorkSources {
     pub config: WorkConfig,
+    /// Whether `office.yml` is an office home's, where repositories are connected and disconnected while
+    /// the office runs, also once none is left.
+    pub is_of_home: bool,
     /// Whether every repository of the home could be read, so a project that isn't in the config is gone.
     pub knows_all_projects: bool,
     /// The office of the repository each project belongs to, in an office home.

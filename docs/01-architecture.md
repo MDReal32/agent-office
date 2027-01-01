@@ -137,7 +137,7 @@ Git itself refuses to take a submodule out of the home's index while `.gitmodule
 
 While the office runs, a repository is taken out through a request for its name, which only the superadmin sees and answers, under `/v1/disconnection`. Only the coordinator who talks with the owner makes one, with its tool `disconnect_repository`, when the owner [asks in the chat](06-own-work.md#talking-with-the-owner). The tool is refused unless the owner was the last to write to that coordinator. The request holds what the owner decides by: the repository's name and GitHub address, how many of its features are unfinished, how many of its agents are at work, and the folder it will be kept in. Asking changes nothing, and neither does a no. The office asks nothing, and says why, in the first of these cases that holds:
 
-1. The office's `office.yml` is not the one at an office home's root. An office of one repository has no service for this at all: it is made only where `office.yml` has `office` or `repos`, and the office has a project.
+1. The office's `office.yml` is not the one at an office home's root. An office of one repository has no service for this at all: it is made only where `office.yml` has `office` or `repos`. Such a home has it also with no repository left, and after a start with none.
 2. The name is what `multirepo: main` has after `repos/`. That repository's settings are in the home's own `office.yml`.
 3. `office.yml` can't be read.
 4. The name is no key of `repos` in `office.yml`. The refusal lists the keys.

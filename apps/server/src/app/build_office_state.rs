@@ -159,6 +159,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
     let work = Arc::new(
         build_work_service(WorkSources {
             config: sources.config.work.clone(),
+            is_of_home: sources.config.is_of_home(),
             knows_all_projects: home.broken.is_empty(),
             offices: home.by_project.clone(),
             company: company.clone(),
@@ -225,8 +226,9 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
     } else {
         IndexMap::new()
     }));
-    let has_work = !sources.config.work.projects.is_empty();
-    let (connector, disconnector) = (has_work && sources.config.is_of_home())
+    let (connector, disconnector) = work
+        .tools
+        .is_of_home
         .then(|| {
             let home = Arc::new(HomeReaderService {
                 layout: layout.clone(),
@@ -262,7 +264,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
         })
         .unzip();
     let mut coordinator_tools: Vec<Arc<dyn McpServer>> = Vec::new();
-    if has_work {
+    if work.tools.has_work() {
         coordinator_tools.push(Arc::new(WorkServer {
             work: work.clone(),
             turns: turns.clone(),

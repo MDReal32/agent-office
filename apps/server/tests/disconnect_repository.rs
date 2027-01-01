@@ -13,7 +13,9 @@ use agent_office::events::office_event::OfficeEvent;
 use agent_office::floor_plan::floor_plan::FloorPlan;
 use agent_office::multirepo::begin_journal::begin_journal;
 use agent_office::multirepo::put_back_unfinished::put_back_unfinished;
+use agent_office::office::send_message::SendMessage;
 use agent_office::session::constants::ANSWER_PATIENCE;
+use agent_office::work::messages::ask_coordinator::ask_coordinator;
 use agent_office::work::tasks::feature_state::FeatureState;
 use axum::http::{Method, StatusCode};
 use futures_util::FutureExt;
@@ -73,6 +75,29 @@ async fn home_of_two(script: Script) -> WorkOffice {
     connect_blog(&office).await;
 
     office
+}
+
+/// A home whose only repository, the shop, was disconnected.
+async fn home_of_none() -> WorkOffice {
+    let office = home_beside_a_blog(connecting());
+    disconnector(&office).ask("shop").unwrap();
+    say_yes(&office).await;
+    office.told();
+
+    office
+}
+
+/// A home of none where "boss" is the owner and the coordinator listens in the chat.
+async fn chat_home_of_none() -> WorkOffice {
+    let office = home_of_none().await;
+    office.state.superadmin.claim("boss").unwrap();
+    office.state.pm.start();
+
+    office
+}
+
+fn chat_message(text: &str) -> SendMessage {
+    serde_json::from_value(json!({ "text": text })).unwrap()
 }
 
 /// Good agents beside a coordinator, where the blog is planned as two tasks that don't wait for each other,
@@ -494,6 +519,79 @@ async fn has_the_homes_coordinator_talk_on_once_the_last_repository_is_out() {
     assert_eq!(second.session_id, first.session_id);
     assert_eq!(count_projects(&office), 0);
     assert!(office.home().join(".state/disconnected/shop/e2e").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn answers_the_owners_disconnect_in_the_chat_once_the_last_repository_is_out() {
+    let office = chat_home_of_none().await;
+    let state = &office.state;
+
+    state
+        .chat
+        .send("founder-boss", &chat_message("disconnect shop"))
+        .unwrap();
+    ask_coordinator(&state.work, &state.pm).await.unwrap();
+
+    assert_eq!(
+        office.told(),
+        ["No repository called “shop” is connected to this office. No repository here can be disconnected."]
+    );
+    assert_eq!(disconnector(&office).disconnection(), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn connects_from_the_chat_once_the_last_repository_is_out_whatever_the_limit() {
+    let office = chat_home_of_none().await;
+    let state = &office.state;
+    office.claude.set_usage(100.0, 100.0);
+    office.pass_time(3600);
+
+    state.chat.send("founder-boss", &chat_message("connect blog")).unwrap();
+    ask_coordinator(&state.work, &state.pm).await.unwrap();
+
+    let told = office.told().join("\n");
+    assert!(told.contains("Found example-org/blog."), "{told}");
+    assert_eq!(state.connector.clone().unwrap().connection().unwrap().name, "blog");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn lets_only_the_owner_disconnect_in_the_chat_once_the_last_repository_is_out() {
+    let office = chat_home_of_none().await;
+    let state = &office.state;
+    let before = office.chat().len();
+
+    state
+        .chat
+        .send("founder-guest", &chat_message("disconnect shop"))
+        .unwrap();
+    until("the guest is answered", || office.chat().len() == before + 2).await;
+
+    let chat = office.chat();
+    assert!(chat[before + 1].1.starts_with("Only the owner disconnects"), "{chat:?}");
+    assert_eq!(disconnector(&office).disconnection(), None);
+    assert!(state.work.tools.store.incoming().unwrap().is_empty());
+}
+
+/// Nothing but the office's start is between the last repository going out and the next coming in.
+#[tokio::test(flavor = "multi_thread")]
+async fn connects_and_works_in_a_repository_when_it_starts_with_none() {
+    let mut office = home_of_none().await;
+    office.restart().await;
+    assert_eq!(count_projects(&office), 0);
+    assert_eq!(disconnector(&office).disconnection(), None);
+    let connector = office.state.connector.clone().unwrap();
+    describe_blog_app(&office);
+
+    let answer = office.say("connect blog").await;
+
+    assert!(answer.starts_with("Found example-org/blog."), "{answer}");
+    connector.accept(&connector.connection().unwrap().id).unwrap();
+    until("the blog is connected", || connector.connection().is_none()).await;
+    let told = office.told().join("\n");
+    assert!(told.contains("blog is in"), "{told}");
+    assert_eq!(count_projects(&office), 1);
+    let blog = office.ask_in("blog", "add a search");
+    office.work_until(|office| office.has_passed(blog)).await;
 }
 
 /// Each try that failed left nothing behind, so the one that works keeps the folder under its own name and

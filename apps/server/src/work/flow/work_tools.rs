@@ -37,6 +37,9 @@ use crate::workspace::work_config::WorkConfig;
 pub struct WorkTools {
     /// The office's own settings. Which projects it has is in `projects`.
     pub config: WorkConfig,
+    /// Whether `office.yml` is an office home's, where repositories are connected and disconnected while
+    /// the office runs, also once none is left.
+    pub is_of_home: bool,
     pub projects: LiveProjects,
     pub company: Arc<CompanyFacts>,
     /// What the office is called where it leaves its mark.
@@ -80,6 +83,12 @@ impl WorkTools {
     /// The projects as they are now.
     pub fn projects(&self) -> Arc<KnownProjects> {
         self.projects.current()
+    }
+
+    /// Whether the office works on projects: it has some, or it is an office home, which can get them while
+    /// it runs.
+    pub fn has_work(&self) -> bool {
+        self.is_of_home || !self.projects().configs.is_empty()
     }
 
     pub fn repository_of(&self, project: &str) -> Option<Arc<ProjectRepository>> {
