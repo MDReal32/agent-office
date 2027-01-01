@@ -268,9 +268,10 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
             coordinators,
         }));
     }
-    if let Some(connector) = &connector {
+    if let (Some(connector), Some(disconnector)) = (&connector, &disconnector) {
         coordinator_tools.push(Arc::new(HomeServer {
             connector: connector.clone(),
+            disconnector: disconnector.clone(),
             turns: turns.clone(),
         }));
     }

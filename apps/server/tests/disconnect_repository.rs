@@ -152,6 +152,16 @@ fn count_projects(office: &WorkOffice) -> usize {
     office.state.work.tools.projects().configs.len()
 }
 
+/// How many times the coordinator who talks with the owner was asked so far.
+fn count_coordinator_turns(office: &WorkOffice) -> usize {
+    office
+        .claude
+        .turns()
+        .iter()
+        .filter(|turn| turn.is_for_the_coordinator())
+        .count()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn takes_a_repository_out_while_the_office_runs() {
     let office = home_beside_a_blog(connecting());
@@ -497,6 +507,141 @@ async fn is_not_there_in_an_office_of_one_repository() {
 
     assert!(office.state.disconnector.is_none());
     assert!(office.state.connector.is_none());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn asks_about_a_repository_from_the_chat_before_anything_that_waits() {
+    let office = home_of_two(connecting()).await;
+    let before = folder_snapshot(&office.home());
+    office.claude.set_usage(100.0, 100.0);
+    office.pass_time(3600);
+    let waits = office.say("what do you think of the blog?").await;
+    assert!(waits.contains("our Claude limit is used up"), "{waits}");
+
+    let answer = office.say("disconnect blog").await;
+
+    assert!(
+        answer.starts_with("A window on the office page now asks the owner whether blog really leaves this office."),
+        "{answer}"
+    );
+    let request = asked(&office);
+    assert_eq!(
+        (request.name.as_str(), request.state),
+        ("blog", DisconnectionState::Asked)
+    );
+    assert_eq!(
+        differences(&before, &folder_snapshot(&office.home())),
+        Vec::<String>::new()
+    );
+    assert_eq!(count_projects(&office), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn hears_the_command_in_the_owners_other_languages() {
+    let office = home_of_two(connecting()).await;
+    office.claude.set_usage(100.0, 100.0);
+    office.pass_time(3600);
+
+    for text in [
+        "отключи blog",
+        "убери blog из офиса",
+        "blog-u ofisdən ayır",
+        "blog-u çıxar",
+    ] {
+        let talks = count_coordinator_turns(&office);
+
+        let answer = office.say(text).await;
+
+        assert_eq!(answer, "Hi.", "{text}");
+        assert_eq!(count_coordinator_turns(&office), talks + 1, "{text}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn takes_a_message_that_names_a_project_too_or_no_repository_as_any_other() {
+    let office = home_of_two(connecting()).await;
+    office.claude.set_usage(100.0, 100.0);
+    office.pass_time(3600);
+    let talks = count_coordinator_turns(&office);
+
+    for text in [
+        "disconnect",
+        "shop disconnect blog",
+        "disconnect shop blog",
+        "remove blog",
+    ] {
+        let waits = office.say(text).await;
+
+        assert!(waits.contains("our Claude limit is used up"), "{text}: {waits}");
+    }
+    let queued = office.say("shop: disconnect blog").await;
+
+    assert!(queued.starts_with("On it. “disconnect blog” is #"), "{queued}");
+    assert_eq!(count_coordinator_turns(&office), talks);
+    assert_eq!(disconnector(&office).disconnection(), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn says_in_the_chat_why_it_asks_nothing() {
+    let office = home_of_two(connecting()).await;
+
+    let unknown = office.say("disconnect news").await;
+
+    assert!(
+        unknown.contains("No repository called “news” is connected to this office. Connected are: shop, blog."),
+        "{unknown}"
+    );
+    assert_eq!(disconnector(&office).disconnection(), None);
+
+    office.say("disconnect blog").await;
+    let second = office.say("disconnect shop").await;
+
+    assert!(second.contains("The office page still asks about blog."), "{second}");
+    assert_eq!(asked(&office).name, "blog");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn says_in_the_chat_that_the_repository_the_home_was_made_from_stays() {
+    let office = WorkOffice::start_home_made_from_a_shop(connecting());
+
+    let answer = office.say("disconnect shop").await;
+
+    assert!(
+        answer.contains("shop is the repository this office was made from, so it can't be disconnected."),
+        "{answer}"
+    );
+    assert_eq!(disconnector(&office).disconnection(), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn is_no_command_in_an_office_of_one_repository() {
+    let office = WorkOffice::start(connecting());
+    office.say("hello").await;
+    let coordinator = office.claude.turns().remove(0);
+    assert!(!coordinator.options.mcp_servers.contains(&"office-home".to_owned()));
+    let instructions = &coordinator.options.append_system_prompt;
+    assert!(instructions.contains("can't be disconnected from it"), "{instructions}");
+    office.claude.set_usage(100.0, 100.0);
+    office.pass_time(3600);
+
+    let answer = office.say("disconnect shop").await;
+
+    assert!(answer.contains("our Claude limit is used up"), "{answer}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn lets_only_the_owner_have_a_repository_asked_about() {
+    let office = home_of_two(connecting()).await;
+    let turns = office.claude.turns();
+    let coordinator = turns.iter().find(|turn| turn.is_for_the_coordinator()).unwrap();
+    office.state.pm.turns.note_other();
+
+    let answer = coordinator
+        .use_tool("office-home", "disconnect_repository", json!({ "repository": "blog" }))
+        .await;
+
+    assert!(answer.contains("Only the owner disconnects"), "{answer}");
+    assert_eq!(disconnector(&office).disconnection(), None);
 }
 
 #[tokio::test(flavor = "multi_thread")]
