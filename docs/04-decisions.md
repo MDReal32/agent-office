@@ -511,3 +511,9 @@ The owner's specification for a self-running office and their later messages on 
 **Whoever talks with the owner afterwards goes on in the same conversation.** With one repository left its coordinator talks with the owner again, and with none left the home's own coordinator does. The conversation is given to the folder they work in now. It is found by the path of the folder it was held in, not by the folder, which may be out of the office by then. A new conversation lost: the owner would lose what was said before, in the very answer that tells them where the folder went.
 
 **Discord needs nothing of its own.** Showing the home without the repository wakes the server's keeper, which moves the channel of a project the office no longer has into “archive”, with its messages. A step of its own for the channel lost, since it would do the same thing a second way.
+
+## 2027-01-02: An office home keeps hearing its owner with no repository left
+
+**The office's own work is there in every home whose `office.yml` has `office` or `repos`.** Before, it ran only while the office had a project. Once the last repository was out, the owner's messages went to the coordinator's session as anybody's would, so its tools refused the owner's next disconnect or connect as if somebody else had written last. Now the owner's messages, the work loop, Discord, and the tools that connect and disconnect a repository are there in such a home also with no repository, and after a start with none. Keeping the check on projects lost: a home that lost its last repository could never get one back, not even after a restart.
+
+**A home fresh from `--multirepo` keeps what it had.** Its `office.yml` has `multirepo: main` and neither key, and it always has its main project, so this change leaves it as it was. Telling a home by its folders instead lost, because it would also change that home, which has nothing to do with the last repository leaving.
