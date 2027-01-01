@@ -6,6 +6,8 @@ This page describes the agent office: its packages, how it runs in a workspace, 
 
 The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Biome for linting and formatting, Vitest for tests, Vite for builds. The server is a Rust crate in a root Cargo workspace, which Nx runs through `@monodon/rust`: Cargo builds and tests it, Clippy lints it and rustfmt formats it.
 
+The page's specs run in Node. One that renders a component or a hook asks for a browser's DOM in its first line, `/** @vitest-environment happy-dom */`, and renders with React Testing Library.
+
 | Path          | Package                | Moved from                      | What it is                                                                         |
 | ------------- | ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
 | `apps/server` | `agent-office` crate   | `apps/server/office`            | The Rust service on axum: runs the agent sessions and serves the API and the page  |
@@ -146,11 +148,22 @@ Names are compared without regard to upper and lower case. A request to connect 
 
 1. The repository's agents at work are told to save, and nothing new starts in its projects. This hold is the office's own, not the owner's pause: it is kept in memory alone, and it is lifted however the try ends. The request counts the agents still at work.
 2. Until the last of them has stopped, the owner can call it off. Nothing on disk has changed then, and the repository's work goes on.
-3. The steps above take the repository out. From here on it can't be called off.
+3. The office ends every program but itself whose working folder is the repository's folder or inside it, also one the owner started there, and the steps above take the repository out. From here on it can't be called off.
 4. The office reads the home again, and every open page gets the rooms, the agents and the brief without the repository. Nothing is restarted.
 5. The owner is told in the chat where the folder is kept, and that only they delete it.
 
 When a step fails, everything is put back, the repository's work goes on, and the request shows the problem until the owner says yes again or no. When the office stops in the middle, its next start puts everything back before anything else, as after a migration that was cut short. An [update of the office](06-own-work.md#its-own-updates) waits while a repository's agents save and while it is taken out.
+
+On the page the request is a window over the office, on every page the superadmin has open. No other desk's page reads the request. The window always names the repository with a link to it on GitHub, and then shows what its state needs:
+
+- While it asks: the unfinished features, the agents at work, the folder the repository will be kept in, and what a yes does: the agents at work save and stop, the repository's agents leave the office, and every program running in its folder is ended. The buttons are “Yes, disconnect it” and “No”.
+- While the agents save: how many are still at work, and “Call it off”.
+- While the repository is taken out: that it is, and nothing to press.
+- After a failure: the problem in the office's own words, “Try again” and “Close”.
+
+After the yes the window says nothing of its own about the home's files. What was changed or put back only the office knows, so its problem is shown as it is. That problem also says when putting everything back stopped too.
+
+Escape is the no of the state the request is in: the no itself, calling it off, or closing the failure. While the repository is taken out, Escape does nothing. The window closes only when the request is gone, so a browser that closes it on its own gets it opened again.
 
 With one repository left, its coordinator talks with the owner again, and with none left the home's own coordinator does. Either goes on in the same conversation, also when the folder it was held in is out of the office by then. The office knows that folder only while it runs.
 
