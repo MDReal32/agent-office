@@ -7,6 +7,10 @@ pub const SESSION_IDLE_LIMIT: Duration = Duration::from_mins(2);
 /// How long the owner's question may take the coordinator, with everything its agents look up for it.
 pub const ANSWER_LIMIT: Duration = Duration::from_hours(1);
 
+/// How long the office lets the coordinator finish an answer before it does what would cut the answer off:
+/// being replaced by a newer version, or ending the programs in the folder of a repository that leaves.
+pub const ANSWER_PATIENCE: Duration = Duration::from_mins(5);
+
 pub const SESSION_ENDED: &str = "the coordinator's session has ended";
 
 /// How many answers nobody waits for are kept until they are told.

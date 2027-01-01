@@ -1,10 +1,11 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
-use super::constants::{ANSWER_PATIENCE, LOOK_EVERY, REPLACE_PATIENCE};
+use super::constants::{LOOK_EVERY, REPLACE_PATIENCE};
 use super::hand_over::hand_over;
 use super::remove_old_versions::remove_old_versions;
 use super::update_service::UpdateService;
 use crate::connect::home_requests::HomeRequests;
+use crate::session::constants::ANSWER_PATIENCE;
 use crate::session::coordinator_turns::CoordinatorTurns;
 use crate::workspace::office_layout::OfficeLayout;
 
