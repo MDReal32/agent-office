@@ -21,6 +21,8 @@ use crate::events::office_event_bus::OfficeEventBus;
 use crate::exceptions::http_exception::HttpException;
 use crate::multirepo::begin_journal::begin_journal;
 use crate::programs::program_runner::ProgramRunner;
+use crate::session::constants::ANSWER_PATIENCE;
+use crate::session::coordinator_turns::CoordinatorTurns;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
 use crate::workspace::constants::REPOSITORIES_DIRECTORY;
@@ -36,8 +38,9 @@ pub struct RepositoryDisconnectorService {
     pub events: Arc<OfficeEventBus>,
     /// Shared with whoever connects repositories, since the office changes one repository at a time.
     pub requests: Arc<Mutex<HomeRequests>>,
-    /// Breaks off the waiting for the repository's agents.
+    /// Breaks off the waiting for the repository's agents and for the coordinator's answer.
     pub call_off: Mutex<Option<oneshot::Sender<()>>>,
+    pub turns: Arc<CoordinatorTurns>,
 }
 
 impl RepositoryDisconnectorService {
@@ -104,8 +107,9 @@ impl RepositoryDisconnectorService {
         Ok(disconnection)
     }
 
-    /// Drops the request the owner said no to. While the repository's agents still save, it is called off
-    /// instead, which the page hears of. Once the repository is being taken out it is too late.
+    /// Drops the request the owner said no to. While the repository's agents still save or the coordinator
+    /// still answers, it is called off instead, which the page hears of. Once the repository is being taken
+    /// out it is too late.
     pub fn turn_down(&self, id: &str) -> Result<(), HttpException> {
         {
             let mut requests = self.lock();
@@ -190,7 +194,8 @@ impl RepositoryDisconnectorService {
         left
     }
 
-    /// Waits until none of the repository's agents is at work, which the owner can call off until then.
+    /// Waits until none of the repository's agents is at work and the coordinator's answer under way has
+    /// ended, which the owner can call off until then.
     async fn wait_for_agents(
         &self,
         projects: &[String],
@@ -205,6 +210,7 @@ impl RepositoryDisconnectorService {
                 }
                 tokio::time::sleep(LOOK_AT_AGENTS_EVERY).await;
             }
+            self.wait_for_answer().await;
         };
         tokio::select! {
             () = stopping => {}
@@ -222,6 +228,16 @@ impl RepositoryDisconnectorService {
         self.events.publish_live(OfficeEvent::DisconnectionChanged);
 
         Ok(())
+    }
+
+    /// The coordinator may be answering from the repository's folder, where every program is ended next.
+    async fn wait_for_answer(&self) {
+        if tokio::time::timeout(ANSWER_PATIENCE, self.turns.wait_until_free())
+            .await
+            .is_err()
+        {
+            tracing::info!("the coordinator still answers, so the repository doesn't wait any longer");
+        }
     }
 
     /// Moves the repository's folder aside and has everyone in the office go on without it.

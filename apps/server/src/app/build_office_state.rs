@@ -255,6 +255,7 @@ pub fn build_office_state(mut sources: OfficeStateSources) -> Result<OfficeState
                 events: events.clone(),
                 requests,
                 call_off: Mutex::default(),
+                turns: turns.clone(),
             });
 
             (connector, disconnector)

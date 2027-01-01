@@ -1,6 +1,8 @@
 mod support;
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use agent_office::connect::cannot_ask::CannotAsk;
 use agent_office::connect::disconnection::Disconnection;
@@ -11,6 +13,7 @@ use agent_office::events::office_event::OfficeEvent;
 use agent_office::floor_plan::floor_plan::FloorPlan;
 use agent_office::multirepo::begin_journal::begin_journal;
 use agent_office::multirepo::put_back_unfinished::put_back_unfinished;
+use agent_office::session::constants::ANSWER_PATIENCE;
 use agent_office::work::tasks::feature_state::FeatureState;
 use axum::http::{Method, StatusCode};
 use futures_util::FutureExt;
@@ -29,6 +32,10 @@ use support::scripted_claude::Script;
 use support::scripted_turn::ScriptedTurn;
 use support::until::until;
 use support::work_office::{WorkOffice, git, try_git};
+
+/// Longer than a repository takes to be on its way out when none of its agents is at work and nothing else
+/// is waited for.
+const A_MOMENT: Duration = Duration::from_millis(500);
 
 fn disconnector(office: &WorkOffice) -> Arc<RepositoryDisconnectorService> {
     office.state.disconnector.clone().unwrap()
@@ -160,6 +167,43 @@ fn count_coordinator_turns(office: &WorkOffice) -> usize {
         .iter()
         .filter(|turn| turn.is_for_the_coordinator())
         .count()
+}
+
+/// A coordinator whose answer ends only at `answer`, after it had what the owner names asked about.
+fn answering_until(answer: &Arc<Semaphore>) -> Script {
+    let answer = answer.clone();
+
+    Arc::new(move |turn: ScriptedTurn| {
+        let answer = answer.clone();
+        async move {
+            let is_answer = turn.is_for_the_coordinator();
+            let said = connecting()(turn).await;
+            if is_answer {
+                answer.acquire().await.unwrap().forget();
+            }
+
+            said
+        }
+        .boxed()
+    })
+}
+
+/// Says yes to what the page asks while the coordinator who had it asked still answers, and gives the home
+/// as it was at that yes, a moment after it.
+async fn say_yes_during_the_answer(office: &WorkOffice) -> BTreeMap<String, String> {
+    let disconnector = disconnector(office);
+    until("the page asks", || disconnector.disconnection().is_some()).await;
+    let before = folder_snapshot(&office.home());
+    disconnector.accept(&asked(office).id).unwrap();
+    tokio::time::sleep(A_MOMENT).await;
+
+    before
+}
+
+async fn let_pass(time: Duration) {
+    tokio::time::pause();
+    tokio::time::advance(time).await;
+    tokio::time::resume();
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -332,6 +376,77 @@ async fn leaves_everything_as_it_was_when_it_is_called_off_while_agents_save() {
     build.add_permits(100);
     save.add_permits(100);
     office.work_until(|office| office.has_passed(blog)).await;
+}
+
+/// The coordinator of a home's only repository works in that repository's folder, where every program is
+/// ended before the folder moves.
+#[tokio::test(flavor = "multi_thread")]
+async fn waits_for_the_coordinators_answer_before_it_takes_the_repository_out() {
+    let answer = Arc::new(Semaphore::new(0));
+    let office = home_beside_a_blog(answering_until(&answer));
+    let disconnector = disconnector(&office);
+    let yes = async {
+        let before = say_yes_during_the_answer(&office).await;
+
+        assert_eq!(asked(&office).state, DisconnectionState::Stopping);
+        assert_eq!(changes_since(&before, &office), Vec::<String>::new());
+        answer.add_permits(1);
+    };
+
+    let (said, ()) = tokio::join!(office.say("disconnect shop"), yes);
+    until("the shop is out", || disconnector.disconnection().is_none()).await;
+
+    assert!(!office.home().join("repos/shop").exists());
+    assert!(office.home().join(".state/disconnected/shop/e2e").exists());
+    assert_eq!(count_projects(&office), 0);
+    let told = [said, office.told().join("\n")].join("\n");
+    assert!(told.contains("shop is out of the office"), "{told}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn leaves_everything_as_it_was_when_it_is_called_off_while_the_coordinator_answers() {
+    let answer = Arc::new(Semaphore::new(0));
+    let office = home_beside_a_blog(answering_until(&answer));
+    let disconnector = disconnector(&office);
+    let no = async {
+        let before = say_yes_during_the_answer(&office).await;
+        let request = asked(&office);
+        assert_eq!(request.state, DisconnectionState::Stopping);
+
+        disconnector.turn_down(&request.id).unwrap();
+        until("it is called off", || disconnector.disconnection().is_none()).await;
+        answer.add_permits(1);
+
+        before
+    };
+
+    let (said, before) = tokio::join!(office.say("disconnect shop"), no);
+
+    assert_eq!(changes_since(&before, &office), Vec::<String>::new());
+    assert_eq!(count_projects(&office), 1);
+    let told = [said, office.told().join("\n")].join("\n");
+    assert!(!told.contains("is out of the office"), "{told}");
+}
+
+/// On one thread, which is what lets a test move the office's clock on.
+#[tokio::test]
+async fn takes_the_repository_out_when_the_coordinators_answer_takes_too_long() {
+    let answer = Arc::new(Semaphore::new(0));
+    let office = home_beside_a_blog(answering_until(&answer));
+    let disconnector = disconnector(&office);
+    let yes = async {
+        say_yes_during_the_answer(&office).await;
+        assert_eq!(asked(&office).state, DisconnectionState::Stopping);
+
+        let_pass(ANSWER_PATIENCE).await;
+        until("the shop is out", || disconnector.disconnection().is_none()).await;
+
+        assert!(office.home().join(".state/disconnected/shop/e2e").exists());
+        assert_eq!(count_projects(&office), 0);
+        answer.add_permits(1);
+    };
+
+    tokio::join!(office.say("disconnect shop"), yes);
 }
 
 #[tokio::test(flavor = "multi_thread")]

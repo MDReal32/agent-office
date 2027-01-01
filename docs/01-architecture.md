@@ -148,16 +148,17 @@ Names are compared without regard to upper and lower case. A request to connect 
 
 1. The repository's agents at work are told to save, and nothing new starts in its projects. This hold is the office's own, not the owner's pause: it is kept in memory alone, and it is lifted however the try ends. The request counts the agents still at work.
 2. Until the last of them has stopped, the owner can call it off. Nothing on disk has changed then, and the repository's work goes on.
-3. The office ends every program but itself whose working folder is the repository's folder or inside it, also one the owner started there, and the steps above take the repository out. From here on it can't be called off.
-4. The office reads the home again, and every open page gets the rooms, the agents and the brief without the repository. Nothing is restarted.
-5. The owner is told in the chat where the folder is kept, and that only they delete it.
+3. The office then waits until the coordinator who talks with the owner has ended the answer that is under way, whoever it is for, but five minutes at most. With one repository in the home that coordinator works in the repository's folder, where the next step would end it in the middle of the answer. The owner can still call it off during this wait.
+4. Before the folder moves, the office ends every program but itself whose working folder is `repos/<name>` or inside it: it sends TERM, and two seconds later KILL to those still there. That includes the owner's own terminal or dev server there. Then the steps above take the repository out. From here on it can't be called off.
+5. The office reads the home again, and every open page gets the rooms, the agents and the brief without the repository. Nothing is restarted.
+6. The owner is told in the chat where the folder is kept, and that only they delete it.
 
 When a step fails, everything is put back, the repository's work goes on, and the request shows the problem until the owner says yes again or no. When the office stops in the middle, its next start puts everything back before anything else, as after a migration that was cut short. An [update of the office](06-own-work.md#its-own-updates) waits while a repository's agents save and while it is taken out.
 
 On the page the request is a window over the office, on every page the superadmin has open. No other desk's page reads the request. The window always names the repository with a link to it on GitHub, and then shows what its state needs:
 
 - While it asks: the unfinished features, the agents at work, the folder the repository will be kept in, and what a yes does: the agents at work save and stop, the repository's agents leave the office, and every program running in its folder is ended. The buttons are “Yes, disconnect it” and “No”.
-- While the agents save: how many are still at work, and “Call it off”.
+- While the agents save, and while the office waits for the coordinator's answer: how many agents are still at work, and “Call it off”.
 - While the repository is taken out: that it is, and nothing to press.
 - After a failure: the problem in the office's own words, “Try again” and “Close”.
 
