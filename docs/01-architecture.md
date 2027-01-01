@@ -162,7 +162,7 @@ On the page the request is a window over the office, on every page the superadmi
 - While the repository is taken out: that it is, and nothing to press.
 - After a failure: the problem in the office's own words, “Try again” and “Close”.
 
-After the yes the window says nothing of its own about the home's files. What was changed or put back only the office knows, so its problem is shown as it is. That problem also says when putting everything back stopped too.
+After the yes the window says nothing of its own about the home's files. What was changed or put back only the office knows, so its problem is shown as it is. That problem also says when putting everything back stopped too. The office says it in plain words. A folder that can't be kept names both places from the home, such as `repos/shop` and `.state/disconnected/shop`, and says why: the office isn't allowed to change them, the disk can only be read or is full, or they are on different disks. When another repository is being moved or connected in the home at the same time, the problem says so and to try again in a moment. Any other problem with a file, `office.yml` or git says that the office's log tells why. The system's own words, with full paths and error numbers, are only in that log.
 
 Escape is the no of the state the request is in: the no itself, calling it off, or closing the failure. While the repository is taken out, Escape does nothing. The window closes only when the request is gone, so a browser that closes it on its own gets it opened again.
 

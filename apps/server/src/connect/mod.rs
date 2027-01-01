@@ -17,6 +17,7 @@ pub mod constants;
 pub mod describe_clone_failure;
 pub mod describe_connected;
 pub mod describe_disconnected;
+pub mod describe_move_failure;
 pub mod disconnect_error;
 pub mod disconnection;
 pub mod disconnection_answer;
