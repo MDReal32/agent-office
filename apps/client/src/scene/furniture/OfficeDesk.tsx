@@ -1,16 +1,10 @@
 import { PALETTE } from "../const";
 import { DESK_LEGS } from "./const";
 
-interface OfficeDeskProps {
-  screenColor: string;
-  working: boolean;
-}
-
 /**
- * A wooden desk with a monitor facing its chair. The screen glows in the occupant's status colour,
- * brighter while they work.
+ * A wooden desk with a monitor facing its chair. What the monitor shows is drawn on its own.
  */
-export const OfficeDesk = ({ screenColor, working }: OfficeDeskProps) => (
+export const OfficeDesk = () => (
   <group>
     <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
       <boxGeometry args={[1.9, 0.06, 0.9]} />
@@ -29,10 +23,6 @@ export const OfficeDesk = ({ screenColor, working }: OfficeDeskProps) => (
     <mesh position={[0, 1.12, -0.24]} castShadow>
       <boxGeometry args={[0.95, 0.55, 0.05]} />
       <meshStandardMaterial color={PALETTE.monitor} />
-    </mesh>
-    <mesh position={[0, 1.12, -0.21]}>
-      <planeGeometry args={[0.87, 0.47]} />
-      <meshStandardMaterial color={screenColor} emissive={screenColor} emissiveIntensity={working ? 1.4 : 0.45} />
     </mesh>
     <mesh position={[0, 0.785, 0.15]}>
       <boxGeometry args={[0.6, 0.02, 0.18]} />

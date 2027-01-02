@@ -3,10 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
 
-import { AvatarBody } from "./AvatarBody";
-import { AvatarFace } from "./AvatarFace";
-import { AvatarHair } from "./AvatarHair";
-import { HEAD_CENTER, HEAD_RADIUS } from "./const";
+import { AvatarShape } from "./AvatarShape";
 
 interface AvatarFigureProps {
   look: PersonLook;
@@ -26,13 +23,7 @@ export const AvatarFigure = ({ look, gender, working }: AvatarFigureProps) => {
 
   return (
     <group ref={figure}>
-      <AvatarBody look={look} gender={gender} />
-      <mesh position={HEAD_CENTER} castShadow>
-        <sphereGeometry args={[HEAD_RADIUS, 24, 20]} />
-        <meshStandardMaterial color={look.skin} />
-      </mesh>
-      <AvatarFace look={look} />
-      <AvatarHair look={look} />
+      <AvatarShape look={look} gender={gender} />
     </group>
   );
 };

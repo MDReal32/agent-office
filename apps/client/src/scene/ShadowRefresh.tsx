@@ -2,8 +2,8 @@ import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 
 /**
- * The sun's shadows depend on what stands in the office, not on where the camera is, so the shadow map
- * is redrawn after each render of the office instead of on every frame of a camera move.
+ * The sun's shadows depend on what stands in the office, not on where the camera is, so the shadow map isn't
+ * redrawn on every frame. Whatever throws one asks for it when it comes, changes or goes.
  */
 export const ShadowRefresh = () => {
   const gl = useThree(state => state.gl);
@@ -13,7 +13,7 @@ export const ShadowRefresh = () => {
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  });
+  }, [gl, invalidate]);
 
   return null;
 };

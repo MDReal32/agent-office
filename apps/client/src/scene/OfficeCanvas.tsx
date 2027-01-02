@@ -1,23 +1,22 @@
+import type { Room } from "@agent-office/api";
 import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { memo, useMemo } from "react";
 
-import type { OfficeState } from "../office-state/types/office-state";
+import type { DeskState } from "../office-state/types/desk-state";
 import { AnimationTicker } from "./AnimationTicker";
-import { HallLights } from "./building/HallLights";
-import { OfficeBuilding } from "./building/OfficeBuilding";
 import { CameraFit } from "./CameraFit";
 import { CITY_PALETTE } from "./city/const";
-import { Surroundings } from "./city/Surroundings";
 import { BUILDING_MARGIN, PALETTE } from "./const";
 import { DeskStation } from "./DeskStation";
-import { FacilityBlock } from "./FacilityBlock";
 import { layoutFloorPlan } from "./layout/layout-floor-plan";
-import { RoomBlock } from "./RoomBlock";
 import { ShadowRefresh } from "./ShadowRefresh";
+import { StillScene } from "./StillScene";
+import { useSameItems } from "./use-same-items";
 
 interface OfficeCanvasProps {
-  office: OfficeState;
+  rooms: Room[];
+  desks: ReadonlyMap<string, DeskState>;
   selectedId: string | null;
   onSelect: (occupantId: string | null) => void;
 }
@@ -29,12 +28,12 @@ interface OfficeCanvasProps {
  * only when something changes, so an idle office costs the GPU nothing. It takes no part in what the panels
  * do, since each of its renders draws the whole scene and its shadows again.
  */
-export const OfficeCanvas = memo(({ office, selectedId, onSelect }: OfficeCanvasProps) => {
-  const occupants = useMemo(() => [...office.desks.values()].map(({ occupant }) => occupant), [office.desks]);
-  const floor = useMemo(() => layoutFloorPlan(office.rooms, occupants), [office.rooms, occupants]);
+export const OfficeCanvas = memo(({ rooms, desks: stations, selectedId, onSelect }: OfficeCanvasProps) => {
+  const occupants = useSameItems([...stations.values()].map(({ occupant }) => occupant));
+  const floor = useMemo(() => layoutFloorPlan(rooms, occupants), [rooms, occupants]);
   const anyoneWorking = useMemo(
-    () => [...office.desks.values()].some(desk => desk.present && desk.status === "working"),
-    [office.desks]
+    () => [...stations.values()].some(desk => desk.present && desk.status === "working"),
+    [stations]
   );
   const buildingWidth = floor.width + 2 * BUILDING_MARGIN;
   const buildingDepth = floor.depth + 2 * BUILDING_MARGIN;
@@ -68,18 +67,10 @@ export const OfficeCanvas = memo(({ office, selectedId, onSelect }: OfficeCanvas
           shadow-camera-bottom={-shadowReach}
           shadow-camera-far={shadowReach * 4}
         />
-        <Surroundings width={buildingWidth} depth={buildingDepth} entranceX={floor.entranceX} />
-        <OfficeBuilding width={buildingWidth} depth={buildingDepth} entranceX={floor.entranceX} />
-        <HallLights width={floor.width} z={floor.hallZ} />
-        {floor.rooms.map(layout => (
-          <RoomBlock key={layout.room.id} layout={layout} />
-        ))}
-        {floor.facilities.map(layout => (
-          <FacilityBlock key={layout.kind} layout={layout} />
-        ))}
+        <StillScene floor={floor} />
         {floor.rooms.flatMap(({ desks }) =>
           desks.flatMap(deskLayout => {
-            const desk = office.desks.get(deskLayout.occupantId);
+            const desk = stations.get(deskLayout.occupantId);
             return desk
               ? [
                   <DeskStation

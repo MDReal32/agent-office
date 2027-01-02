@@ -209,3 +209,9 @@ export const CAMERA_MARGIN = 1.08;
  * this rate instead of on every display refresh.
  */
 export const ANIMATION_FRAME_INTERVAL_MS = 1000 / 30;
+
+/**
+ * Where a station's desk and its chair stand.
+ */
+export const DESK_POSITION: [number, number, number] = [0, 0.04, -0.35];
+export const CHAIR_POSITION: [number, number, number] = [0, 0.04, 0.55];

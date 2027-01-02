@@ -97,7 +97,7 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
     <div className="@container-size relative min-h-0 flex-1 overflow-clip">
       <main className="absolute inset-0">
         {office ? (
-          <OfficeCanvas office={office} selectedId={selectedId} onSelect={select} />
+          <OfficeCanvas rooms={office.rooms} desks={office.desks} selectedId={selectedId} onSelect={select} />
         ) : (
           <p className="flex h-full items-center justify-center text-neutral-400">Opening the office…</p>
         )}

@@ -1,12 +1,14 @@
 import type { ThreeEvent } from "@react-three/fiber";
+import { memo, useMemo } from "react";
 
 import type { DeskState } from "../office-state/types/desk-state";
 import { AvatarFigure } from "./avatar/AvatarFigure";
 import { figureOfOccupant } from "./avatar/figure-of-occupant";
+import { CHAIR_POSITION, DESK_POSITION } from "./const";
+import { DeskFurniture } from "./DeskFurniture";
 import { DeskLabel } from "./DeskLabel";
 import { deskColor } from "./desk-color";
-import { OfficeChair } from "./furniture/OfficeChair";
-import { OfficeDesk } from "./furniture/OfficeDesk";
+import { DeskScreen } from "./furniture/DeskScreen";
 import type { DeskLayout } from "./types/desk-layout";
 
 interface DeskStationProps {
@@ -16,10 +18,10 @@ interface DeskStationProps {
   onSelect: (occupantId: string) => void;
 }
 
-export const DeskStation = ({ layout, desk, selected, onSelect }: DeskStationProps) => {
+export const DeskStation = memo(({ layout, desk, selected, onSelect }: DeskStationProps) => {
   const color = deskColor(desk);
   const working = desk.status === "working";
-  const figure = figureOfOccupant(desk.occupant);
+  const figure = useMemo(() => figureOfOccupant(desk.occupant), [desk.occupant]);
 
   const select = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
@@ -44,14 +46,14 @@ export const DeskStation = ({ layout, desk, selected, onSelect }: DeskStationPro
           <meshBasicMaterial color="#38bdf8" />
         </mesh>
       )}
-      <group position={[0, 0.04, -0.35]}>
-        <OfficeDesk screenColor={color} working={working} />
+      <DeskFurniture />
+      <group position={DESK_POSITION}>
+        <DeskScreen color={color} working={working} />
       </group>
-      <group position={[0, 0.04, 0.55]}>
-        <OfficeChair />
+      <group position={CHAIR_POSITION}>
         {desk.present && <AvatarFigure look={figure.look} gender={figure.gender} working={working} />}
       </group>
       <DeskLabel desk={desk} selected={selected} />
     </group>
   );
-};
+});
