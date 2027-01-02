@@ -1,0 +1,73 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/server/src",
+  "implicitDependencies": ["@agent-office/client"],
+  "targets": {
+    "build": {
+      "cache": false,
+      "executor": "@monodon/rust:build",
+      "outputs": [],
+      "options": {
+        "target-dir": "dist/target"
+      },
+      "configurations": {
+        "production": {
+          "release": true
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "typecheck": {
+      "cache": true,
+      "executor": "@monodon/rust:check",
+      "outputs": [],
+      "options": {
+        "target-dir": "dist/target",
+        "all-targets": true
+      }
+    },
+    "lint": {
+      "cache": true,
+      "executor": "@monodon/rust:lint",
+      "outputs": [],
+      "options": {
+        "target-dir": "dist/target",
+        "all-targets": true,
+        "args": ["--deny", "warnings"]
+      },
+      "dependsOn": ["format:check"]
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cargo fmt --check -p agent-office"
+      }
+    },
+    "test": {
+      "cache": true,
+      "executor": "@monodon/rust:test",
+      "outputs": [],
+      "options": {
+        "target-dir": "dist/target"
+      },
+      "configurations": {
+        "production": {
+          "release": true
+        }
+      }
+    },
+    "run": {
+      "executor": "@monodon/rust:run",
+      "outputs": [],
+      "options": {
+        "target-dir": "dist/target"
+      },
+      "configurations": {
+        "production": {
+          "release": true
+        }
+      }
+    }
+  }
+}

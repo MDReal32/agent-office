@@ -20,6 +20,12 @@ export const SESSION_DESK_PREFIX = "session-";
 
 /**
  * Each founder has a desk in the founders' room whose id is this prefix and the name they signed in as:
- * their GitHub login, or `root` for the root account, such as `founder-root`.
+ * their GitHub login, such as `founder-octocat`.
  */
 export const FOUNDER_DESK_PREFIX = "founder-";
+
+/**
+ * Stands between the name of a home's repository and the id of an agent or a room of its own, as in
+ * `shop:reviewer`.
+ */
+export const REPOSITORY_SEPARATOR = ":";

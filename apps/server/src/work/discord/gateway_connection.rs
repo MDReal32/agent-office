@@ -1,0 +1,192 @@
+use std::time::Duration;
+
+use futures_util::{SinkExt, StreamExt};
+use serde_json::{Value, json};
+use tokio::net::TcpStream;
+use tokio::time::{Instant, timeout};
+use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::protocol::CloseFrame;
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
+
+use super::connection_end::ConnectionEnd;
+use super::constants::{ANSWER_TIMEOUT, CLOSE_TO_RESUME, GATEWAY_QUERY};
+use super::discord_client::DiscordClient;
+use super::gateway_listener::GatewayListener;
+use super::gateway_opcode::{
+    DISPATCH, HEARTBEAT, HEARTBEAT_ACKNOWLEDGED, HELLO, IDENTIFY, INVALID_SESSION, RECONNECT, RESUME,
+};
+use super::gateway_payload::GatewayPayload;
+use super::gateway_session::GatewaySession;
+use super::random_part::random_part;
+
+/// One connection to Discord's gateway, from its greeting to its end.
+pub struct GatewayConnection<'a, L> {
+    client: &'a DiscordClient,
+    listener: &'a L,
+    session: &'a mut Option<GatewaySession>,
+    socket: WebSocketStream<MaybeTlsStream<TcpStream>>,
+    is_acknowledged: bool,
+}
+
+impl<'a, L: GatewayListener> GatewayConnection<'a, L> {
+    pub async fn open(
+        client: &'a DiscordClient,
+        listener: &'a L,
+        session: &'a mut Option<GatewaySession>,
+    ) -> Result<Self, String> {
+        let address = match session {
+            Some(session) => session.resume_url.clone(),
+            None => client.gateway_url().await.map_err(|error| error.to_string())?,
+        };
+        let address = format!("{}{GATEWAY_QUERY}", address.trim_end_matches('/'));
+        let (socket, _) = timeout(ANSWER_TIMEOUT, connect_async(address))
+            .await
+            .map_err(|_| "Discord's gateway doesn't answer".to_owned())?
+            .map_err(|error| error.to_string())?;
+
+        Ok(Self {
+            client,
+            listener,
+            session,
+            socket,
+            is_acknowledged: true,
+        })
+    }
+
+    /// Listens until the connection ends, and answers how to go on.
+    pub async fn listen(mut self) -> Result<ConnectionEnd, String> {
+        let hello = timeout(ANSWER_TIMEOUT, self.next())
+            .await
+            .map_err(|_| "Discord's gateway doesn't greet".to_owned())??;
+        let hello = match hello {
+            Ok(payload) if payload.op == HELLO => payload,
+            Ok(_) => return Err("Discord's gateway didn't greet first".to_owned()),
+            Err(end) => return Ok(end),
+        };
+        let interval = hello.d["heartbeat_interval"]
+            .as_u64()
+            .filter(|&interval| interval > 0)
+            .map(Duration::from_millis)
+            .ok_or("Discord's greeting has no heartbeat")?;
+        self.introduce().await?;
+
+        let mut next_beat = Instant::now() + interval.mul_f64(random_part());
+        loop {
+            let payload = tokio::select! {
+                () = tokio::time::sleep_until(next_beat) => {
+                    if !self.is_acknowledged {
+                        self.close().await;
+                        return Ok(ConnectionEnd::Resume);
+                    }
+                    self.is_acknowledged = false;
+                    self.beat().await?;
+                    next_beat = Instant::now() + interval;
+                    continue;
+                }
+                payload = self.next() => payload?,
+            };
+            let end = match payload {
+                Ok(payload) => self.take(payload).await?,
+                Err(end) => Some(end),
+            };
+            if let Some(end) = end {
+                self.close().await;
+                return Ok(end);
+            }
+        }
+    }
+
+    async fn introduce(&mut self) -> Result<(), String> {
+        let payload = match &self.session {
+            Some(session) => json!({ "op": RESUME, "d": self.client.resume(&session.id, session.sequence) }),
+            None => json!({ "op": IDENTIFY, "d": self.client.identify(self.listener.intents()) }),
+        };
+
+        self.send(&payload).await
+    }
+
+    async fn take(&mut self, payload: GatewayPayload) -> Result<Option<ConnectionEnd>, String> {
+        if let (Some(session), Some(sequence)) = (self.session.as_mut(), payload.s) {
+            session.sequence = Some(sequence);
+        }
+        match payload.op {
+            DISPATCH => return self.take_event(payload).await,
+            HEARTBEAT => self.beat().await?,
+            HEARTBEAT_ACKNOWLEDGED => self.is_acknowledged = true,
+            RECONNECT => return Ok(Some(ConnectionEnd::Resume)),
+            INVALID_SESSION if payload.d == Value::Bool(true) => return Ok(Some(ConnectionEnd::Resume)),
+            INVALID_SESSION => return Ok(Some(ConnectionEnd::StartAnew)),
+            _ => {}
+        }
+
+        Ok(None)
+    }
+
+    async fn take_event(&mut self, payload: GatewayPayload) -> Result<Option<ConnectionEnd>, String> {
+        match payload.t.as_deref() {
+            Some("READY") => {
+                let text = |name: &str| payload.d[name].as_str().map(str::to_owned);
+                let (Some(id), Some(resume_url)) = (text("session_id"), text("resume_gateway_url")) else {
+                    return Err("Discord's session has no id".to_owned());
+                };
+                *self.session = Some(GatewaySession {
+                    id,
+                    resume_url,
+                    sequence: payload.s,
+                });
+                if let Err(error) = self.listener.begin().await {
+                    tracing::warn!(error, "a session with Discord couldn't begin");
+                    return Ok(Some(ConnectionEnd::StartAnew));
+                }
+                self.listener.connect();
+            }
+            Some("RESUMED") => self.listener.connect(),
+            Some(name) => self.listener.take(name, payload.d).await?,
+            None => {}
+        }
+
+        Ok(None)
+    }
+
+    /// The next payload, or how the connection ended.
+    async fn next(&mut self) -> Result<Result<GatewayPayload, ConnectionEnd>, String> {
+        loop {
+            match self.socket.next().await {
+                Some(Ok(Message::Text(text))) => {
+                    return serde_json::from_str(&text).map(Ok).map_err(|error| error.to_string());
+                }
+                Some(Ok(Message::Close(frame))) => {
+                    let code = frame.map(|frame| u16::from(frame.code));
+                    return Ok(Err(ConnectionEnd::of_close_code(code)));
+                }
+                Some(Ok(_)) => {}
+                Some(Err(error)) => return Err(error.to_string()),
+                None => return Ok(Err(ConnectionEnd::Resume)),
+            }
+        }
+    }
+
+    async fn beat(&mut self) -> Result<(), String> {
+        let sequence = self.session.as_ref().and_then(|session| session.sequence);
+
+        self.send(&json!({ "op": HEARTBEAT, "d": sequence })).await
+    }
+
+    async fn send(&mut self, payload: &Value) -> Result<(), String> {
+        timeout(ANSWER_TIMEOUT, self.socket.send(Message::text(payload.to_string())))
+            .await
+            .map_err(|_| "Discord's gateway takes nothing".to_owned())?
+            .map_err(|error| error.to_string())
+    }
+
+    async fn close(&mut self) {
+        let frame = CloseFrame {
+            code: CLOSE_TO_RESUME.into(),
+            reason: "".into(),
+        };
+        let closed = timeout(ANSWER_TIMEOUT, self.socket.close(Some(frame))).await;
+        if !matches!(closed, Ok(Ok(()))) {
+            tracing::debug!("the connection to Discord was already gone");
+        }
+    }
+}

@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Panels stand beside the status bar: on a wide screen, and on a phone held sideways, too short to stack them. */
+@custom-variant beside (@media (width >= 40rem) or ((width >= 35rem) and (height < 30rem)));
+
+/* The opposite: the status bar spans the screen and holds the panels' icons. */
+@custom-variant phone (@media (width < 40rem) and ((width < 35rem) or (height >= 30rem)));
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* A finger's double tap is for the office: it neither zooms the page nor selects a word. */
+  @media (pointer: coarse) {
+    html {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+  }
+}
+
+:root {
+  --accent: #d97757;
+  --accent-strong: #c96442;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color-scheme: dark;
+  background-color: var(--color-slate-950);
+  color: var(--color-slate-100);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

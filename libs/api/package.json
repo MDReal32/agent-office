@@ -1,20 +1,21 @@
 {
-  "name": "@example-org/office-api",
+  "name": "@agent-office/api",
   "version": "0.0.0-dev.0",
   "private": true,
   "type": "module",
-  "main": "./build/example-org.office-api.js",
-  "module": "./build/example-org.office-api.js",
-  "types": "./build/example-org.office-api.d.ts",
+  "main": "./build/agent-office.api.js",
+  "module": "./build/agent-office.api.js",
+  "types": "./build/agent-office.api.d.ts",
   "files": [
     "build"
   ],
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "lint": "biome check ."
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.60.2",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "typescript": "~6.0.3",
     "vite": "^8.4.1",
     "vite-plugin-dts": "^5.1.2"

@@ -1,0 +1,10 @@
+use std::process::ExitCode;
+
+use agent_office::cli::cli_args::CliArgs;
+use agent_office::cli::run_command::run_command;
+use clap::Parser;
+
+#[tokio::main(worker_threads = 2)]
+async fn main() -> ExitCode {
+    run_command(CliArgs::parse()).await
+}

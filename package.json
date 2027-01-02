@@ -1,0 +1,36 @@
+{
+  "name": "@agent-office/root",
+  "version": "0.0.0-dev.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "libs/*",
+    "plugin"
+  ],
+  "scripts": {
+    "build": "nx run-many -t build",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "pack:office": "nx run @agent-office/client:build && node tools/package/pack.js",
+    "release": "nx run @agent-office/client:build && node tools/package/release.js",
+    "setup:browser": "node tools/browser/setup-browser.js",
+    "try:office": "nx run @agent-office/client:build && node tools/try-office/start-try-office.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@monodon/rust": "3.0.0",
+    "@nx/vite": "^23.3.3",
+    "@swc-node/register": "~1.11.1",
+    "@swc/core": "^1.16.22",
+    "nx": "23.3.3",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1"
+  },
+  "packageManager": "yarn@4.18.0",
+  "engines": {
+    "node": ">=26"
+  }
+}

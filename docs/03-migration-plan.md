@@ -66,7 +66,7 @@ Replace each hardcoded assumption with the [workspace contract](02-workspace-con
 
 | Today                                                               | Becomes                                                   |
 | ------------------------------------------------------------------- | --------------------------------------------------------- |
-| `findWorkspaceRoot(process.cwd())` searching for `nx.json`          | `OFFICE_WORKSPACE`, checked at start                      |
+| `findWorkspaceRoot(process.cwd())` searching for `nx.json`          | The nearest folder holding `.claude/office/office.yml`    |
 | The coordinator's person file and model in `session/const.ts`       | `coordinator` in `office.yml`                             |
 | The coordinator and agent instructions naming the workspace's paths | The office's generic text plus `coordinator.instructions` |
 | The assistant's person file path                                    | `assistant.person` in `office.yml`                        |
@@ -74,7 +74,7 @@ Replace each hardcoded assumption with the [workspace contract](02-workspace-con
 | The GitHub organization in `auth/const.ts`                          | `sign-in.github-org` in `office.yml`                      |
 | The HR role's writable directories, programs and queue              | `writers` in `office.yml`                                 |
 | History under the workspace's `.claude/office/history`              | `OFFICE_DATA_DIR`                                         |
-| The admin panel's `ADMIN_EMAIL` and `ADMIN_PASSWORD`                | `OFFICE_ROOT_EMAIL` and `OFFICE_ROOT_PASSWORD`            |
+| The admin panel's `ADMIN_EMAIL` and `ADMIN_PASSWORD`                | GitHub sign-in only; the first person in is superadmin    |
 | The hook's session marker named after the workspace                 | `AGENT_OFFICE_SESSION`                                    |
 
 Load `office.yml` once in the `workspace` module, validate it with zod, and inject the parsed settings where the constants are used today, so the modules change only in where their values come from. Keep the tests passing at each replacement, and add tests for the loader's errors. When this step is done, a search of the tree for the source monorepo's name finds nothing.
@@ -89,8 +89,71 @@ Make the built office one process: the service serves the page's build with Expr
 
 ## 9. Prove it against the test workspace
 
-In the test workspace, on a branch of its own and following that repository's own rules: add `.claude/office/office.yml` and the coordinator instructions file, enable the plugin, and keep the old in-repo hook switched off for the test so sessions don't report twice. Point `OFFICE_WORKSPACE` at it, start the service and the page, and check that the office looks and behaves as it did: the rooms and desks, a chat with the coordinator, a directly addressed agent, a writer request waiting for a clean checkout, and a Claude Code session started by hand in the workspace showing up through the plugin.
+In the test workspace, on a branch of its own and following that repository's own rules: add `.claude/office/office.yml` and the coordinator instructions file, enable the plugin, and keep the old in-repo hook switched off for the test so sessions don't report twice. Run `agent-office` inside it, and check that the office looks and behaves as it did: the rooms and desks, a chat with the coordinator, a directly addressed agent, a writer request waiting for a clean checkout, and a Claude Code session started by hand in the workspace showing up through the plugin.
 
 ## 10. Remove the office from the source monorepo
 
 Once step 9 passes, one pull request in the source monorepo, following its rules for branches, docs and records, removes what moved: the three projects and their lockfile entries, the hook and its five entries in `.claude/settings.json`, the two `.claude/launch.json` entries, the office lines in `.env.example`, the history folder's ignore line, and the docs pages about the office, keeping one short page that says the office is a separate project and how to enable it. The `office.yml` and coordinator instructions from step 9 land in the same pull request. Changes to that repository's real `.env` are a founder's to approve.
+
+## After the move: an app people install
+
+Once the office runs from this repository against the test workspace, it becomes an app people install and start with one command, instead of a checkout they configure by hand. `agent-office` is a placeholder for the command's name. Each step ends in something that can be checked, like the steps above.
+
+## 11. Keep the office's data in SQLite
+
+Replace the files in `OFFICE_DATA_DIR` with one SQLite database, `agent-office.db`, through Node's built-in `node:sqlite`. It holds the superadmin, the chat history, the coordinator's and each agent's saved Claude Code session id, the chat images as blobs, and the settings the setup step asks for. A schema version table and plain SQL migrations run at start. `OFFICE_DATA_DIR` goes away. On first start, any `data/` folder left from before is imported once, so the superadmin and the history carry over. The Rust server of step 14 has no such import: the only folder there was had been imported by then. Tests run against an in-memory database.
+
+## 12. Add the setup command
+
+`agent-office setup` runs once, in the terminal, before the office first starts, and again whenever a setting has to change. Each question shows the current answer as its default, so running it again changes only what is typed in. It:
+
+| Step | What it does                                                                                                                                                                                                                                                                           |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Finds the workspace, the nearest folder holding `.claude/office/office.yml`. When there is none, it offers to make one at the root of the git checkout it runs in, else of the Node monorepo, else in the folder itself, and writes a starting `office.yml` there                      |
+| 2    | Creates `agent-office.db` in the workspace's root, or opens it and runs its migrations                                                                                                                                                                                                 |
+| 3    | Adds `agent-office.db` to the workspace's `.gitignore`, when the workspace is a git checkout                                                                                                                                                                                           |
+| 4    | Asks for the office's address, then the GitHub host: `github.com`, or the address of a GitHub Enterprise Server                                                                                                                                                                        |
+| 5    | Asks for the GitHub organization whose members may enter, and keeps it in `office.yml`                                                                                                                                                                                                 |
+| 6    | Says which callback URL and permission the GitHub App needs, then asks for its client ID and client secret                                                                                                                                                                             |
+| 7    | Checks the client ID and secret against that host                                                                                                                                                                                                                                      |
+| 8    | Asks for the owner's own Claude credential: this machine's Claude Code login, or a token from `claude setup-token`. It pays only for the owner's own work; everyone else adds their own after signing in, as [the product](05-product.md#each-persons-own-claude-credential) describes |
+| 9    | Writes the office's starting agents, HR for now, into the workspace's agents folder, leaving an agent file that is already there as it is                                                                                                                                              |
+| 10   | Enables the office's plugin in the workspace's `.claude/settings.json`, from its npm package at the office's version, or from this checkout when setup runs from it                                                                                                                    |
+| 11   | Saves the answers in the database and says how to start the office                                                                                                                                                                                                                     |
+
+The GitHub organization stays in the workspace's `office.yml`, since the workspace decides who may enter. The settings `.env` holds today move into the database, so the office has no `.env` of its own once this step is done, and it no longer reads the workspace's; an environment variable under the office's own `AGENT_OFFICE_` prefix still overrides a setting, for a server deployment. The secrets are stored in the database as they are, and the database file is readable only by the user who created it.
+
+Setup draws its questions with ratatui, in a frame that opens with `agent-office setup` and closes with how to start the office. A question shows its hint below it and the saved answer filled in, ready to edit; a wrong answer says so under the field, which stays open; a secret is masked; a choice is a list for the arrow keys. Ctrl+C or Escape at any question stops setup.
+
+## 13. Add the `agent-office` command
+
+`agent-office` starts the service, which serves the built page and the API on one port, and opens the office in the default browser; `--no-open` leaves the browser alone. `agent-office start` does the same in the background and `agent-office stop` ends it, so no terminal or package manager stays open for it. Without a finished setup, outside a workspace or with an invalid `office.yml`, it says what is missing in one line and points at `agent-office setup`. `agent-office --desktop` is to open it in the desktop app of step 15 instead.
+
+The office's package is `@agent-office/cli`, which provides the `agent-office` command; the unscoped name `agent-office` on npm belongs to another project. People start in their workspace with `npm create agent-office`, or `yarn create`, `pnpm create` or `bun create` with the same name: npm's convention runs the small `create-agent-office` package, which depends on `@agent-office/cli` at its own version and runs its `agent-office setup`; `npx @agent-office/cli setup` does the same. Setup installs the office there as a dev dependency, with the workspace's own package manager, npm, Yarn, pnpm or Bun, told by its lockfile or `packageManager`, creating a `package.json` when the workspace has none. It also adds the scripts `agent-office`, `agent-office:stop` and `agent-office:setup`, leaving a script of the same name the workspace already has as it is. Everyone who clones the workspace then runs the same version. [The architecture](01-architecture.md#releasing-it) lists the packages and says how to release them.
+
+**Still to do:** the first release. It needs the npm organization `agent-office` and an executable for each platform; until then the packages are installed from the files `yarn pack:office` writes.
+
+## 14. Rewrite the server in Rust
+
+The server moves from NestJS to Rust, as [the decisions](04-decisions.md) say, so the office runs as one native executable without Node. The Rust server replaced the Nest one in `apps/server` after the second group below; the groups after it are ported there from the Nest code at commit `c7da562`, the last one that holds it, read with `git show c7da562:apps/server/src/<path>`. Each module answers the same API the page and the hook call, with its tests carried over: the Vitest specs become Rust unit tests, and the e2e tests become tests that send requests to the axum router. Nx knows the crate through the `@monodon/rust` plugin, which finds it in the root Cargo workspace and names the project after its Cargo package, `agent-office`; its `project.json` runs the plugin's build, check, Clippy, test and run executors, with Cargo's output in `dist/target`, and `cargo fmt --check` before Clippy, so `yarn nx run-many -t build lint test` covers it. Check each crate's installed version and docs before using it.
+
+| Order | Modules                                                   | What it takes                                                                                        |
+| ----- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1     | The command, workspace, database, settings, page, headers | clap, the same SQLite schema and migrations through rusqlite, serving the built page and its headers |
+| 2     | Access, auth, GitHub                                      | Signing in with the GitHub App, the access tokens, the organization check                            |
+| 3     | Floor plan, roster, history, events, activity             | The office's state, the event stream and the hook's reports                                          |
+| 4     | The Claude Code client, then sessions, limits and hiring  | The stream-json protocol, against the binary of the pinned version, then the agents on top of it     |
+| 5     | Setup and launch                                          | Setup's questions in ratatui, the local install, the browser, Claude Code's download                 |
+| 6     | The hook                                                  | `agent-office hook`, replacing the Node hook in the plugin                                           |
+
+All six groups are in, and `yarn pack:office` packs the executable per platform. Three things differ from the Nest server on purpose:
+
+- A Claude Code process ends after two minutes without work and is resumed by the next message, where the Nest server kept each one open.
+- The hook is a few lines of shell that start the executable only while an office is open, where the Node hook started a Node process for every tool call.
+- The one-time import of the old `data/` folder is gone, as step 11 says.
+
+**Still to do:** the test workspace runs the office from its packages on a branch of its own, which can be merged only once the packages are on npm.
+
+## 15. Add the desktop app
+
+A Tauri app opens the office in a window of its own. It starts the installed office when the window opens and stops it when the window closes, so the desktop app is the same office as the browser one. Check Tauri's docs for the installed version before writing it, in particular its sidecar and its bundling for macOS, Windows and Linux. Building it needs Rust, which only the people who build the app need, not the people who run it.

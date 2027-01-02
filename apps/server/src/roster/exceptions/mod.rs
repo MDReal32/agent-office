@@ -1,0 +1,13 @@
+pub mod agent_built_in;
+pub mod agent_changed_elsewhere;
+pub mod agent_draft_failed;
+pub mod agent_exists;
+pub mod agent_id_reserved;
+pub mod agent_not_found;
+pub mod agent_seat_changed_elsewhere;
+pub mod department_taken;
+pub mod room_changed_elsewhere;
+pub mod room_exists;
+pub mod room_full;
+pub mod room_id_reserved;
+pub mod room_not_found;
