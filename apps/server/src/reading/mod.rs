@@ -5,7 +5,6 @@ pub mod builder_run;
 pub mod builder_transcript;
 pub mod characters_of_content;
 pub mod constants;
-pub mod conversation_entry;
 pub mod count_reading;
 pub mod describe_reading_day;
 pub mod find_builder_transcripts;

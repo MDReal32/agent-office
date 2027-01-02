@@ -2,8 +2,8 @@ use std::collections::HashSet;
 
 use super::characters_of_content::characters_of_content;
 use super::constants::{COUNTED_CALLS, READ_TOOL};
-use super::conversation_entry::conversation_entry;
 use super::reading_count::ReadingCount;
+use crate::hook::conversation_entry::conversation_entry;
 use crate::hook::is_person_prompt::is_person_prompt;
 use crate::session::writers::constants::{FILE_PATH_INPUT, NOTEBOOK_TOOL, WRITER_FILE_TOOLS};
 

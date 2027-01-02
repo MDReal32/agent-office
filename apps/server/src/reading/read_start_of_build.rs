@@ -4,7 +4,7 @@ use std::path::Path;
 
 use jiff::Timestamp;
 
-use super::conversation_entry::conversation_entry;
+use crate::hook::conversation_entry::conversation_entry;
 use crate::hook::is_person_prompt::is_person_prompt;
 use crate::hook::text_blocks_of_entry::text_blocks_of_entry;
 use crate::work::prompts::constants::BUILD_PROMPT_OPENING;
