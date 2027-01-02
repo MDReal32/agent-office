@@ -1,18 +1,21 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
 import { askOffice } from "./support/ask-office.js";
 import {
+  ANSWER_LIMIT_MS,
   COORDINATOR,
   DISCONNECTED_FOLDER,
   describeAskedDisconnect,
   describeDisconnected,
+  describeHeard,
   describeNotConnected,
   describeUnanswered,
   HOME_COORDINATOR,
+  POLL_MS,
   QUIET_MS
 } from "./support/const.js";
 import {
@@ -30,6 +33,7 @@ import {
   waitForFloorPlan
 } from "./support/floor-plan.js";
 import { openChat } from "./support/open-chat.js";
+import { prepareOfficeHome } from "./support/prepare-office-home.js";
 import { readGit, readHome } from "./support/read-home.js";
 import { startOfficeHome } from "./support/start-office-home.js";
 import { startProgramIn } from "./support/start-program-in.js";
@@ -351,8 +355,12 @@ describe("an office home whose disconnect fails because the folder can't be kept
     );
   });
 
-  it("says the problem in plain words, without the system's error number", () => {
-    assert.doesNotMatch(problem, /os error \d+/i, problem);
+  it("says the problem in plain words: it names repos/shop, without the system's words, number or full paths", () => {
+    assert.ok(problem.includes("repos/shop"), problem);
+    assert.ok(!problem.includes(workspace), problem);
+    assert.doesNotMatch(problem, /(^|[\s:"“])\//, problem);
+    assert.doesNotMatch(problem, /os error/i, problem);
+    assert.doesNotMatch(problem, /permission denied/i, problem);
   });
 
   it("takes shop out when the owner tries again after the folder can be kept", async () => {
@@ -411,6 +419,188 @@ describe("an office home that starts again after a repository was disconnected",
       JSON.stringify(restored.map(message => message.text))
     );
     assert.equal(await askOffice(page, "disconnect news", HOME_COORDINATOR), describeNotConnected("news", ["blog"]));
+  });
+});
+
+describe("an office home that starts again after its last repository was disconnected", () => {
+  let office;
+  let page;
+  let left;
+
+  /** Asks for `name`'s disconnect in the chat, says yes in the window and waits until the chat says it is out. */
+  const disconnectFromChat = async name => {
+    const { workspace } = office.place;
+    assert.equal(await askOffice(page, `disconnect ${name}`, HOME_COORDINATOR), describeAskedDisconnect(name));
+    const asked = await readDisconnection(office);
+    assert.equal(asked.name, name);
+    assert.equal((await acceptDisconnection(office, asked.id)).status, 202);
+    await waitForMessage(page, describeDisconnected(name, readKept(workspace, name)));
+  };
+
+  before(async () => {
+    office = await startOfficeHome();
+    page = await openChat(office);
+    await disconnectFromChat("shop");
+    await disconnectFromChat("blog");
+    left = readHome(office.place.workspace);
+    page.leave();
+    await office.stop();
+
+    office = await startOfficeHome(office.place);
+    page = await openChat(office);
+  });
+
+  after(async () => {
+    page?.leave();
+    await office?.stop();
+  });
+
+  it("starts with the home's own coordinator alone and the home as it was left", () => {
+    const plan = readFloorPlan(page);
+
+    assert.deepEqual(left.repositories, []);
+    assert.deepEqual(readHome(office.place.workspace), left);
+    assert.ok(!showsRepository(plan, "shop"), JSON.stringify(listRooms(plan)));
+    assert.ok(!showsRepository(plan, "blog"), JSON.stringify(listRooms(plan)));
+    assert.deepEqual(listAgents(plan), [HOME_COORDINATOR]);
+  });
+
+  it("still answers its owner's “disconnect shop”, says that none can be disconnected and opens no window", async () => {
+    const had = countEvents(page, CHANGED);
+
+    assert.equal(await askOffice(page, "disconnect shop", HOME_COORDINATOR), describeNotConnected("shop", []));
+    await wait(QUIET_MS);
+    assert.equal(countEvents(page, CHANGED), had);
+    assert.equal(await readDisconnection(office), null);
+  });
+});
+
+describe("an office home whose coordinator is still answering when the owner says yes", () => {
+  /** A command, so that it reaches the coordinator even while the office can't see how much of the plan is used. */
+  const HELD = "connect later";
+  let office;
+  let page;
+  let otherPage;
+  let pages;
+  let workspace;
+  let answers;
+  let first;
+
+  /** Waits until `file` is there, and looks once more after the limit, as the chat does. */
+  const waitForFile = async file => {
+    const deadline = Date.now() + ANSWER_LIMIT_MS;
+    while (!existsSync(file)) {
+      if (Date.now() >= deadline) {
+        assert.ok(existsSync(file), `${file} didn't come within ${ANSWER_LIMIT_MS} ms`);
+      }
+      await wait(POLL_MS);
+    }
+  };
+
+  /** Writes “connect later” at the owner's desk and waits until the coordinator holds its answer to it back. */
+  const holdAnswer = async () => {
+    rmSync(answers.heldFile, { force: true });
+    rmSync(answers.releaseFile, { force: true });
+    assert.equal((await page.write(HELD)).status, 202);
+    await waitForFile(answers.heldFile);
+  };
+
+  const releaseAnswer = () => writeFileSync(answers.releaseFile, "");
+
+  const countHeard = open => open.messages().filter(message => message.text === describeHeard(HELD)).length;
+
+  /** Asks for shop's disconnect in the chat, has the coordinator hold an answer and says yes in the window. */
+  const acceptWhileAnswering = async () => {
+    assert.equal(await askOffice(page, "disconnect shop", HOME_COORDINATOR), describeAskedDisconnect("shop"));
+    const asked = await readDisconnection(office);
+    assert.equal(asked.state, "asked");
+    await holdAnswer();
+    const had = countWindowChanges(pages);
+
+    assert.equal((await acceptDisconnection(office, asked.id)).status, 202);
+    await waitForWindowChange(pages, had);
+
+    return waitForDisconnection(office, shown => shown?.state === "stopping");
+  };
+
+  before(async () => {
+    office = await startOfficeHome(prepareOfficeHome({ holdsAnswers: true }));
+    ({ workspace, answers } = office.place);
+    page = await openChat(office);
+    otherPage = await openChat(office);
+    pages = [page, otherPage];
+    first = readHome(workspace);
+  });
+
+  after(async () => {
+    if (answers) {
+      releaseAnswer();
+    }
+    page?.leave();
+    otherPage?.leave();
+    await office?.stop();
+  });
+
+  it("waits on yes until the coordinator's answer is whole, and moves nothing meanwhile", async () => {
+    const waiting = await acceptWhileAnswering();
+    await wait(QUIET_MS);
+
+    assert.equal(waiting.name, "shop");
+    assert.equal(waiting.runningAgents, 0);
+    assert.equal((await readDisconnection(office))?.state, "stopping");
+    assert.deepEqual(readHome(workspace), first);
+    assert.ok(showsRepository(readFloorPlan(page), "shop"));
+    assert.ok(showsRepository(readFloorPlan(otherPage), "shop"));
+    assert.equal(countHeard(page), 0);
+  });
+
+  it("calls the disconnect off during the wait: the window closes on both pages and shop stays as it was", async () => {
+    const waiting = await readDisconnection(office);
+    const had = countWindowChanges(pages);
+
+    assert.equal((await declineDisconnection(office, waiting.id)).status, 204);
+    await waitForWindowChange(pages, had);
+    await waitForDisconnection(office, shown => shown === null);
+
+    assert.deepEqual(readHome(workspace), first);
+    assert.ok(showsRepository(readFloorPlan(page), "shop"));
+    assert.ok(showsRepository(readFloorPlan(otherPage), "shop"));
+  });
+
+  it("still gives the owner the answer it held after the call off, and takes nothing out later", async () => {
+    const done = describeDisconnected("shop", readKept(workspace, "shop"));
+
+    releaseAnswer();
+    const heard = await waitForMessage(page, describeHeard(HELD));
+    await wait(QUIET_MS);
+
+    assert.equal(heard.actorId, HOME_COORDINATOR);
+    assert.equal(await readDisconnection(office), null);
+    assert.deepEqual(readHome(workspace), first);
+    assert.ok(showsRepository(readFloorPlan(page), "shop"));
+    assert.ok(!page.messages().some(message => message.text === done));
+  });
+
+  it("takes shop out on a yes during an answer only once that answer came whole", async () => {
+    const done = describeDisconnected("shop", readKept(workspace, "shop"));
+    await acceptWhileAnswering();
+    await wait(QUIET_MS);
+    assert.equal((await readDisconnection(office))?.state, "stopping");
+    assert.deepEqual(readHome(workspace), first);
+
+    releaseAnswer();
+    const plans = await Promise.all(pages.map(open => waitForFloorPlan(open, plan => !showsRepository(plan, "shop"))));
+    await waitForMessage(page, done);
+    const said = page.messages().map(message => message.text);
+
+    assert.equal(countHeard(page), 2);
+    assert.ok(said.lastIndexOf(describeHeard(HELD)) < said.indexOf(done), JSON.stringify(said));
+    assert.equal(await readDisconnection(office), null);
+    assert.equal(readHome(workspace).subject, "chore: disconnect shop");
+    assert.deepEqual(readHome(workspace).repositories, ["blog"]);
+    for (const plan of plans) {
+      assert.ok(showsRepository(plan, "blog"));
+    }
   });
 });
 
