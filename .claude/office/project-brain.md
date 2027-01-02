@@ -315,3 +315,4 @@ What the agent office knows of this project. The coordinator reads it before eve
 - R26: Before it asks git for a commit, a helper checks that something is staged, and every check written as 'all of them are X' has a test for the empty list.
 - R27: A doc names a refusal with the same condition the code checks, no broader and no narrower.
 - R28: The page never says as its own fact what only the server knows, such as what was changed or put back: it shows the server's words, and a fixed sentence next to a server message is checked against every message the server can send there.
+- R29: Before a doc lists when a command refuses, trace each condition to the check in the code that makes it, and write the condition in the same terms, for each layout the code handles.
