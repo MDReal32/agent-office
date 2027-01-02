@@ -208,6 +208,25 @@ describe("DisconnectionDialog", () => {
     expect(onTurnDown).toHaveBeenCalledTimes(2);
   });
 
+  it("is free again when the reading the answer brought came before the office's reply", async () => {
+    let finish: (taken: boolean) => void = () => {};
+    onAccept.mockReturnValue(new Promise(resolve => (finish = resolve)));
+    const { rerender } = show(ASKED_DISCONNECTION);
+
+    await press("Yes, disconnect it");
+    rerender(drawWindow(STOPPING, {}));
+
+    expect(listDisabled()).toEqual([true]);
+
+    await act(async () => finish(true));
+
+    expect(listDisabled()).toEqual([false]);
+
+    await press("Call it off");
+
+    expect(onTurnDown).toHaveBeenCalledExactlyOnceWith("request-1");
+  });
+
   it("counts the agents it waits for, and can only be called off then", async () => {
     const { rerender } = show(STOPPING);
 
