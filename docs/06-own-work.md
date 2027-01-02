@@ -144,7 +144,13 @@ The agents are also told to search before they read, to do independent things in
 
 Up to the run's first Edit, Write, MultiEdit or NotebookEdit it counts the distinct files Read opened, the calls of Read, Grep, Glob and Bash, and the characters of the first prompt and of every tool's result. It leaves out what subagents did and images. It prints one line for each project and day a run began on, with the number of runs and the medians of those three counts. A run that ended without any change is counted on that line separately and left out of the medians. `--days` says how many days back to look, 30 unless told. A transcript that can't be read is skipped and counted in a closing line.
 
-Claude Code keeps a transcript only for a while and then deletes it, so older runs can't be counted. The command only reads: it writes nothing and prints no file's text. It refuses in one sentence, as the office's other commands do, when no folder at or above the one it runs in holds `.claude/office/office.yml`, when that file can't be read or is invalid, and while a repository is being moved or connected there, or such a move was cut short. It also refuses when Claude Code's configuration folder isn't there: the folder `CLAUDE_CONFIG_DIR` names, or else `.claude` in the home folder.
+Claude Code keeps a transcript only for a while and then deletes it, so older runs can't be counted. The command only reads: it writes nothing and prints no file's text. It refuses in one sentence, as the office's other commands do:
+
+- while a folder at or above the one it runs in holds `.agent-office-migration`: a repository is being moved or connected there, or such a move was cut short;
+- in an [office home](01-architecture.md#an-office-home), the nearest folder at or above whose `office.yml` has `multirepo` or `office`, when that `office.yml` can't be read, isn't valid YAML or has a wrong setting, lists a repository under `repos` that has no folder `repos/<name>`, names a `multirepo.main` folder that isn't there, or has two projects that would work in the same repository;
+- outside an office home, when no folder at or above holds `.claude/office/office.yml`. The file itself isn't read, so a wrong one is no refusal here;
+- when Claude Code's configuration folder isn't there: the folder `CLAUDE_CONFIG_DIR` names, or else `.claude` in the home folder;
+- when it can't find the folder it runs in or the home folder.
 
 ## Talking with the owner
 
