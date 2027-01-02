@@ -11,11 +11,14 @@ import type { OfficeSessionKeeper } from "../../session/session-keeper";
 
 /**
  * The repository the superadmin is asked to let go, read again whenever `change`, the office's newest word
- * on it, is another one. Nobody else is asked. What the office answers to a yes or a no isn't shown: only
- * a reading is, so an answer that comes late can't bring back a request that is gone.
+ * on it, is another one. Nobody else is asked. `readFor` is the `change` the last reading was made for,
+ * also when it failed. What the office answers to a yes or a no isn't shown: only a reading is, so an
+ * answer that comes late can't bring back a request that is gone. Sending one says only whether the office
+ * took it.
  */
 export const useRepositoryDisconnection = (keeper: OfficeSessionKeeper, change: object | null) => {
   const [disconnection, setDisconnection] = useState<RepositoryDisconnection | null>(null);
+  const [readFor, setReadFor] = useState<object | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { superadmin } = keeper;
 
@@ -29,11 +32,13 @@ export const useRepositoryDisconnection = (keeper: OfficeSessionKeeper, change: 
       const answer: RepositoryDisconnectionAnswer = await response.json();
       if (!replaced) {
         setDisconnection(answer.disconnection);
+        setReadFor(change);
         setError(null);
       }
     };
     read().catch(failure => {
       if (!replaced) {
+        setReadFor(change);
         setError(describeError(failure));
       }
     });
@@ -47,8 +52,10 @@ export const useRepositoryDisconnection = (keeper: OfficeSessionKeeper, change: 
       setError(null);
       try {
         await requestOffice(keeper, route, method);
+        return true;
       } catch (failure) {
         setError(describeError(failure));
+        return false;
       }
     },
     [keeper]
@@ -56,5 +63,5 @@ export const useRepositoryDisconnection = (keeper: OfficeSessionKeeper, change: 
   const accept = useCallback((id: string) => send(`${DISCONNECTION_ROUTE}/${id}/accept`, "POST"), [send]);
   const turnDown = useCallback((id: string) => send(`${DISCONNECTION_ROUTE}/${id}`, "DELETE"), [send]);
 
-  return { disconnection, error, accept, turnDown };
+  return { disconnection, readFor, error, accept, turnDown };
 };

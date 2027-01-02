@@ -66,12 +66,14 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
   const selectedDesk = selectedId ? office?.desks.get(selectedId) : undefined;
   const limits = usePlanLimits(keeper);
   const { connection, error, accept, turnDown } = useRepositoryConnection(keeper, office?.connectionChange ?? null);
+  const disconnectionChange = office?.disconnectionChange ?? null;
   const {
     disconnection,
+    readFor: disconnectionReadFor,
     error: disconnectionError,
     accept: acceptDisconnection,
     turnDown: turnDownDisconnection
-  } = useRepositoryDisconnection(keeper, office?.disconnectionChange ?? null);
+  } = useRepositoryDisconnection(keeper, disconnectionChange);
   const loadChatImage = useMemo(() => createChatImageLoader(keeper), [keeper]);
 
   const select = useCallback(
@@ -167,6 +169,8 @@ export const OfficePage = ({ keeper, onOpenSettings }: OfficePageProps) => {
         <DisconnectionDialog
           key={disconnection.id}
           disconnection={disconnection}
+          readFor={disconnectionReadFor}
+          newestChange={disconnectionChange}
           error={disconnectionError}
           onAccept={acceptDisconnection}
           onTurnDown={turnDownDisconnection}

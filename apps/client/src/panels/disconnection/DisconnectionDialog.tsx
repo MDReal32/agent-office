@@ -7,20 +7,34 @@ import { DisconnectionDetails } from "./DisconnectionDetails";
 
 interface DisconnectionDialogProps {
   disconnection: RepositoryDisconnection;
+  readFor: object | null;
+  newestChange: object | null;
   error: string | null;
-  onAccept: (id: string) => Promise<void>;
-  onTurnDown: (id: string) => Promise<void>;
+  onAccept: (id: string) => Promise<boolean>;
+  onTurnDown: (id: string) => Promise<boolean>;
 }
 
 /**
  * Asks before a repository leaves the office, and then shows how far that is. Leaving it any other way
  * than with a yes is the no of its state, and no way at all while the repository is taken out, which
  * nothing can stop. The window goes only with the request: a browser that closes it anyway, as on a second
- * Escape, gets it opened again.
+ * Escape, gets it opened again. It sends one answer at a time, and one the office took holds it until a
+ * reading comes for another change than `readFor` or `newestChange` at the moment it was sent, since a
+ * reading for either can still show the request as it was answered. One the office refused frees it at once.
  */
-export const DisconnectionDialog = ({ disconnection, error, onAccept, onTurnDown }: DisconnectionDialogProps) => {
+export const DisconnectionDialog = ({
+  disconnection,
+  readFor,
+  newestChange,
+  error,
+  onAccept,
+  onTurnDown
+}: DisconnectionDialogProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
+  const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
+  const [answeredFor, setAnsweredFor] = useState<readonly (object | null)[]>([]);
+  const locked = sending || answeredFor.includes(readFor);
   const acceptLabel = ACCEPT_LABEL[disconnection.state];
   const declineLabel = DECLINE_LABEL[disconnection.state];
 
@@ -28,12 +42,16 @@ export const DisconnectionDialog = ({ disconnection, error, onAccept, onTurnDown
     dialog.current?.showModal();
   }, []);
 
-  const answer = async (send: (id: string) => Promise<void>) => {
-    if (sending) {
+  const answer = async (send: (id: string) => Promise<boolean>) => {
+    if (inFlight.current || locked) {
       return;
     }
+    inFlight.current = true;
     setSending(true);
-    await send(disconnection.id);
+    const changes = [readFor, newestChange];
+    const taken = await send(disconnection.id);
+    inFlight.current = false;
+    setAnsweredFor(taken ? changes : []);
     setSending(false);
   };
 
@@ -83,7 +101,7 @@ export const DisconnectionDialog = ({ disconnection, error, onAccept, onTurnDown
             {declineLabel && (
               <button
                 type="button"
-                disabled={sending}
+                disabled={locked}
                 onClick={() => void answer(onTurnDown)}
                 className={`${DIALOG_BUTTON_CLASS} whitespace-nowrap bg-white/10 text-neutral-200 hover:bg-white/15`}
               >
@@ -93,7 +111,7 @@ export const DisconnectionDialog = ({ disconnection, error, onAccept, onTurnDown
             {acceptLabel && (
               <button
                 type="button"
-                disabled={sending}
+                disabled={locked}
                 onClick={() => void answer(onAccept)}
                 className={`${DIALOG_BUTTON_CLASS} whitespace-nowrap bg-red-600 text-white hover:bg-red-500`}
               >
