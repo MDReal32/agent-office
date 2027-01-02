@@ -36,12 +36,17 @@ fn is_free(first: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use std::net::{Ipv4Addr, TcpListener};
+    use std::sync::{Mutex, PoisonError};
 
     use super::PortBook;
     use crate::work::ports::constants::PORTS_PER_STEP;
 
+    /// Both tests look at the same ports, and a look holds a port for a moment.
+    static PORTS: Mutex<()> = Mutex::new(());
+
     #[test]
     fn gives_no_port_twice_while_it_is_held() {
+        let _turn = PORTS.lock().unwrap_or_else(PoisonError::into_inner);
         let book = PortBook::default();
 
         let one = book.reserve().unwrap();
@@ -55,6 +60,7 @@ mod tests {
 
     #[test]
     fn passes_over_ports_that_something_listens_on() {
+        let _turn = PORTS.lock().unwrap_or_else(PoisonError::into_inner);
         let book = PortBook::default();
         let free = book.reserve().unwrap();
         let first = free.first;
