@@ -138,6 +138,14 @@ Claude gets the whole conversation again on every turn, so whatever an agent is 
 
 The agents are also told to search before they read, to do independent things in one turn, and to print only the end of a check. None of it leaves out a check. Whoever starts the office with `CLAUDE_CODE_AUTO_COMPACT_WINDOW` set to another size gets that one.
 
+## What a builder reads
+
+`agent-office reading`, run in the workspace, shows how much a builder takes in before it changes anything. It reads the transcripts Claude Code keeps of the sessions in the office's clones, in the shared folder and in each task's own folder, also of a folder removed since. A session counts as a builder's run when its first prompt begins with the build brief's opening words, `Your task:`. So runs from before the command are counted too.
+
+Up to the run's first Edit, Write, MultiEdit or NotebookEdit it counts the distinct files Read opened, the calls of Read, Grep, Glob and Bash, and the characters of the first prompt and of every tool's result. It leaves out what subagents did and images. It prints one line for each project and day a run began on, with the number of runs and the medians of those three counts. A run that ended without any change is counted on that line separately and left out of the medians. `--days` says how many days back to look, 30 unless told. A transcript that can't be read is skipped and counted in a closing line.
+
+Claude Code keeps a transcript only for a while and then deletes it, so older runs can't be counted. The command only reads: it writes nothing and prints no file's text. It refuses in one sentence outside an office workspace and when Claude Code's configuration folder isn't there, the folder `CLAUDE_CONFIG_DIR` names or else `.claude` in the home folder.
+
 ## Talking with the owner
 
 The owner writes in the office's main chat or to the coordinator in [Discord](#discord). It is one conversation: the office keeps the messages, and each side shows what was said on the other, pictures included.

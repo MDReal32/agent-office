@@ -66,6 +66,7 @@ The office runs inside its workspace, the way git runs inside a repository: `age
 | `agent-office`             | Serves the office in the terminal, logging there, until Ctrl+C                                       |
 | `agent-office start`       | Starts it in the background, waits until it is open, and ends; when it already runs, opens the page  |
 | `agent-office stop`        | Stops the office that runs in this workspace                                                         |
+| `agent-office reading`     | Counts what the builders took in before their first change, from Claude Code's transcripts; `--days` |
 | `agent-office --multirepo` | Serves the office of an [office home](#an-office-home), and makes the folder one first when it isn't |
 | `--host`                   | With any that starts the office: opens it to the local network too, and prints the addresses there   |
 

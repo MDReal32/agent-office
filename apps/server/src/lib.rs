@@ -31,6 +31,7 @@ pub mod multirepo;
 pub mod office;
 pub mod page;
 pub mod programs;
+pub mod reading;
 pub mod roster;
 pub mod session;
 pub mod settings;

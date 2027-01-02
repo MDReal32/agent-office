@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use clap::Subcommand;
 
+use crate::reading::constants::DEFAULT_DAYS;
+
 /// What `agent-office` does besides running the office in the terminal it was started in.
 #[derive(Debug, Subcommand)]
 pub enum CliCommand {
@@ -18,6 +20,13 @@ pub enum CliCommand {
     },
     /// Stops the office that runs in this workspace.
     Stop,
+    /// Counts what this office's builders took in before their first change, by project and day, from the
+    /// transcripts Claude Code keeps. It only reads.
+    Reading {
+        /// How many days back to look.
+        #[arg(long, default_value_t = DEFAULT_DAYS, value_parser = clap::value_parser!(u32).range(1..))]
+        days: u32,
+    },
     /// Puts another version of the office in the place of the one that runs here. An office that updates
     /// itself runs it.
     #[command(hide = true)]
