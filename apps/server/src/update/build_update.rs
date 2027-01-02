@@ -4,7 +4,7 @@ use super::constants::{BUILD_TIMEOUT, COMMIT_VARIABLE, VERSIONS_FOLDER};
 use super::prepare_update_source::prepare_update_source;
 use super::update_error::UpdateError;
 use crate::work::repository::project_repository::ProjectRepository;
-use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::work::steps::stop_programs_in::stop_programs_in;
 use crate::workspace::update_config::UpdateConfig;
 
 /// Builds the office of `commit` with little priority, so the machine stays usable, and answers where
@@ -16,13 +16,13 @@ pub async fn build_update(
     commit: &str,
 ) -> Result<PathBuf, UpdateError> {
     let source = prepare_update_source(repository, commit).await?;
-    stop_leftover_programs(&source).await;
+    stop_programs_in(&source).await;
     let command = format!("export {COMMIT_VARIABLE}={commit}\n{}", config.build);
     let build = repository
         .programs
         .run("nice", &["-n", "10", "sh", "-e", "-c", &command], &source);
     let built = tokio::time::timeout(BUILD_TIMEOUT, build).await;
-    stop_leftover_programs(&source).await;
+    stop_programs_in(&source).await;
     built.map_err(|_| UpdateError::Overdue)?.map_err(UpdateError::Build)?;
 
     let made = source.join(&config.executable);

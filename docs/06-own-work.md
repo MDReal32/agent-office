@@ -164,7 +164,7 @@ For a project with `production`, the office looks at its page every minute, also
 
 ## Threads and questions
 
-Each feature has a thread, in Discord under the task's message, that the coordinator, the builder, the reviewer and the tester share. Whoever answers looks into the work it is about, merged or not. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
+Each feature has a thread, in Discord under the task's message, that the coordinator, the builder, the reviewer and the tester share. Whoever answers looks into the work it is about, merged or not. An answer under way is finished also when the step in that folder ends: the office ends only the programs an agent left behind there, not the ones it has running itself. They ask, disagree and tag each other there, and whoever asked closes the question with the decision and why, which goes into the brain. What the owner says in a thread is settled.
 
 When the talk shows that the feature lacks something the owner asked for, the coordinator makes a task of it, at most five for one feature. It starts once the work under way is merged, and if that holds what was missing, nothing is built. The feature passes its test only once they are done.
 

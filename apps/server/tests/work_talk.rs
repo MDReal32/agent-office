@@ -493,6 +493,53 @@ async fn shows_the_work_under_review_and_builds_nothing_twice() {
     assert!(gap.description.contains("Look first whether it is there by now"));
 }
 
+/// Claude Code is a program in the folder it reads in, which `cat` stands for here.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn lets_a_colleague_finish_its_answer_when_the_step_ends_meanwhile() {
+    let (began, mut begun) = tokio::sync::mpsc::unbounded_channel();
+    let is_answering = Arc::new(tokio::sync::Semaphore::new(0));
+    let office = WorkOffice::start(Arc::new(move |turn| {
+        let (began, is_answering) = (began.clone(), is_answering.clone());
+        async move {
+            match turn.step() {
+                "review" => {
+                    turn.use_thread_tool("say", json!({ "text": "Is the list there?", "to": "coordinator" }))
+                        .await;
+                    is_answering.acquire().await.unwrap().forget();
+
+                    play_good_agent(turn).await
+                }
+                "reply" => {
+                    let mut reader = tokio::process::Command::new("cat")
+                        .current_dir(&turn.options.cwd)
+                        .stdin(std::process::Stdio::piped())
+                        .kill_on_drop(true)
+                        .spawn()
+                        .unwrap();
+                    began.send(reader.stdin.take()).unwrap();
+                    is_answering.add_permits(1);
+
+                    if reader.wait().await.unwrap().success() {
+                        says("It is there.", None, true)
+                    } else {
+                        None
+                    }
+                }
+                _ => play_good_agent(turn).await,
+            }
+        }
+        .boxed()
+    }));
+    let id = office.ask_for("add a wish list");
+    office.work_until(|office| office.has_passed(id)).await;
+
+    drop(begun.recv().await);
+
+    let answer = ("coordinator", "It is there.".to_owned());
+    office.work_until(|office| office.thread(id).contains(&answer)).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn gives_the_tester_what_is_only_in_the_testers_own_tests() {
     let office = WorkOffice::start(Arc::new(|turn| {

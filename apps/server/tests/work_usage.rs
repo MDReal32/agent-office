@@ -108,7 +108,9 @@ async fn finishes_what_it_began_from_75_and_takes_no_new_job() {
 
         built.peek().is_some() && built.all(|task| task.state == TaskState::Done)
     };
-    office.work_until(is_built).await;
+    office
+        .work_until(|office| is_built(office) && office.state.work.running_count() == 0)
+        .await;
     let steps = office.claude.steps();
     assert!(steps.contains(&"review"), "{steps:?}");
 

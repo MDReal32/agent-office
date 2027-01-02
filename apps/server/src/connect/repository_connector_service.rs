@@ -24,7 +24,7 @@ use crate::exceptions::http_exception::HttpException;
 use crate::multirepo::begin_journal::begin_journal;
 use crate::programs::program_runner::ProgramRunner;
 use crate::work::owner::owner_note::OwnerNote;
-use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::work::steps::stop_programs_in::stop_programs_in;
 use crate::workspace::constants::REPOSITORIES_DIRECTORY;
 use crate::workspace::load_office_config::load_office_config;
 
@@ -195,7 +195,7 @@ impl RepositoryConnectorService {
         let view = match added {
             Ok(view) => view,
             Err(cause) => {
-                stop_leftover_programs(&root.join(REPOSITORIES_DIRECTORY).join(&connection.name)).await;
+                stop_programs_in(&root.join(REPOSITORIES_DIRECTORY).join(&connection.name)).await;
                 return Err(match journal.undo_all() {
                     Ok(()) => cause,
                     Err(problem) => ConnectError::NotPutBack {

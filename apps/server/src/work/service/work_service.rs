@@ -30,7 +30,7 @@ use crate::work::projects::project_queues::ProjectQueues;
 use crate::work::queue::order_tasks::order_tasks;
 use crate::work::release::release_service::ReleaseService;
 use crate::work::steps::step_order::StepOrder;
-use crate::work::steps::stop_leftover_programs::stop_leftover_programs;
+use crate::work::steps::stop_programs_in::stop_programs_in;
 use crate::work::talk::choose_turn::choose_turn;
 use crate::work::talk::is_silence_counted::is_silence_counted;
 use crate::work::talk::release_waiting_tasks::release_waiting_tasks;
@@ -102,7 +102,7 @@ impl WorkService {
         });
         for task in tasks.iter().filter(|task| task.state == TaskState::Running) {
             if let Some(clone) = &task.clone {
-                stop_leftover_programs(clone).await;
+                stop_programs_in(clone).await;
             }
             let outcome = match self.tools.repository_of(&task.project) {
                 Some(repository) => {
