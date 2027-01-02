@@ -2,7 +2,7 @@ use super::describe_listed_page::describe_listed_page;
 use super::listed_page::ListedPage;
 use crate::reading::name_amount::name_amount;
 
-const OPENING: &str = "Each page below describes a part of the code. Open only the pages your task needs, and when a page \
+const OPENING: &str = "Each page below describes a part of the code: open only those your task needs, and when a page \
 and the code differ, the code is right, so correct the page.";
 
 /// The list of the pages of the code for a brief: one line for each page with its summary and its warnings,
@@ -53,7 +53,7 @@ mod tests {
 
         assert_eq!(
             describe_code_pages("docs/code", &pages, 0).unwrap(),
-            "Each page below describes a part of the code. Open only the pages your task needs, and when a page \
+            "Each page below describes a part of the code: open only those your task needs, and when a page \
 and the code differ, the code is right, so correct the page.\n\n\
 - `docs/code/api.md`: How the api answers.\n\
 - `docs/code/list.md`: How the wish list is kept. (warning: files it names are gone: `src/old.rs`)\n\

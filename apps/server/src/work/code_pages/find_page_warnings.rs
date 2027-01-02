@@ -92,6 +92,17 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn finds_no_changed_files_for_a_page_that_covers_nothing() {
+        let (project, checked) = project_with_page().await;
+        project.write(PAGE, &page_text(&checked).replace("Covers: src/list\n", ""));
+        project.commit("cover nothing").await;
+        project.write("src/list/show.rs", "two\n");
+        project.commit("show the list another way").await;
+
+        assert_eq!(warnings_of(&project).await, []);
+    }
+
+    #[tokio::test]
     async fn leaves_alone_a_commit_that_changed_the_page_with_its_part() {
         let (project, checked) = project_with_page().await;
         project.write("src/list/show.rs", "two\n");

@@ -1,6 +1,6 @@
 # Agents remember the code between runs
 
-- **State:** waiting as #26. The owner gave it priority: it is the very next feature after the repository's disconnect, before [faster features](faster-features.md) and setup with departments
+- **State:** in progress as #26. Briefs list the pages with their warnings; the pages themselves and the rules for keeping them right come next. The owner gave it priority: it is the very next feature after the repository's disconnect, before [faster features](faster-features.md) and setup with departments
 - **With:** the office
 
 ## Goal
@@ -11,20 +11,21 @@ The owner wanted `docs` to be that memory and sees that it fails.
 
 ## Decided
 
-Proposed by the session, and the owner can still change it: Markdown in the project's own repository, beside its brain. It can be read and corrected by anyone, goes through git with the code, and needs no second model and no more memory on the owner's computer. A vector database is worth a try only when search by words is shown to miss things.
+Proposed by the session, and the owner can still change it: Markdown in the project's own repository. It can be read and corrected by anyone, goes through git with the code, and needs no second model and no more memory on the owner's computer. A vector database is worth a try only when search by words is shown to miss things.
+
+The pages live in `docs/code`, or the folder a project's `code-pages` setting names, not beside the brain: `.claude/office` is a protected path, so a builder couldn't correct a page there in the same commit as its part.
 
 ## Done
 
 - `agent-office reading` counts what builders took in before their first change, by project and day, from the transcripts Claude Code keeps: distinct files read, calls of Read, Grep, Glob and Bash, and characters taken in. Runs without a change are counted separately. See [What a builder reads](../06-own-work.md#what-a-builder-reads).
+- Plan, build, fix and review briefs list the pages of the step's clone, one line each with its summary, and a warning on a page whose covered files changed in a later commit that left it alone, whose named file is gone, whose commit is missing or unknown, or that has no summary. See [Pages of the code](../06-own-work.md#pages-of-the-code). The code is in `apps/server/src/work/code_pages`.
 
 ## Next
 
 1. The owner runs `agent-office reading` in the workspace and notes the medians as the measure from before the pages. Agents can't run it: the transcripts are outside their folders and hold file contents from every run.
-2. One short page for each part of the code: what it does, its main files and types, how it is tested, and what surprised somebody there.
-3. An agent gets only the list of pages with one line each, and opens what its task needs.
-4. Whoever changes a part corrects its page in the same commit, and the review looks at it.
-5. Each page names the commit it was checked at. The office says so when its files changed since, and when a file it names is gone. The code is right when both differ.
-6. Once the pages are in use, run `agent-office reading` again. The pages stay only if builders read clearly less.
+2. One short page in `docs/code` for each part of agent-office: what it does, its main files and types, how it is tested, and what surprised somebody there.
+3. The briefs tell a builder to correct a page when it changes files the page covers, or at least to move its `Checked at` line up, and to write a page for a part that has none. The reviewer sends work back when a page warns of files this branch changed or now says something wrong, and a planner names the pages of the parts each task touches.
+4. Once the pages are in use, run `agent-office reading` again. The pages stay only if builders read clearly less.
 
 ## Found out
 

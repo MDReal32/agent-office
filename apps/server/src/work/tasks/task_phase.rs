@@ -65,3 +65,23 @@ impl TaskPhase {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TaskPhase;
+
+    #[test]
+    fn lists_the_pages_of_the_code_for_plan_build_fix_and_review_steps_only() {
+        for phase in [TaskPhase::Plan, TaskPhase::Build, TaskPhase::Fix, TaskPhase::Review] {
+            assert!(phase.reads_code_pages(), "{phase:?}");
+        }
+        for phase in [
+            TaskPhase::Learn,
+            TaskPhase::TestLocally,
+            TaskPhase::TestAlpha,
+            TaskPhase::TestMobile,
+        ] {
+            assert!(!phase.reads_code_pages(), "{phase:?}");
+        }
+    }
+}
