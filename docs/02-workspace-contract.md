@@ -316,6 +316,9 @@ work:
       brain: .claude/office/project-brain.md
       # The tester's end-to-end tests, which no builder can change
       qa-tests: [e2e]
+      # The folder of the short pages on the parts of the code, relative to the project's root, which plan,
+      # build, fix and review briefs list with their warnings; default docs/code. See docs/06-own-work.md
+      code-pages: docs/code
       # Hosts the agents' commands may reach; default none but this machine
       domains: [registry.npmjs.org]
       # Variables every agent's commands get, such as addresses a build asks for; default none. Never a

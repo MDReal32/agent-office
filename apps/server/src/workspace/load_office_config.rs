@@ -321,6 +321,10 @@ work:
                 "work.projects.shop.integration-branch: must be another branch",
             ),
             (
+                "coordinator:\n  agent: pm-coordinator\nwork:\n  projects:\n    shop:\n      code-pages: ../pages\n",
+                "work.projects.shop.code-pages: must be a path inside the workspace",
+            ),
+            (
                 "coordinator:\n  agent: pm-coordinator\nwork:\n  projects:\n    shop:\n      production: {url: \"shop.example.org:443\"}\n",
                 "work.projects.shop.production.url: must be a full address",
             ),

@@ -76,6 +76,7 @@ fn validate_project(name: &str, project: &ProjectConfig) -> Result<(), String> {
         ));
     }
     require_workspace_path(&field("brain"), &project.brain)?;
+    require_workspace_path(&field("code-pages"), &project.code_pages)?;
     if project.qa_tests.is_empty() {
         return Err(format!("{}: must name at least one path", field("qa-tests")));
     }

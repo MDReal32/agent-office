@@ -25,6 +25,8 @@ pub struct ProjectConfig {
     pub brain: String,
     /// The folders and files of the tester's tests, which a builder can't change.
     pub qa_tests: Vec<String>,
+    /// The folder of the short pages on the parts of the code, relative to a clone's root.
+    pub code_pages: String,
     pub app: Option<AppConfig>,
     /// The hosts an agent's commands may reach, such as the package registry.
     pub domains: Vec<String>,
@@ -49,6 +51,7 @@ impl Default for ProjectConfig {
             worktrees: None,
             brain: ".claude/office/project-brain.md".to_owned(),
             qa_tests: vec!["e2e".to_owned()],
+            code_pages: "docs/code".to_owned(),
             app: None,
             domains: Vec::new(),
             environment: BTreeMap::new(),
@@ -59,5 +62,31 @@ impl Default for ProjectConfig {
             tasks: None,
             release_without_alpha: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ProjectConfig;
+
+    #[test]
+    fn takes_the_folder_of_the_pages_of_the_code() {
+        let config: ProjectConfig = serde_norway::from_str("code-pages: notes/parts").unwrap();
+
+        assert_eq!(config.code_pages, "notes/parts");
+    }
+
+    #[test]
+    fn keeps_the_pages_of_the_code_in_docs_code_without_the_setting() {
+        let config: ProjectConfig = serde_norway::from_str("brain: notes/brain.md").unwrap();
+
+        assert_eq!(config.code_pages, "docs/code");
+    }
+
+    #[test]
+    fn still_refuses_a_setting_it_does_not_know() {
+        let error = serde_norway::from_str::<ProjectConfig>("code-pages: docs/code\ncode-page: docs/code").unwrap_err();
+
+        assert!(error.to_string().contains("unknown field `code-page`"), "{error}");
     }
 }

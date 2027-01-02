@@ -47,6 +47,11 @@ impl TaskPhase {
         matches!(self, Self::Build | Self::Fix)
     }
 
+    /// Whether the step's brief lists the pages of the code: the steps that read and change the code do.
+    pub fn reads_code_pages(self) -> bool {
+        matches!(self, Self::Plan | Self::Build | Self::Fix | Self::Review)
+    }
+
     pub fn describe(self) -> &'static str {
         match self {
             Self::Learn => "learning the project",
