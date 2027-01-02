@@ -27,3 +27,4 @@ The disconnect took 32 hours from 2026-12-31 15:57, and wasn't tested by then. A
 - Five tasks were leftovers found on the way. With their reviews they took almost three hours. One needed no change, and two say the same.
 - The window and the chat command both needed only the service, and still waited for each other.
 - A builder's run had 52,000 to 113,000 tokens in its context before its first change to the code. That was often a quarter to half of its time.
+- On 2027-01-02 a tester waited with `sleep 540` for a test run that was over after four minutes. The run had been started in the background, and Claude Code says by itself when such a command ends. Tell every agent to end its turn or wait for that word, never to sleep for a fixed time.

@@ -255,7 +255,8 @@ With a project under `work`, the office plans, builds, reviews, tests and releas
 
 ```yaml
 work:
-  # From how many percent of the plan's fuller window the office works with fewer agents, starts nothing new, and pauses.
+  # From how many percent of the plan's fuller window the office works with fewer agents, starts nothing at all, and pauses.
+  # It takes no new jobs from 5 % before it starts nothing at all.
   # The superadmin can choose another stop for each window on the settings page, for a while or for good
   usage:
     few-agents-from: 70
@@ -315,6 +316,10 @@ work:
       brain: .claude/office/project-brain.md
       # The tester's end-to-end tests, which no builder can change
       qa-tests: [e2e]
+      # The folder of the short pages on the parts of the code, relative to the project's root, which plan,
+      # build, fix and review briefs list with their warnings; default docs/code. See "Pages of the code" in
+      # docs/06-own-work.md
+      code-pages: docs/code
       # Hosts the agents' commands may reach; default none but this machine
       domains: [registry.npmjs.org]
       # Variables every agent's commands get, such as addresses a build asks for; default none. Never a

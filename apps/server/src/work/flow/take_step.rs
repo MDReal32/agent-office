@@ -99,7 +99,7 @@ pub async fn take_step(
         );
     }
     let started_at = tools.clock.now();
-    let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts, ports.first)?;
+    let run = prepare_step(tools, repository, &feature, &task, &clone, &conflicts, ports.first).await?;
     let result = tools
         .driver
         .run(run, orders, |session_id| {

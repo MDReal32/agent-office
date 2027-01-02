@@ -71,13 +71,16 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 | Fuller window | The office                                            |
 | ------------- | ----------------------------------------------------- |
 | under 70 %    | works with up to `parallel-agents`                    |
-| 70 to 79 %    | works with up to `few-agents`                         |
-| 80 to 84 %    | starts nothing new and lets running agents finish     |
+| 70 to 74 %    | works with up to `few-agents`                         |
+| 75 to 79 %    | takes no new jobs and only finishes what it began     |
+| 80 to 84 %    | starts nothing at all and lets running agents finish  |
 | from 85 %     | has running agents save, and stops them after a while |
 
-Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
+The stop is the 80 % here: no new jobs from 5 % below it, and a forced pause 5 % above it. A job is a task no agent was given yet, a first look at a project, or a study for a company brief. A task that was begun goes on through its review and fixes, and the owner still gets answers. At the stop itself not even the next step of a begun task starts.
 
-The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, until the next day, week or month begins, for 24 hours, 7 or 30 days, or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
+Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. What was begun goes on by itself once both windows are under 80 % again, half-done tasks first and then fixes, and new ones follow under 75 %. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
+
+The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, until that window's next reset, until they change it, until the next day, week or month begins, or for 24 hours, 7 or 30 days. When the reset isn't known yet, the stop holds until the first one the office hears of. The smaller team and the end of new jobs before the stop and the pause after it move along, the pause up to 98 %. At 100 % no new job begins from 95 %, and what was begun goes on until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
 
 On the same page the superadmin sets hours of full use, such as 00:00 to 09:00, and switches them on or off. In them the office may use 100 % of the five-hour window every day, whatever stop is set for it. They are in the company's time zone and may go over midnight. The weekly window keeps its own stop in them. When they end above the stop that counts then, running agents save and the work waits for the reset; work that waits before them goes on when they begin.
 
@@ -135,8 +138,45 @@ Claude gets the whole conversation again on every turn, so whatever an agent is 
 | Earlier runs             | Each run's note once, and what was sent back once, however often the task was stopped               |
 | The conversation         | Summed up by Claude Code at about 120,000 tokens; the agent then reads its brief again, unshortened |
 | Claude Code's own extras | Neither its skills nor its instructions for commits; in the office's own work no memory either      |
+| Pages of the code        | A line for each page, at most 60, with its summary cut at 200 characters                            |
 
 The agents are also told to search before they read, to do independent things in one turn, and to print only the end of a check. None of it leaves out a check. Whoever starts the office with `CLAUDE_CODE_AUTO_COMPACT_WINDOW` set to another size gets that one.
+
+## Pages of the code
+
+A project keeps short Markdown pages on the parts of its code, in the folder its `code-pages` setting names, `docs/code` unless told. Each page covers one part:
+
+```markdown
+# The work loop
+
+Takes a task's next step in its clone and hands it to an agent.
+
+Checked at: 1a2b3c4
+Covers: apps/server/src/work/flow, docs/06-own-work.md
+
+## What it does
+
+## Main files and types
+
+## How it is tested
+
+## Watch out
+```
+
+The office reads a page's head: the lines after its first line that starts with `# `, up to the next line that starts with `#`. A page without such a title has no head. The summary is the first line of the head that isn't empty and starts with neither `Checked at:` nor `Covers:`. The head's first `Checked at:` line names the commit the page was last checked at, and its first `Covers:` line the files and folders of its part, separated by commas, each with or without backticks. The files a page names are the `Covers` paths that are plain paths, of letters, digits and `-`, `_`, `.`, `/`, `@` and `+` only, and every plain path with a `/` that the page writes in backticks on one line.
+
+At the start of a plan, build, fix or review step the office reads every `*.md` file right in that folder of the step's clone, so a branch's own corrections count. The brief then has a section "Pages of the code": one sentence that says to open only the pages the task needs and that, when a page and the code differ, the code is right and the page gets corrected, and then one line for each page, sorted by path, with its summary. A page without a summary shows its title there. At most 60 pages are listed, and a last line then says how many more are in the folder. A summary is cut at 200 characters. Tester and learning steps get no list. When the folder isn't there or has no `*.md` file, the section is left out.
+
+A page gets a warning on its line when:
+
+- its head has no `Checked at:` line, or the line names nothing;
+- that commit isn't 4 to 64 hexadecimal digits, or isn't in the history of the clone's `HEAD`;
+- a commit after that one, not a merge, changed a file its `Covers` paths match, and didn't change the page too. Only `Covers` paths inside the project are asked for;
+- a file it names is inside the project and missing from the clone. A path of more than one part counts only when the clone has its first part, so that a branch such as `agent-office/integration` isn't taken for a file that is gone;
+- it has no summary;
+- it can't be read, such as a file that isn't UTF-8.
+
+A warning names at most five files, and how many more there are. When git can't be started, or `git log` fails, that is logged and the page gets no warning for it. A folder that can't be listed is logged and has no pages. None of it stops the step.
 
 ## What a builder reads
 

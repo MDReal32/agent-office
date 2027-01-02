@@ -17,6 +17,9 @@ pub struct StepBrief<'a> {
     pub roles: &'a [RosterAgent],
     /// The project's rules files that load with every request, for the agent that learns the project.
     pub unscoped_rules: &'a [String],
+    /// The list of the pages of the code with their warnings, for a plan, build, fix or review step of a
+    /// project that has pages.
+    pub code_pages: Option<&'a str>,
     /// The project brain's text.
     pub brain: &'a str,
     /// The workspace's company brief, for the coordinator.

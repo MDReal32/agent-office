@@ -48,6 +48,7 @@ fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
             ),
         ));
     }
+    parts.extend(brief.code_pages.map(|pages| section("Pages of the code", pages)));
     parts.push(section("The project brain", brief.brain));
 
     parts
@@ -78,6 +79,7 @@ fn build_parts(brief: &StepBrief<'_>) -> Vec<String> {
     parts.push(format!(
         "Your change is everything on your branch that `{CLONE_INTEGRATION_BRANCH}` doesn't have. Only that is reviewed."
     ));
+    parts.extend(brief.code_pages.map(|pages| section("Pages of the code", pages)));
     parts.push(section("The project brain", brief.brain));
 
     parts
@@ -100,6 +102,7 @@ fn review_parts(brief: &StepBrief<'_>) -> Vec<String> {
     if brief.config.app.is_some() {
         parts.push(describe_ports(brief.first_port));
     }
+    parts.extend(brief.code_pages.map(|pages| section("Pages of the code", pages)));
     parts.push(section("The project brain", brief.brain));
 
     parts
@@ -236,7 +239,13 @@ mod tests {
     use crate::workspace::app_config::AppConfig;
     use crate::workspace::project_config::ProjectConfig;
 
+    const CODE_PAGES: &str = "Open only the pages your task needs.\n\n- `docs/code/list.md`: How the wish list is kept.\n- `docs/code/drawer.md`: The drawer component (warning: it has no summary line)";
+
     fn write(phase: TaskPhase) -> String {
+        write_with_pages(phase, Some(CODE_PAGES))
+    }
+
+    fn write_with_pages(phase: TaskPhase, code_pages: Option<&str>) -> String {
         let feature = Feature {
             description: "People keep things for later.".to_owned(),
             unchecked: vec!["A long list on a phone.".to_owned()],
@@ -265,6 +274,7 @@ mod tests {
             project: "shop",
             roles: &[],
             unscoped_rules: &[],
+            code_pages,
             brain: "- R1: Never show an empty page.",
             company_brief: None,
             owner_language: "English",
@@ -316,6 +326,44 @@ mod tests {
             TaskPhase::TestLocally,
         ] {
             assert!(!write(phase).starts_with(BUILD_PROMPT_OPENING));
+        }
+    }
+
+    #[test]
+    fn lists_a_line_for_each_page_of_the_code_right_before_the_brain_in_plan_build_fix_and_review_briefs() {
+        for phase in [TaskPhase::Plan, TaskPhase::Build, TaskPhase::Fix, TaskPhase::Review] {
+            let prompt = write(phase);
+
+            let pages = "## Pages of the code\n\nOpen only the pages your task needs.\n\n- `docs/code/list.md`: How the wish list is kept.\n- `docs/code/drawer.md`: The drawer component (warning: it has no summary line)\n\n## The project brain\n\n";
+            assert!(prompt.contains(pages), "{phase:?}: {prompt}");
+        }
+    }
+
+    #[test]
+    fn tells_the_tester_and_the_learner_nothing_of_the_pages_of_the_code() {
+        for phase in [
+            TaskPhase::TestLocally,
+            TaskPhase::TestAlpha,
+            TaskPhase::TestMobile,
+            TaskPhase::Learn,
+        ] {
+            let prompt = write(phase);
+
+            assert!(!prompt.contains("Pages of the code"), "{phase:?}");
+            assert!(!prompt.contains("docs/code/list.md"), "{phase:?}");
+        }
+    }
+
+    #[test]
+    fn leaves_the_section_out_when_the_project_has_no_pages_of_the_code() {
+        for phase in [TaskPhase::Plan, TaskPhase::Build, TaskPhase::Fix, TaskPhase::Review] {
+            let prompt = write_with_pages(phase, None);
+
+            assert!(!prompt.contains("Pages of the code"), "{phase:?}");
+            assert!(
+                prompt.contains("## The project brain\n\n- R1: Never show an empty page."),
+                "{phase:?}"
+            );
         }
     }
 }

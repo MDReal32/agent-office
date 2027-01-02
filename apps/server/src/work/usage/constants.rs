@@ -23,6 +23,9 @@ pub const CREDITS_REQUIRED: &str = "credits_required";
 pub const LOWEST_STOP: u8 = 75;
 pub const HIGHEST_STOP: u8 = 100;
 
+/// How far below the stop, in percent, the office takes no new jobs any more and only finishes what it began.
+pub const NEW_JOBS_MARGIN: u8 = 5;
+
 /// The highest percentage running work goes on to after a stop the owner chose below it.
 pub const CHOSEN_PAUSE_LIMIT: u8 = 98;
 

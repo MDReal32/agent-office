@@ -11,7 +11,7 @@ pub fn list_projects(work: &WorkService, tasks: &[WorkTask]) -> rusqlite::Result
     let tools = &work.tools;
     let queues = work.project_queues()?;
     let is_office_paused = work.is_paused()?;
-    let may_start = tools.usage.allowance().may_start();
+    let allowance = tools.usage.allowance();
     let costs = tools.costs.costs_since(tools.clock.now() - USAGE_SHARE_SECONDS)?;
     let total: f64 = costs.values().sum();
 
@@ -24,6 +24,8 @@ pub fn list_projects(work: &WorkService, tasks: &[WorkTask]) -> rusqlite::Result
         .keys()
         .map(|name| {
             let own: Vec<&WorkTask> = tasks.iter().filter(|task| task.project == *name).collect();
+            let may_start =
+                allowance.may_take_new_jobs() || (allowance.may_start() && own.iter().any(|task| is_going_on(task)));
             let is_paused = is_office_paused || queues.is_paused(name);
             let cost = costs.get(name).copied().unwrap_or_default();
 
@@ -35,10 +37,14 @@ pub fn list_projects(work: &WorkService, tasks: &[WorkTask]) -> rusqlite::Result
                     &preparations.get(name).cloned().unwrap_or_default(),
                     current.as_ref() == Some(name),
                     is_paused,
-                    may_start,
+                    allowance.may_take_new_jobs(),
                 ),
                 usage_share: (total > 0.0).then(|| cost / total * 100.0),
             }
         })
         .collect())
+}
+
+fn is_going_on(task: &WorkTask) -> bool {
+    task.is_begun() && !task.state.is_over()
 }

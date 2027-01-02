@@ -4,6 +4,7 @@
 pub mod brain;
 pub mod chat;
 pub mod clock;
+pub mod code_pages;
 pub mod controller;
 pub mod coordinator;
 pub mod discord;

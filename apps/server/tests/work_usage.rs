@@ -5,6 +5,7 @@ use std::sync::Arc;
 use agent_office::work::handoffs::handoff_ending::HandoffEnding;
 use agent_office::work::steps::constants::SAVE_PROMPT;
 use agent_office::work::talk::speaker::Speaker;
+use agent_office::work::tasks::task_kind::TaskKind;
 use agent_office::work::tasks::task_phase::TaskPhase;
 use agent_office::work::tasks::task_state::TaskState;
 use futures_util::FutureExt;
@@ -67,7 +68,7 @@ async fn starts_nothing_when_the_week_is_at_80_and_the_five_hours_at_0() {
     assert_eq!(told.len(), 1, "{told:?}");
     assert!(told[0].contains("5 hours: 0%, week: 80%"), "{told:?}");
 
-    office.claude.set_usage(0.0, 79.0);
+    office.claude.set_usage(0.0, 74.0);
     office.pass_time(31 * 60);
     office.work_until(has_started).await;
 }
@@ -87,6 +88,54 @@ async fn counts_missing_usage_as_unknown_and_not_as_nothing_used() {
 
     office.claude.have_no_windows();
     office.work_until(has_started).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn finishes_what_it_began_from_75_and_takes_no_new_job() {
+    let gate = Arc::new(Semaphore::new(0));
+    let office = WorkOffice::start(slow_builder(&gate));
+    office.claude.set_usage(10.0, 10.0);
+    office.ask_for("add a wish list");
+    office.work_until(is_building).await;
+
+    office.claude.set_usage(75.0, 10.0);
+    office.pass_time(REFRESH);
+    office.tick().await;
+    gate.add_permits(10);
+    let is_built = |office: &WorkOffice| {
+        let tasks = office.tasks();
+        let mut built = tasks.iter().filter(|task| task.kind == TaskKind::Build).peekable();
+
+        built.peek().is_some() && built.all(|task| task.state == TaskState::Done)
+    };
+    office.work_until(is_built).await;
+    let steps = office.claude.steps();
+    assert!(steps.contains(&"review"), "{steps:?}");
+
+    for _ in 0..3 {
+        office.tick().await;
+        assert_eq!(office.state.work.running_count(), 0);
+        office.pass_time(REFRESH);
+    }
+    assert_eq!(office.claude.steps(), steps);
+    let test = office
+        .tasks()
+        .into_iter()
+        .find(|task| task.kind == TaskKind::Test)
+        .unwrap();
+    assert_eq!(test.state, TaskState::Waiting);
+    let told = office.told();
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(
+        told[0].contains("takes no new jobs (5 hours: 75%, week: 10%)"),
+        "{told:?}"
+    );
+
+    office.claude.set_usage(74.0, 10.0);
+    office.pass_time(REFRESH * 5);
+    office
+        .work_until(|office| office.claude.steps().len() > steps.len())
+        .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

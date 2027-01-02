@@ -133,12 +133,14 @@ impl WorkService {
         self.activate_features()?;
         let has_running = !self.lock().is_empty();
         self.save_paused_projects()?;
-        let startable = self.startable()?;
+        let mut startable = self.startable()?;
         let is_paused = self.is_paused()?;
         let has_turn = choose_turn(&self.tools)?.is_some() || self.ideas.has_open_comment(&self.tools)?;
         let unprepared = self.find_unprepared()?;
         let needs_reading = has_turn || unprepared.is_some() || !startable.is_empty() || self.waits_blindly()?;
-        if has_running || (needs_reading && !is_paused) {
+        let has_only_new = !has_running && !startable.is_empty() && !startable.iter().any(WorkTask::is_begun);
+        let may_rest = has_only_new && !has_turn && self.tools.usage.allowance() == Allowance::NoNewJobs;
+        if has_running || (needs_reading && !is_paused && !may_rest) {
             self.tools.usage.refresh().await;
         }
         let allowance = self.tools.usage.allowance();
@@ -149,16 +151,23 @@ impl WorkService {
             self.preparations.stop();
         }
         if !is_paused {
-            self.tell_of_limits(allowance, has_running || !startable.is_empty())?;
+            let waits = match allowance {
+                Allowance::Pause | Allowance::NoNewTasks => has_running || !startable.is_empty(),
+                Allowance::NoNewJobs => has_only_new,
+                Allowance::Normal | Allowance::FewAgents | Allowance::Unknown => false,
+            };
+            self.tell_of_limits(allowance, waits)?;
         }
         let may_start = !is_paused && allowance.may_start();
-        let has_place = allowance != Allowance::FewAgents || self.lock().len() < self.count_places(allowance);
+        let may_take_new = !is_paused && allowance.may_take_new_jobs();
+        let has_place = allowance == Allowance::Normal || self.lock().len() < self.count_places(allowance);
         self.rounds.look(&self.tools, may_start && has_place)?;
         self.ideas.look(&self.tools, may_start && has_place)?;
-        if let Some(project) = unprepared.filter(|_| may_start && has_place) {
+        if let Some(project) = unprepared.filter(|_| may_take_new && has_place) {
             self.prepare(project);
         }
         if may_start {
+            startable.retain(|task| may_take_new || task.is_begun());
             self.start_steps(startable, allowance)?;
         }
 
@@ -451,7 +460,7 @@ impl WorkService {
         let running_projects: Vec<String> = self.lock().values().map(|step| step.project.clone()).collect();
         let is_speaking =
             self.rounds.is_speaking() || self.ideas.is_speaking() || self.preparations.current().is_some();
-        let speaking = usize::from(allowance == Allowance::FewAgents && is_speaking);
+        let speaking = usize::from(allowance != Allowance::Normal && is_speaking);
         let places = self
             .count_places(allowance)
             .saturating_sub(running_projects.len() + speaking);
@@ -495,7 +504,7 @@ impl WorkService {
 
         match allowance {
             Allowance::Normal => config.parallel_agents,
-            Allowance::FewAgents => config.few_agents.min(config.parallel_agents),
+            Allowance::FewAgents | Allowance::NoNewJobs => config.few_agents.min(config.parallel_agents),
             Allowance::NoNewTasks | Allowance::Pause | Allowance::Unknown => 0,
         }
     }
@@ -518,25 +527,24 @@ impl WorkService {
     }
 
     /// Says once that the work waits for the plan, and until when.
-    fn tell_of_limits(&self, allowance: Allowance, has_work: bool) -> rusqlite::Result<()> {
+    fn tell_of_limits(&self, allowance: Allowance, waits: bool) -> rusqlite::Result<()> {
         let store = &self.tools.store;
         let was_told = store.value(TOLD_OF_LIMITS)?.unwrap_or(false);
-        if allowance.may_start() && was_told {
+        if allowance.may_take_new_jobs() && was_told {
             store.forget_note(LIMITS_TOPIC)?;
             return store.set_value(TOLD_OF_LIMITS, &false);
         }
-        let waits = has_work && matches!(allowance, Allowance::Pause | Allowance::NoNewTasks);
         if !waits || was_told {
             return Ok(());
         }
-        let until = self.tools.usage.resume_time().map_or_else(
+        let until = self.tools.usage.new_jobs_time().map_or_else(
             || "when it's free again".to_owned(),
             |time| describe_time(time, &self.tools.company_time()),
         );
-        let what = if allowance == Allowance::Pause {
-            "We hit our Claude limit, so the office saved everything and waits"
-        } else {
-            "Our Claude limit is almost used up, so the office starts nothing new"
+        let what = match allowance {
+            Allowance::Pause => "We hit our Claude limit, so the office saved everything and waits",
+            Allowance::NoNewJobs => "We're close to our Claude limit, so the office takes no new jobs",
+            _ => "Our Claude limit is almost used up, so the office starts nothing new",
         };
         self.tools.tell_owner(OwnerNote::news(
             LIMITS_TOPIC,

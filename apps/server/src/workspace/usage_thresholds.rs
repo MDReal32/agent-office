@@ -1,7 +1,9 @@
 use serde::Deserialize;
 
+use crate::work::usage::constants::NEW_JOBS_MARGIN;
+
 /// From how much of the plan's fuller window, in percent, the office works with fewer agents, starts
-/// no new task, and has the running ones save and pause.
+/// nothing at all, and has the running ones save and pause.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
 pub struct UsageThresholds {
@@ -17,5 +19,12 @@ impl Default for UsageThresholds {
             no_new_tasks_from: 80,
             pause_from: 85,
         }
+    }
+}
+
+impl UsageThresholds {
+    /// From where on the office only finishes what it began.
+    pub fn no_new_jobs_from(&self) -> u8 {
+        self.no_new_tasks_from.saturating_sub(NEW_JOBS_MARGIN)
     }
 }

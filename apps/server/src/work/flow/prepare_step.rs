@@ -16,6 +16,7 @@ use crate::brief::read_company_brief::read_company_brief;
 use crate::claude::claude_session_options::ClaudeSessionOptions;
 use crate::events::constants::OFFICE_WORK_PREFIX;
 use crate::work::brain::describe_brain::describe_brain;
+use crate::work::code_pages::list_code_pages::list_code_pages;
 use crate::work::handoffs::describe_history::describe_history;
 use crate::work::handoffs::handoff_writer::HandoffWriter;
 use crate::work::handoffs::read_history::read_history;
@@ -41,7 +42,7 @@ use crate::work::tasks::task_phase::TaskPhase;
 use crate::work::tasks::work_task::WorkTask;
 
 /// The session of a step in its clone: who does it, what they may do and what they are told.
-pub fn prepare_step(
+pub async fn prepare_step(
     tools: &Arc<WorkTools>,
     repository: &ProjectRepository,
     feature: &Feature,
@@ -50,6 +51,11 @@ pub fn prepare_step(
     conflicts: &[String],
     first_port: u16,
 ) -> Result<StepRun, StepError> {
+    let code_pages = if task.phase.reads_code_pages() {
+        list_code_pages(repository, clone).await
+    } else {
+        None
+    };
     let speaker = Speaker::of(task.phase);
     let agent = choose_step_agent(tools, &repository.name, speaker, task.agent.as_deref());
     let projects = tools.projects();
@@ -103,6 +109,7 @@ pub fn prepare_step(
         project: &repository.name,
         roles: &roles,
         unscoped_rules: &unscoped_rules,
+        code_pages: code_pages.as_deref(),
         brain: &brain,
         company_brief: company_brief.as_deref(),
         owner_language: &tools.company.language,
