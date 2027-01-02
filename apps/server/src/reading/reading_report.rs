@@ -5,6 +5,7 @@ use jiff::tz::TimeZone;
 
 use super::builder_run::BuilderRun;
 use super::constants::NO_BUILDER_RUNS;
+use super::describe_reading_day::describe_reading_day;
 
 /// What the office's builders took in before their first change: one line for each project and day a run
 /// began on in `zone`, with how many runs there were, how many of them ended without a change, and the
@@ -18,7 +19,7 @@ pub fn reading_report(runs: &[BuilderRun], unreadable: usize, zone: &TimeZone) -
     }
     let mut lines: Vec<String> = days
         .into_iter()
-        .map(|((project, day), runs)| describe_day(project, day, &runs))
+        .map(|((project, day), runs)| describe_reading_day(project, day, &runs))
         .collect();
     if lines.is_empty() {
         lines.push(NO_BUILDER_RUNS.to_owned());
@@ -30,55 +31,6 @@ pub fn reading_report(runs: &[BuilderRun], unreadable: usize, zone: &TimeZone) -
     }
 
     lines.join("\n")
-}
-
-fn describe_day(project: &str, day: Date, runs: &[&BuilderRun]) -> String {
-    let changed: Vec<_> = runs.iter().map(|run| run.count).filter(|count| count.changed).collect();
-    let without_change = match runs.len() - changed.len() {
-        0 => String::new(),
-        unchanged => format!(" ({unchanged} ended without a change)"),
-    };
-    let day_line = format!(
-        "{project} on {day}: {}{without_change}.",
-        name_amount(&runs.len().to_string(), "builder run", "builder runs")
-    );
-    if changed.is_empty() {
-        return day_line;
-    }
-    let files = median(changed.iter().map(|count| count.files).collect());
-    let calls = median(changed.iter().map(|count| count.calls).collect());
-    let characters = median(changed.iter().map(|count| count.characters).collect());
-
-    format!(
-        "{day_line} Before the first change: a median of {}, {} and {}.",
-        name_amount(&files, "file", "files"),
-        name_amount(&calls, "call", "calls"),
-        name_amount(&characters, "character", "characters")
-    )
-}
-
-/// The middle one of `values`, or halfway between the middle two.
-fn median(mut values: Vec<usize>) -> String {
-    values.sort_unstable();
-    let middle = values.len() / 2;
-    let lower = if values.len() % 2 == 1 {
-        middle
-    } else {
-        middle.saturating_sub(1)
-    };
-    let (Some(lower), Some(upper)) = (values.get(lower), values.get(middle)) else {
-        return "0".to_owned();
-    };
-    let sum = lower + upper;
-    if sum % 2 == 0 {
-        return (sum / 2).to_string();
-    }
-
-    format!("{}.5", sum / 2)
-}
-
-fn name_amount(amount: &str, one: &str, many: &str) -> String {
-    format!("{amount} {}", if amount == "1" { one } else { many })
 }
 
 #[cfg(test)]

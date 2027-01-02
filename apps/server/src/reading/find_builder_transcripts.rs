@@ -1,21 +1,16 @@
-use std::fs::File;
-use std::io::{BufRead, BufReader, ErrorKind};
-use std::path::{Path, PathBuf};
-
-use jiff::Timestamp;
+use std::path::Path;
 
 use super::builder_transcript::BuilderTranscript;
-use super::conversation_entry::conversation_entry;
+use super::find_project_clones::find_project_clones;
+use super::find_session_project::find_session_project;
 use super::found_transcripts::FoundTranscripts;
+use super::list_folders::list_folders;
+use super::list_sessions::list_sessions;
+use super::read_start_of_build::read_start_of_build;
 use super::reading_error::ReadingError;
-use crate::claude::claude_project_folder_name::claude_project_folder_name;
-use crate::claude::constants::{CLAUDE_PROJECTS_DIRECTORY, PROJECT_DIRECTORY_NAME_LIMIT, SESSION_FILE_EXTENSION};
+use crate::claude::constants::CLAUDE_PROJECTS_DIRECTORY;
 use crate::claude::find_claude_config_directory::find_claude_config_directory;
-use crate::hook::is_person_prompt::is_person_prompt;
-use crate::hook::text_blocks_of_entry::text_blocks_of_entry;
 use crate::settings::environment::Environment;
-use crate::work::prompts::constants::BUILD_PROMPT_OPENING;
-use crate::work::repository::project_repository::ProjectRepository;
 
 /// The transcripts Claude Code keeps, in the configuration `environment` names, of the builder runs in
 /// the clones of each project under the office's work folder, also of clones merged and gone since: the
@@ -28,11 +23,11 @@ pub fn find_builder_transcripts(
         .filter(|folder| folder.is_dir())
         .ok_or(ReadingError::NoClaudeConfiguration)?
         .join(CLAUDE_PROJECTS_DIRECTORY);
-    let clone_folders = name_clone_folders(work_directory);
+    let projects = find_project_clones(work_directory);
     let mut found = FoundTranscripts::default();
     for (project, folder) in list_folders(&session_folders)
         .into_iter()
-        .filter_map(|folder| Some((find_project(&folder, &clone_folders)?, folder)))
+        .filter_map(|folder| Some((find_session_project(&folder, &projects)?, folder)))
     {
         for file in list_sessions(&folder) {
             match read_start_of_build(&file) {
@@ -51,89 +46,6 @@ pub fn find_builder_transcripts(
         .sort_by(|one, other| (&one.project, one.started).cmp(&(&other.project, other.started)));
 
     Ok(found)
-}
-
-/// Each project's name with the start every Claude Code folder of its clones has, the shared one and
-/// each step's. Claude Code cuts a long folder name, so the start is cut the same way.
-fn name_clone_folders(work_directory: &Path) -> Vec<(String, String)> {
-    let Ok(work_directory) = work_directory.canonicalize() else {
-        return Vec::new();
-    };
-
-    list_folders(&work_directory)
-        .into_iter()
-        .filter_map(|project_folder| {
-            let project = project_folder.file_name()?.to_string_lossy().into_owned();
-            let clones = claude_project_folder_name(&ProjectRepository::clones_folder(&project_folder));
-            let mut start = format!("{clones}-");
-            start.truncate(PROJECT_DIRECTORY_NAME_LIMIT);
-
-            Some((project, start))
-        })
-        .collect()
-}
-
-/// The project a Claude Code folder belongs to. One project's folder name can begin another's, so the
-/// longest start wins.
-fn find_project(session_folder: &Path, clone_folders: &[(String, String)]) -> Option<String> {
-    let name = session_folder.file_name()?.to_string_lossy();
-
-    clone_folders
-        .iter()
-        .filter(|(_, start)| name.starts_with(start.as_str()))
-        .max_by_key(|(_, start)| start.len())
-        .map(|(project, _)| project.clone())
-}
-
-fn list_folders(parent: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(parent) else {
-        return Vec::new();
-    };
-
-    entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.is_dir())
-        .collect()
-}
-
-fn list_sessions(folder: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
-    };
-
-    entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.is_file()
-                && path
-                    .extension()
-                    .is_some_and(|extension| extension == SESSION_FILE_EXTENSION)
-        })
-        .collect()
-}
-
-/// When a builder's transcript was begun, read up to its first prompt, or `None` when the first prompt
-/// isn't a build step's brief.
-fn read_start_of_build(file: &Path) -> std::io::Result<Option<Timestamp>> {
-    let mut started = None;
-    for line in BufReader::new(File::open(file)?).lines() {
-        let Some(entry) = conversation_entry(&line?) else {
-            continue;
-        };
-        started = started.or_else(|| entry["timestamp"].as_str()?.parse::<Timestamp>().ok());
-        if !is_person_prompt(&entry) {
-            continue;
-        }
-        if !text_blocks_of_entry(&entry).starts_with(BUILD_PROMPT_OPENING) {
-            return Ok(None);
-        }
-
-        return started.map(Some).ok_or_else(|| ErrorKind::InvalidData.into());
-    }
-
-    Ok(None)
 }
 
 #[cfg(test)]

@@ -1,7 +1,5 @@
 use std::collections::HashSet;
 
-use serde_json::Value;
-
 use super::characters_of_content::characters_of_content;
 use super::constants::{COUNTED_CALLS, READ_TOOL};
 use super::conversation_entry::conversation_entry;
@@ -27,7 +25,10 @@ pub fn count_reading<'a>(lines: impl IntoIterator<Item = &'a str>) -> ReadingCou
                 count.characters += characters_of_content(&block["content"]);
                 continue;
             }
-            let Some(tool) = tool_of(block) else {
+            if block["type"] != "tool_use" {
+                continue;
+            }
+            let Some(tool) = block["name"].as_str() else {
                 continue;
             };
             if WRITER_FILE_TOOLS.contains(&tool) || tool == NOTEBOOK_TOOL {
@@ -52,14 +53,6 @@ pub fn count_reading<'a>(lines: impl IntoIterator<Item = &'a str>) -> ReadingCou
         files: files.len(),
         ..count
     }
-}
-
-fn tool_of(block: &Value) -> Option<&str> {
-    if block["type"] != "tool_use" {
-        return None;
-    }
-
-    block["name"].as_str()
 }
 
 #[cfg(test)]

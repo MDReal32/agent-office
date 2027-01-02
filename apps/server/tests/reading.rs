@@ -38,10 +38,14 @@ impl Machine {
     }
 
     fn shared_clone_sessions(&self, project: &str) -> PathBuf {
-        let clone = find_work_directory(&self.workspace, &self.home).join(project).join("tasks/shared");
+        let clone = find_work_directory(&self.workspace, &self.home)
+            .join(project)
+            .join("tasks/shared");
         fs::create_dir_all(&clone).unwrap();
 
-        self.home.join(".claude/projects").join(claude_project_folder_name(&clone))
+        self.home
+            .join(".claude/projects")
+            .join(claude_project_folder_name(&clone))
     }
 
     fn run(&self, folder: &Path, args: &[&str]) -> Output {
@@ -138,10 +142,22 @@ fn counts_the_builder_runs_of_the_days_it_looks_back_by_project_and_day() {
     write_session(
         &sessions,
         "unchanged.jsonl",
-        &[prompt(&brief, today), calls(&[("Read", "/shop/a.rs")]), results(&["abcdef"])],
+        &[
+            prompt(&brief, today),
+            calls(&[("Read", "/shop/a.rs")]),
+            results(&["abcdef"]),
+        ],
     );
-    write_session(&sessions, "old.jsonl", &[prompt(&brief, long_ago), calls(&[("Write", "/shop/d.rs")])]);
-    write_session(&sessions, "review.jsonl", &[prompt("Review the change on your branch.", today)]);
+    write_session(
+        &sessions,
+        "old.jsonl",
+        &[prompt(&brief, long_ago), calls(&[("Write", "/shop/d.rs")])],
+    );
+    write_session(
+        &sessions,
+        "review.jsonl",
+        &[prompt("Review the change on your branch.", today)],
+    );
     fs::write(sessions.join("broken.jsonl"), b"\xff").unwrap();
     let recent = format!(
         "shop on {}: 2 builder runs (1 ended without a change). Before the first change: a median of 2 files, 3 calls and 29 characters.",
