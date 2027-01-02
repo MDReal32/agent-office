@@ -6,10 +6,19 @@ export const FULL_HOURS_ROUTE = "limits/full-hours";
 export const LIMIT_WINDOWS = ["five-hour", "weekly"] as const;
 
 /**
- * How long a chosen stop holds before the usual one counts again. The first three end when the calendar
- * turns in the company's time zone, and a month is 30 days.
+ * How long a chosen stop holds before the usual one counts again. `next-reset` ends when its window starts
+ * anew, and the other `next-` ones when the calendar turns in the company's time zone. A month is 30 days.
  */
-export const STOP_HOLDS = ["next-day", "next-week", "next-month", "day", "week", "month", "always"] as const;
+export const STOP_HOLDS = [
+  "next-reset",
+  "always",
+  "next-day",
+  "next-week",
+  "next-month",
+  "day",
+  "week",
+  "month"
+] as const;
 
 export const LOWEST_STOP = 75;
 

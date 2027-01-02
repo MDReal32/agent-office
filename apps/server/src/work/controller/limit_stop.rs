@@ -5,11 +5,12 @@ use crate::work::usage::chosen_stop::ChosenStop;
 use crate::work::usage::stop_hold::StopHold;
 use crate::workspace::usage_thresholds::UsageThresholds;
 
-/// From how many percent of one window the office starts nothing new and pauses, what the stop usually
-/// is, and whether, for how long and until when the owner chose another.
+/// From how many percent of one window the office takes no new jobs, starts nothing at all and pauses, what
+/// the stop usually is, and whether, for how long and until when the owner chose another.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LimitStop {
+    pub no_new_jobs_at: u8,
     pub stop_at: u8,
     pub pause_at: u8,
     pub usual_stop_at: u8,
@@ -21,6 +22,7 @@ pub struct LimitStop {
 impl LimitStop {
     pub fn new(now: UsageThresholds, usual: UsageThresholds, chosen: Option<ChosenStop>, at: i64) -> Self {
         Self {
+            no_new_jobs_at: now.no_new_jobs_from(),
             stop_at: now.no_new_tasks_from,
             pause_at: now.pause_from,
             usual_stop_at: usual.no_new_tasks_from,

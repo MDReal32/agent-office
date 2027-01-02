@@ -39,6 +39,9 @@ pub fn decide_allowance(usage: &UsageState, now: i64, thresholds: WindowThreshol
     if windows.iter().any(|(window, _)| window.is_none()) {
         return Allowance::Unknown;
     }
+    if reaches(UsageThresholds::no_new_jobs_from) {
+        return Allowance::NoNewJobs;
+    }
     if reaches(|thresholds| thresholds.few_agents_from) {
         return Allowance::FewAgents;
     }
@@ -92,7 +95,9 @@ mod tests {
         };
         for (five_hour, weekly, expected) in [
             (0.0, 79.9, Allowance::Normal),
-            (0.0, 89.9, Allowance::FewAgents),
+            (0.0, 84.9, Allowance::FewAgents),
+            (0.0, 85.0, Allowance::NoNewJobs),
+            (0.0, 89.9, Allowance::NoNewJobs),
             (80.0, 50.0, Allowance::NoNewTasks),
             (0.0, 90.0, Allowance::NoNewTasks),
             (0.0, 95.0, Allowance::Pause),
@@ -111,7 +116,9 @@ mod tests {
         for (five_hour, weekly, expected) in [
             (0.0, 69.9, Allowance::Normal),
             (70.0, 0.0, Allowance::FewAgents),
-            (79.9, 10.0, Allowance::FewAgents),
+            (74.9, 10.0, Allowance::FewAgents),
+            (75.0, 10.0, Allowance::NoNewJobs),
+            (10.0, 79.9, Allowance::NoNewJobs),
             (0.0, 80.0, Allowance::NoNewTasks),
             (84.9, 80.0, Allowance::NoNewTasks),
             (85.0, 0.0, Allowance::Pause),

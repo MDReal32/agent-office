@@ -105,6 +105,11 @@ impl WorkTask {
         }
     }
 
+    /// Whether an agent was given any of its steps, the first of which names its branch.
+    pub fn is_begun(&self) -> bool {
+        self.state == TaskState::Interrupted || self.branch.is_some()
+    }
+
     /// Goes on with another step, which starts with a session and a folder of its own.
     pub fn enter(&mut self, phase: TaskPhase) {
         self.phase = phase;

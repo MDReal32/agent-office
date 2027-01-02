@@ -12,10 +12,12 @@ use crate::validation::valid_json::ValidJson;
 use crate::work::usage::full_hours::FullHours;
 use crate::work::usage::limit_window::LimitWindow;
 use crate::work::usage::stop_choice::StopChoice;
+use crate::work::usage::stop_hold::StopHold;
 
 /// Where the office stops in the plan's windows, under `/v1/limits/stops`. Anyone signed in reads it. Only
 /// the superadmin, whose plan it is, sets a window's stop, takes it back to the usual, or
-/// sets the hours in which the whole five-hour window may be used.
+/// sets the hours in which the whole five-hour window may be used. A stop that ends with its window has the
+/// plan read first, since an office without work doesn't keep up with it.
 pub fn limit_stops_controller() -> Router<OfficeState> {
     Router::new()
         .route("/v1/limits/stops", get(stops))
@@ -33,6 +35,10 @@ async fn choose_stop(
     _superadmin: SuperadminDeskId,
     ValidJson(choice): ValidJson<StopChoice>,
 ) -> Result<Json<LimitStops>, HttpException> {
+    if choice.hold == StopHold::NextReset {
+        state.work.tools.usage.refresh().await;
+    }
+
     set_stop(&state, window, Some(choice))
 }
 

@@ -71,13 +71,16 @@ The office itself keeps to them, in code: it measures the usage and slows down, 
 | Fuller window | The office                                            |
 | ------------- | ----------------------------------------------------- |
 | under 70 %    | works with up to `parallel-agents`                    |
-| 70 to 79 %    | works with up to `few-agents`                         |
-| 80 to 84 %    | starts nothing new and lets running agents finish     |
+| 70 to 74 %    | works with up to `few-agents`                         |
+| 75 to 79 %    | takes no new jobs and only finishes what it began     |
+| 80 to 84 %    | starts nothing at all and lets running agents finish  |
 | from 85 %     | has running agents save, and stops them after a while |
 
-Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. Work goes on by itself once both windows are under 80 % again, half-done tasks first, then fixes, then new ones. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
+The stop is the 80 % here: no new jobs from 5 % below it, and a forced pause 5 % above it. A job is a task no agent was given yet, a first look at a project, or a study for a company brief. A task that was begun goes on through its review and fixes, and the owner still gets answers. At the stop itself not even the next step of a begun task starts.
 
-The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, until the next day, week or month begins, for 24 hours, 7 or 30 days, or until they change it. The smaller team before the stop and the pause after it move along, the pause up to 98 %. At 100 % the office works until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
+Saving means that an agent commits what it has and leaves a note of what is done, what is next and what failed. After `save-minutes` the office stops it either way and commits the rest itself. What was begun goes on by itself once both windows are under 80 % again, half-done tasks first and then fixes, and new ones follow under 75 %. An unknown usage is never taken as none: nothing starts until there is a fresh reading.
+
+The superadmin can have the office stop earlier or later, in each window apart, on the page's settings at `/settings`: from 75 to 100 %, until that window's next reset, until they change it, until the next day, week or month begins, or for 24 hours, 7 or 30 days. When the reset isn't known yet, the stop holds until the first one the office hears of. The smaller team and the end of new jobs before the stop and the pause after it move along, the pause up to 98 %. At 100 % no new job begins from 95 %, and what was begun goes on until Claude refuses, and an agent cut off by that goes on from its branch after the reset. The stricter window then decides, each by its own numbers. When the time is up, the usual ones count again.
 
 On the same page the superadmin sets hours of full use, such as 00:00 to 09:00, and switches them on or off. In them the office may use 100 % of the five-hour window every day, whatever stop is set for it. They are in the company's time zone and may go over midnight. The weekly window keeps its own stop in them. When they end above the stop that counts then, running agents save and the work waits for the reset; work that waits before them goes on when they begin.
 

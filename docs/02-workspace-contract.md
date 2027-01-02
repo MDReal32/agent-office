@@ -255,7 +255,8 @@ With a project under `work`, the office plans, builds, reviews, tests and releas
 
 ```yaml
 work:
-  # From how many percent of the plan's fuller window the office works with fewer agents, starts nothing new, and pauses.
+  # From how many percent of the plan's fuller window the office works with fewer agents, starts nothing at all, and pauses.
+  # It takes no new jobs from 5 % before it starts nothing at all.
   # The superadmin can choose another stop for each window on the settings page, for a while or for good
   usage:
     few-agents-from: 70

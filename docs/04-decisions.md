@@ -521,3 +521,13 @@ The owner's specification for a self-running office and their later messages on 
 ## 2027-01-02: A failed disconnect says its problem in plain words
 
 **The window says what couldn't be done in the owner's words, and leaves the system's words to the log.** Before, a folder that couldn't be moved showed what the system said, as it was: the full path of the home and “Permission denied (os error 13)”. Now a folder that can't be kept names both places from the home and says why, going by the kind of error. Another move running in the home says to try again in a moment. Every other problem with a file, `office.yml` or git says that the office's log tells why, and the log has the whole error. When putting everything back stops too, the window says so, and why is in the log as well. Rewording the migration journal's own message lost, because the home's migration in the terminal uses it too, and there the full path helps the person who ran it.
+
+## 2027-01-02: A chosen stop can end with its window
+
+**“Until the next reset” is the first choice, “Until I change it” the second.** The owner asked for both, and for each window apart. So the five-hour stop ends at the five-hour window's own reset and the weekly one at its own, and then the usual stop counts again. The end is fixed once the reset is known, so a later window never makes the choice last longer.
+
+**A reset nobody knows yet is waited for.** Claude names none while a window isn't in use. Refusing the choice then lost, since the owner can't know when the office last heard of the plan. The stop holds, the page says that it waits for the reset, and the first reading that names one sets the end.
+
+**A stop has three steps, 5 % apart.** The owner's rule: 5 % below it the office takes no new jobs, at it the office stops but not by force, and 5 % above it agents are paused by force. Before, a begun task waited at the stop half done just like a new one; now it has 5 % to be finished in. The rule holds for a stop of 100 % and in the hours of full use too, so new jobs end at 95 % there. Starting them up to the end lost, because Claude would cut them off right after they began.
+
+**A job is a task, not a feature.** A feature can take longer than a window lasts, so counting one that was begun as a single job would let the office go on with new tasks up to the stop.

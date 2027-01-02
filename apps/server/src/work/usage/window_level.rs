@@ -8,6 +8,11 @@ pub struct WindowLevel {
 }
 
 impl WindowLevel {
+    /// When the window starts anew, unless that is over.
+    pub fn next_reset(&self, now: i64) -> Option<i64> {
+        self.resets_at.filter(|&resets_at| resets_at > now)
+    }
+
     /// Whether it still says something: read lately, of a window that hasn't started again since.
     pub fn is_current(&self, now: i64, max_age: i64) -> bool {
         now - self.read_at <= max_age && self.resets_at.is_none_or(|resets_at| now < resets_at)
