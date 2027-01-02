@@ -10,6 +10,7 @@ use crate::roster::agent_files_service::AgentFilesService;
 use crate::settings::environment::Environment;
 use crate::work::chat::owner_chat::OwnerChat;
 use crate::work::clock::Clock;
+use crate::work::discord::server::server_hold::ServerHold;
 use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_note::OwnerNote;
 use crate::work::owner::owner_presence::OwnerPresence;
@@ -36,10 +37,17 @@ use crate::workspace::work_config::WorkConfig;
 pub struct WorkTools {
     /// The office's own settings. Which projects it has is in `projects`.
     pub config: WorkConfig,
+    /// Whether `office.yml` is an office home's, where repositories are connected and disconnected while
+    /// the office runs, also once none is left.
+    pub is_of_home: bool,
     pub projects: LiveProjects,
     pub company: Arc<CompanyFacts>,
+    /// What the office is called where it leaves its mark.
+    pub office_name: String,
     pub coordinator: String,
     pub floor_plan: Arc<FloorPlanService>,
+    /// The folder whose office this is: the workspace itself, or the home it is in.
+    pub office_root: PathBuf,
     pub workspace_root: Arc<PathBuf>,
     pub log_file: PathBuf,
     pub store: WorkStoreService,
@@ -57,6 +65,8 @@ pub struct WorkTools {
     pub secrets: SecretReaderService,
     pub http: reqwest::Client,
     pub chat: OwnerChat,
+    /// The Discord server the bot keeps off while it isn't this office's.
+    pub server_hold: ServerHold,
     pub presence: OwnerPresence,
     /// Wakes whoever posts to the owner in the chat when there is something to tell.
     pub noted: Notify,
@@ -64,6 +74,8 @@ pub struct WorkTools {
     pub outgoing: Notify,
     /// Tells whoever keeps the Discord server that the projects changed.
     pub server_outdated: Notify,
+    /// Tells whoever keeps the Discord server that the owner asked for a clean of it.
+    pub clean_asked: Notify,
     pub ports: PortBook,
 }
 
@@ -71,6 +83,12 @@ impl WorkTools {
     /// The projects as they are now.
     pub fn projects(&self) -> Arc<KnownProjects> {
         self.projects.current()
+    }
+
+    /// Whether the office works on projects: it has some, or it is an office home, which can get them while
+    /// it runs.
+    pub fn has_work(&self) -> bool {
+        self.is_of_home || !self.projects().configs.is_empty()
     }
 
     pub fn repository_of(&self, project: &str) -> Option<Arc<ProjectRepository>> {

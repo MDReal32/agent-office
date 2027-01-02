@@ -12,9 +12,6 @@ pub const MOST_TRIES: u32 = 3;
 
 pub const RETRY_SECONDS: i64 = 600;
 
-/// How long the office lets the coordinator finish an answer before it is replaced.
-pub const ANSWER_PATIENCE: Duration = Duration::from_secs(5 * 60);
-
 /// How long being replaced may take. An office that is still there after that goes on.
 pub const REPLACE_PATIENCE: Duration = Duration::from_secs(180);
 

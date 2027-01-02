@@ -7,7 +7,9 @@ use super::discord_link::DiscordLink;
 use super::ideas::idea_board::IdeaBoard;
 use super::repeat_sending::repeat_sending;
 use super::send_notes::send_notes;
+use super::server::clean_on_request::clean_on_request;
 use super::server::keep_server::keep_server;
+use super::server::wait_for_server::wait_for_server;
 use super::show_typing::show_typing;
 use super::stay_connected::stay_connected;
 use super::threads::hear_words::hear_words;
@@ -17,8 +19,8 @@ use crate::work::flow::work_tools::WorkTools;
 use crate::work::service::work_service::WorkService;
 
 /// The office's only bot, through which the owner and the office talk, and nobody else does. It keeps the
-/// owner's server as the office needs it, writes in its channels, shows the agents' threads and the ideas
-/// there, and reads what the owner writes in all of them.
+/// owner's server as the office needs it, cleans it when the owner asks, writes in its channels, shows
+/// the agents' threads and the ideas there, and reads what the owner writes in all of them.
 #[derive(Debug)]
 pub struct CoordinatorBot {
     api: DiscordApi,
@@ -38,8 +40,9 @@ impl CoordinatorBot {
     }
 
     /// Carries messages both ways for as long as the office runs, beside its work, which never waits
-    /// for it.
+    /// for it. On a server another office uses, it starts nothing until the owner said to take it over.
     pub async fn run(&self, work: &WorkService) {
+        wait_for_server(&work.tools, &self.api.client, &self.api.settings.server_id).await;
         let listener = CoordinatorListener {
             work,
             api: &self.api,
@@ -61,19 +64,24 @@ impl CoordinatorBot {
         );
     }
 
+    /// Prepares the server, then shows the threads, and keeps the server as the projects change and as
+    /// the owner asks for a clean. Those two take turns, so they never change it at once.
     async fn tend_server(&self, tools: &WorkTools) {
-        let server_id = &self.api.settings.server_id;
-        keep_server(tools, &self.api.client, server_id, &self.link).await;
-        let follow_projects = async {
+        let (client, server_id) = (&self.api.client, &self.api.settings.server_id);
+        keep_server(tools, client, server_id, &self.link).await;
+        let follow_changes = async {
             loop {
-                tools.server_outdated.notified().await;
-                keep_server(tools, &self.api.client, server_id, &self.link).await;
+                clean_on_request(tools, client, server_id).await;
+                tokio::select! {
+                    () = tools.server_outdated.notified() => keep_server(tools, client, server_id, &self.link).await,
+                    () = tools.clean_asked.notified() => {}
+                }
             }
         };
 
         tokio::select! {
-            () = show_threads(tools, &self.api.client, server_id) => {}
-            () = follow_projects => {}
+            () = show_threads(tools, client, server_id) => {}
+            () = follow_changes => {}
         }
     }
 }

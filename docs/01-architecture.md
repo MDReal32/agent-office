@@ -6,6 +6,8 @@ This page describes the agent office: its packages, how it runs in a workspace, 
 
 The repository is an Nx workspace on Yarn: `yarn nx run <project>:<target>`, Biome for linting and formatting, Vitest for tests, Vite for builds. The server is a Rust crate in a root Cargo workspace, which Nx runs through `@monodon/rust`: Cargo builds and tests it, Clippy lints it and rustfmt formats it.
 
+The page's specs run in Node. One that renders a component or a hook asks for a browser's DOM in its first line, `/** @vitest-environment happy-dom */`, and renders with React Testing Library.
+
 | Path          | Package                | Moved from                      | What it is                                                                         |
 | ------------- | ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
 | `apps/server` | `agent-office` crate   | `apps/server/office`            | The Rust service on axum: runs the agent sessions and serves the API and the page  |
@@ -86,7 +88,7 @@ An office home is a folder that holds repositories next to the office's own file
 ├── office.yml      the office's config, with `multirepo: main:` naming the project a migration moved in
 ├── .gitignore      .env, worktrees/, .state/
 ├── .claude/        the home's own agents, and the rule that each repository keeps its own rules
-├── .state/         the database with the queue, chats and ideas, and the running office's files
+├── .state/         the database with the queue, chats and ideas, the running office's files, and in `disconnected/` the repositories taken out
 └── repos/<name>/   a repository, a submodule with `ignore = all`
 ```
 
@@ -112,6 +114,61 @@ Each change is written to a journal in `.agent-office-migration` before it is ma
 It refuses a repository that couldn't work after the move: a linked worktree or a submodule, one that holds the person's home folder, one whose remote is a relative path, and any while `GIT_DIR` or a variable like it is set.
 
 What is bound to the old path outside the folder stays there. The office's own conversations are carried over; the person's own Claude Code sessions in the repository are not, and a plugin installed there with `--scope project` has to be installed again in `repos/<name>`. A package manager finds the office's command only inside the project, so `npx agent-office` is run in `repos/<name>`, from where the office finds its home.
+
+Taking a repository out of a home goes through these steps, and deletes nothing:
+
+1. Its entry leaves `office.yml`. The comments and the other entries stay as they were, and the `repos` key goes with the last entry.
+2. Its submodule leaves the home's git: the index, `.gitmodules` and `.git/config`.
+3. Its folder is moved to `.state/disconnected/<name>`, or to `<name>-2`, `-3` and so on when that name is taken there.
+4. When the home kept its git folder in `.git/modules/<name>`, that folder is moved in as its `.git`. The kept folder is then a whole repository on its own, with its uncommitted files and its `.env`, and `git worktree repair` tells its worktrees where it is now.
+5. The home gets the commit `chore: disconnect <name>` when something is staged there and all of it is the office's own: `office.yml`, `.gitmodules` and `repos/<name>`. When anything else is staged too, there is no commit and the office's changes stay staged. When nothing is staged, there is no commit either: that happens when the repository's connect was never committed, so taking it out leaves the home as its last commit has it.
+
+In a home that is no git repository, steps 2 and 5 are skipped. Steps 1 to 4 go through the same journal, so one of them that fails puts back `office.yml`, the submodule and the folder in `repos/`. Step 5 comes after the journal is ended, when nothing can be put back any more: a commit that can't be made is written to the office's log, and the repository stays out. Only the owner deletes a kept folder.
+
+A repository whose folder holds its own `.git` folder is moved as it is, with any submodules it has. Before anything changes, the office refuses a repository:
+
+- whose `repos/<name>` is missing, or is a file or a link instead of a folder;
+- whose folder has nothing called `.git` in it;
+- whose `.git` is a link, or a file that doesn't point to the home's `.git/modules/<name>`. That place has to be a folder, not a link to one;
+- whose `.git` file points there while `.git/modules/<name>/modules` exists. Git keeps the history of the repository's own submodules there, with paths that would break after the move;
+- whose name `office.yml` doesn't have under `repos`.
+
+Git itself refuses to take a submodule out of the home's index while `.gitmodules` has changes that aren't staged, and everything is put back then too.
+
+While the office runs, a repository is taken out through a request for its name, which only the superadmin sees and answers, under `/v1/disconnection`. Only the coordinator who talks with the owner makes one, with its tool `disconnect_repository`, when the owner [asks in the chat](06-own-work.md#talking-with-the-owner). The tool is refused unless the owner was the last to write to that coordinator. The request holds what the owner decides by: the repository's name and GitHub address, how many of its features are unfinished, how many of its agents are at work, and the folder it will be kept in. Asking changes nothing, and neither does a no. The office asks nothing, and says why, in the first of these cases that holds:
+
+1. The office's `office.yml` is not the one at an office home's root. An office of one repository has no service for this at all: it is made only where `office.yml` has `office` or `repos`. Such a home has it also with no repository left, and after a start with none.
+2. The name is what `multirepo: main` has after `repos/`. That repository's settings are in the home's own `office.yml`.
+3. `office.yml` can't be read.
+4. The name is no key of `repos` in `office.yml`. The refusal lists the keys.
+5. The office's records can't be read.
+6. A request to connect a repository or to take one out is there already. While that one is under way, the refusal says to wait. While it waits for the owner's answer or shows a failure, the refusal says to answer its window first.
+
+Names are compared without regard to upper and lower case. A request to connect a repository is refused as in the last case while one to take a repository out is there. After the owner's yes:
+
+1. The repository's agents at work are told to save, and nothing new starts in its projects. This hold is the office's own, not the owner's pause: it is kept in memory alone, and it is lifted however the try ends. The request counts the agents still at work.
+2. Until the last of them has stopped, the owner can call it off. Nothing on disk has changed then, and the repository's work goes on.
+3. The office then waits until the coordinator who talks with the owner has ended the answer that is under way, whoever it is for, but five minutes at most. With one repository in the home that coordinator works in the repository's folder, where the next step would end it in the middle of the answer. The owner can still call it off during this wait.
+4. Before the folder moves, the office ends every program but itself whose working folder is `repos/<name>` or inside it: it sends TERM, and two seconds later KILL to those still there. That includes the owner's own terminal or dev server there. Then the steps above take the repository out. From here on it can't be called off.
+5. The office reads the home again, and every open page gets the rooms, the agents and the brief without the repository. Nothing is restarted.
+6. The owner is told in the chat where the folder is kept, and that only they delete it.
+
+When a step fails before the journal is ended, everything is put back, the repository's work goes on, and the request shows the problem until the owner says yes again or no. The journal is ended once the folder is moved and the office has read the home without the repository. Nothing fails the request after that, since nothing can be put back. When the rooms and agents can't be read a second time to show them, the office writes that to its log, as it does when the home's commit can't be made. The owner is still told where the folder is kept, and the request ends as after any other disconnect. The pages keep the repository's rooms and agents until the office's look at its files, every ten seconds, can read them again. When the office stops in the middle, its next start puts everything back before anything else, as after a migration that was cut short. An [update of the office](06-own-work.md#its-own-updates) waits while a repository's agents save and while it is taken out.
+
+On the page the request is a window over the office, on every page the superadmin has open. No other desk's page reads the request. The window always names the repository with a link to it on GitHub, and then shows what its state needs:
+
+- While it asks: the unfinished features, the agents at work, the folder the repository will be kept in, and what a yes does: the agents at work save and stop, the repository's agents leave the office, and every program running in its folder is ended. The buttons are “Yes, disconnect it” and “No”.
+- While the agents save, and while the office waits for the coordinator's answer: how many agents are still at work, and “Call it off”.
+- While the repository is taken out: that it is, and nothing to press.
+- After a failure: the problem in the office's own words, “Try again” and “Close”.
+
+After the yes the window says nothing of its own about the home's files. What was changed or put back only the office knows, so its problem is shown as it is. That problem also says when putting everything back stopped too. The office says it in plain words. A folder that can't be kept names both places from the home, such as `repos/shop` and `.state/disconnected/shop`, and says why: the office isn't allowed to change them, the disk can only be read or is full, or they are on different disks. When another repository is being moved or connected in the home at the same time, the problem says so and to try again in a moment. Any other problem with a file, `office.yml` or git says that the office's log tells why. The system's own words, with full paths and error numbers, are only in that log.
+
+Escape is the no of the state the request is in: the no itself, calling it off, or closing the failure. While the repository is taken out, Escape does nothing. The window closes only when the request is gone, so a browser that closes it on its own gets it opened again. The window sends one answer at a time. Once the office has taken one, the window sends nothing more until it has read a change of the request that the office announced after that answer, so Escape pressed several times quickly sends one no. When the office refuses an answer, the window says why and can be answered again.
+
+With one repository left, its coordinator talks with the owner again, and with none left the home's own coordinator does. Either goes on in the same conversation, also when the folder it was held in is out of the office by then. The office knows that folder only while it runs.
+
+The repository's features, tasks and chats stay in the database. Its unfinished tasks rest as they are: nothing starts them, and the status reply no longer names them. Its Discord channel moves to “archive”, as for any project the office no longer has.
 
 ### From a checkout
 

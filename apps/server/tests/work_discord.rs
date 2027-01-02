@@ -50,9 +50,9 @@ fn quick_office() -> WorkOffice {
 }
 
 fn connect(office: &WorkOffice, discord: &FakeDiscord, settings: DiscordSettings) {
-    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
     let work = office.state.work.clone();
-    work.tools.chat.join_discord();
+    work.tools.chat.join_discord(&settings.server_id);
+    let bot = CoordinatorBot::new(reqwest::Client::new(), &discord.address, settings);
     tokio::spawn(attend_messages(work.clone(), office.state.pm.clone()));
     tokio::spawn(async move { bot.run(&work).await });
 }

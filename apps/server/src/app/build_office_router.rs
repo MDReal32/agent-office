@@ -8,6 +8,7 @@ use crate::activity::activity_controller::activity_controller;
 use crate::auth::auth_controller::auth_controller;
 use crate::brief::brief_controller::brief_controller;
 use crate::connect::connection_controller::connection_controller;
+use crate::connect::disconnection_controller::disconnection_controller;
 use crate::constants::OFFICE_API_PREFIX;
 use crate::desk::desk_controller::desk_controller;
 use crate::http_headers::apply_http_headers::apply_http_headers;
@@ -32,6 +33,7 @@ pub fn build_office_router(state: OfficeState, page: Option<PageSource>) -> Rout
         .merge(roster_controller())
         .merge(brief_controller())
         .merge(connection_controller())
+        .merge(disconnection_controller())
         .merge(desk_controller())
         .merge(work_controller())
         .merge(limit_stops_controller());

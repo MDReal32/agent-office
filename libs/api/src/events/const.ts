@@ -5,6 +5,7 @@ export const OFFICE_EVENT = {
   agentProposed: "roster.agent-proposed",
   briefChanged: "brief.changed",
   connectionChanged: "connection.changed",
+  disconnectionChanged: "disconnection.changed",
   presenceChanged: "presence.changed",
   chatMessage: "chat.message",
   chatRestored: "chat.restored",

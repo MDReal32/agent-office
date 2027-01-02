@@ -2,8 +2,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use axum::body::Bytes;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -55,6 +56,8 @@ struct FakeDiscordState {
     typed: Vec<String>,
     introductions: Vec<Value>,
     heartbeats: usize,
+    /// Every request to the REST routes, as `GET /users/@me`.
+    requests: Vec<String>,
 }
 
 /// Where the text of messages in the server is left out for the bots.
@@ -95,6 +98,7 @@ impl FakeDiscord {
             .route("/interactions/{message}/{token}/callback", post(answer_click))
             .route("/webhooks/{id}/{token}", post(take_words))
             .merge(server_routes())
+            .layer(middleware::from_fn_with_state(discord.clone(), note_request))
             .with_state(discord.clone());
         tokio::spawn(async move { axum::serve(rest, routes).await.unwrap() });
         let served = discord.clone();
@@ -336,6 +340,11 @@ impl FakeDiscord {
         self.lock().heartbeats
     }
 
+    /// Every request the REST routes had, in order, as `GET /users/@me`.
+    pub fn requests(&self) -> Vec<String> {
+        self.lock().requests.clone()
+    }
+
     pub fn server(&self) -> MutexGuard<'_, FakeServer> {
         self.server.lock().unwrap()
     }
@@ -458,6 +467,13 @@ enum Answer {
     Nothing,
 }
 
+async fn note_request(State(discord): State<FakeDiscord>, request: Request, next: Next) -> Response {
+    let asked = format!("{} {}", request.method(), request.uri().path());
+    discord.lock().requests.push(asked);
+
+    next.run(request).await
+}
+
 async fn tell_gateway(State(discord): State<FakeDiscord>, headers: HeaderMap) -> Response {
     discord
         .refuse(&headers)
@@ -486,14 +502,19 @@ async fn list_messages(
         return refusal;
     }
     let state = discord.lock();
+    let after = query.get("after").copied();
+    let limit = usize::try_from(query["limit"]).unwrap();
     let mut page: Vec<Value> = state
         .history
         .iter()
         .filter(|message| message["channel_id"] == *channel)
-        .filter(|message| message["id"].as_str().unwrap().parse::<u64>().unwrap() > query["after"])
-        .take(usize::try_from(query["limit"]).unwrap())
+        .filter(|message| after.is_none_or(|after| message["id"].as_str().unwrap().parse::<u64>().unwrap() > after))
         .cloned()
         .collect();
+    if after.is_none() {
+        page.drain(..page.len().saturating_sub(limit));
+    }
+    page.truncate(limit);
     page.reverse();
 
     Json(page).into_response()

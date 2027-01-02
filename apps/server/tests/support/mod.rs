@@ -2,10 +2,15 @@
 
 pub mod activity_receiver;
 pub mod agents;
+pub mod before_git;
+#[cfg(unix)]
+pub mod changes_since;
 pub mod chat_office;
 pub mod connect_bot;
+pub mod connecting;
 pub mod constants;
 pub mod copy_test_workspace;
+pub mod describe_blog_app;
 pub mod fake_claude;
 pub mod fake_discord;
 pub mod fake_github;
@@ -16,6 +21,7 @@ pub mod fake_server;
 pub mod find_place;
 #[cfg(unix)]
 pub mod folder_snapshot;
+pub mod home_beside_a_blog;
 pub mod mark_prepared;
 pub mod occupant;
 pub mod office_response;

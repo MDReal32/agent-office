@@ -1,5 +1,6 @@
 //! What the owner tells the office and hears from it, whatever carries the messages.
 
+pub mod answer_about_server;
 pub mod answer_message;
 pub mod answer_messages;
 pub mod answer_plain_messages;
@@ -8,6 +9,7 @@ pub mod ask_coordinator;
 pub mod attend_messages;
 pub mod cancel_feature;
 pub mod choose_project;
+pub mod clean_discord_server;
 pub mod command_word;
 pub mod constants;
 pub mod describe_limit;
@@ -19,6 +21,8 @@ pub mod find_mentioned_project;
 pub mod give_up_after_some_tries;
 pub mod group_by_place;
 pub mod is_connect_command;
+pub mod is_disconnect_command;
+pub mod is_repository_name;
 pub mod keep_rule;
 pub mod may_ask_a_model;
 pub mod name_message;
@@ -34,6 +38,8 @@ pub mod queue_place;
 pub mod queued_feature;
 pub mod read_command;
 pub mod read_message;
+pub mod read_repository_words;
+pub mod read_server_choice;
 pub mod read_status;
 pub mod read_words;
 pub mod resume_project;

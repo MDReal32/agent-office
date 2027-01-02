@@ -1,7 +1,5 @@
 mod support;
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use agent_office::connect::connection::Connection;
@@ -16,75 +14,17 @@ use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 
+use support::changes_since::changes_since;
+use support::connecting::connecting;
 use support::constants::API;
+use support::describe_blog_app::describe_blog_app;
 use support::folder_snapshot::{differences, folder_snapshot};
+use support::home_beside_a_blog::{REPOSITORIES, home_beside_a_blog};
 use support::play_good_agent::play_good_agent;
 use support::roster_office::RosterOffice;
-use support::scripted_claude::Script;
 use support::scripted_turn::ScriptedTurn;
 use support::until::until;
-use support::work_office::{WorkOffice, create_repository, git};
-
-const REPOSITORIES: [&str; 5] = ["shop", "blog", "blog-admin", "old", "theirs"];
-
-const BLOG_OFFICE: &str = "coordinator: {agent: coordinator}
-work:
-  projects:
-    blog:
-      app: {start: open index.html, url: http://localhost:4000}
-      release-without-alpha: true
-";
-
-/// Good agents beside a coordinator that connects what the owner names after "connect".
-fn connecting() -> Script {
-    Arc::new(|turn: ScriptedTurn| {
-        async move {
-            if !turn.is_for_the_coordinator() {
-                return play_good_agent(turn).await;
-            }
-            let Some(name) = turn.prompt.split("connect ").nth(1) else {
-                return Some(json!("Hi."));
-            };
-            let name = name.split_whitespace().next().unwrap();
-            let arguments = json!({ "repository": name });
-
-            Some(json!(
-                turn.use_tool("office-home", "connect_repository", arguments).await
-            ))
-        }
-        .boxed()
-    })
-}
-
-/// A home that is a git repository with a shop, and a blog the owner has on GitHub.
-fn home_beside_a_blog(script: Script) -> WorkOffice {
-    let office = WorkOffice::start_home_of(&["shop"], script);
-    let root = office.root().canonicalize().unwrap();
-    create_repository(&root, "blog");
-    office.github.show_repositories(&REPOSITORIES, &root);
-    let home = root.join("home");
-    git(&home, &["init", "--quiet", "-b", "main"]);
-    git(&home, &["config", "user.name", "Owner"]);
-    git(&home, &["config", "user.email", "owner@example.com"]);
-    git(&home, &["add", "office.yml"]);
-    git(&home, &["commit", "--quiet", "-m", "home"]);
-
-    office
-}
-
-/// Has the blog's own repository say how its app is started.
-fn describe_blog_app(office: &WorkOffice) {
-    let blog = office.root().join("blog");
-    std::fs::create_dir_all(blog.join(".claude/office")).unwrap();
-    std::fs::write(blog.join(".claude/office/office.yml"), BLOG_OFFICE).unwrap();
-    git(&blog, &["add", "--all"]);
-    git(&blog, &["commit", "--quiet", "-m", "office"]);
-    git(&blog, &["push", "--quiet", "origin", "HEAD:main"]);
-}
-
-fn home(office: &WorkOffice) -> PathBuf {
-    office.root().canonicalize().unwrap().join("home")
-}
+use support::work_office::{WorkOffice, git};
 
 fn connector(office: &WorkOffice) -> Arc<RepositoryConnectorService> {
     office.state.connector.clone().unwrap()
@@ -92,20 +32,6 @@ fn connector(office: &WorkOffice) -> Arc<RepositoryConnectorService> {
 
 fn asked(office: &WorkOffice) -> Connection {
     connector(office).connection().unwrap()
-}
-
-/// What changed in the home, without folders that were only touched and git objects nothing names.
-fn changes_since(before: &BTreeMap<String, String>, office: &WorkOffice) -> Vec<String> {
-    differences(before, &folder_snapshot(&home(office)))
-        .into_iter()
-        .filter(|change| {
-            let is_only_touched = [": ", ".git: ", "repos: "]
-                .iter()
-                .any(|folder| change.starts_with(folder));
-
-            !is_only_touched && !change.starts_with(".git/objects")
-        })
-        .collect()
 }
 
 async fn say_yes(office: &WorkOffice) {
@@ -122,7 +48,7 @@ async fn say_yes(office: &WorkOffice) {
 #[tokio::test(flavor = "multi_thread")]
 async fn connects_a_repository_from_the_chat_while_the_office_runs() {
     let office = home_beside_a_blog(connecting());
-    let before = folder_snapshot(&home(&office));
+    let before = folder_snapshot(&office.home());
     office.claude.set_usage(100.0, 100.0);
 
     let answer = office.say("connect blog").await;
@@ -137,7 +63,7 @@ async fn connects_a_repository_from_the_chat_while_the_office_runs() {
         ("example-org/blog", "blog")
     );
     assert_eq!(
-        differences(&before, &folder_snapshot(&home(&office))),
+        differences(&before, &folder_snapshot(&office.home())),
         Vec::<String>::new()
     );
 
@@ -147,7 +73,7 @@ async fn connects_a_repository_from_the_chat_while_the_office_runs() {
     let told = office.told().join("\n");
     assert!(told.contains("blog is in"), "{told}");
     assert!(told.contains("Nobody can test blog yet"), "{told}");
-    let home = home(&office);
+    let home = office.home();
     let config = std::fs::read_to_string(home.join("office.yml")).unwrap();
     assert!(config.contains("github: example-org/blog"), "{config}");
     assert_eq!(git(&home, &["log", "-1", "--format=%s"]), "chore: connect blog");
@@ -274,7 +200,7 @@ async fn works_in_the_new_repository_once_those_at_work_are_done() {
 #[tokio::test(flavor = "multi_thread")]
 async fn puts_everything_back_when_a_step_fails_and_can_try_again() {
     let office = home_beside_a_blog(connecting());
-    let before = folder_snapshot(&home(&office));
+    let before = folder_snapshot(&office.home());
     office.say("connect blog").await;
 
     for step in ["clone", "submodule", "update-index"] {
@@ -299,7 +225,7 @@ async fn puts_everything_back_when_a_step_fails_and_can_try_again() {
 async fn calls_off_a_connection_whose_clone_hangs() {
     let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let office = home_beside_a_blog(connecting());
-    let before = folder_snapshot(&home(&office));
+    let before = folder_snapshot(&office.home());
     office.say("connect blog").await;
     office
         .github
@@ -307,7 +233,7 @@ async fn calls_off_a_connection_whose_clone_hangs() {
     let connector = connector(&office);
     let id = asked(&office).id;
     connector.accept(&id).unwrap();
-    let blog = home(&office).join("repos/blog");
+    let blog = office.home().join("repos/blog");
     let (_held, _) = silent.accept().unwrap();
     assert!(!find_programs_in(&blog).await.is_empty());
 
@@ -327,7 +253,7 @@ async fn calls_off_a_connection_whose_clone_hangs() {
 #[tokio::test(flavor = "multi_thread")]
 async fn takes_back_a_connection_that_was_cut_short_before_the_next_start() {
     let office = home_beside_a_blog(connecting());
-    let home = home(&office);
+    let home = office.home();
     let config = std::fs::read_to_string(home.join("office.yml")).unwrap();
     let mut journal = begin_journal(&home).unwrap();
     journal.back_up(&home.join("office.yml")).unwrap();
@@ -379,7 +305,7 @@ async fn is_no_command_in_an_office_of_one_repository() {
 #[tokio::test(flavor = "multi_thread")]
 async fn changes_nothing_on_a_no() {
     let office = home_beside_a_blog(connecting());
-    let before = folder_snapshot(&home(&office));
+    let before = folder_snapshot(&office.home());
     office.say("connect https://github.com/example-org/blog").await;
     let id = asked(&office).id;
 
@@ -391,7 +317,7 @@ async fn changes_nothing_on_a_no() {
         StatusCode::NOT_FOUND
     );
     assert_eq!(
-        differences(&before, &folder_snapshot(&home(&office))),
+        differences(&before, &folder_snapshot(&office.home())),
         Vec::<String>::new()
     );
 }

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tokio::sync::{Notify, watch};
@@ -57,6 +57,8 @@ pub struct WorkService {
     pub preparations: PreparationService,
     /// The projects that came while agents were at work, each with the tasks that were under way then.
     newcomers: Mutex<HashMap<String, Vec<i64>>>,
+    /// The projects of a repository that is about to leave the office.
+    held: Mutex<HashSet<String>>,
     /// Tells whoever answers the owner that a message came.
     pub inbox: watch::Sender<()>,
 }
@@ -72,6 +74,7 @@ impl WorkService {
             tools,
             running: Mutex::default(),
             newcomers: Mutex::default(),
+            held: Mutex::default(),
             inbox: watch::Sender::new(()),
         }
     }
@@ -153,7 +156,7 @@ impl WorkService {
         self.rounds.look(&self.tools, may_start && has_place)?;
         self.ideas.look(&self.tools, may_start && has_place)?;
         if let Some(project) = unprepared.filter(|_| may_start && has_place) {
-            self.preparations.start(&self.tools, project);
+            self.prepare(project);
         }
         if may_start {
             self.start_steps(startable, allowance)?;
@@ -207,14 +210,49 @@ impl WorkService {
         Ok(())
     }
 
-    /// Has whoever works on a project the owner holds save and stop.
+    /// Has whoever works on a project the owner holds, or on one that is leaving, save and stop.
     fn save_paused_projects(&self) -> rusqlite::Result<()> {
         let queues = self.project_queues()?;
-        for step in self.lock().values().filter(|step| queues.is_paused(&step.project)) {
+        let held = self.held();
+        for step in self
+            .lock()
+            .values()
+            .filter(|step| queues.is_paused(&step.project) || held.contains(&step.project))
+        {
             give_order(step, StepOrder::Save);
         }
 
         Ok(())
+    }
+
+    /// Keeps anything new from starting in the projects of a repository that is leaving, and has whoever
+    /// works there save and stop.
+    pub fn hold(&self, projects: &[String]) {
+        self.held().extend(projects.iter().cloned());
+        if self
+            .preparations
+            .current()
+            .is_some_and(|project| projects.contains(&project))
+        {
+            self.preparations.stop();
+        }
+        for step in self.lock().values().filter(|step| projects.contains(&step.project)) {
+            give_order(step, StepOrder::Save);
+        }
+    }
+
+    /// Lets the work in held projects go on.
+    pub fn let_go(&self, projects: &[String]) {
+        self.held().retain(|project| !projects.contains(project));
+        self.wake.notify_one();
+    }
+
+    /// How many steps are under way in these projects.
+    pub fn count_running_in(&self, projects: &[String]) -> usize {
+        self.lock()
+            .values()
+            .filter(|step| projects.contains(&step.project) && !step.handle.is_finished())
+            .count()
     }
 
     /// Has the steps of a feature the owner paused save and stop.
@@ -286,7 +324,7 @@ impl WorkService {
             .projects()
             .repositories
             .keys()
-            .filter(|project| !queues.is_paused(project))
+            .filter(|project| !queues.is_paused(project) && !self.is_held(project))
         {
             let own = |state| {
                 features
@@ -348,6 +386,16 @@ impl WorkService {
         is_awaited
     }
 
+    fn is_held(&self, project: &str) -> bool {
+        self.held().contains(project)
+    }
+
+    /// Whether something new may start in a project: the owner doesn't hold it, it isn't leaving, and
+    /// the agents that were at work when it came are done.
+    fn may_start_in(&self, queues: &ProjectQueues, project: &str) -> bool {
+        !queues.is_paused(project) && !self.is_held(project) && !self.is_awaited(project)
+    }
+
     fn active_features(&self) -> rusqlite::Result<Vec<Feature>> {
         let mut features = self.tools.store.features()?;
         features.retain(|feature| feature.state == FeatureState::Active);
@@ -355,14 +403,18 @@ impl WorkService {
         Ok(features)
     }
 
+    /// The tasks a step can start for now. Those of a project the office no longer has rest: nobody
+    /// works on them, and they are kept.
     fn startable(&self) -> rusqlite::Result<Vec<WorkTask>> {
         let queues = self.project_queues()?;
+        let known = self.tools.projects();
         let mut startable = order_tasks(
             &self.tools.store.tasks()?,
             &self.tools.store.features()?,
             self.tools.clock.now(),
         );
-        startable.retain(|task| !queues.is_paused(&task.project) && !self.is_awaited(&task.project));
+        startable
+            .retain(|task| known.repositories.contains_key(&task.project) && self.may_start_in(&queues, &task.project));
         let mut ready = Vec::new();
         for task in startable {
             if !self.waits_for_preparation(&task)? {
@@ -376,9 +428,16 @@ impl WorkService {
     fn find_unprepared(&self) -> rusqlite::Result<Option<String>> {
         let queues = self.project_queues()?;
 
-        self.preparations.find_next(&self.tools, |project| {
-            !queues.is_paused(project) && !self.is_awaited(project)
-        })
+        self.preparations
+            .find_next(&self.tools, |project| self.may_start_in(&queues, project))
+    }
+
+    /// Starts a project's preparation, unless the project began to leave meanwhile.
+    fn prepare(&self, project: String) {
+        let held = self.held();
+        if !held.contains(&project) {
+            self.preparations.start(&self.tools, project);
+        }
     }
 
     /// Whether a task would only learn what the project's preparation is about to.
@@ -408,12 +467,13 @@ impl WorkService {
             .map(|repository| repository.name.clone())
             .collect();
         let mut chosen = Vec::new();
+        let held = self.held();
         self.tools
             .store
             .change_value(PROJECT_QUEUES, |queues: &mut ProjectQueues| {
                 let startable = startable
                     .into_iter()
-                    .filter(|task| !queues.is_paused(&task.project))
+                    .filter(|task| !queues.is_paused(&task.project) && !held.contains(&task.project))
                     .collect();
                 chosen = choose_steps(startable, &running_projects, &one_by_one, queues, places);
             })?;
@@ -424,6 +484,7 @@ impl WorkService {
             })?;
             self.start_step(&task);
         }
+        drop(held);
 
         Ok(())
     }
@@ -529,6 +590,12 @@ impl WorkService {
 
     fn lock(&self) -> MutexGuard<'_, HashMap<i64, RunningStep>> {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The projects that are leaving. A step starts under this lock, so whoever holds a project finds
+    /// every step that began before.
+    fn held(&self) -> MutexGuard<'_, HashSet<String>> {
+        self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

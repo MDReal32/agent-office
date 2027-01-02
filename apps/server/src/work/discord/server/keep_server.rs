@@ -1,8 +1,8 @@
-use super::constants::{PREPARE_RETRY, PREPARE_RETRY_LIMIT};
+use super::constants::PREPARE_RETRY;
 use super::prepare_server::prepare_server;
+use super::wait_to_retry::wait_to_retry;
 use crate::work::discord::discord_client::DiscordClient;
 use crate::work::discord::discord_link::DiscordLink;
-use crate::work::discord::send_error::SendError;
 use crate::work::flow::work_tools::WorkTools;
 
 /// Prepares the server once, and tries until it worked. Messages to the owner wait for the first try only.
@@ -12,22 +12,15 @@ pub async fn keep_server(tools: &WorkTools, client: &DiscordClient, server_id: &
         let prepared = prepare_server(tools, client, server_id).await;
         link.note_channels();
         tools.outgoing.notify_one();
-        let wait = match prepared {
+        let error = match prepared {
             Ok(places) => {
                 tracing::info!(roles = places.roles.len(), "the Discord server is ready");
                 return;
             }
-            Err(SendError::NotBefore { wait, reason }) => {
-                tracing::warn!(reason, ?wait, "preparing the Discord server has to wait");
-                wait
-            }
-            Err(error) => {
-                tracing::warn!(%error, ?retry, "the Discord server isn't ready yet");
-                let wait = retry;
-                retry = (retry * 2).min(PREPARE_RETRY_LIMIT);
-                wait
-            }
+            Err(error) => error,
         };
+        let wait = wait_to_retry(&error, &mut retry);
+        tracing::warn!(%error, ?wait, "the Discord server isn't ready yet");
         tokio::time::sleep(wait).await;
     }
 }

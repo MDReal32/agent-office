@@ -19,8 +19,8 @@ pub const INTENT_DIRECT_MESSAGE_TYPING: u64 = 1 << 14;
 pub const DISCORD_EPOCH: i64 = 1_420_070_400_000;
 pub const TIME_SHIFT: u32 = 22;
 
-/// What Discord answers about a channel, a thread or a message that was deleted.
-pub const DELETED: [u64; 2] = [10003, 10008];
+/// What Discord answers about a channel, a thread, a message or a role that was deleted.
+pub const DELETED: [u64; 3] = [10003, 10008, 10011];
 
 /// What Discord answers when a message has a thread already.
 pub const ALREADY_THERE: u64 = 160_004;

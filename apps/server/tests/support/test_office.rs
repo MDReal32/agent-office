@@ -134,7 +134,7 @@ impl TestOffice {
         .unwrap();
         mark_prepared(&state);
 
-        start_office_tasks(&state).unwrap();
+        start_office_tasks(&state, claude_config.path()).unwrap();
 
         Self {
             router: build_office_router(state.clone(), page),

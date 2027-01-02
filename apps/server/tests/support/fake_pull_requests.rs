@@ -6,6 +6,8 @@ use agent_office::programs::program_runner::ProgramRunner;
 use agent_office::programs::run_program::run_program;
 use serde_json::{Value, json};
 
+use super::before_git::BeforeGit;
+
 /// Runs git for real and stands in for `gh`: it keeps every call, gives each new pull request a number,
 /// and knows the state of the release's.
 #[derive(Clone, Default)]
@@ -16,6 +18,7 @@ pub struct FakePullRequests {
     repositories: Arc<Mutex<Vec<Value>>>,
     remotes: Arc<Mutex<Option<String>>>,
     failing_git: Arc<Mutex<Option<String>>>,
+    before_git: Arc<Mutex<Option<BeforeGit>>>,
 }
 
 impl FakePullRequests {
@@ -79,6 +82,14 @@ impl FakePullRequests {
         *self.failing_git.lock().unwrap() = word.map(str::to_owned);
     }
 
+    /// Has this happen just before every git call that has this word.
+    pub fn before_git(&self, word: &str, happen: impl Fn() + Send + Sync + 'static) {
+        *self.before_git.lock().unwrap() = Some(BeforeGit {
+            word: word.to_owned(),
+            happen: Box::new(happen),
+        });
+    }
+
     async fn run_git(
         &self,
         program: &'static str,
@@ -91,6 +102,11 @@ impl FakePullRequests {
                 command: program.to_owned(),
                 output: "git broke".to_owned(),
             });
+        }
+        if let Some(before) = self.before_git.lock().unwrap().as_ref()
+            && args.contains(&before.word)
+        {
+            (before.happen)();
         }
         let remotes = self.remotes.lock().unwrap().clone();
         let mut all = remotes.map_or_else(Vec::new, |remotes| {

@@ -7,6 +7,7 @@ use super::constants::HTTP_TIMEOUT;
 use super::work_service::WorkService;
 use super::work_sources::WorkSources;
 use crate::work::chat::owner_chat::OwnerChat;
+use crate::work::discord::server::server_hold::ServerHold;
 use crate::work::flow::work_tools::WorkTools;
 use crate::work::ideas::idea_service::IdeaService;
 use crate::work::owner::owner_presence::OwnerPresence;
@@ -49,7 +50,7 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
     let environment = Arc::new(sources.environment);
     let projects = LiveProjects::open(
         ProjectPlaces {
-            office_root: sources.office_root,
+            office_root: sources.office_root.clone(),
             workspace_root: sources.workspace_root.clone(),
             work_directory: sources.work_directory,
             programs: sources.programs.clone(),
@@ -69,7 +70,9 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
     let talk = TalkService::new(TalkStoreService::new(sources.database.clone()), sources.clock.clone());
 
     Ok(WorkService::new(Arc::new(WorkTools {
+        is_of_home: sources.is_of_home,
         company: sources.company,
+        office_name: sources.office_name,
         chat: OwnerChat::new(
             sources.events.clone(),
             sources.images,
@@ -78,6 +81,7 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
         ),
         coordinator: sources.coordinator,
         floor_plan: sources.floor_plan.clone(),
+        office_root: sources.office_root,
         workspace_root: sources.workspace_root,
         log_file: sources.log_file,
         ideas: IdeaService::new(
@@ -112,10 +116,12 @@ pub fn build_work_service(mut sources: WorkSources) -> Result<WorkService, reqwe
         secrets,
         http,
         ports: PortBook::default(),
+        server_hold: ServerHold::default(),
         presence: OwnerPresence::default(),
         noted: Notify::new(),
         outgoing: Notify::new(),
         server_outdated: Notify::new(),
+        clean_asked: Notify::new(),
         config: sources.config,
     })))
 }
