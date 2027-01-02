@@ -8,7 +8,7 @@ use super::apply_chosen_stop::apply_chosen_stop;
 use super::chosen_stop::ChosenStop;
 use super::chosen_stops::ChosenStops;
 use super::constants::{
-    CHOSEN_STOPS, FAILED_READING_PAUSE, FULL_HOURS, HIGHEST_STOP, PAUSED_RECHECK_AGE, READING_MAX_AGE,
+    CHOSEN_STOPS, FAILED_READING_PAUSE, FULL_HOURS, HIGHEST_STOP, NEW_JOBS_MARGIN, PAUSED_RECHECK_AGE, READING_MAX_AGE,
     READING_REFRESH_AGE, UNKNOWN_LIMIT_PAUSE,
 };
 use super::decide_allowance::decide_allowance;
@@ -52,6 +52,7 @@ impl UsageWatchService {
     pub fn note_event(&self, info: &Value) {
         self.limits.note_event(info);
         note_rate_limit_event(&mut self.lock(), info, self.clock.now());
+        self.note_resets();
     }
 
     /// Claude refused to go on, on the backup model too, whatever the windows say.
@@ -64,7 +65,17 @@ impl UsageWatchService {
         decide_allowance(&self.lock(), self.clock.now(), self.window_thresholds())
     }
 
+    /// When what was begun may go on, None when it may now.
     pub fn resume_time(&self) -> Option<i64> {
+        self.find_resume_time(0)
+    }
+
+    /// When something new may be begun, None when it may now.
+    pub fn new_jobs_time(&self) -> Option<i64> {
+        self.find_resume_time(NEW_JOBS_MARGIN)
+    }
+
+    fn find_resume_time(&self, margin: u8) -> Option<i64> {
         let full_hours_from = self
             .full_hours()
             .next_start(&self.local_time())
@@ -75,6 +86,7 @@ impl UsageWatchService {
             self.clock.now(),
             self.window_thresholds(),
             full_hours_from,
+            margin,
         )
     }
 
@@ -130,9 +142,10 @@ impl UsageWatchService {
 
     /// Has the office stop where the owner says in `window`, or where it usually does without a choice.
     pub fn choose_stop(&self, window: LimitWindow, choice: Option<StopChoice>) -> rusqlite::Result<()> {
+        let resets_at = self.lock().next_reset(window, self.clock.now());
         let stop = choice.map(|choice| ChosenStop {
             stop_at: choice.stop_at,
-            until: choice.hold.ends_at(&self.local_time()),
+            until: choice.hold.ends_at(&self.local_time(), resets_at),
             hold: Some(choice.hold),
         });
         let mut chosen = self.chosen.lock().unwrap_or_else(PoisonError::into_inner);
@@ -142,6 +155,27 @@ impl UsageWatchService {
         *chosen = changed;
 
         Ok(())
+    }
+
+    /// Gives the stops that wait for a reset nobody knew their end, now that a reading may say it. One
+    /// that can't be kept waits for the next reading.
+    fn note_resets(&self) {
+        let now = self.clock.now();
+        let usage = self.usage();
+        let mut chosen = self.chosen.lock().unwrap_or_else(PoisonError::into_inner);
+        let end =
+            |stop: Option<ChosenStop>, window| stop.map(|stop| stop.ending_at_reset(usage.next_reset(window, now)));
+        let changed = ChosenStops {
+            five_hour: end(chosen.five_hour, LimitWindow::FiveHour),
+            weekly: end(chosen.weekly, LimitWindow::Weekly),
+        };
+        if changed == *chosen {
+            return;
+        }
+        match self.store.set_value(CHOSEN_STOPS, &changed) {
+            Ok(()) => *chosen = changed,
+            Err(error) => tracing::warn!(%error, "when a chosen stop ends can't be kept yet"),
+        }
     }
 
     pub fn usage(&self) -> UsageState {
@@ -160,6 +194,7 @@ impl UsageWatchService {
             return;
         };
         note_plan_limits(&mut self.lock(), &limits, now);
+        self.note_resets();
         if self.allowance() != Allowance::Unknown {
             return;
         }

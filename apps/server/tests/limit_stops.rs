@@ -43,6 +43,7 @@ async fn sets_each_window_apart_and_takes_it_back_to_the_usual() {
     assert_eq!(stop(&chosen, "weekly"), (json!(90), json!(95), json!(true)));
     assert!(chosen["weekly"]["until"].is_string());
     assert_eq!(chosen["weekly"]["hold"], json!("week"));
+    assert_eq!(chosen["weekly"]["noNewJobsAt"], json!(85));
     assert_eq!(chosen["fiveHour"]["hold"], Value::Null);
     assert_eq!(stop(&chosen, "fiveHour"), (json!(80), json!(85), json!(false)));
 
@@ -130,6 +131,73 @@ async fn goes_on_past_the_usual_stop_until_the_chosen_one_ends() {
     assert_eq!(stop_after(&office), 80);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn holds_each_stop_until_its_own_window_starts_anew() {
+    let mut office = WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()));
+    let five_hour = |resets_at: Value| json!({ "utilization": 10.0, "resets_at": resets_at });
+    let weekly = json!({ "utilization": 20.0, "resets_at": "2026-12-30T12:00:00Z" });
+    office.claude.set_windows(five_hour(Value::Null), weekly.clone());
+    office.state.work.tools.usage.refresh().await;
+    let choice = StopChoice {
+        stop_at: 100,
+        hold: StopHold::NextReset,
+    };
+    for window in [LimitWindow::FiveHour, LimitWindow::Weekly] {
+        office.state.work.tools.usage.choose_stop(window, Some(choice)).unwrap();
+    }
+    let ends = |office: &WorkOffice| {
+        let chosen = office.state.work.tools.usage.chosen_stops();
+        [chosen.five_hour, chosen.weekly].map(|stop| stop.map(|stop| stop.until))
+    };
+    let at = |time: &str| Some(time.parse::<jiff::Timestamp>().unwrap().as_second());
+    let (first_reset, weekly_reset) = (at("2026-12-28T12:00:00Z"), at("2026-12-30T12:00:00Z"));
+    assert_eq!(ends(&office), [Some(None), Some(weekly_reset)]);
+
+    office
+        .claude
+        .set_windows(five_hour(json!("2026-12-28T12:00:00Z")), weekly.clone());
+    office.pass_time(HOUR);
+    office.state.work.tools.usage.refresh().await;
+    assert_eq!(ends(&office), [Some(first_reset), Some(weekly_reset)]);
+
+    office.restart().await;
+    office
+        .claude
+        .set_windows(five_hour(json!("2026-12-28T17:00:00Z")), weekly);
+    office.pass_time(HOUR);
+    office.state.work.tools.usage.refresh().await;
+    assert_eq!(ends(&office), [Some(first_reset), Some(weekly_reset)]);
+
+    office.pass_time(first_reset.unwrap() - office.state.work.tools.clock.now());
+    assert_eq!(ends(&office), [None, Some(weekly_reset)]);
+    office.pass_time(weekly_reset.unwrap() - office.state.work.tools.clock.now());
+    assert_eq!(ends(&office), [None, None]);
+}
+
+#[tokio::test]
+async fn reads_the_plan_when_a_stop_that_ends_with_its_window_is_saved() {
+    let office = RosterOffice::start().await;
+    office.office.claude.set_usage(json!({
+        "rate_limits_available": true,
+        "rate_limits": {
+            "five_hour": { "utilization": 42, "resets_at": null },
+            "seven_day": { "utilization": 42, "resets_at": "2099-01-04T06:00:00Z" },
+        },
+    }));
+    let choice = json!({ "stopAt": 100, "hold": "next-reset" });
+
+    office.send(Method::PUT, "/limits/stops/five-hour", Some(&choice)).await;
+    let (status, both) = office.send(Method::PUT, "/limits/stops/weekly", Some(&choice)).await;
+
+    assert_eq!(status, StatusCode::OK, "{both}");
+    assert_eq!(both["weekly"]["until"], "2099-01-04T06:00:00Z");
+    assert_eq!(both["fiveHour"]["until"], Value::Null);
+    for window in ["weekly", "fiveHour"] {
+        assert_eq!(both[window]["hold"], "next-reset");
+        assert_eq!(stop(&both, window), (json!(100), json!(100), json!(true)));
+    }
+}
+
 #[tokio::test]
 async fn only_the_superadmin_sets_the_hours_of_full_use_and_the_stops_stay_as_they_are() {
     let office = RosterOffice::start().await;
@@ -168,7 +236,7 @@ async fn only_the_superadmin_sets_the_hours_of_full_use_and_the_stops_stay_as_th
 #[tokio::test(flavor = "multi_thread")]
 async fn uses_the_whole_five_hour_limit_in_the_hours_set_for_it_and_only_when_switched_on() {
     let mut office = WorkOffice::start(Arc::new(|turn| play_good_agent(turn).boxed()));
-    office.claude.set_usage(97.0, 20.0);
+    office.claude.set_usage(94.0, 20.0);
     let hours = |enabled| FullHours {
         enabled,
         from: "13:00".to_owned(),

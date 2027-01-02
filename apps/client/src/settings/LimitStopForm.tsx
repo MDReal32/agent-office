@@ -31,7 +31,7 @@ export const LimitStopForm = ({ stop, onChoose }: LimitStopFormProps) => {
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <label htmlFor={slider} className="text-sm text-neutral-300">
-            Start nothing new from
+            Stop at
           </label>
           <output htmlFor={slider} className="font-semibold text-2xl text-neutral-100 tabular-nums">
             {formatPercent(stopAt)}

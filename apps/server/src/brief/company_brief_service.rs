@@ -167,7 +167,7 @@ impl CompanyBriefService {
         let service = self.clone();
         tokio::spawn(async move {
             loop {
-                let may_start = service.usage.allowance().may_start();
+                let may_start = service.usage.allowance().may_take_new_jobs();
                 let next = service.lock_queue().take_next(may_start);
                 match next {
                     NextStudy::Repository(repository) => service.study(&repository).await,
@@ -182,7 +182,7 @@ impl CompanyBriefService {
     /// still lets nothing start.
     async fn wait_for_limit(&self) {
         self.usage.refresh().await;
-        if !self.usage.allowance().may_start() {
+        if !self.usage.allowance().may_take_new_jobs() {
             tokio::time::sleep(LIMIT_CHECK_INTERVAL).await;
         }
     }

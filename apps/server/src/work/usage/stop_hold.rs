@@ -4,11 +4,13 @@ use serde::{Deserialize, Serialize};
 
 const DAY: i64 = 24 * 60 * 60;
 
-/// How long a stop the owner chose holds before the usual one counts again: for so many hours, or until the calendar
-/// turns, in the company's time zone.
+/// How long a stop the owner chose holds before the usual one counts again: until its window starts anew, for so many
+/// hours, or until the calendar turns, in the company's time zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StopHold {
+    /// The window's own next reset.
+    NextReset,
     Day,
     Week,
     /// 30 days.
@@ -22,11 +24,12 @@ pub enum StopHold {
 }
 
 impl StopHold {
-    /// When it ends, None when it doesn't.
-    pub fn ends_at(self, now: &ZonedDateTime) -> Option<i64> {
+    /// When it ends, None when it doesn't, or when the window's reset, `resets_at`, isn't known yet.
+    pub fn ends_at(self, now: &ZonedDateTime, resets_at: Option<i64>) -> Option<i64> {
         let second = now.timestamp().as_second();
 
         match self {
+            Self::NextReset => resets_at,
             Self::Day => Some(second + DAY),
             Self::Week => Some(second + 7 * DAY),
             Self::Month => Some(second + 30 * DAY),
@@ -68,7 +71,7 @@ mod tests {
 
     fn end(hold: StopHold, now: &str) -> String {
         let now: ZonedDateTime = now.parse().unwrap();
-        let end = Timestamp::from_second(hold.ends_at(&now).unwrap()).unwrap();
+        let end = Timestamp::from_second(hold.ends_at(&now, None).unwrap()).unwrap();
 
         end.to_zoned_datetime(now.time_zone().clone()).datetime().to_string()
     }
@@ -100,6 +103,15 @@ mod tests {
             assert_eq!(end(StopHold::NextMonth, now), month, "{now}");
         }
         assert_eq!(end(StopHold::Day, "2026-12-30T20:32[Asia/Baku]"), "2026-12-31T20:32:00");
+    }
+
+    #[test]
+    fn ends_with_the_window_once_its_reset_is_known() {
+        let now: ZonedDateTime = "2027-01-02T14:00[Asia/Baku]".parse().unwrap();
+
+        assert_eq!(StopHold::NextReset.ends_at(&now, Some(7)), Some(7));
+        assert_eq!(StopHold::NextReset.ends_at(&now, None), None);
+        assert_eq!(StopHold::Always.ends_at(&now, Some(7)), None);
     }
 
     #[test]

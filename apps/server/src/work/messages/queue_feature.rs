@@ -6,6 +6,7 @@ use crate::work::service::work_service::WorkService;
 use crate::work::tasks::feature::Feature;
 use crate::work::tasks::feature_state::FeatureState;
 use crate::work::text::shorten::shorten;
+use crate::work::usage::allowance::Allowance;
 
 /// Queues what the owner asks for in `project`, which may be a guess, together with putting away the
 /// message that asked for it, and says as what it is queued and when it starts.
@@ -38,16 +39,22 @@ pub fn queue_feature(
     } else {
         String::new()
     };
+    let allowance = tools.usage.allowance();
     let start = if work.is_paused()? {
         "We're paused, so I start when you say “resume”.".to_owned()
     } else if work.project_queues()?.is_paused(project) {
         format!("{project} is on hold, so I start when you say “{project}: resume”.")
-    } else if tools.usage.allowance().is_limited() {
-        let when = tools.usage.resume_time().map_or_else(
+    } else if allowance.is_limited() || allowance == Allowance::NoNewJobs {
+        let when = tools.usage.new_jobs_time().map_or_else(
             || "when it's free again".to_owned(),
             |time| describe_time(time, &tools.company_time()),
         );
-        format!("Our Claude limit is used up for now, so the office starts it {when}.")
+        let why = if allowance.is_limited() {
+            "Our Claude limit is used up for now"
+        } else {
+            "We're close to our Claude limit and only finish what we began"
+        };
+        format!("{why}, so the office starts it {when}.")
     } else if let Some(current) = current {
         format!("I start it right after “{}”.", current.title)
     } else {

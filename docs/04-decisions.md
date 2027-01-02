@@ -433,3 +433,13 @@ The owner's specification for a self-running office and their later messages on 
 **An office home gets one rule of its own, and no copy of its projects' rules.** The owner asked for it. The rule names the places by pattern, so it holds for a repository connected later without a change. Copying the rules into the home lost: the copies would grow old, and every conversation would carry the rules of every project.
 
 **Projects are prepared at once, not at their first task.** The owner asked for it, also for projects the office had known for long. It is a job of its own beside the features, so it holds up only a task that would have to learn the same project. It shows in a window of its own and not in a panel: on a phone a swipe in a panel already leads to the next panel, and here it leads to the next project. The icon goes once everything is ready, since nobody needs it again.
+
+## 2027-01-02: A chosen stop can end with its window
+
+**“Until the next reset” is the first choice, “Until I change it” the second.** The owner asked for both, and for each window apart. So the five-hour stop ends at the five-hour window's own reset and the weekly one at its own, and then the usual stop counts again. The end is fixed once the reset is known, so a later window never makes the choice last longer.
+
+**A reset nobody knows yet is waited for.** Claude names none while a window isn't in use. Refusing the choice then lost, since the owner can't know when the office last heard of the plan. The stop holds, the page says that it waits for the reset, and the first reading that names one sets the end.
+
+**A stop has three steps, 5 % apart.** The owner's rule: 5 % below it the office takes no new jobs, at it the office stops but not by force, and 5 % above it agents are paused by force. Before, a begun task waited at the stop half done just like a new one; now it has 5 % to be finished in. The rule holds for a stop of 100 % and in the hours of full use too, so new jobs end at 95 % there. Starting them up to the end lost, because Claude would cut them off right after they began.
+
+**A job is a task, not a feature.** A feature can take longer than a window lasts, so counting one that was begun as a single job would let the office go on with new tasks up to the stop.

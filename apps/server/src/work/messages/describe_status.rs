@@ -72,11 +72,19 @@ fn describe_mode(work: &WorkService) -> rusqlite::Result<String> {
             describe_time(time, &work.tools.company_time())
         )
     });
+    let takes_new = usage.new_jobs_time().map_or_else(String::new, |time| {
+        format!(" New ones start {}.", describe_time(time, &work.tools.company_time()))
+    });
 
     Ok(match usage.allowance() {
         Allowance::Normal => working,
         Allowance::FewAgents => {
             format!("{working} The office keeps the team small, because we're getting close to our Claude limit.")
+        }
+        Allowance::NoNewJobs => {
+            format!(
+                "{working} We're close to our Claude limit, so the office only finishes the jobs it began.{takes_new}"
+            )
         }
         Allowance::NoNewTasks => {
             format!("{working} Our Claude limit is almost used up, so the office starts nothing new.{resumes}")
