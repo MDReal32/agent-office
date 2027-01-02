@@ -74,6 +74,9 @@ export const DeskPanel = ({ desk, chat, keeper, onWrite, onClose }: DeskPanelPro
         {details?.about && <p className="mb-3 line-clamp-4 text-neutral-300 text-sm">{details.about}</p>}
         <dl className="flex flex-col gap-3">
           {assignment && <DetailRow label={isWorking ? "Doing now" : "Did last"}>{assignment}</DetailRow>}
+          {details && (details.model || details.tools) && (
+            <DetailRow label="Thinks with">{describeModel(details)}</DetailRow>
+          )}
           {desk.tool && (
             <DetailRow label="Tool">
               {formatTool(desk.tool)}
@@ -90,9 +93,6 @@ export const DeskPanel = ({ desk, chat, keeper, onWrite, onClose }: DeskPanelPro
           )}
           {lastWords && <DetailRow label="Said last">{lastWords}</DetailRow>}
           {desk.refusedTool && <DetailRow label="Last refused">{desk.refusedTool}</DetailRow>}
-          {details && (details.model || details.tools) && (
-            <DetailRow label="Thinks with">{describeModel(details)}</DetailRow>
-          )}
           {details?.tools && (
             <DetailRow label="Tools">{details.tools.length > 0 ? details.tools.join(", ") : "All of them"}</DetailRow>
           )}
