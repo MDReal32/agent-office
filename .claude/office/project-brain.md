@@ -281,6 +281,7 @@ What the agent office knows of this project. The coordinator reads it before eve
 - 2027-01-02: `--days` must be at least 1, and `--days 0` is refused by clap. Why: A window of no days can only ever print the empty state.
 - 2027-01-02: A transcript whose first prompt is a build brief but has no timestamp counts as unreadable. A transcript that can't be read at all is counted whatever `--days` says. Why: Neither can be put on a day, and silently leaving it out would hide it. Rejected: Leaving such transcripts out without a word.
 - 2027-01-02: The helpers each got a file of their own (median, name_amount, describe_reading_day, find_project_clones and others). conversation_entry moved into hook/ so that the hook's transcript_entries and the reading count share it. Why: The server keeps one function or type per file, and the two had the same line-reading logic twice. Rejected: Keeping the helpers private inside the three files the task names.
+- 2027-01-02: The doc lists each refusal per layout as a bullet: a move in progress, an office home's office.yml problems, no .claude/office/office.yml outside a home, Claude Code's config folder missing, and the current or home folder not found. Why: R27 and R29 ask for the same conditions the code checks, for each layout it handles. A list keeps the two layouts apart and is easy to read. Rejected: Keeping one long sentence. Leaving out the rare 'folder it runs in / home folder can't be found' refusals, which the code does make.
 
 ## Never do this
 
