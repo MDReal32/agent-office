@@ -51,6 +51,9 @@ export const describeNotConnected = (name, connected) =>
 export const describeUnanswered = name =>
   `The office page still asks about ${name}. Answer that window first, then tell me again.`;
 
+/** What the try office's stand-in coordinator answers to `text`, which it only repeats. */
+export const describeHeard = text => `This is a try office, so nobody really thinks here. I heard: “${text}”`;
+
 /** The most characters the office takes in one message. */
 export const LONGEST_MESSAGE = 20_000;
 

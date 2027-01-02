@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { installClaudeStandIn } from "../../tools/try-office/install-claude-stand-in.js";
 import { HOME_REPOSITORIES } from "./const.js";
+import { installHoldingStandIn } from "./install-holding-stand-in.js";
 
 const AUTHOR = ["-c", "user.name=Example", "-c", "user.email=owner@example.org", "-c", "commit.gpgsign=false"];
 
@@ -104,9 +105,10 @@ const addSubmodule = ({ workspace, name, commit }) => {
  * the `repositories` it has connected, each a git repository in `repos/` with an office, agents and a remote of its
  * own, and the home a git repository that has them as submodules in its first commit. With `main`, the home was made
  * from that repository: its work is in the home's own file, and `office.yml` doesn't list it. The stand-in for Claude
- * Code is in the folder's `home`, which is the office's `HOME` and not the office home.
+ * Code is in the folder's `home`, which is the office's `HOME` and not the office home. With `holdsAnswers`, it keeps
+ * its answer to “connect later” back until the test lets it go, and `answers` says how.
  */
-export const prepareOfficeHome = ({ repositories = HOME_REPOSITORIES, main } = {}) => {
+export const prepareOfficeHome = ({ repositories = HOME_REPOSITORIES, main, holdsAnswers = false } = {}) => {
   const folder = mkdtempSync(join(realpathSync(tmpdir()), "agent-office-e2e-"));
   const home = join(folder, "home");
   const workspace = join(folder, "office");
@@ -115,6 +117,7 @@ export const prepareOfficeHome = ({ repositories = HOME_REPOSITORIES, main } = {
   mkdirSync(origins);
   mkdirSync(join(workspace, "repos"), { recursive: true });
   installClaudeStandIn(home);
+  const answers = holdsAnswers ? installHoldingStandIn(home) : undefined;
 
   git(workspace, "init", "--quiet", "--initial-branch", "main");
   const names = main ? [main, ...repositories] : repositories;
@@ -135,5 +138,5 @@ export const prepareOfficeHome = ({ repositories = HOME_REPOSITORIES, main } = {
   git(workspace, "add", "--force", "--", ".gitignore", "office.yml");
   git(workspace, ...AUTHOR, "commit", "--quiet", "--message", "chore: create the office home");
 
-  return { folder, home, workspace, databaseFile: join(workspace, ".state", "agent-office.db") };
+  return { folder, home, workspace, databaseFile: join(workspace, ".state", "agent-office.db"), answers };
 };

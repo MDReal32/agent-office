@@ -40,15 +40,19 @@ export const openChat = async ({ url, accessToken }) => {
 
   const messages = () => events.filter(event => event.type === "chat.message");
 
+  /** Looks once more after the limit, so that what came while this machine stalled past it still counts. */
   const waitFor = async (find, limit = ANSWER_LIMIT_MS) => {
     const deadline = Date.now() + limit;
-    while (Date.now() < deadline) {
+    for (;;) {
       if (failure) {
         throw failure;
       }
       const found = find(messages());
       if (found) {
         return found;
+      }
+      if (Date.now() >= deadline) {
+        break;
       }
       await wait(POLL_MS);
     }
