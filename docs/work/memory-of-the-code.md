@@ -13,13 +13,18 @@ The owner wanted `docs` to be that memory and sees that it fails.
 
 Proposed by the session, and the owner can still change it: Markdown in the project's own repository, beside its brain. It can be read and corrected by anyone, goes through git with the code, and needs no second model and no more memory on the owner's computer. A vector database is worth a try only when search by words is shown to miss things.
 
+## Done
+
+- `agent-office reading` counts what builders took in before their first change, by project and day, from the transcripts Claude Code keeps: distinct files read, calls of Read, Grep, Glob and Bash, and characters taken in. Runs without a change are counted separately. See [What a builder reads](../06-own-work.md#what-a-builder-reads).
+
 ## Next
 
-1. One short page for each part of the code: what it does, its main files and types, how it is tested, and what surprised somebody there.
-2. An agent gets only the list of pages with one line each, and opens what its task needs.
-3. Whoever changes a part corrects its page in the same commit, and the review looks at it.
-4. Each page names the commit it was checked at. The office says so when its files changed since, and when a file it names is gone. The code is right when both differ.
-5. Measure what a builder reads before its first change, before and after. The pages stay only if it becomes clearly less.
+1. The owner runs `agent-office reading` in the workspace and notes the medians as the measure from before the pages. Agents can't run it: the transcripts are outside their folders and hold file contents from every run.
+2. One short page for each part of the code: what it does, its main files and types, how it is tested, and what surprised somebody there.
+3. An agent gets only the list of pages with one line each, and opens what its task needs.
+4. Whoever changes a part corrects its page in the same commit, and the review looks at it.
+5. Each page names the commit it was checked at. The office says so when its files changed since, and when a file it names is gone. The code is right when both differ.
+6. Once the pages are in use, run `agent-office reading` again. The pages stay only if builders read clearly less.
 
 ## Found out
 

@@ -11,6 +11,7 @@ use crate::launch::start_office::start_office;
 use crate::launch::stop_office::stop_office;
 use crate::multirepo::multirepo_error::MultirepoError;
 use crate::multirepo::start_multirepo::start_multirepo;
+use crate::reading::measure_reading::measure_reading;
 use crate::setup::setup_in_terminal::setup_in_terminal;
 use crate::update::replace_office::replace_office;
 
@@ -45,6 +46,15 @@ pub async fn run_command(args: CliArgs) -> ExitCode {
             replace_office(&with, host).await.map(|()| None)
         }
         Some(CliCommand::Stop) => stop_office().await.map(Some),
+        Some(CliCommand::Reading { days }) => {
+            return match measure_reading(days) {
+                Ok(report) => {
+                    println!("{report}");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => refuse(&error),
+            };
+        }
         None => {
             start_logging();
             start_office(options).await.map(|()| None)

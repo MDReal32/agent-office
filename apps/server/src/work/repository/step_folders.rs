@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::sync::OwnedMutexGuard;
 
-use super::constants::{KEPT_WORK, REMOTE, SHARED_FOLDER, SHARED_FOLDER_HOLDER};
+use super::constants::{CLONES_FOLDER, KEPT_WORK, REMOTE, SHARED_FOLDER, SHARED_FOLDER_HOLDER};
 use super::project_repository::ProjectRepository;
 use super::repository_error::RepositoryError;
 use crate::workspace::worktree_mode::WorktreeMode;
@@ -113,7 +113,13 @@ impl ProjectRepository {
         self.is_part_of(commit, &integration).await
     }
 
+    /// The folder in a project's own folder that holds every step's clone, the shared one too. A merged
+    /// task's clone is gone from it, but the path it had is still under it.
+    pub fn clones_folder(project_folder: &Path) -> PathBuf {
+        project_folder.join(CLONES_FOLDER)
+    }
+
     fn holder_file(&self) -> PathBuf {
-        self.folder.join("tasks").join(SHARED_FOLDER_HOLDER)
+        Self::clones_folder(&self.folder).join(SHARED_FOLDER_HOLDER)
     }
 }

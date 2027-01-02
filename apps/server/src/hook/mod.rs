@@ -3,6 +3,7 @@
 
 pub mod check_hook_url;
 pub mod constants;
+pub mod conversation_entry;
 pub mod cut_text;
 pub mod find_prompt_entry;
 pub mod find_said_text;

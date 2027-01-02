@@ -113,9 +113,10 @@ impl ProjectRepository {
     pub async fn open_clone(&self, folder_name: &str, branch: &str, start: &str) -> Outcome<PathBuf> {
         let _changing = self.hub_lock.lock().await;
         let hub = self.hub();
-        let clone = self.folder.join("tasks").join(folder_name);
+        let clones = Self::clones_folder(&self.folder);
+        let clone = clones.join(folder_name);
         remove_folder(&clone)?;
-        make_folder(&self.folder.join("tasks"))?;
+        make_folder(&clones)?;
         self.git(
             &[
                 "clone",
@@ -150,7 +151,7 @@ impl ProjectRepository {
     }
 
     pub fn remove_clone(&self, clone: &Path) -> Outcome<()> {
-        if clone.starts_with(self.canonical_folder()?.join("tasks")) {
+        if clone.starts_with(Self::clones_folder(&self.canonical_folder()?)) {
             remove_folder(clone)?;
         }
 
@@ -297,7 +298,7 @@ impl ProjectRepository {
 
     /// Where a step's clone lies, by its canonical path, when it is there.
     pub fn find_clone(&self, folder_name: &str) -> Option<PathBuf> {
-        let clone = self.folder.join("tasks").join(folder_name);
+        let clone = Self::clones_folder(&self.folder).join(folder_name);
         if !clone.join(".git").is_dir() {
             return None;
         }

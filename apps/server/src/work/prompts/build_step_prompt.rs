@@ -1,4 +1,5 @@
 use super::build_learning_prompt::build_learning_prompt;
+use super::constants::BUILD_PROMPT_OPENING;
 use super::step_brief::StepBrief;
 use crate::work::ports::constants::PORTS_PER_STEP;
 use crate::work::repository::constants::{CLONE_BASE_BRANCH, CLONE_INTEGRATION_BRANCH};
@@ -54,7 +55,7 @@ fn plan_parts(brief: &StepBrief<'_>) -> Vec<String> {
 
 fn build_parts(brief: &StepBrief<'_>) -> Vec<String> {
     let mut parts = vec![
-        format!("Your task: {}", brief.task.title),
+        format!("{BUILD_PROMPT_OPENING} {}", brief.task.title),
         brief.task.description.clone(),
     ];
     parts.extend(list("Done means", &brief.task.acceptance));
@@ -226,6 +227,7 @@ fn describe_ports(first: u16) -> String {
 #[cfg(test)]
 mod tests {
     use super::build_step_prompt;
+    use crate::work::prompts::constants::BUILD_PROMPT_OPENING;
     use crate::work::prompts::step_brief::StepBrief;
     use crate::work::tasks::feature::Feature;
     use crate::work::tasks::task_kind::TaskKind;
@@ -301,5 +303,19 @@ mod tests {
         let sent_back = prompt.find("- The list is empty after a reload.").unwrap();
         assert!(before < sent_back);
         assert!(prompt.ends_with("- owner: Keep it simple."));
+    }
+
+    #[test]
+    fn opens_only_a_builder_brief_with_the_words_its_transcripts_are_told_apart_by() {
+        assert!(write(TaskPhase::Build).starts_with(&format!("{BUILD_PROMPT_OPENING} Show the list\n\n")));
+        assert!(write(TaskPhase::Fix).starts_with(BUILD_PROMPT_OPENING));
+        for phase in [
+            TaskPhase::Learn,
+            TaskPhase::Plan,
+            TaskPhase::Review,
+            TaskPhase::TestLocally,
+        ] {
+            assert!(!write(phase).starts_with(BUILD_PROMPT_OPENING));
+        }
     }
 }

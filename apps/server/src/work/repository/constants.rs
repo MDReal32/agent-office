@@ -41,6 +41,9 @@ pub const PROTECTED_PATHS: [&str; 6] = [
 /// Where the hub keeps the last commit of a step's folder. It is never pushed.
 pub const KEPT_WORK: &str = "refs/office/kept/";
 
+/// The folder in a project's own folder that holds the steps' clones.
+pub const CLONES_FOLDER: &str = "tasks";
+
 /// The folder the steps of a project share, and the file beside it that says whose work it holds.
 pub const SHARED_FOLDER: &str = "shared";
 
