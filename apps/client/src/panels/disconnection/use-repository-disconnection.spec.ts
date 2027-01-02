@@ -78,6 +78,22 @@ describe("useRepositoryDisconnection", () => {
     expect(listRequests()).toEqual([`GET ${READ_URL}`, `GET ${READ_URL}`]);
   });
 
+  it("says which change each reading was made for", async () => {
+    answerWith(ASKED_DISCONNECTION);
+    const first = {};
+    const { result, rerender } = renderHook(({ change }) => useRepositoryDisconnection(superadmin, change), {
+      initialProps: { change: first }
+    });
+
+    expect(result.current.readFor).toBeNull();
+    await waitFor(() => expect(result.current.readFor).toBe(first));
+
+    const second = {};
+    rerender({ change: second });
+
+    await waitFor(() => expect(result.current.readFor).toBe(second));
+  });
+
   it("has no request left once the office has none", async () => {
     answerWith(ASKED_DISCONNECTION);
     const { result, rerender } = renderHook(({ change }) => useRepositoryDisconnection(superadmin, change), {
@@ -94,36 +110,41 @@ describe("useRepositoryDisconnection", () => {
   it("keeps the newest reading when an older one is answered after it", async () => {
     const answers: ((response: Response) => void)[] = [];
     request.mockImplementation(() => new Promise<Response>(resolve => answers.push(resolve)));
+    const older = {};
+    const newer = {};
     const { result, rerender } = renderHook(({ change }) => useRepositoryDisconnection(superadmin, change), {
-      initialProps: { change: {} }
+      initialProps: { change: older }
     });
-    rerender({ change: {} });
+    rerender({ change: newer });
 
     await act(async () => answers[1](Response.json({ disconnection: null })));
     await act(async () => answers[0](Response.json({ disconnection: ASKED_DISCONNECTION })));
 
     expect(result.current.disconnection).toBeNull();
+    expect(result.current.readFor).toBe(newer);
   });
 
-  it("sends a yes to the request's accept route", async () => {
+  it("sends a yes to the request's accept route, and says the office took it", async () => {
     answerWith(ASKED_DISCONNECTION);
     const { result } = renderHook(() => useRepositoryDisconnection(superadmin, change));
     await waitFor(() => expect(result.current.disconnection).toEqual(ASKED_DISCONNECTION));
 
-    await act(() => result.current.accept("request-1"));
+    const taken = await act(() => result.current.accept("request-1"));
 
+    expect(taken).toBe(true);
     expect(listRequests()).toEqual([`GET ${READ_URL}`, `POST ${READ_URL}/request-1/accept`]);
     expect(result.current.error).toBeNull();
   });
 
-  it("sends a no by deleting the request", async () => {
+  it("sends a no by deleting the request, and says the office took it", async () => {
     answerWith(ASKED_DISCONNECTION);
     const { result } = renderHook(() => useRepositoryDisconnection(superadmin, change));
     await waitFor(() => expect(result.current.disconnection).toEqual(ASKED_DISCONNECTION));
     request.mockImplementation(async () => new Response(null, { status: 204 }));
 
-    await act(() => result.current.turnDown("request-1"));
+    const taken = await act(() => result.current.turnDown("request-1"));
 
+    expect(taken).toBe(true);
     expect(listRequests()).toEqual([`GET ${READ_URL}`, `DELETE ${READ_URL}/request-1`]);
     expect(result.current.error).toBeNull();
   });
@@ -147,8 +168,9 @@ describe("useRepositoryDisconnection", () => {
       Response.json({ message: "The repository is being taken out, which can't be called off." }, { status: 409 })
     );
 
-    await act(() => result.current.turnDown("request-1"));
+    const taken = await act(() => result.current.turnDown("request-1"));
 
+    expect(taken).toBe(false);
     expect(result.current.error).toBe("The repository is being taken out, which can't be called off.");
     expect(result.current.disconnection).toEqual(ASKED_DISCONNECTION);
 
@@ -158,13 +180,27 @@ describe("useRepositoryDisconnection", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("says that the request couldn't be read, and no longer once it could", async () => {
+  it("says that an answer didn't reach the office", async () => {
+    answerWith(ASKED_DISCONNECTION);
+    const { result } = renderHook(() => useRepositoryDisconnection(superadmin, change));
+    await waitFor(() => expect(result.current.disconnection).toEqual(ASKED_DISCONNECTION));
     request.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    const taken = await act(() => result.current.accept("request-1"));
+
+    expect(taken).toBe(false);
+    expect(result.current.error).toBe("Failed to fetch");
+  });
+
+  it("says for which change the request couldn't be read, and no longer once it could", async () => {
+    request.mockRejectedValue(new TypeError("Failed to fetch"));
+    const failed = {};
     const { result, rerender } = renderHook(({ change }) => useRepositoryDisconnection(superadmin, change), {
-      initialProps: { change: {} }
+      initialProps: { change: failed }
     });
     await waitFor(() => expect(result.current.error).toBe("Failed to fetch"));
     expect(result.current.disconnection).toBeNull();
+    expect(result.current.readFor).toBe(failed);
     answerWith(ASKED_DISCONNECTION);
 
     rerender({ change: {} });

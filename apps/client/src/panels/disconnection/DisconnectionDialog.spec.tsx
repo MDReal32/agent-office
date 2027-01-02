@@ -15,17 +15,34 @@ const NOT_PUT_BACK =
   "git couldn't take it out. The office's log says why. Putting everything back stopped too. Start the office again, which puts back the rest";
 
 describe("DisconnectionDialog", () => {
-  const onAccept = vi.fn<(id: string) => Promise<void>>();
-  const onTurnDown = vi.fn<(id: string) => Promise<void>>();
+  const onAccept = vi.fn<(id: string) => Promise<boolean>>();
+  const onTurnDown = vi.fn<(id: string) => Promise<boolean>>();
+  const firstChange = {};
+
+  const drawWindow = (
+    disconnection: RepositoryDisconnection,
+    readFor: object,
+    newestChange = readFor,
+    error: string | null = null
+  ) => (
+    <DisconnectionDialog
+      disconnection={disconnection}
+      readFor={readFor}
+      newestChange={newestChange}
+      error={error}
+      onAccept={onAccept}
+      onTurnDown={onTurnDown}
+    />
+  );
 
   const show = (disconnection: RepositoryDisconnection, error: string | null = null) =>
-    render(
-      <DisconnectionDialog disconnection={disconnection} error={error} onAccept={onAccept} onTurnDown={onTurnDown} />
-    );
+    render(drawWindow(disconnection, firstChange, firstChange, error));
 
   const findWindow = () => screen.getByRole<HTMLDialogElement>("dialog");
 
   const listButtons = () => screen.queryAllByRole("button").map(button => button.textContent);
+
+  const listDisabled = () => screen.queryAllByRole<HTMLButtonElement>("button").map(button => button.disabled);
 
   const readFact = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
 
@@ -44,8 +61,8 @@ describe("DisconnectionDialog", () => {
   };
 
   beforeEach(() => {
-    onAccept.mockReset().mockResolvedValue();
-    onTurnDown.mockReset().mockResolvedValue();
+    onAccept.mockReset().mockResolvedValue(true);
+    onTurnDown.mockReset().mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -119,9 +136,9 @@ describe("DisconnectionDialog", () => {
   });
 
   it("sends one answer at a time", async () => {
-    let finish = () => {};
+    let finish: (taken: boolean) => void = () => {};
     onAccept.mockReturnValue(new Promise(resolve => (finish = resolve)));
-    show(ASKED_DISCONNECTION);
+    const { rerender } = show(ASKED_DISCONNECTION);
 
     await press("Yes, disconnect it");
     await press("Yes, disconnect it");
@@ -131,10 +148,64 @@ describe("DisconnectionDialog", () => {
     expect(onAccept).toHaveBeenCalledOnce();
     expect(onTurnDown).not.toHaveBeenCalled();
 
-    await act(async () => finish());
-    await press("No");
+    await act(async () => finish(true));
+    rerender(drawWindow(STOPPING, {}));
+    await press("Call it off");
+
+    expect(onTurnDown).toHaveBeenCalledExactlyOnceWith("request-1");
+  });
+
+  it("sends one no when Escape is pressed three times quickly, also when the browser closes the window", async () => {
+    show(ASKED_DISCONNECTION);
+
+    await pressEscape();
+    await act(async () => findWindow().close());
+    await pressEscape();
+
+    expect(onTurnDown).toHaveBeenCalledExactlyOnceWith("request-1");
+    expect(findWindow().open).toBe(true);
+    expect(listDisabled()).toEqual([true, true]);
+  });
+
+  it("sends one no for two Escapes before the window is drawn again", async () => {
+    show(ASKED_DISCONNECTION);
+
+    await act(async () => {
+      fireEvent(findWindow(), new Event("cancel", { cancelable: true }));
+      fireEvent(findWindow(), new Event("cancel", { cancelable: true }));
+    });
 
     expect(onTurnDown).toHaveBeenCalledOnce();
+  });
+
+  it("sends the no again when the office refused it", async () => {
+    onTurnDown.mockResolvedValueOnce(false);
+    show(ASKED_DISCONNECTION);
+
+    await pressEscape();
+
+    expect(listDisabled()).toEqual([false, false]);
+
+    await pressEscape();
+
+    expect(onTurnDown).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays locked for a reading that was on its way before the answer", async () => {
+    const onItsWay = {};
+    const { rerender } = render(drawWindow(STOPPING, firstChange, onItsWay));
+
+    await press("Call it off");
+    rerender(drawWindow({ ...STOPPING, runningAgents: 2 }, onItsWay));
+    await pressEscape();
+
+    expect(onTurnDown).toHaveBeenCalledOnce();
+    expect(listDisabled()).toEqual([true]);
+
+    rerender(drawWindow({ ...STOPPING, runningAgents: 1 }, {}));
+    await pressEscape();
+
+    expect(onTurnDown).toHaveBeenCalledTimes(2);
   });
 
   it("counts the agents it waits for, and can only be called off then", async () => {
@@ -144,14 +215,7 @@ describe("DisconnectionDialog", () => {
     expect(screen.getByRole("status").textContent).toBe("Waiting for 3 agents to save their work.");
     expect(listButtons()).toEqual(["Call it off"]);
 
-    rerender(
-      <DisconnectionDialog
-        disconnection={{ ...STOPPING, runningAgents: 1 }}
-        error={null}
-        onAccept={onAccept}
-        onTurnDown={onTurnDown}
-      />
-    );
+    rerender(drawWindow({ ...STOPPING, runningAgents: 1 }, {}));
 
     expect(screen.getByRole("status").textContent).toBe("Waiting for 1 agent to save its work.");
 
@@ -205,7 +269,7 @@ describe("DisconnectionDialog", () => {
   });
 
   it("shows why it failed, to try again or to close", async () => {
-    show(FAILED);
+    const { rerender } = show(FAILED);
 
     expect(screen.getByRole("heading").textContent).toBe("The disconnect failed");
     expect(screen.getByRole("alert").textContent).toBe(NOT_KEPT);
@@ -214,6 +278,25 @@ describe("DisconnectionDialog", () => {
     await press("Try again");
 
     expect(onAccept).toHaveBeenCalledExactlyOnceWith("request-1");
+
+    rerender(drawWindow(FAILED, {}));
+    await press("Close");
+
+    expect(onTurnDown).toHaveBeenCalledExactlyOnceWith("request-1");
+  });
+
+  it("can be answered again when a try again failed the same way", async () => {
+    const { rerender } = show(FAILED);
+
+    await press("Try again");
+    await press("Close");
+
+    expect(onTurnDown).not.toHaveBeenCalled();
+    expect(listDisabled()).toEqual([true, true]);
+
+    rerender(drawWindow(FAILED, {}));
+
+    expect(listDisabled()).toEqual([false, false]);
 
     await press("Close");
 
