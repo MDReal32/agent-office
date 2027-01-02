@@ -163,13 +163,13 @@ Covers: apps/server/src/work/flow, docs/06-own-work.md
 ## Watch out
 ```
 
-The office reads a page's head: the lines after its first line that starts with `# `, up to the next line that starts with `#`. A page without such a title has no head. The summary is the first line of the head that isn't empty and starts with neither `Checked at:` nor `Covers:`. The first `Checked at:` line names the commit the page was last checked at, and the first `Covers:` line the files and folders of its part, separated by commas, each with or without backticks. The files a page names are the `Covers` paths that are plain paths, of letters, digits and `-`, `_`, `.`, `/`, `@` and `+` only, and every plain path with a `/` that the page writes in backticks on one line.
+The office reads a page's head: the lines after its first line that starts with `# `, up to the next line that starts with `#`. A page without such a title has no head. The summary is the first line of the head that isn't empty and starts with neither `Checked at:` nor `Covers:`. The head's first `Checked at:` line names the commit the page was last checked at, and its first `Covers:` line the files and folders of its part, separated by commas, each with or without backticks. The files a page names are the `Covers` paths that are plain paths, of letters, digits and `-`, `_`, `.`, `/`, `@` and `+` only, and every plain path with a `/` that the page writes in backticks on one line.
 
 At the start of a plan, build, fix or review step the office reads every `*.md` file right in that folder of the step's clone, so a branch's own corrections count. The brief then has a section "Pages of the code": one sentence that says to open only the pages the task needs and that, when a page and the code differ, the code is right and the page gets corrected, and then one line for each page, sorted by path, with its summary. A page without a summary shows its title there. At most 60 pages are listed, and a last line then says how many more are in the folder. A summary is cut at 200 characters. Tester and learning steps get no list. When the folder isn't there or has no `*.md` file, the section is left out.
 
 A page gets a warning on its line when:
 
-- it has no `Checked at` line, or the line names nothing;
+- its head has no `Checked at:` line, or the line names nothing;
 - that commit isn't 4 to 64 hexadecimal digits, or isn't in the history of the clone's `HEAD`;
 - a commit after that one, not a merge, changed a file its `Covers` paths match, and didn't change the page too. Only `Covers` paths inside the project are asked for;
 - a file it names is inside the project and missing from the clone. A path of more than one part counts only when the clone has its first part, so that a branch such as `agent-office/integration` isn't taken for a file that is gone;
